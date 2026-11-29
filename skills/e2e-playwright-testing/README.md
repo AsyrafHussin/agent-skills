@@ -15,7 +15,7 @@ End-to-end testing patterns with Playwright for web applications.
 
 ## Based On
 
-Patterns derived from real E2E implementation on a Laravel + React + Inertia.js gold trading platform (35+ pages, 94 Playwright tests). Bugs discovered during implementation informed the rules:
+Patterns derived from real E2E implementation on a production Laravel + React + Inertia.js application. Bugs discovered during implementation informed the rules:
 
 1. CSRF 419 failures from rate limiting during auth
 2. React date inputs not triggering onChange with fill()

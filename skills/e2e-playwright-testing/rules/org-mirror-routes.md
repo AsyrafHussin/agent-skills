@@ -35,30 +35,30 @@ tests/e2e/specs/
     login.spec.js
     register.spec.js
   customer/                    # matches role:customer routes
-    egold/
-      buy.spec.js
-      sell.spec.js
+    orders/
+      checkout.spec.js
+      cancel.spec.js
+      refund.spec.js
+      verify-gate.spec.js
+    subscriptions/
+      new-plan.spec.js
+    wallet/
+      top-up.spec.js
+    rewards/
       redeem.spec.js
-      kyc-gate.spec.js
-    gold-saving/
-      new-agreement.spec.js
-    special-trade-in/
-      new-agreement.spec.js
-    semantan-point/
-      convert.spec.js
-    team/
-      member-profile.spec.js
+    profile/
+      edit-profile.spec.js
   admin/                       # matches role:admin routes
     customers/
-      kyc-approve.spec.js
-    egold/
+      verify-approve.spec.js
+    orders/
       approve-reject.spec.js
-    pos-demo/
+    point-of-sale/
       transaction.spec.js
   management/                  # matches role:superadmin routes
-    branches/
+    stores/
       create-edit.spec.js
-    gold-price/
+    pricing/
       add-price.spec.js
   ui/                          # cross-cutting concerns
     dark-mode.spec.js

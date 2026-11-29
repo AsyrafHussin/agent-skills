@@ -176,10 +176,10 @@ page.getByRole('button', { name: 'Verified' })
 page.getByRole('button', { name: 'Verified', exact: true })
 
 // Bad: matches heading AND breadcrumb
-page.getByText('POS Demo')
+page.getByText('Order Summary')
 
 // Good: use role to disambiguate
-page.getByRole('heading', { name: 'POS Demo' })
+page.getByRole('heading', { name: 'Order Summary' })
 ```
 
 ### Parallelism Decision

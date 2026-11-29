@@ -176,10 +176,10 @@ page.getByRole('button', { name: 'Verified' })
 page.getByRole('button', { name: 'Verified', exact: true })
 
 // Bad: matches heading AND breadcrumb
-page.getByText('POS Demo')
+page.getByText('Order Summary')
 
 // Good: use role to disambiguate
-page.getByRole('heading', { name: 'POS Demo' })
+page.getByRole('heading', { name: 'Order Summary' })
 ```
 
 ### Parallelism Decision
@@ -319,8 +319,8 @@ Playwright runs in strict mode by default — locators that match multiple eleme
 // Bad: "Verified" also matches "Unverified"
 await page.getByRole('button', { name: 'Verified' }).click();
 
-// Bad: "POS Demo" appears in heading AND breadcrumb
-await expect(page.getByText('POS Demo')).toBeVisible();
+// Bad: "Order Summary" appears in heading AND breadcrumb
+await expect(page.getByText('Order Summary')).toBeVisible();
 
 // Bad: "Item Type" appears in form AND summary
 await expect(page.getByText('Item Type')).toBeVisible();
@@ -341,7 +341,7 @@ await page.getByRole('button', { name: /convert/i }).click();
 await page.getByRole('button', { name: 'Verified', exact: true }).click();
 
 // Good: use role to disambiguate heading vs breadcrumb
-await expect(page.getByRole('heading', { name: 'POS Demo' })).toBeVisible();
+await expect(page.getByRole('heading', { name: 'Order Summary' })).toBeVisible();
 
 // Good: scope to a specific container
 await expect(page.locator('.form-section').getByText('Item Type')).toBeVisible();
@@ -543,7 +543,7 @@ await expect(page.getByText('Uploaded')).toBeVisible({ timeout: 10_000 });
 
 // Good: Text content assertions
 await expect(page.getByRole('heading')).toHaveText('Dashboard');
-await expect(page.locator('#balance')).toContainText('RM');
+await expect(page.locator('#balance')).toContainText('$');
 
 // Good: Attribute assertions
 await expect(page.locator('input')).toHaveValue('100');
@@ -749,30 +749,30 @@ tests/e2e/specs/
     login.spec.js
     register.spec.js
   customer/                    # matches role:customer routes
-    egold/
-      buy.spec.js
-      sell.spec.js
+    orders/
+      checkout.spec.js
+      cancel.spec.js
+      refund.spec.js
+      verify-gate.spec.js
+    subscriptions/
+      new-plan.spec.js
+    wallet/
+      top-up.spec.js
+    rewards/
       redeem.spec.js
-      kyc-gate.spec.js
-    gold-saving/
-      new-agreement.spec.js
-    special-trade-in/
-      new-agreement.spec.js
-    semantan-point/
-      convert.spec.js
-    team/
-      member-profile.spec.js
+    profile/
+      edit-profile.spec.js
   admin/                       # matches role:admin routes
     customers/
-      kyc-approve.spec.js
-    egold/
+      verify-approve.spec.js
+    orders/
       approve-reject.spec.js
-    pos-demo/
+    point-of-sale/
       transaction.spec.js
   management/                  # matches role:superadmin routes
-    branches/
+    stores/
       create-edit.spec.js
-    gold-price/
+    pricing/
       add-price.spec.js
   ui/                          # cross-cutting concerns
     dark-mode.spec.js

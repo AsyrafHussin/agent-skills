@@ -52,7 +52,7 @@ await expect(page.getByText('Uploaded')).toBeVisible({ timeout: 10_000 });
 
 // Good: Text content assertions
 await expect(page.getByRole('heading')).toHaveText('Dashboard');
-await expect(page.locator('#balance')).toContainText('RM');
+await expect(page.locator('#balance')).toContainText('$');
 
 // Good: Attribute assertions
 await expect(page.locator('input')).toHaveValue('100');

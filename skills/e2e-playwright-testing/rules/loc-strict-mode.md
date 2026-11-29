@@ -17,8 +17,8 @@ Playwright runs in strict mode by default — locators that match multiple eleme
 // Bad: "Verified" also matches "Unverified"
 await page.getByRole('button', { name: 'Verified' }).click();
 
-// Bad: "POS Demo" appears in heading AND breadcrumb
-await expect(page.getByText('POS Demo')).toBeVisible();
+// Bad: "Order Summary" appears in heading AND breadcrumb
+await expect(page.getByText('Order Summary')).toBeVisible();
 
 // Bad: "Item Type" appears in form AND summary
 await expect(page.getByText('Item Type')).toBeVisible();
@@ -39,7 +39,7 @@ await page.getByRole('button', { name: /convert/i }).click();
 await page.getByRole('button', { name: 'Verified', exact: true }).click();
 
 // Good: use role to disambiguate heading vs breadcrumb
-await expect(page.getByRole('heading', { name: 'POS Demo' })).toBeVisible();
+await expect(page.getByRole('heading', { name: 'Order Summary' })).toBeVisible();
 
 // Good: scope to a specific container
 await expect(page.locator('.form-section').getByText('Item Type')).toBeVisible();
