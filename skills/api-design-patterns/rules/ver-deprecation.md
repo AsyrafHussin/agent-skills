@@ -39,10 +39,12 @@ HTTP/1.1 404 Not Found
 # Phase 1: Announce deprecation (minimum 6 months before removal)
 GET /api/v1/users
 HTTP/1.1 200 OK
-Deprecation: true
-Sunset: Sat, 01 Jun 2025 00:00:00 GMT
-Link: </api/v2/migration-guide>; rel="deprecation"
+Deprecation: @1733011200
+Sunset: Sun, 01 Jun 2025 00:00:00 GMT
+Link: <https://api.example.com/docs/v1-to-v2-migration>; rel="deprecation"; type="text/html"
 ```
+
+`Deprecation` (RFC 9745) is a Structured Field Date: `@` plus Unix seconds (`@1733011200` is 1 Dec 2024 00:00:00 UTC), the moment the resource was or will be deprecated. It is not `true` and not an HTTP-date. `Sunset` (RFC 8594) is an HTTP-date and must not be earlier than the `Deprecation` date.
 
 ```json
 {
@@ -82,9 +84,9 @@ Deprecation Timeline:
 ```
 
 **Benefits:**
-- `Sunset` header (RFC 8594) is a machine-readable standard that monitoring tools can detect automatically
+- `Deprecation` (RFC 9745) and `Sunset` (RFC 8594) headers are machine-readable standards that monitoring tools can detect automatically
 - `410 Gone` correctly signals permanent removal (unlike `404` which implies the resource may return)
 - Migration guide link in both headers and body ensures consumers can find upgrade instructions
 - Minimum 6-month window gives teams of all sizes enough time to plan and execute migration
 
-Reference: [RFC 8594 - The Sunset HTTP Header Field](https://datatracker.ietf.org/doc/html/rfc8594)
+Reference: [RFC 9745 - The Deprecation HTTP Response Header Field](https://www.rfc-editor.org/rfc/rfc9745) · [RFC 8594 - The Sunset HTTP Header Field](https://www.rfc-editor.org/rfc/rfc8594)

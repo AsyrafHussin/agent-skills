@@ -4,7 +4,7 @@ description: RESTful API design, error handling, versioning, and best practices.
 license: MIT
 metadata:
   author: agent-skills
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # API Design Patterns
@@ -13,7 +13,7 @@ RESTful API design principles for building consistent, developer-friendly APIs. 
 
 ## Metadata
 
-- **Version:** 2.0.0
+- **Version:** 2.1.0
 - **Rule Count:** 38 rules across 7 categories
 - **License:** MIT
 
@@ -86,7 +86,7 @@ Reference these guidelines when:
 - `ver-url-path` - Version in URL path (/api/v1/)
 - `ver-header-based` - Version via Accept header
 - `ver-backward-compatible` - Maintain backward compatibility
-- `ver-deprecation` - Deprecation strategy with Sunset header
+- `ver-deprecation` - Deprecation strategy with Deprecation (RFC 9745) and Sunset (RFC 8594) headers
 
 ### 6. Response Format (MEDIUM)
 
@@ -165,7 +165,12 @@ HTTP/1.1 200 OK
 X-RateLimit-Limit: 1000
 X-RateLimit-Remaining: 998
 X-RateLimit-Reset: 1640995200
+
+HTTP/1.1 429 Too Many Requests
+Retry-After: 60
 ```
+
+`X-RateLimit-*` is a convention; the IETF `RateLimit` / `RateLimit-Policy` fields are still a draft. `Retry-After` is standard HTTP.
 
 ## How to Use
 
@@ -186,7 +191,7 @@ rules/doc-openapi.md
 - [Zalando RESTful API Guidelines](https://zalando.github.io/restful-api-guidelines)
 - [Microsoft API Guidelines](https://github.com/microsoft/api-guidelines)
 - [Google API Design Guide](https://cloud.google.com/apis/design)
-- [OpenAPI Specification](https://swagger.io/specification)
+- [OpenAPI Specification](https://spec.openapis.org/oas/latest.html)
 
 ## Full Compiled Document
 

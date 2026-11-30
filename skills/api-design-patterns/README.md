@@ -1,4 +1,4 @@
-# API Design Patterns v2.0.0
+# API Design Patterns v2.1.0
 
 RESTful API design principles for building consistent, developer-friendly APIs.
 
@@ -50,4 +50,4 @@ Set up pagination for this endpoint
 - [RESTful API Guidelines](https://restfulapi.net)
 - [Zalando RESTful API Guidelines](https://zalando.github.io/restful-api-guidelines)
 - [Microsoft API Guidelines](https://github.com/microsoft/api-guidelines)
-- [OpenAPI Specification](https://swagger.io/specification)
+- [OpenAPI Specification](https://spec.openapis.org/oas/latest.html)

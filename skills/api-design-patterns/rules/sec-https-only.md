@@ -196,8 +196,9 @@ server {
 
     # Security headers
     add_header X-Content-Type-Options "nosniff" always;
-    add_header X-Frame-Options "DENY" always;
-    add_header X-XSS-Protection "1; mode=block" always;
+    add_header Content-Security-Policy "frame-ancestors 'none'" always;
+    add_header X-Frame-Options "DENY" always;          # for older browsers; frame-ancestors replaces it
+    # Do not set X-XSS-Protection (or send "0"): OWASP warns it can create XSS holes; use CSP
 
     location / {
         proxy_pass http://localhost:3000;

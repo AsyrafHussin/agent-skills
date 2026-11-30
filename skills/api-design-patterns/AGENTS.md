@@ -1,7 +1,7 @@
 # API Design Patterns - Complete Reference
 
-**Version:** 2.0.0
-**Date:** March 2026
+**Version:** 2.1.0
+**Date:** November 2026
 **License:** MIT
 
 ## Abstract
@@ -14,7 +14,7 @@ RESTful API design principles for building consistent, developer-friendly APIs. 
 - [Zalando RESTful API Guidelines](https://zalando.github.io/restful-api-guidelines)
 - [Microsoft API Guidelines](https://github.com/microsoft/api-guidelines)
 - [Google API Design Guide](https://cloud.google.com/apis/design)
-- [OpenAPI Specification](https://swagger.io/specification)
+- [OpenAPI Specification](https://spec.openapis.org/oas/latest.html)
 
 ---
 
@@ -220,7 +220,7 @@ GET /orders/789    // Single item
 
 ```yaml
 # ✅ OpenAPI spec with consistent plurals
-openapi: 3.0.0
+openapi: 3.2.1
 paths:
   /users:
     get:
@@ -570,7 +570,7 @@ def update_comment(comment_id: int, update: CommentUpdate):
 
 ```yaml
 # ✅ OpenAPI spec with nested resources
-openapi: 3.0.0
+openapi: 3.2.1
 paths:
   /users/{userId}/orders:
     get:
@@ -1420,7 +1420,7 @@ async def bulk_ship_orders(request: BulkShipRequest):
 
 ```yaml
 # ✅ OpenAPI spec for actions
-openapi: 3.0.0
+openapi: 3.2.1
 paths:
   /orders/{orderId}/ship:
     post:
@@ -1876,6 +1876,36 @@ FAILED
 BAD_REQUEST
 ```
 
+### Standard Alternative: Problem Details (RFC 9457)
+
+If you want a standard format instead of a custom envelope, use Problem Details. RFC 9457 obsoletes RFC 7807. Send it with `Content-Type: application/problem+json`.
+
+```http
+HTTP/1.1 422 Unprocessable Content
+Content-Type: application/problem+json
+
+{
+  "type": "https://api.example.com/problems/validation-error",
+  "title": "Your request is not valid.",
+  "status": 422,
+  "detail": "The email field must be a valid email address.",
+  "instance": "/requests/req_abc123",
+  "errors": [
+    { "pointer": "#/email", "detail": "must be a valid email address" }
+  ]
+}
+```
+
+| Member | Meaning |
+|--------|---------|
+| `type` | URI that identifies the problem type; the primary identifier for clients. Defaults to `about:blank` when absent |
+| `title` | Short summary of the problem type; the same for every occurrence (except localization) |
+| `status` | The HTTP status code, repeated for convenience; it must match the real response status |
+| `detail` | Explanation of this occurrence, written to help the client fix it |
+| `instance` | URI that identifies this specific occurrence |
+
+Extra members (such as `errors` above) are allowed; clients must ignore extension members they do not recognize. Pick one format, the custom envelope or Problem Details, and use it on every endpoint.
+
 **Benefits:**
 - Predictable API behavior across all endpoints
 - Reusable client-side error handling logic
@@ -1884,7 +1914,7 @@ BAD_REQUEST
 - Human-readable messages for display
 - Detailed validation feedback for field-level errors
 
-Reference: [RFC 7807 - Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc7807)
+Reference: [RFC 9457 - Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457)
 
 
 ---
@@ -4168,8 +4198,14 @@ HTTP/1.1 200 OK
 X-RateLimit-Limit: 100
 X-RateLimit-Remaining: 95
 X-RateLimit-Reset: 1705312800
+```
+
+```
+HTTP/1.1 429 Too Many Requests
 Retry-After: 60
 ```
+
+`X-RateLimit-*` are a common convention, not a standard. The IETF `RateLimit` and `RateLimit-Policy` header fields are still an Internet-Draft (not an RFC), so treat their syntax as subject to change. `Retry-After` is standard HTTP: always send it with `429`, and when both are present it takes precedence over the `RateLimit` fields.
 
 **Benefits:**
 - Prevents denial-of-service attacks from overwhelming servers
@@ -4179,7 +4215,7 @@ Retry-After: 60
 - Enables tiered pricing based on usage limits
 - Rate limit headers help clients implement proper backoff strategies
 
-Reference: [IETF Rate Limiting Headers](https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/)
+Reference: [IETF RateLimit header fields (Internet-Draft)](https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/) · [RFC 9110 - Retry-After](https://www.rfc-editor.org/rfc/rfc9110#field.retry-after)
 
 
 ---
@@ -4900,8 +4936,9 @@ server {
 
     # Security headers
     add_header X-Content-Type-Options "nosniff" always;
-    add_header X-Frame-Options "DENY" always;
-    add_header X-XSS-Protection "1; mode=block" always;
+    add_header Content-Security-Policy "frame-ancestors 'none'" always;
+    add_header X-Frame-Options "DENY" always;          # for older browsers; frame-ancestors replaces it
+    # Do not set X-XSS-Protection (or send "0"): OWASP warns it can create XSS holes; use CSP
 
     location / {
         proxy_pass http://localhost:3000;
@@ -5873,8 +5910,11 @@ GET /api/v1/users/1
 
 ```http
 # Deprecation communicated via response headers
+# (X-Deprecated-Fields is a custom header; Deprecation is RFC 9745)
 HTTP/1.1 200 OK
 Content-Type: application/json
+Deprecation: @1709251200
+Link: <https://docs.example.com/migration/user-fields>; rel="deprecation"; type="text/html"
 X-Deprecated-Fields: name, email, role
 ```
 
@@ -5928,10 +5968,12 @@ HTTP/1.1 404 Not Found
 # Phase 1: Announce deprecation (minimum 6 months before removal)
 GET /api/v1/users
 HTTP/1.1 200 OK
-Deprecation: true
-Sunset: Sat, 01 Jun 2025 00:00:00 GMT
-Link: </api/v2/migration-guide>; rel="deprecation"
+Deprecation: @1733011200
+Sunset: Sun, 01 Jun 2025 00:00:00 GMT
+Link: <https://api.example.com/docs/v1-to-v2-migration>; rel="deprecation"; type="text/html"
 ```
+
+`Deprecation` (RFC 9745) is a Structured Field Date: `@` plus Unix seconds (`@1733011200` is 1 Dec 2024 00:00:00 UTC), the moment the resource was or will be deprecated. It is not `true` and not an HTTP-date. `Sunset` (RFC 8594) is an HTTP-date and must not be earlier than the `Deprecation` date.
 
 ```json
 {
@@ -5971,12 +6013,12 @@ Deprecation Timeline:
 ```
 
 **Benefits:**
-- `Sunset` header (RFC 8594) is a machine-readable standard that monitoring tools can detect automatically
+- `Deprecation` (RFC 9745) and `Sunset` (RFC 8594) headers are machine-readable standards that monitoring tools can detect automatically
 - `410 Gone` correctly signals permanent removal (unlike `404` which implies the resource may return)
 - Migration guide link in both headers and body ensures consumers can find upgrade instructions
 - Minimum 6-month window gives teams of all sizes enough time to plan and execute migration
 
-Reference: [RFC 8594 - The Sunset HTTP Header Field](https://datatracker.ietf.org/doc/html/rfc8594)
+Reference: [RFC 9745 - The Deprecation HTTP Response Header Field](https://www.rfc-editor.org/rfc/rfc9745) · [RFC 8594 - The Sunset HTTP Header Field](https://www.rfc-editor.org/rfc/rfc8594)
 
 
 ---
@@ -6604,11 +6646,11 @@ An OpenAPI specification serves as both documentation and a contract. It enables
 
 ## Correct
 
-### Minimal OpenAPI 3.1 Specification
+### Minimal OpenAPI 3.2 Specification
 
 ```yaml
 # ✅ openapi.yaml — machine-readable, always up to date
-openapi: "3.1.0"
+openapi: "3.2.1"
 info:
   title: User Management API
   version: "1.2.0"
@@ -6839,7 +6881,7 @@ openapi-generator — Auto-generate client SDKs in 40+ languages
 - Interactive documentation lets developers test endpoints in the browser
 - CI/CD can validate the spec to catch breaking changes before deploy
 
-Reference: [OpenAPI Specification 3.1](https://spec.openapis.org/oas/v3.1.0)
+Reference: [OpenAPI Specification 3.2.1](https://spec.openapis.org/oas/v3.2.1.html) · [Latest version](https://spec.openapis.org/oas/latest.html)
 
 
 ---
@@ -7154,10 +7196,12 @@ Security    — Security-related changes
 
 ```http
 // ✅ Deprecation header on responses for deprecated features
+// Deprecation (RFC 9745): @ + Unix seconds, here 1 Mar 2024 00:00:00 UTC
+// Sunset (RFC 8594): HTTP-date, never earlier than Deprecation
 HTTP/1.1 200 OK
-Deprecation: Sun, 01 Sep 2024 00:00:00 GMT
+Deprecation: @1709251200
 Sunset: Sun, 01 Sep 2024 00:00:00 GMT
-Link: <https://docs.example.com/migration/search>; rel="deprecation"
+Link: <https://docs.example.com/migration/search>; rel="deprecation"; type="text/html"
 ```
 
 ```json

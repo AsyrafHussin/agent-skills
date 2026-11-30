@@ -388,6 +388,36 @@ FAILED
 BAD_REQUEST
 ```
 
+### Standard Alternative: Problem Details (RFC 9457)
+
+If you want a standard format instead of a custom envelope, use Problem Details. RFC 9457 obsoletes RFC 7807. Send it with `Content-Type: application/problem+json`.
+
+```http
+HTTP/1.1 422 Unprocessable Content
+Content-Type: application/problem+json
+
+{
+  "type": "https://api.example.com/problems/validation-error",
+  "title": "Your request is not valid.",
+  "status": 422,
+  "detail": "The email field must be a valid email address.",
+  "instance": "/requests/req_abc123",
+  "errors": [
+    { "pointer": "#/email", "detail": "must be a valid email address" }
+  ]
+}
+```
+
+| Member | Meaning |
+|--------|---------|
+| `type` | URI that identifies the problem type; the primary identifier for clients. Defaults to `about:blank` when absent |
+| `title` | Short summary of the problem type; the same for every occurrence (except localization) |
+| `status` | The HTTP status code, repeated for convenience; it must match the real response status |
+| `detail` | Explanation of this occurrence, written to help the client fix it |
+| `instance` | URI that identifies this specific occurrence |
+
+Extra members (such as `errors` above) are allowed; clients must ignore extension members they do not recognize. Pick one format, the custom envelope or Problem Details, and use it on every endpoint.
+
 **Benefits:**
 - Predictable API behavior across all endpoints
 - Reusable client-side error handling logic
@@ -396,4 +426,4 @@ BAD_REQUEST
 - Human-readable messages for display
 - Detailed validation feedback for field-level errors
 
-Reference: [RFC 7807 - Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc7807)
+Reference: [RFC 9457 - Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457)

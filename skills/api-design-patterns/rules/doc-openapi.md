@@ -30,11 +30,11 @@ An OpenAPI specification serves as both documentation and a contract. It enables
 
 ## Correct
 
-### Minimal OpenAPI 3.1 Specification
+### Minimal OpenAPI 3.2 Specification
 
 ```yaml
 # ✅ openapi.yaml — machine-readable, always up to date
-openapi: "3.1.0"
+openapi: "3.2.1"
 info:
   title: User Management API
   version: "1.2.0"
@@ -265,4 +265,4 @@ openapi-generator — Auto-generate client SDKs in 40+ languages
 - Interactive documentation lets developers test endpoints in the browser
 - CI/CD can validate the spec to catch breaking changes before deploy
 
-Reference: [OpenAPI Specification 3.1](https://spec.openapis.org/oas/v3.1.0)
+Reference: [OpenAPI Specification 3.2.1](https://spec.openapis.org/oas/v3.2.1.html) · [Latest version](https://spec.openapis.org/oas/latest.html)

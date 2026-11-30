@@ -67,8 +67,11 @@ GET /api/v1/users/1
 
 ```http
 # Deprecation communicated via response headers
+# (X-Deprecated-Fields is a custom header; Deprecation is RFC 9745)
 HTTP/1.1 200 OK
 Content-Type: application/json
+Deprecation: @1709251200
+Link: <https://docs.example.com/migration/user-fields>; rel="deprecation"; type="text/html"
 X-Deprecated-Fields: name, email, role
 ```
 

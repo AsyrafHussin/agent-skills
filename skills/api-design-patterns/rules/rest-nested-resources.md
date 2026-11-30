@@ -124,7 +124,7 @@ def update_comment(comment_id: int, update: CommentUpdate):
 
 ```yaml
 # ✅ OpenAPI spec with nested resources
-openapi: 3.0.0
+openapi: 3.2.1
 paths:
   /users/{userId}/orders:
     get:

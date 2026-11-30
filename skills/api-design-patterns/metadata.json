@@ -1,6 +1,6 @@
 {
   "name": "API Design Patterns",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "RESTful API design principles for building consistent, developer-friendly APIs. Contains 38 rules across 7 categories covering resource design, error handling, security, pagination, versioning, response format, and documentation.",
   "license": "MIT",
   "author": {
@@ -56,7 +56,10 @@
     "https://zalando.github.io/restful-api-guidelines",
     "https://github.com/microsoft/api-guidelines",
     "https://cloud.google.com/apis/design",
-    "https://swagger.io/specification"
+    "https://spec.openapis.org/oas/latest.html",
+    "https://www.rfc-editor.org/rfc/rfc9457",
+    "https://www.rfc-editor.org/rfc/rfc9745",
+    "https://www.rfc-editor.org/rfc/rfc8594"
   ],
   "keywords": [
     "api",
@@ -71,5 +74,5 @@
     "swagger"
   ],
   "rulesTotal": 38,
-  "lastUpdated": "2026-03-14"
+  "lastUpdated": "2026-11-30"
 }

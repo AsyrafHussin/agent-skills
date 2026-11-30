@@ -262,8 +262,14 @@ HTTP/1.1 200 OK
 X-RateLimit-Limit: 100
 X-RateLimit-Remaining: 95
 X-RateLimit-Reset: 1705312800
+```
+
+```
+HTTP/1.1 429 Too Many Requests
 Retry-After: 60
 ```
+
+`X-RateLimit-*` are a common convention, not a standard. The IETF `RateLimit` and `RateLimit-Policy` header fields are still an Internet-Draft (not an RFC), so treat their syntax as subject to change. `Retry-After` is standard HTTP: always send it with `429`, and when both are present it takes precedence over the `RateLimit` fields.
 
 **Benefits:**
 - Prevents denial-of-service attacks from overwhelming servers
@@ -273,4 +279,4 @@ Retry-After: 60
 - Enables tiered pricing based on usage limits
 - Rate limit headers help clients implement proper backoff strategies
 
-Reference: [IETF Rate Limiting Headers](https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/)
+Reference: [IETF RateLimit header fields (Internet-Draft)](https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/) · [RFC 9110 - Retry-After](https://www.rfc-editor.org/rfc/rfc9110#field.retry-after)

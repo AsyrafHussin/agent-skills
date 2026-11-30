@@ -65,7 +65,7 @@ GET /orders/789    // Single item
 
 ```yaml
 # ✅ OpenAPI spec with consistent plurals
-openapi: 3.0.0
+openapi: 3.2.1
 paths:
   /users:
     get:

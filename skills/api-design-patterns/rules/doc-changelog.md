@@ -114,10 +114,12 @@ Security    — Security-related changes
 
 ```http
 // ✅ Deprecation header on responses for deprecated features
+// Deprecation (RFC 9745): @ + Unix seconds, here 1 Mar 2024 00:00:00 UTC
+// Sunset (RFC 8594): HTTP-date, never earlier than Deprecation
 HTTP/1.1 200 OK
-Deprecation: Sun, 01 Sep 2024 00:00:00 GMT
+Deprecation: @1709251200
 Sunset: Sun, 01 Sep 2024 00:00:00 GMT
-Link: <https://docs.example.com/migration/search>; rel="deprecation"
+Link: <https://docs.example.com/migration/search>; rel="deprecation"; type="text/html"
 ```
 
 ```json

@@ -159,7 +159,7 @@ async def bulk_ship_orders(request: BulkShipRequest):
 
 ```yaml
 # ✅ OpenAPI spec for actions
-openapi: 3.0.0
+openapi: 3.2.1
 paths:
   /orders/{orderId}/ship:
     post:
