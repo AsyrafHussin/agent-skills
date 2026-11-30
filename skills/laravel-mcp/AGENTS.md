@@ -1,35 +1,39 @@
 # Laravel MCP - Complete Guide
 
-**Version:** 1.0.0
+**Version:** 1.1.0
 **Laravel Version:** 13.x
 **PHP Version:** 8.3+
 **Organization:** Laravel Community
-**Date:** March 2026
+**Date:** November 2026
+**Targets:** `laravel/mcp` ^1.0, tested on 1.3 (1.3.0), MCP protocol revision `2026-07-28`
 
 ## Overview
 
-Comprehensive guide for building MCP (Model Context Protocol) servers with Laravel. Contains 7 rules across 5 categories covering server creation, tool development, prompts, resources, authentication, and testing.
+Comprehensive guide for building MCP (Model Context Protocol) servers with Laravel. Contains 8 rules across 5 categories covering server creation, tool development, tool catalogs and progress, prompts, resources, authentication, and testing.
 
 ### Key Features
 
+- MCP protocol revision 2026-07-28 (server/discover, stateless requests)
 - MCP server creation with web and local transport
 - Tool development with JSON input/output schemas
 - Tool annotations (IsReadOnly, IsDestructive, IsIdempotent, IsOpenWorld)
 - Structured and streaming tool responses
+- Searchable tool catalogs (ToolSearch) and Response::progress notifications
 - Prompt templates with arguments and validation
 - Resources and resource templates with URI patterns
 - OAuth 2.1 authentication via Passport
+- Rate-limited OAuth dynamic client registration
 - Sanctum token-based authentication
 - Authorization with request user context
 - MCP Inspector for interactive debugging
-- Unit tests with assertOk, assertSee, assertHasErrors
+- Unit tests with assertOk, assertSee, assertHasErrors, structured content and progress assertions
 
 ## Categories
 
 This guide is organized into 5 categories:
 
 1. **Servers** (CRITICAL) — Creating and registering MCP servers
-2. **Tools** (HIGH) — Building tools with schemas, validation, and responses
+2. **Tools** (HIGH) — Building tools with schemas, validation, responses, catalogs, and progress
 3. **Prompts & Resources** (MEDIUM) — Prompt templates and data resources
 4. **Authentication** (HIGH) — OAuth 2.1, Sanctum, and authorization
 5. **Testing** (HIGH) — MCP Inspector and unit tests
@@ -39,6 +43,7 @@ This guide is organized into 5 categories:
 - [Laravel MCP Documentation](https://laravel.com/docs/13.x/mcp)
 - [Model Context Protocol](https://modelcontextprotocol.io/docs/getting-started/intro)
 - [Laravel MCP Repository](https://github.com/laravel/mcp)
+- [Laravel MCP Upgrade Guide](https://github.com/laravel/mcp/blob/v1.3.0/UPGRADE.md)
 
 ---
 
@@ -126,8 +131,10 @@ Mcp::local('weather', WeatherServer::class);
 - **Two transports**: Web (HTTP) for remote clients, local (stdio) for CLI assistants
 - **Middleware support**: Apply throttling, auth, and other middleware to web servers
 - **Declarative**: PHP attributes configure name, version, and instructions
+- **Protocol 2026-07-28**: Since laravel/mcp 1.0 the server speaks revision `2026-07-28`: clients call `server/discover` instead of the `initialize` handshake, every request carries its protocol version and client capabilities in `params._meta`, and web requests must send matching `MCP-Protocol-Version` / `Mcp-Method` / `Mcp-Name` headers. Legacy `initialize` clients (2025-11-25, 2025-06-18, 2025-03-26) still work
+- **Stateless**: There are no MCP sessions: `Request::sessionId()`, `MCP-Session-Id`, and the `SessionInitialized` event were removed. Do not keep per-session state in a tool; pass your own identifier through the arguments or `_meta` if you need to correlate calls
 
-Reference: [Laravel MCP — Creating Servers](https://laravel.com/docs/13.x/mcp#creating-servers)
+Reference: [Laravel MCP — Creating Servers](https://laravel.com/docs/13.x/mcp#creating-servers) · [Upgrade guide — 1.0](https://github.com/laravel/mcp/blob/v1.3.0/UPGRADE.md)
 
 ---
 
@@ -165,6 +172,7 @@ class WeatherTool extends Tool
 
 namespace App\Mcp\Tools;
 
+use App\Repositories\WeatherRepository;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -174,6 +182,10 @@ use Laravel\Mcp\Server\Tool;
 #[Description('Fetches the current weather forecast for a specified location.')]
 class CurrentWeatherTool extends Tool
 {
+    public function __construct(
+        protected WeatherRepository $weather,
+    ) {}
+
     public function handle(Request $request): Response
     {
         $validated = $request->validate([
@@ -228,15 +240,12 @@ class CurrentWeatherTool extends Tool { /* ... */ }
 ```
 
 ```php
-// Dependency injection — constructor and handle method
+// Dependency injection — MCP tools are resolved by the container, so you can
+// type-hint dependencies in the constructor (above) OR in handle() itself
 use App\Repositories\WeatherRepository;
 
 class CurrentWeatherTool extends Tool
 {
-    public function __construct(
-        private readonly WeatherRepository $weather,
-    ) {}
-
     public function handle(Request $request, WeatherRepository $weather): Response
     {
         return Response::text($weather->getForecastFor($request->get('location')));
@@ -276,7 +285,7 @@ class PremiumWeatherTool extends Tool
 - **Discoverable**: Input schema tells AI clients exactly what arguments to send
 - **Validated**: Laravel validation with clear error messages guides AI clients to fix inputs
 - **Type-safe**: Output schema lets AI clients parse structured results
-- **Injectable**: Constructor and handle-method DI — no manual service resolution
+- **Injectable**: Constructor and `handle()` method DI — no manual service resolution. A property such as `$this->weather` only exists if the constructor declares it (this differs from Laravel AI SDK tools, whose `handle()` accepts only the request)
 - **Annotated**: Annotations help AI clients understand side effects before calling
 
 Reference: [Laravel MCP — Tools](https://laravel.com/docs/13.x/mcp#tools)
@@ -323,10 +332,16 @@ public function handle(Request $request): Response
 ```
 
 ```php
-// Error response
+// Error response — $this->weather comes from constructor injection
+use App\Repositories\WeatherRepository;
+
+public function __construct(
+    protected WeatherRepository $weather,
+) {}
+
 public function handle(Request $request): Response
 {
-    if (!$this->weather->isAvailable()) {
+    if (! $this->weather->isAvailable()) {
         return Response::error('Unable to fetch weather data. Please try again.');
     }
 
@@ -423,6 +438,141 @@ return Response::make(
 - **Metadata**: Attach source, caching, and tracking info to responses
 
 Reference: [Laravel MCP — Tool Responses](https://laravel.com/docs/13.x/mcp#tool-responses)
+
+---
+
+title: Searchable Tool Catalogs and Progress Notifications
+impact: MEDIUM
+impactDescription: Keep large servers small in the client's context and report progress the standard way
+tags: tool, catalog, tool-search, progress, streaming, notifications
+---
+
+## Searchable Tool Catalogs and Progress Notifications
+
+**Impact: MEDIUM (Keep large servers small in the client's context and report progress the standard way)**
+
+A server that advertises dozens of tools fills the AI client's context with schemas it rarely needs. Put the less common tools in a searchable catalog with `ToolSearch`: the client sees only `search_tools` and `execute_tools` for them. For long-running tools, yield `Response::progress()` so clients receive standard `notifications/progress` messages instead of a custom notification method they do not understand.
+
+## Bad Example
+
+```php
+// Every tool advertised up front — each schema costs client context on every request
+class SupportServer extends Server
+{
+    protected array $tools = [
+        LookupOrderTool::class,
+        CreateTicketTool::class,
+        RefundHistoryTool::class,
+        ShippingCarriersTool::class,
+        InvoicePdfTool::class,
+        // ...30 more rarely used tools
+    ];
+}
+
+// Custom notification method for progress — generic MCP clients ignore it
+public function handle(Request $request): Generator
+{
+    foreach ($request->array('invoices') as $index => $invoice) {
+        yield Response::notification('invoices/progress', ['done' => $index + 1]);
+        $this->export($invoice);
+    }
+
+    yield Response::text('Export finished.');
+}
+```
+
+## Good Example
+
+```php
+namespace App\Mcp\Servers;
+
+use App\Mcp\Tools\CreateTicketTool;
+use App\Mcp\Tools\InvoicePdfTool;
+use App\Mcp\Tools\LookupOrderTool;
+use App\Mcp\Tools\RefundHistoryTool;
+use App\Mcp\Tools\ShippingCarriersTool;
+use Laravel\Mcp\Server;
+use Laravel\Mcp\Server\Tools\ToolSearch;
+
+class SupportServer extends Server
+{
+    protected array $tools = [
+        // Advertised directly: the tools most conversations need
+        LookupOrderTool::class,
+        CreateTicketTool::class,
+
+        // Found through search_tools and run through execute_tools
+        ToolSearch::class => [
+            RefundHistoryTool::class,
+            ShippingCarriersTool::class,
+            InvoicePdfTool::class,
+        ],
+    ];
+}
+```
+
+```php
+// config/mcp.php — limits for one execute_tools call (defaults shown)
+'tool_search' => [
+    'max_tool_calls' => 10,
+    'max_output_bytes' => 65_536,
+],
+```
+
+```php
+// Standard progress notifications from a streaming tool
+namespace App\Mcp\Tools;
+
+use Generator;
+use Laravel\Mcp\Request;
+use Laravel\Mcp\Response;
+use Laravel\Mcp\Server\Tool;
+
+class ExportInvoicesTool extends Tool
+{
+    public function handle(Request $request): Generator
+    {
+        $invoices = $request->array('invoices');
+
+        foreach ($invoices as $index => $invoice) {
+            yield Response::progress(
+                $index + 1,
+                total: count($invoices),
+                message: "Exporting invoice {$invoice}...",
+            );
+
+            $this->export($invoice);
+        }
+
+        yield Response::text('Export finished.');
+    }
+
+    protected function export(string $invoice): void
+    {
+        // ...
+    }
+}
+```
+
+```php
+// Test the emitted progress
+$response = SupportServer::tool(ExportInvoicesTool::class, ['invoices' => ['INV-1', 'INV-2']]);
+
+$response
+    ->assertOk()
+    ->assertSentProgress(1, total: 2, message: 'Exporting invoice INV-1...')
+    ->assertSentProgress(2, total: 2);
+```
+
+## Why
+
+- **Smaller context**: Catalog tools are not listed up front; the client searches them by name, description, and input schema only when needed
+- **Same rules**: Conditional registration (`shouldRegister()`) still applies when catalog tools are searched or executed
+- **Bounded execution**: `mcp.tool_search.max_tool_calls` and `max_output_bytes` cap what one `execute_tools` call can run and return
+- **Standard progress**: `Response::progress()` emits `notifications/progress` with the request's `_meta.progressToken` attached; if the client sent no token, the notifications are omitted, so never rely on them for results
+- **Web streaming**: On `Mcp::web` servers a generator opens an SSE stream and sends each yielded message as an event
+
+Reference: [Laravel MCP — Searchable Tool Catalogs](https://laravel.com/docs/13.x/mcp#searchable-tool-catalogs) · [Streaming Responses](https://laravel.com/docs/13.x/mcp#streaming-responses)
 
 ---
 
@@ -727,10 +877,18 @@ Mcp::web('/mcp/admin', AdminServer::class);
 ```php
 // OAuth 2.1 with Passport — recommended for MCP specification compliance
 use App\Mcp\Servers\WeatherServer;
+use Illuminate\Support\Facades\Route;
 use Laravel\Mcp\Facades\Mcp;
 
-// Register OAuth discovery and client registration routes
-Mcp::oauthRoutes();
+// Register OAuth discovery and client registration routes. Dynamic client
+// registration is public by design (RFC 7591) and every call creates an OAuth
+// client row, so rate-limit it...
+Route::middleware('throttle:10,1')->group(function () {
+    Mcp::oauthRoutes();
+});
+
+// ...or turn registration off when your clients are registered ahead of time
+// Mcp::oauthRoutes(registration: false);
 
 // Protect server with Passport auth
 Mcp::web('/mcp/weather', WeatherServer::class)
@@ -753,16 +911,18 @@ Mcp::web('/mcp/weather', WeatherServer::class)
 
 ```php
 // Authorization inside tools — check user permissions
+use App\Repositories\WeatherRepository;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 
-public function handle(Request $request): Response
+// WeatherRepository is injected into handle() by the container
+public function handle(Request $request, WeatherRepository $weather): Response
 {
-    if (!$request->user()->can('read-weather')) {
+    if (! $request->user()->can('read-weather')) {
         return Response::error('Permission denied.');
     }
 
-    return Response::text($this->weather->get($request->get('location')));
+    return Response::text($weather->get($request->get('location')));
 }
 ```
 
@@ -784,12 +944,13 @@ public function boot(): void
 ## Why
 
 - **MCP spec compliance**: OAuth 2.1 is the documented MCP authentication mechanism
+- **Throttle registration**: The dynamic client registration route from `Mcp::oauthRoutes()` is unauthenticated and writes a new OAuth client per call; wrap it in `throttle` or pass `registration: false`
 - **Sanctum fallback**: Use Sanctum if Passport is not already installed
 - **Middleware**: Apply throttling, CORS, and custom middleware alongside auth
 - **Authorization**: `$request->user()->can()` for fine-grained tool access control
 - **Per-tool control**: Return `Response::error()` for unauthorized actions
 
-Reference: [Laravel MCP — Authentication](https://laravel.com/docs/13.x/mcp#authentication)
+Reference: [Laravel MCP — Authentication](https://laravel.com/docs/13.x/mcp#authentication) · [Rate Limiting OAuth Routes](https://laravel.com/docs/13.x/mcp#rate-limiting-oauth-routes)
 
 ---
 
@@ -810,6 +971,10 @@ Use the MCP Inspector for interactive debugging and write unit tests with assert
 ```php
 // Testing MCP tools by making raw HTTP calls — fragile and verbose
 test('weather tool works', function () {
+    // Since laravel/mcp 1.0 (protocol revision 2026-07-28) every Mcp::web route runs
+    // ValidateMcpHeaders: a modern request must carry protocol metadata in params._meta
+    // AND matching MCP-Protocol-Version, Mcp-Method and Mcp-Name headers, or it gets
+    // HTTP 400 with JSON-RPC error -32020. Hand-built payloads like this drift out of date.
     $response = $this->postJson('/mcp/weather', [
         'jsonrpc' => '2.0',
         'method' => 'tools/call',
@@ -886,6 +1051,26 @@ $response = WeatherServer::actingAs($user)->tool(
     ['location' => 'NYC'],
 );
 $response->assertOk();
+
+// Simulate a client that advertises capabilities (none by default)
+$response = WeatherServer::withClientCapabilities([
+    'sampling' => ['tools' => []],
+])->tool(CurrentWeatherTool::class);
+```
+
+```php
+// Structured content assertions (full set from laravel/mcp 1.2); paths use "dot" notation
+$response = WeatherServer::tool(ForecastTool::class, ['locations' => ['New York City', 'Boston']]);
+
+$response
+    ->assertStructuredContentCount(2, 'data')
+    ->assertStructuredContentPath('data.0.location', 'New York City')
+    ->assertStructuredContentPath('data.0.temperature', fn (int $temperature): bool => $temperature > 70)
+    ->assertStructuredContentStructure([
+        'data' => [
+            '*' => ['location', 'temperature'],
+        ],
+    ]);
 ```
 
 ```php
@@ -906,6 +1091,14 @@ $response->assertSentNotification('processing/progress', [
 ]);
 $response->assertNotificationCount(5);
 
+// Standard progress notifications from Response::progress (laravel/mcp 1.2.1+)
+$response
+    ->assertSentProgress(1, total: 2, message: 'Importing report.csv...')
+    ->assertSentProgress(2, total: 2);
+
+// JSON-RPC error code (and optional error data)
+$response->assertErrorCode(-32602);
+
 // Debug — inspect raw response
 $response->dd();
 $response->dump();
@@ -915,6 +1108,8 @@ $response->dump();
 
 - **Inspector**: Interactive UI to test tools, prompts, and resources without writing code
 - **First-class assertions**: `assertOk()`, `assertSee()`, `assertHasErrors()` — clean and readable
+- **Protocol-proof**: `Server::tool()` / `prompt()` / `resource()` build valid requests for you; raw `postJson()` JSON-RPC must track the `_meta` fields and MCP headers that `ValidateMcpHeaders` checks since 1.0
+- **Structured output**: `assertStructuredContent*()` checks paths, counts, and shape instead of matching JSON text
 - **Auth testing**: `actingAs()` tests authorization logic in tools and resources
 - **Streaming**: Assert notifications sent during long-running tool operations
 - **Metadata**: Assert tool name, title, and description match expectations

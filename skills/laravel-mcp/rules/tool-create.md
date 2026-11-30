@@ -33,6 +33,7 @@ class WeatherTool extends Tool
 
 namespace App\Mcp\Tools;
 
+use App\Repositories\WeatherRepository;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -42,6 +43,10 @@ use Laravel\Mcp\Server\Tool;
 #[Description('Fetches the current weather forecast for a specified location.')]
 class CurrentWeatherTool extends Tool
 {
+    public function __construct(
+        protected WeatherRepository $weather,
+    ) {}
+
     public function handle(Request $request): Response
     {
         $validated = $request->validate([
@@ -96,15 +101,12 @@ class CurrentWeatherTool extends Tool { /* ... */ }
 ```
 
 ```php
-// Dependency injection — constructor and handle method
+// Dependency injection — MCP tools are resolved by the container, so you can
+// type-hint dependencies in the constructor (above) OR in handle() itself
 use App\Repositories\WeatherRepository;
 
 class CurrentWeatherTool extends Tool
 {
-    public function __construct(
-        private readonly WeatherRepository $weather,
-    ) {}
-
     public function handle(Request $request, WeatherRepository $weather): Response
     {
         return Response::text($weather->getForecastFor($request->get('location')));
@@ -144,7 +146,7 @@ class PremiumWeatherTool extends Tool
 - **Discoverable**: Input schema tells AI clients exactly what arguments to send
 - **Validated**: Laravel validation with clear error messages guides AI clients to fix inputs
 - **Type-safe**: Output schema lets AI clients parse structured results
-- **Injectable**: Constructor and handle-method DI — no manual service resolution
+- **Injectable**: Constructor and `handle()` method DI — no manual service resolution. A property such as `$this->weather` only exists if the constructor declares it (this differs from Laravel AI SDK tools, whose `handle()` accepts only the request)
 - **Annotated**: Annotations help AI clients understand side effects before calling
 
 Reference: [Laravel MCP — Tools](https://laravel.com/docs/13.x/mcp#tools)

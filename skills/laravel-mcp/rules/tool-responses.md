@@ -39,10 +39,16 @@ public function handle(Request $request): Response
 ```
 
 ```php
-// Error response
+// Error response — $this->weather comes from constructor injection
+use App\Repositories\WeatherRepository;
+
+public function __construct(
+    protected WeatherRepository $weather,
+) {}
+
 public function handle(Request $request): Response
 {
-    if (!$this->weather->isAvailable()) {
+    if (! $this->weather->isAvailable()) {
         return Response::error('Unable to fetch weather data. Please try again.');
     }
 

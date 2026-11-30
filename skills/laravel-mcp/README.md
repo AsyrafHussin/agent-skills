@@ -1,14 +1,17 @@
 # Laravel MCP
 
-Comprehensive guide for building MCP (Model Context Protocol) servers with Laravel. 7 rules across 5 categories.
+Comprehensive guide for building MCP (Model Context Protocol) servers with Laravel. 8 rules across 5 categories.
 
-**Version:** 1.0.0
+**Version:** 1.1.0 (November 2026)
+
+**Targets:** `laravel/mcp` ^1.0, tested on 1.3 (1.3.0), MCP protocol revision `2026-07-28`
 
 ## Overview
 
 This skill provides guidance for:
 - Creating and registering MCP servers (web and local)
 - Building tools with input/output schemas and responses
+- Searchable tool catalogs and progress notifications
 - Defining prompts with arguments and validation
 - Exposing resources and resource templates
 - Protecting servers with OAuth 2.1, Sanctum, or custom auth
@@ -20,7 +23,7 @@ This skill provides guidance for:
 Create and register MCP servers for web (HTTP) and local (Artisan CLI) transports.
 
 ### 2. Tools (High)
-Build tools with JSON schemas, validation, dependency injection, annotations, and multiple response types.
+Build tools with JSON schemas, validation, dependency injection, annotations, multiple response types, searchable catalogs, and progress notifications.
 
 ### 3. Prompts & Resources (Medium)
 Define reusable prompt templates and expose data resources for AI client context.
@@ -29,7 +32,7 @@ Define reusable prompt templates and expose data resources for AI client context
 Protect MCP servers with OAuth 2.1 (Passport), Sanctum tokens, or custom middleware.
 
 ### 5. Testing (High)
-Test servers with MCP Inspector and write unit tests with assertions.
+Test servers with MCP Inspector and write unit tests with assertions, including structured content and progress.
 
 ## Rules
 
@@ -38,6 +41,7 @@ Test servers with MCP Inspector and write unit tests with assertions.
 | `server-create-register` | Servers | CRITICAL |
 | `tool-create` | Tools | HIGH |
 | `tool-responses` | Tools | HIGH |
+| `tool-catalog-progress` | Tools | MEDIUM |
 | `prompt-create` | Prompts & Resources | MEDIUM |
 | `resource-create` | Prompts & Resources | MEDIUM |
 | `auth-protect` | Authentication | HIGH |

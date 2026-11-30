@@ -16,6 +16,10 @@ Use the MCP Inspector for interactive debugging and write unit tests with assert
 ```php
 // Testing MCP tools by making raw HTTP calls — fragile and verbose
 test('weather tool works', function () {
+    // Since laravel/mcp 1.0 (protocol revision 2026-07-28) every Mcp::web route runs
+    // ValidateMcpHeaders: a modern request must carry protocol metadata in params._meta
+    // AND matching MCP-Protocol-Version, Mcp-Method and Mcp-Name headers, or it gets
+    // HTTP 400 with JSON-RPC error -32020. Hand-built payloads like this drift out of date.
     $response = $this->postJson('/mcp/weather', [
         'jsonrpc' => '2.0',
         'method' => 'tools/call',
@@ -92,6 +96,26 @@ $response = WeatherServer::actingAs($user)->tool(
     ['location' => 'NYC'],
 );
 $response->assertOk();
+
+// Simulate a client that advertises capabilities (none by default)
+$response = WeatherServer::withClientCapabilities([
+    'sampling' => ['tools' => []],
+])->tool(CurrentWeatherTool::class);
+```
+
+```php
+// Structured content assertions (full set from laravel/mcp 1.2); paths use "dot" notation
+$response = WeatherServer::tool(ForecastTool::class, ['locations' => ['New York City', 'Boston']]);
+
+$response
+    ->assertStructuredContentCount(2, 'data')
+    ->assertStructuredContentPath('data.0.location', 'New York City')
+    ->assertStructuredContentPath('data.0.temperature', fn (int $temperature): bool => $temperature > 70)
+    ->assertStructuredContentStructure([
+        'data' => [
+            '*' => ['location', 'temperature'],
+        ],
+    ]);
 ```
 
 ```php
@@ -112,6 +136,14 @@ $response->assertSentNotification('processing/progress', [
 ]);
 $response->assertNotificationCount(5);
 
+// Standard progress notifications from Response::progress (laravel/mcp 1.2.1+)
+$response
+    ->assertSentProgress(1, total: 2, message: 'Importing report.csv...')
+    ->assertSentProgress(2, total: 2);
+
+// JSON-RPC error code (and optional error data)
+$response->assertErrorCode(-32602);
+
 // Debug — inspect raw response
 $response->dd();
 $response->dump();
@@ -121,6 +153,8 @@ $response->dump();
 
 - **Inspector**: Interactive UI to test tools, prompts, and resources without writing code
 - **First-class assertions**: `assertOk()`, `assertSee()`, `assertHasErrors()` — clean and readable
+- **Protocol-proof**: `Server::tool()` / `prompt()` / `resource()` build valid requests for you; raw `postJson()` JSON-RPC must track the `_meta` fields and MCP headers that `ValidateMcpHeaders` checks since 1.0
+- **Structured output**: `assertStructuredContent*()` checks paths, counts, and shape instead of matching JSON text
 - **Auth testing**: `actingAs()` tests authorization logic in tools and resources
 - **Streaming**: Assert notifications sent during long-running tool operations
 - **Metadata**: Assert tool name, title, and description match expectations

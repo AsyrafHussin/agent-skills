@@ -4,14 +4,16 @@ description: Laravel MCP server development. Use when building MCP servers, tool
 license: MIT
 metadata:
   author: Laravel Community
-  version: "1.0.0"
+  version: "1.1.0"
   laravelVersion: "13.x"
   phpVersion: "8.3+"
 ---
 
 # Laravel MCP
 
-Comprehensive guide for building MCP (Model Context Protocol) servers with Laravel. Contains 7 rules across 5 categories for exposing tools, prompts, and resources to AI clients.
+Comprehensive guide for building MCP (Model Context Protocol) servers with Laravel. Contains 8 rules across 5 categories for exposing tools, prompts, and resources to AI clients.
+
+**Version 1.1.0 (November 2026).** Targets `laravel/mcp` ^1.0, tested on 1.3 (1.3.0), MCP protocol revision `2026-07-28` (`server/discover`, no sessions; legacy `initialize` clients still served).
 
 ## When to Apply
 
@@ -22,6 +24,7 @@ Reference these guidelines when:
 - Exposing resources for AI context
 - Protecting MCP servers with OAuth or Sanctum
 - Testing MCP servers, tools, prompts, and resources
+- Servers with many tools (searchable catalogs) or long-running tools (progress)
 
 ## Rule Categories by Priority
 
@@ -37,12 +40,13 @@ Reference these guidelines when:
 
 ### 1. Servers (CRITICAL)
 
-- `server-create-register` - Create and register web or local MCP servers
+- `server-create-register` - Create and register web or local MCP servers; protocol 2026-07-28, stateless (no `sessionId()`)
 
 ### 2. Tools (HIGH)
 
-- `tool-create` - Create tools with input/output schemas, DI, and annotations
+- `tool-create` - Create tools with input/output schemas, constructor or `handle()` DI, and annotations
 - `tool-responses` - Text, error, structured, streaming, and multi-content responses
+- `tool-catalog-progress` - `ToolSearch` catalogs (`search_tools` / `execute_tools`) and `Response::progress()`
 
 ### 3. Prompts & Resources (MEDIUM)
 
@@ -51,11 +55,11 @@ Reference these guidelines when:
 
 ### 4. Authentication (HIGH)
 
-- `auth-protect` - Protect servers with OAuth 2.1, Sanctum, or custom auth
+- `auth-protect` - Protect servers with OAuth 2.1, Sanctum, or custom auth; throttle `Mcp::oauthRoutes()`
 
 ### 5. Testing (HIGH)
 
-- `test-unit` - Test with MCP Inspector and unit tests
+- `test-unit` - MCP Inspector, `Server::tool()` unit tests, structured content and progress assertions (not raw JSON-RPC)
 
 ## Essential Patterns
 

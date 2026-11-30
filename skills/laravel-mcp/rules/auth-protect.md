@@ -24,10 +24,18 @@ Mcp::web('/mcp/admin', AdminServer::class);
 ```php
 // OAuth 2.1 with Passport — recommended for MCP specification compliance
 use App\Mcp\Servers\WeatherServer;
+use Illuminate\Support\Facades\Route;
 use Laravel\Mcp\Facades\Mcp;
 
-// Register OAuth discovery and client registration routes
-Mcp::oauthRoutes();
+// Register OAuth discovery and client registration routes. Dynamic client
+// registration is public by design (RFC 7591) and every call creates an OAuth
+// client row, so rate-limit it...
+Route::middleware('throttle:10,1')->group(function () {
+    Mcp::oauthRoutes();
+});
+
+// ...or turn registration off when your clients are registered ahead of time
+// Mcp::oauthRoutes(registration: false);
 
 // Protect server with Passport auth
 Mcp::web('/mcp/weather', WeatherServer::class)
@@ -50,16 +58,18 @@ Mcp::web('/mcp/weather', WeatherServer::class)
 
 ```php
 // Authorization inside tools — check user permissions
+use App\Repositories\WeatherRepository;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 
-public function handle(Request $request): Response
+// WeatherRepository is injected into handle() by the container
+public function handle(Request $request, WeatherRepository $weather): Response
 {
-    if (!$request->user()->can('read-weather')) {
+    if (! $request->user()->can('read-weather')) {
         return Response::error('Permission denied.');
     }
 
-    return Response::text($this->weather->get($request->get('location')));
+    return Response::text($weather->get($request->get('location')));
 }
 ```
 
@@ -81,9 +91,10 @@ public function boot(): void
 ## Why
 
 - **MCP spec compliance**: OAuth 2.1 is the documented MCP authentication mechanism
+- **Throttle registration**: The dynamic client registration route from `Mcp::oauthRoutes()` is unauthenticated and writes a new OAuth client per call; wrap it in `throttle` or pass `registration: false`
 - **Sanctum fallback**: Use Sanctum if Passport is not already installed
 - **Middleware**: Apply throttling, CORS, and custom middleware alongside auth
 - **Authorization**: `$request->user()->can()` for fine-grained tool access control
 - **Per-tool control**: Return `Response::error()` for unauthorized actions
 
-Reference: [Laravel MCP — Authentication](https://laravel.com/docs/13.x/mcp#authentication)
+Reference: [Laravel MCP — Authentication](https://laravel.com/docs/13.x/mcp#authentication) · [Rate Limiting OAuth Routes](https://laravel.com/docs/13.x/mcp#rate-limiting-oauth-routes)
