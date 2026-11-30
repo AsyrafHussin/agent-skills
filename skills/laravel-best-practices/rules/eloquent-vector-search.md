@@ -1,15 +1,17 @@
 ---
 title: Vector / Semantic Search
 impact: MEDIUM
-impactDescription: AI-powered similarity search with pgvector
-tags: eloquent, database, vector, embeddings, search, ai, pgvector
+impactDescription: AI-powered similarity search with pgvector or MariaDB 11.7+
+tags: eloquent, database, vector, embeddings, search, ai, pgvector, mariadb
 ---
 
 ## Vector / Semantic Search
 
-**Impact: MEDIUM (AI-powered similarity search with pgvector)**
+**Impact: MEDIUM (AI-powered similarity search with pgvector or MariaDB 11.7+)**
 
-Laravel 13 adds native vector column support and similarity query methods for PostgreSQL with pgvector. Use these to build semantic search, recommendation engines, and RAG (retrieval-augmented generation) features.
+Laravel 13 has vector columns, vector indexes, the `AsVector` cast and similarity query methods for **PostgreSQL with the `pgvector` extension** and **MariaDB 11.7 or later**. Use these to build semantic search, recommendation engines, and RAG (retrieval-augmented generation) features.
+
+History, so you know what an older codebase can use: the `vector()` column type has existed since Laravel 11.25 (PostgreSQL); the Laravel 13 docs cover the query clauses, `AsVector` and vector indexes; MariaDB vector indexes arrived in 13.13 and MariaDB distance queries in 13.27.
 
 ## Bad Example
 
@@ -50,7 +52,7 @@ class DocumentController extends Controller
 ## Good Example
 
 ```php
-// Migration — use vector column with pgvector extension
+// Migration — vector column (PostgreSQL + pgvector, or MariaDB 11.7+)
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -59,13 +61,13 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::ensureVectorExtensionExists();
+        Schema::ensureVectorExtensionExists();   // PostgreSQL only: loads pgvector
 
         Schema::create('documents', function (Blueprint $table) {
             $table->id();
             $table->string('title');
             $table->text('content');
-            $table->vector('embedding', dimensions: 1536)->index();
+            $table->vector('embedding', dimensions: 1536)->index();   // vector index (cosine distance)
             $table->timestamps();
         });
     }
@@ -73,9 +75,10 @@ return new class extends Migration
 ```
 
 ```php
-// Model — cast vector column to array
+// Model — AsVector casts the vector column to and from an array of floats
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\AsVector;
 use Illuminate\Database\Eloquent\Model;
 
 class Document extends Model
@@ -85,7 +88,7 @@ class Document extends Model
     protected function casts(): array
     {
         return [
-            'embedding' => 'array',
+            'embedding' => AsVector::class,
         ];
     }
 }
@@ -95,9 +98,9 @@ class Document extends Model
 // Query — use whereVectorSimilarTo for similarity search
 use App\Models\Document;
 
-// Pass a string — Laravel auto-generates embeddings
+// Pass a string — Laravel generates the embedding with the Laravel AI SDK
 $documents = Document::query()
-    ->whereVectorSimilarTo('embedding', 'best wineries in Napa Valley')
+    ->whereVectorSimilarTo('embedding', 'refund policy for late deliveries')
     ->limit(10)
     ->get();
 
@@ -123,11 +126,11 @@ $documents = Document::query()
 // Generate embeddings with Laravel AI SDK (Laravel 13+)
 use Illuminate\Support\Str;
 
-$embeddings = Str::of('Napa Valley has great wine.')->toEmbeddings();
+$embeddings = Str::of('Orders ship within two business days.')->toEmbeddings();
 
 // Store document with embedding
 Document::create([
-    'title' => 'Wine Guide',
+    'title' => 'Shipping Policy',
     'content' => $content,
     'embedding' => Str::of($content)->toEmbeddings(),
 ]);
@@ -135,10 +138,11 @@ Document::create([
 
 ## Why
 
-- **Database-level search**: pgvector handles similarity computation — orders of magnitude faster than PHP
-- **Indexed**: HNSW index enables sub-millisecond similarity search on millions of rows
+- **Database-level search**: the database computes similarity — orders of magnitude faster than PHP
+- **Indexed**: a vector index (`->index()` on the column, or `vectorIndex()`) keeps similarity search fast on large tables
 - **Native integration**: `whereVectorSimilarTo` works with Eloquent builder — chain with scopes, pagination, etc.
 - **Auto-embedding**: Pass a string and Laravel generates embeddings automatically via AI SDK
-- **PostgreSQL only**: Requires PostgreSQL with pgvector extension
+- **Supported databases**: PostgreSQL with the `pgvector` extension, or MariaDB 11.7+ — not MySQL or SQLite
+- **Typed attribute**: `AsVector` returns an array of floats and accepts an array or a collection when setting
 
-Reference: [Laravel 13 Documentation — Queries](https://laravel.com/docs/13.x/queries#vector-similarity-clauses)
+Reference: [Laravel 13 — Queries: Vector Similarity Clauses](https://laravel.com/docs/13.x/queries#vector-similarity-clauses) · [Laravel 13 — Migrations: vector()](https://laravel.com/docs/13.x/migrations#column-method-vector) · [Laravel 13 — Eloquent: Vector Casting](https://laravel.com/docs/13.x/eloquent-mutators#vector-casting)

@@ -227,20 +227,71 @@ Response structure is consistent:
 }
 ```
 
-## JSON:API Resources (Laravel 13+)
+## JSON:API Resources (Laravel 12.45+, documented in 13.x)
 
-Laravel 13 adds first-party JSON:API resource support for APIs that need JSON:API specification compliance. Use these when building APIs that must follow the [JSON:API spec](https://jsonapi.org/); for standard APIs, `JsonResource` above remains the recommended approach.
+For APIs that must follow the [JSON:API specification](https://jsonapi.org/), extend `Illuminate\Http\Resources\JsonApi\JsonApiResource` instead of `JsonResource`. It builds the `type` / `id` / `attributes` / `relationships` structure, handles `include` and sparse fieldsets (`?fields[orders]=number,total`), and sets the `Content-Type: application/vnd.api+json` header. For standard APIs, `JsonResource` above remains the recommended approach.
+
+```bash
+php artisan make:resource OrderResource --json-api
+```
 
 ```php
-// JSON:API resources handle:
-// - Resource object serialization with type/id/attributes
-// - Relationship inclusion (included member)
-// - Sparse fieldsets (?fields[users]=name,email)
-// - JSON:API-compliant links and response headers
+namespace App\Http\Resources;
 
-// Use JsonResource for most APIs.
-// Use JSON:API resources only when clients require JSON:API compliance.
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\JsonApi\JsonApiResource;
+
+class OrderResource extends JsonApiResource
+{
+    // Attributes read straight from the model
+    public $attributes = [
+        'number',
+        'total',
+        'created_at',
+    ];
+
+    // Included only when the client asks: ?include=customer,lines
+    public $relationships = [
+        'customer' => CustomerResource::class,
+        'lines',
+    ];
+
+    // Optional: override the type derived from the class name ("orders")
+    public function toType(Request $request): string
+    {
+        return 'orders';
+    }
+}
 ```
+
+```php
+// Controller — returned like any other resource
+public function show(Order $order): OrderResource
+{
+    return new OrderResource($order);
+}
+
+public function index(): mixed
+{
+    return OrderResource::collection(Order::paginate());
+}
+```
+
+```json
+{
+    "data": {
+        "id": "1",
+        "type": "orders",
+        "attributes": {
+            "number": "ORD-1001",
+            "total": 120.5,
+            "created_at": "2026-11-02T08:15:00.000000Z"
+        }
+    }
+}
+```
+
+`JsonApiResource` serializes responses only. Parsing incoming JSON:API filters and sorts is up to your controller or a query-builder package.
 
 ## Why
 
@@ -251,3 +302,6 @@ Laravel 13 adds first-party JSON:API resource support for APIs that need JSON:AP
 - **Pagination**: Automatic pagination metadata
 - **API versioning**: Easy to create v2 resources
 - **Documentation**: Resource classes document your API structure
+- **JSON:API when required**: `JsonApiResource` (`make:resource --json-api`) handles the spec's structure, includes and sparse fieldsets
+
+Reference: [Laravel 13 — Eloquent: API Resources](https://laravel.com/docs/13.x/eloquent-resources) · [Laravel 13 — Eloquent: JSON:API Resources](https://laravel.com/docs/13.x/eloquent-resources#jsonapi-resources)

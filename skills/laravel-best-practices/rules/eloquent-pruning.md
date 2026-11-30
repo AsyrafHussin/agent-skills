@@ -83,7 +83,9 @@ class ActivityLog extends Model
 ```
 
 ```php
-// For soft-deletable models, use MassPrunable for efficiency
+// MassPrunable: one bulk DELETE query per chunk — fast, but models are never loaded,
+// so pruning() is not called and no deleting/deleted events fire.
+// Use it only when nothing must happen per row. (Soft-deletable models are force-deleted.)
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;

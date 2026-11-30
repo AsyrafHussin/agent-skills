@@ -1,14 +1,14 @@
 # Laravel 13 Best Practices - Complete Guide
 
-**Version:** 2.1.0
-**Laravel Version:** 13.x
+**Version:** 2.2.0
+**Laravel Version:** 13.x (tested 13.43+)
 **PHP Version:** 8.3+
 **Organization:** Laravel Community
-**Date:** March 2026
+**Date:** November 2026
 
 ## Overview
 
-Comprehensive best practices guide for Laravel 13 applications, designed for AI agents and LLMs. Contains 31 rules across 7 categories, prioritized by impact from critical (architecture and database patterns) to incremental (performance optimization). Each rule includes detailed explanations, real-world examples comparing incorrect vs. correct implementations using PHP 8.3 and Laravel 13 features, and specific impact metrics to guide automated refactoring and code generation.
+Comprehensive best practices guide for Laravel 13 applications, designed for AI agents and LLMs. Contains 32 rules across 7 categories, prioritized by impact from critical (architecture and database patterns) to incremental (performance optimization). Each rule includes detailed explanations, real-world examples comparing incorrect vs. correct implementations using PHP 8.3 and Laravel 13 features, and specific impact metrics to guide automated refactoring and code generation.
 
 ### Key Features
 
@@ -21,6 +21,10 @@ Comprehensive best practices guide for Laravel 13 applications, designed for AI 
 - API resources for response transformation
 - Modern PHP 8.3 syntax (readonly properties, constructor promotion)
 - Laravel 13 patterns and conventions
+- PHP attributes for controller middleware and authorization (`#[Middleware]`, `#[Authorize]`)
+- Eloquent model attributes (`#[Table]`, `#[Fillable]`, `#[Scope]`, `#[ScopedBy]`)
+- Vector / semantic search (PostgreSQL + pgvector or MariaDB 11.7+)
+- Centralized queue routing
 
 ## Categories
 
@@ -49,7 +53,7 @@ This guide is organized into 7 categories, prioritized by their impact on applic
 **Impact:** CRITICAL  
 **Description:** Foundational patterns for organizing Laravel applications. Service classes, action classes, DTOs, and proper separation of concerns are essential for maintainable, scalable codebases. These patterns determine long-term code quality and team productivity.
 
-**Rules in this category:** 7
+**Rules in this category:** 8
 
 ---
 
@@ -134,7 +138,9 @@ readonly class Email
         return $this->value();
     }
 }
+```
 
+```php
 // Money value object with proper precision
 namespace App\ValueObjects;
 
@@ -200,7 +206,9 @@ readonly class Money
         }
     }
 }
+```
 
+```php
 // Phone number value object
 namespace App\ValueObjects;
 
@@ -250,21 +258,24 @@ readonly class PhoneNumber
         return $this->countryCode . $this->number;
     }
 }
+```
 
+```php
 // Using value objects with Eloquent casts
 namespace App\Casts;
 
 use App\ValueObjects\Email;
 use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
+use Illuminate\Database\Eloquent\Model;
 
 class EmailCast implements CastsAttributes
 {
-    public function get($model, string $key, $value, array $attributes): ?Email
+    public function get(Model $model, string $key, mixed $value, array $attributes): ?Email
     {
         return $value ? new Email($value) : null;
     }
 
-    public function set($model, string $key, $value, array $attributes): ?string
+    public function set(Model $model, string $key, mixed $value, array $attributes): ?string
     {
         if ($value instanceof Email) {
             return $value->value();
@@ -273,7 +284,9 @@ class EmailCast implements CastsAttributes
         return $value ? (new Email($value))->value() : null;
     }
 }
+```
 
+```php
 // Model using value objects
 class User extends Model
 {
@@ -346,7 +359,7 @@ class UserService
 ## Good Example
 
 ```php
-// Single-purpose action class
+// app/Actions/User/RegisterUserAction.php
 namespace App\Actions\User;
 
 use App\Models\User;
@@ -373,8 +386,10 @@ class RegisterUserAction
         return $user;
     }
 }
+```
 
-// Another focused action
+```php
+// app/Actions/User/SendWelcomeEmailAction.php
 namespace App\Actions\User;
 
 use App\Models\User;
@@ -387,8 +402,10 @@ class SendWelcomeEmailAction
         $user->notify(new WelcomeNotification());
     }
 }
+```
 
-// Action for profile updates
+```php
+// app/Actions/User/UpdateUserProfileAction.php
 namespace App\Actions\User;
 
 use App\Models\User;
@@ -413,8 +430,18 @@ class UpdateUserProfileAction
         return Storage::disk('public')->put('avatars', $avatar);
     }
 }
+```
 
+```php
 // Controller using actions
+namespace App\Http\Controllers;
+
+use App\Actions\User\RegisterUserAction;
+use App\Actions\User\UpdateUserProfileAction;
+use App\Http\Requests\RegisterUserRequest;
+use App\Http\Requests\UpdateUserProfileRequest;
+use App\Http\Resources\UserResource;
+
 class UserController extends Controller
 {
     public function store(
@@ -516,7 +543,9 @@ interface ProductRepositoryInterface
     public function update(Product $product, array $data): Product;
     public function delete(Product $product): bool;
 }
+```
 
+```php
 // Repository implementation
 namespace App\Repositories;
 
@@ -607,7 +636,9 @@ class ProductRepository implements ProductRepositoryInterface
         return $product->delete();
     }
 }
+```
 
+```php
 // Bind in service provider
 namespace App\Providers;
 
@@ -623,7 +654,9 @@ class RepositoryServiceProvider extends ServiceProvider
         );
     }
 }
+```
 
+```php
 // Clean controller
 class ProductController extends Controller
 {
@@ -800,7 +833,11 @@ app/
 // Domain service provider for registering domain bindings
 namespace App\Infrastructure\Providers;
 
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use App\Domain\Order\Events\OrderPlaced;
+use App\Domain\Order\Listeners\SendOrderConfirmation;
+use App\Domain\Order\Listeners\UpdateInventory;
 use App\Domain\Order\Repositories\OrderRepositoryInterface;
 use App\Domain\Order\Repositories\OrderRepository;
 
@@ -824,7 +861,10 @@ class OrderServiceProvider extends ServiceProvider
     }
 }
 
-// Autoload in composer.json
+```
+
+```json
+// composer.json autoload section
 {
     "autoload": {
         "psr-4": {
@@ -912,7 +952,9 @@ class OrderPlaced
         public readonly Order $order
     ) {}
 }
+```
 
+```php
 // Listeners for different concerns
 namespace App\Listeners;
 
@@ -992,26 +1034,39 @@ class SyncOrderToExternalSystems implements ShouldQueue
         Http::post('https://shipping.example.com/orders', $order->toArray());
     }
 }
+```
 
-// Register in EventServiceProvider
+```php
+// Register listeners in AppServiceProvider::boot() (Laravel 11+)
 namespace App\Providers;
 
-use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
+use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\Event;
+use App\Events\OrderPlaced;
+use App\Listeners\SendOrderConfirmation;
+use App\Listeners\UpdateInventory;
+use App\Listeners\TrackOrderAnalytics;
+use App\Listeners\NotifyAdminOfNewOrder;
+use App\Listeners\UpdateLoyaltyPoints;
+use App\Listeners\SyncOrderToExternalSystems;
 
-class EventServiceProvider extends ServiceProvider
+class AppServiceProvider extends ServiceProvider
 {
-    protected $listen = [
-        \App\Events\OrderPlaced::class => [
-            \App\Listeners\SendOrderConfirmation::class,
-            \App\Listeners\UpdateInventory::class,
-            \App\Listeners\TrackOrderAnalytics::class,
-            \App\Listeners\NotifyAdminOfNewOrder::class,
-            \App\Listeners\UpdateLoyaltyPoints::class,
-            \App\Listeners\SyncOrderToExternalSystems::class,
-        ],
-    ];
+    public function boot(): void
+    {
+        Event::listen(OrderPlaced::class, [
+            SendOrderConfirmation::class,
+            UpdateInventory::class,
+            TrackOrderAnalytics::class,
+            NotifyAdminOfNewOrder::class,
+            UpdateLoyaltyPoints::class,
+            SyncOrderToExternalSystems::class,
+        ]);
+    }
 }
+```
 
+```php
 // Clean controller
 class OrderController extends Controller
 {
@@ -1024,7 +1079,9 @@ class OrderController extends Controller
         return redirect()->route('orders.show', $order);
     }
 }
+```
 
+```php
 // Or dispatch from model using events property
 class Order extends Model
 {
@@ -1086,10 +1143,11 @@ class UserController extends Controller
 ## Good Example
 
 ```php
-// DTO class with type safety
+// app/DTOs/CreateUserDTO.php
 namespace App\DTOs;
 
 use App\Http\Requests\CreateUserRequest;
+use Illuminate\Support\Facades\Hash;
 
 readonly class CreateUserDTO
 {
@@ -1134,8 +1192,15 @@ readonly class CreateUserDTO
         ];
     }
 }
+```
 
-// Service using DTO
+```php
+// app/Services/UserService.php
+namespace App\Services;
+
+use App\DTOs\CreateUserDTO;
+use App\Models\User;
+
 class UserService
 {
     public function createUser(CreateUserDTO $dto): User
@@ -1143,8 +1208,17 @@ class UserService
         return User::create($dto->toArray());
     }
 }
+```
 
+```php
 // Controller creating DTO from request
+namespace App\Http\Controllers;
+
+use App\DTOs\CreateUserDTO;
+use App\Http\Requests\CreateUserRequest;
+use App\Http\Resources\UserResource;
+use App\Services\UserService;
+
 class UserController extends Controller
 {
     public function store(CreateUserRequest $request, UserService $service)
@@ -1155,7 +1229,9 @@ class UserController extends Controller
         return new UserResource($user);
     }
 }
+```
 
+```php
 // Complex DTO with nested objects
 namespace App\DTOs;
 
@@ -1443,29 +1519,29 @@ class OrderController extends Controller
 ## Service Class Guidelines
 
 ```php
-// Constructor injection
 class UserService
 {
+    // Constructor injection
     public function __construct(
         private readonly NotificationService $notifications,
         private readonly PaymentGateway $payments,
     ) {}
-}
 
-// Return types
-public function findOrFail(int $id): User
-{
-    return User::findOrFail($id);
-}
+    // Always declare return types
+    public function findOrFail(int $id): User
+    {
+        return User::findOrFail($id);
+    }
 
-// Handle exceptions properly
-public function processPayment(Order $order): PaymentResult
-{
-    try {
-        return $this->payments->charge($order->total);
-    } catch (PaymentFailedException $e) {
-        Log::error('Payment failed', ['order' => $order->id, 'error' => $e->getMessage()]);
-        throw $e;
+    // Handle exceptions explicitly
+    public function processPayment(Order $order): PaymentResult
+    {
+        try {
+            return $this->payments->charge($order->total);
+        } catch (PaymentFailedException $e) {
+            Log::error('Payment failed', ['order' => $order->id, 'error' => $e->getMessage()]);
+            throw $e;
+        }
     }
 }
 ```
@@ -1487,12 +1563,130 @@ public function processPayment(Order $order): PaymentResult
 
 ---
 
+## Queue Routing
+
+**Impact: MEDIUM (Centralized job queue/connection configuration)**
+
+Laravel 13 adds `Queue::route()` to define default queue and connection routing for jobs in a central place, eliminating scattered `$connection` and `$queue` properties across job classes.
+
+## Bad Example
+
+```php
+// Queue/connection config scattered across every job class
+namespace App\Jobs;
+
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+
+class ProcessPodcast implements ShouldQueue
+{
+    use Queueable;
+
+    public $connection = 'redis';
+    public $queue = 'podcasts';
+
+    public function handle(): void
+    {
+        // ...
+    }
+}
+
+class SendNewsletter implements ShouldQueue
+{
+    use Queueable;
+
+    public $connection = 'redis';
+    public $queue = 'emails';
+
+    public function handle(): void
+    {
+        // ...
+    }
+}
+
+class GenerateReport implements ShouldQueue
+{
+    use Queueable;
+
+    public $connection = 'sqs';
+    public $queue = 'reports';
+
+    public function handle(): void
+    {
+        // ...
+    }
+}
+
+// Problem: To change where podcasts are processed, you must find
+// and update every job class individually.
+```
+
+## Good Example
+
+```php
+// Centralized queue routing in a service provider (Laravel 13+)
+namespace App\Providers;
+
+use App\Jobs\GenerateReport;
+use App\Jobs\ProcessPodcast;
+use App\Jobs\SendNewsletter;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\ServiceProvider;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function boot(): void
+    {
+        // Define default queue/connection routing per job class
+        Queue::route(ProcessPodcast::class, connection: 'redis', queue: 'podcasts');
+        Queue::route(SendNewsletter::class, connection: 'redis', queue: 'emails');
+        Queue::route(GenerateReport::class, connection: 'sqs', queue: 'reports');
+    }
+}
+```
+
+```php
+// Job classes stay clean — no routing config needed
+namespace App\Jobs;
+
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+
+class ProcessPodcast implements ShouldQueue
+{
+    use Queueable;
+
+    public function handle(): void
+    {
+        // Automatically dispatched to redis/podcasts
+    }
+}
+```
+
+```php
+// Dispatch normally — routing is applied automatically
+ProcessPodcast::dispatch($podcast);
+SendNewsletter::dispatch($newsletter);
+GenerateReport::dispatch($report);
+```
+
+## Why
+
+- **Single source of truth**: All queue routing in one place — easy to audit and change
+- **Clean job classes**: Jobs contain only business logic, not infrastructure config
+- **Environment flexibility**: Override routing per environment without touching job code
+- **Discoverable**: New developers see all routing decisions in the service provider
+
+Reference: [Laravel 13 Documentation — Queues](https://laravel.com/docs/13.x/queues#queue-routing)
+
+---
+
 ## 2. Eloquent & Database (CRITICAL)
 
 **Impact:** CRITICAL  
 **Description:** Efficient database operations and ORM usage. Preventing N+1 queries through eager loading, using chunking for large datasets, and proper relationship management are critical for performance. Poor database patterns can cripple application performance at scale.
 
-**Rules in this category:** 9
+**Rules in this category:** 11
 
 ---
 
@@ -1658,6 +1852,15 @@ foreach ($users as $user) {
 
 ```php
 // Model with well-defined relationships
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
+
 class User extends Model
 {
     // One to Many
@@ -1714,6 +1917,15 @@ class User extends Model
         return $this->hasOne(Order::class)->ofMany('total', 'max');
     }
 }
+```
+
+```php
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Post extends Model
 {
@@ -1741,7 +1953,9 @@ class Post extends Model
         return $this->belongsToMany(Tag::class);
     }
 }
+```
 
+```php
 // Using relationships effectively
 $user = User::with(['posts', 'profile'])->find(1);
 
@@ -1846,7 +2060,9 @@ class User extends Model
     // Optionally customize the column name
     // const DELETED_AT = 'archived_at';
 }
+```
 
+```php
 // Migration with soft deletes
 Schema::create('users', function (Blueprint $table) {
     $table->id();
@@ -1855,7 +2071,9 @@ Schema::create('users', function (Blueprint $table) {
     $table->timestamps();
     $table->softDeletes(); // Adds deleted_at column
 });
+```
 
+```php
 // Usage
 $user = User::find(1);
 $user->delete(); // Sets deleted_at, doesn't actually delete
@@ -1884,7 +2102,9 @@ $user->forceDelete();
 User::withTrashed()
     ->where('deleted_at', '>', now()->subMonth())
     ->restore();
+```
 
+```php
 // Soft delete cascading
 class User extends Model
 {
@@ -1901,7 +2121,9 @@ class User extends Model
         });
     }
 }
+```
 
+```php
 // Controller with soft delete support
 class UserController extends Controller
 {
@@ -1945,7 +2167,9 @@ class UserController extends Controller
             ->with('success', 'User permanently deleted');
     }
 }
+```
 
+```php
 // Route model binding with trashed
 Route::get('/users/{user}', [UserController::class, 'show'])
     ->withTrashed(); // Will resolve even if soft deleted
@@ -2013,6 +2237,13 @@ $createdAt = Carbon::parse($order->created_at);
 
 ```php
 // Built-in casts
+namespace App\Models;
+
+use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
+use Illuminate\Database\Eloquent\Casts\AsStringable;
+use Illuminate\Database\Eloquent\Model;
+
 class Order extends Model
 {
     protected $casts = [
@@ -2052,7 +2283,9 @@ $order->total;          // "99.99" (decimal string)
 $order->metadata;       // array
 $order->paid_at;        // Carbon instance
 $order->status;         // OrderStatus enum
+```
 
+```php
 // Enums
 enum OrderStatus: string
 {
@@ -2084,12 +2317,15 @@ enum OrderStatus: string
         };
     }
 }
+```
 
+```php
 // Custom cast class
 namespace App\Casts;
 
 use App\ValueObjects\Money;
 use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
+use Illuminate\Database\Eloquent\Model;
 
 class MoneyCast implements CastsAttributes
 {
@@ -2097,7 +2333,7 @@ class MoneyCast implements CastsAttributes
         private string $currency = 'USD'
     ) {}
 
-    public function get($model, string $key, $value, array $attributes): ?Money
+    public function get(Model $model, string $key, mixed $value, array $attributes): ?Money
     {
         if (is_null($value)) {
             return null;
@@ -2106,7 +2342,7 @@ class MoneyCast implements CastsAttributes
         return new Money((int) $value, $this->currency);
     }
 
-    public function set($model, string $key, $value, array $attributes): ?int
+    public function set(Model $model, string $key, mixed $value, array $attributes): ?int
     {
         if (is_null($value)) {
             return null;
@@ -2119,7 +2355,9 @@ class MoneyCast implements CastsAttributes
         return (int) ($value * 100);
     }
 }
+```
 
+```php
 // Use custom cast
 class Product extends Model
 {
@@ -2128,21 +2366,41 @@ class Product extends Model
         'cost' => MoneyCast::class . ':EUR',
     ];
 }
+```
 
-// Cast with parameters via method
-protected function casts(): array
+```php
+// Cast with parameters via method (alternative to $casts property)
+namespace App\Models;
+
+use App\Casts\AddressCast;
+use App\Casts\MoneyCast;
+use Illuminate\Database\Eloquent\Casts\AsCollection;
+use Illuminate\Database\Eloquent\Model;
+
+class Product extends Model
 {
-    return [
-        'price' => MoneyCast::class,
-        'options' => AsCollection::class,
-        'address' => AddressCast::class,
-    ];
+    protected function casts(): array
+    {
+        return [
+            'price' => MoneyCast::class,
+            'options' => AsCollection::class,
+            'address' => AddressCast::class,
+        ];
+    }
 }
+```
 
+```php
 // Inbound-only casting (only on set)
+namespace App\Casts;
+
+use Illuminate\Contracts\Database\Eloquent\CastsInboundAttributes;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Hash;
+
 class HashCast implements CastsInboundAttributes
 {
-    public function set($model, string $key, $value, array $attributes): string
+    public function set(Model $model, string $key, mixed $value, array $attributes): string
     {
         return Hash::make($value);
     }
@@ -2195,8 +2453,11 @@ class UserController extends Controller
         ]);
     }
 }
+```
 
-// In views, more manual formatting
+In views, more manual formatting:
+
+```blade
 <p>{{ strtoupper($user->first_name) }} {{ strtoupper($user->last_name) }}</p>
 ```
 
@@ -2204,6 +2465,12 @@ class UserController extends Controller
 
 ```php
 // Modern accessors and mutators (Laravel 9+)
+namespace App\Models;
+
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Model;
+
 class User extends Model
 {
     // Accessor - computed attribute
@@ -2280,10 +2547,16 @@ $user->email = '  JOHN@EXAMPLE.COM  ';
 $user->save();
 // Stored as: john@example.com
 
-// In views - just use attributes directly
+```
+
+In views — just use attributes directly:
+
+```blade
 <p>{{ $user->full_name }}</p>
 <p>{{ $user->phone }}</p>
+```
 
+```php
 // Legacy syntax (still works but not recommended for new code)
 class User extends Model
 {
@@ -2365,6 +2638,11 @@ class ApiPostController extends Controller
 
 ```php
 // Model with reusable scopes
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+
 class Post extends Model
 {
     // Local scope - called as scopePublished, used as published()
@@ -2407,7 +2685,9 @@ class Post extends Model
         return $query->where('views', '>=', $minViews);
     }
 }
+```
 
+```php
 // Clean controller using scopes
 class PostController extends Controller
 {
@@ -2438,8 +2718,14 @@ class PostController extends Controller
         return view('posts.by-author', compact('posts', 'author'));
     }
 }
+```
 
+```php
 // Global scope - automatically applied to all queries
+use Illuminate\Database\Eloquent\Scope;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Builder;
+
 class PublishedScope implements Scope
 {
     public function apply(Builder $builder, Model $model): void
@@ -2447,7 +2733,9 @@ class PublishedScope implements Scope
         $builder->where('published', true);
     }
 }
+```
 
+```php
 // Apply global scope in model
 class Post extends Model
 {
@@ -2525,7 +2813,12 @@ class CleanupOldRecords extends Command
 
 ```php
 // Model with Prunable trait
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Prunable;
+use Illuminate\Support\Facades\Storage;
 
 class ActivityLog extends Model
 {
@@ -2549,9 +2842,17 @@ class ActivityLog extends Model
         Storage::delete($this->attachment_path);
     }
 }
+```
 
-// For soft-deletable models, use MassPrunable for efficiency
+```php
+// MassPrunable: one bulk DELETE query per chunk — fast, but models are never loaded,
+// so pruning() is not called and no deleting/deleted events fire.
+// Use it only when nothing must happen per row. (Soft-deletable models are force-deleted.)
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\MassPrunable;
+use Illuminate\Database\Eloquent\Model;
 
 class PasswordReset extends Model
 {
@@ -2563,8 +2864,16 @@ class PasswordReset extends Model
         return static::where('created_at', '<', now()->subDay());
     }
 }
+```
 
+```php
 // Complex pruning conditions
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\MassPrunable;
+use Illuminate\Database\Eloquent\Model;
+
 class Session extends Model
 {
     use MassPrunable;
@@ -2578,8 +2887,18 @@ class Session extends Model
             });
     }
 }
+```
 
+```php
 // Prunable with related cleanup
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Prunable;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Storage;
+
 class Order extends Model
 {
     use SoftDeletes, Prunable;
@@ -2601,8 +2920,16 @@ class Order extends Model
         Storage::delete($this->invoice_path);
     }
 }
+```
 
+```php
 // Prunable notifications
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\MassPrunable;
+use Illuminate\Database\Eloquent\Model;
+
 class DatabaseNotification extends Model
 {
     use MassPrunable;
@@ -2613,29 +2940,28 @@ class DatabaseNotification extends Model
             ->where('read_at', '<', now()->subMonths(3));
     }
 }
+```
 
-// Schedule pruning in Console Kernel
-class Kernel extends ConsoleKernel
-{
-    protected function schedule(Schedule $schedule): void
-    {
-        // Run pruning daily
-        $schedule->command('model:prune')->daily();
+```php
+// Schedule pruning in routes/console.php (Laravel 11+)
+use Illuminate\Support\Facades\Schedule;
 
-        // Or prune specific models
-        $schedule->command('model:prune', [
-            '--model' => [ActivityLog::class, Session::class],
-        ])->daily();
+Schedule::command('model:prune')->daily();
 
-        // With chunk size for large datasets
-        $schedule->command('model:prune', ['--chunk' => 1000])->daily();
-    }
-}
+// Prune specific models
+Schedule::command('model:prune', [
+    '--model' => [ActivityLog::class, Session::class],
+])->daily();
 
-// Run manually
+// With chunk size for large datasets
+Schedule::command('model:prune', ['--chunk' => 1000])->daily();
+```
+
+```bash
+# Run manually
 php artisan model:prune
 php artisan model:prune --model=App\\Models\\ActivityLog
-php artisan model:prune --pretend // See what would be deleted
+php artisan model:prune --pretend
 ```
 
 ## Why
@@ -2694,6 +3020,12 @@ class UserController extends Controller
 
 ```php
 // Using model events in the model itself
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
 class User extends Model
 {
     protected static function booted(): void
@@ -2728,9 +3060,18 @@ class User extends Model
         });
     }
 }
+```
 
+```php
 // Using an Observer for more complex scenarios
 namespace App\Observers;
+
+use App\Events\UserRegistered;
+use App\Models\User;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class UserObserver
 {
@@ -2782,7 +3123,9 @@ class UserObserver
         $user->posts()->forceDelete();
     }
 }
+```
 
+```php
 // Register observer in AppServiceProvider
 class AppServiceProvider extends ServiceProvider
 {
@@ -2791,14 +3134,24 @@ class AppServiceProvider extends ServiceProvider
         User::observe(UserObserver::class);
     }
 }
+```
 
+```php
 // Or use the ObservedBy attribute (Laravel 10+)
-#[ObservedBy(UserObserver::class)]
+namespace App\Models;
+
+use App\Observers\UserObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Model;
+
+#[ObservedBy([UserObserver::class])]
 class User extends Model
 {
     // ...
 }
+```
 
+```php
 // Clean controller
 class UserController extends Controller
 {
@@ -2818,7 +3171,9 @@ class UserController extends Controller
         return redirect()->route('users.index');
     }
 }
+```
 
+```php
 // Available model events
 // creating, created
 // updating, updated
@@ -2860,13 +3215,18 @@ class PostController extends Controller
         return view('posts.index', compact('posts'));
     }
 }
+```
 
-// In the view - N additional queries
+In the view — N additional queries:
+
+```blade
 @foreach ($posts as $post)
-    <p>{{ $post->author->name }}</p>  <!-- 1 query per post -->
-    <p>{{ $post->category->name }}</p> <!-- 1 query per post -->
+    <p>{{ $post->author->name }}</p>  {{-- 1 query per post --}}
+    <p>{{ $post->category->name }}</p> {{-- 1 query per post --}}
 @endforeach
+```
 
+```php
 // Also bad: loading in loop
 $posts = Post::all();
 foreach ($posts as $post) {
@@ -2947,6 +3307,260 @@ public function boot(): void
 
 ---
 
+## Eloquent Model Attributes
+
+**Impact: MEDIUM (Model configuration declared next to the class instead of spread across protected properties and magic method names)**
+
+Laravel 13 lets you configure a model with PHP attributes from `Illuminate\Database\Eloquent\Attributes`: `#[Table]` for the table, key, key type, incrementing and timestamps; `#[Fillable]`, `#[Guarded]` and `#[Unguarded]` for mass assignment; `#[Hidden]` / `#[Visible]` for serialization. Query scopes use `#[Scope]` on a normal method (Laravel 12.4+) and `#[ScopedBy]` registers global scopes (Laravel 10+). The Laravel 13 docs use these attributes in their examples; the older protected properties still work.
+
+## Bad Example
+
+```php
+// Configuration scattered across properties, magic method names and boot code
+namespace App\Models;
+
+use App\Models\Scopes\TenantScope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+
+class Invoice extends Model
+{
+    protected $table = 'billing_invoices';
+
+    protected $primaryKey = 'uuid';
+
+    protected $keyType = 'string';
+
+    public $incrementing = false;
+
+    protected $fillable = ['number', 'customer_id', 'total', 'due_at'];
+
+    protected $hidden = ['internal_notes'];
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new TenantScope);
+    }
+
+    // Called as Invoice::overdue() — the "scope" prefix is magic
+    public function scopeOverdue(Builder $query): void
+    {
+        $query->where('due_at', '<', now())->whereNull('paid_at');
+    }
+}
+```
+
+## Good Example
+
+```php
+// Same model, declared with attributes
+namespace App\Models;
+
+use App\Models\Scopes\TenantScope;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Attributes\ScopedBy;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+
+#[Table('billing_invoices', key: 'uuid', keyType: 'string', incrementing: false)]
+#[Fillable(['number', 'customer_id', 'total', 'due_at'])]
+#[Hidden(['internal_notes'])]
+#[ScopedBy([TenantScope::class])]
+class Invoice extends Model
+{
+    // Called as Invoice::overdue() — the method name is the scope name
+    #[Scope]
+    protected function overdue(Builder $query): void
+    {
+        $query->where('due_at', '<', now())->whereNull('paid_at');
+    }
+}
+
+$overdue = Invoice::overdue()->orderBy('due_at')->get();
+```
+
+```php
+// Other #[Table] options
+use Illuminate\Database\Eloquent\Attributes\Table;
+
+#[Table(timestamps: false)]          // no created_at / updated_at
+class ReportLine extends Model {}
+
+#[Table(dateFormat: 'U')]            // store dates as Unix timestamps
+class AuditEntry extends Model {}
+```
+
+```php
+// Mass assignment: pick exactly one approach per model
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Guarded;
+
+#[Fillable(['name', 'options->enabled'])]   // nested JSON keys are mass-assignable only via Fillable
+class Product extends Model {}
+
+#[Guarded(['id', 'is_admin'])]
+class Customer extends Model {}
+```
+
+## Why
+
+- **Colocated**: the table, keys, mass-assignment and serialization rules are visible at the top of the class
+- **No magic names**: `#[Scope]` marks a scope explicitly instead of relying on the `scope` prefix
+- **No boot code for global scopes**: `#[ScopedBy]` replaces `addGlobalScope()` in `booted()`
+- **Same behaviour**: attributes configure the same features as the protected properties — mass-assignment protection still applies by default
+- **Don't mix**: use either the attribute or the property for a setting on a model, not both, so readers have one place to look
+
+Reference: [Laravel 13 — Eloquent: Table Names](https://laravel.com/docs/13.x/eloquent#table-names) · [Laravel 13 — Eloquent: Mass Assignment](https://laravel.com/docs/13.x/eloquent#mass-assignment) · [Laravel 13 — Eloquent: Local Scopes](https://laravel.com/docs/13.x/eloquent#local-scopes) · [Laravel 13 — Eloquent: Global Scopes](https://laravel.com/docs/13.x/eloquent#global-scopes)
+
+---
+
+## Vector / Semantic Search
+
+**Impact: MEDIUM (AI-powered similarity search with pgvector or MariaDB 11.7+)**
+
+Laravel 13 has vector columns, vector indexes, the `AsVector` cast and similarity query methods for **PostgreSQL with the `pgvector` extension** and **MariaDB 11.7 or later**. Use these to build semantic search, recommendation engines, and RAG (retrieval-augmented generation) features.
+
+History, so you know what an older codebase can use: the `vector()` column type has existed since Laravel 11.25 (PostgreSQL); the Laravel 13 docs cover the query clauses, `AsVector` and vector indexes; MariaDB vector indexes arrived in 13.13 and MariaDB distance queries in 13.27.
+
+## Bad Example
+
+```php
+// Manual similarity calculation — slow, no index, error-prone
+class DocumentController extends Controller
+{
+    public function search(Request $request)
+    {
+        $queryEmbedding = $this->generateEmbedding($request->input('query'));
+
+        // Fetching ALL documents and computing similarity in PHP
+        $documents = Document::all();
+
+        $results = $documents->map(function ($doc) use ($queryEmbedding) {
+            $similarity = $this->cosineSimilarity(
+                json_decode($doc->embedding),
+                $queryEmbedding
+            );
+            $doc->similarity = $similarity;
+            return $doc;
+        })->sortByDesc('similarity')->take(10);
+
+        return $results;
+    }
+
+    private function cosineSimilarity(array $a, array $b): float
+    {
+        // Manual cosine similarity — reinventing the wheel
+        $dot = array_sum(array_map(fn ($x, $y) => $x * $y, $a, $b));
+        $magA = sqrt(array_sum(array_map(fn ($x) => $x ** 2, $a)));
+        $magB = sqrt(array_sum(array_map(fn ($x) => $x ** 2, $b)));
+        return $dot / ($magA * $magB);
+    }
+}
+```
+
+## Good Example
+
+```php
+// Migration — vector column (PostgreSQL + pgvector, or MariaDB 11.7+)
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::ensureVectorExtensionExists();   // PostgreSQL only: loads pgvector
+
+        Schema::create('documents', function (Blueprint $table) {
+            $table->id();
+            $table->string('title');
+            $table->text('content');
+            $table->vector('embedding', dimensions: 1536)->index();   // vector index (cosine distance)
+            $table->timestamps();
+        });
+    }
+};
+```
+
+```php
+// Model — AsVector casts the vector column to and from an array of floats
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Casts\AsVector;
+use Illuminate\Database\Eloquent\Model;
+
+class Document extends Model
+{
+    protected $fillable = ['title', 'content', 'embedding'];
+
+    protected function casts(): array
+    {
+        return [
+            'embedding' => AsVector::class,
+        ];
+    }
+}
+```
+
+```php
+// Query — use whereVectorSimilarTo for similarity search
+use App\Models\Document;
+
+// Pass a string — Laravel generates the embedding with the Laravel AI SDK
+$documents = Document::query()
+    ->whereVectorSimilarTo('embedding', 'refund policy for late deliveries')
+    ->limit(10)
+    ->get();
+
+// Pass a pre-computed embedding array
+$documents = Document::query()
+    ->whereVectorSimilarTo('embedding', $queryEmbedding, minSimilarity: 0.4)
+    ->limit(10)
+    ->get();
+```
+
+```php
+// Advanced — select distance, filter, and order independently
+$documents = Document::query()
+    ->select('*')
+    ->selectVectorDistance('embedding', $queryEmbedding, as: 'distance')
+    ->whereVectorDistanceLessThan('embedding', $queryEmbedding, maxDistance: 0.3)
+    ->orderByVectorDistance('embedding', $queryEmbedding)
+    ->limit(10)
+    ->get();
+```
+
+```php
+// Generate embeddings with Laravel AI SDK (Laravel 13+)
+use Illuminate\Support\Str;
+
+$embeddings = Str::of('Orders ship within two business days.')->toEmbeddings();
+
+// Store document with embedding
+Document::create([
+    'title' => 'Shipping Policy',
+    'content' => $content,
+    'embedding' => Str::of($content)->toEmbeddings(),
+]);
+```
+
+## Why
+
+- **Database-level search**: the database computes similarity — orders of magnitude faster than PHP
+- **Indexed**: a vector index (`->index()` on the column, or `vectorIndex()`) keeps similarity search fast on large tables
+- **Native integration**: `whereVectorSimilarTo` works with Eloquent builder — chain with scopes, pagination, etc.
+- **Auto-embedding**: Pass a string and Laravel generates embeddings automatically via AI SDK
+- **Supported databases**: PostgreSQL with the `pgvector` extension, or MariaDB 11.7+ — not MySQL or SQLite
+- **Typed attribute**: `AsVector` returns an array of floats and accepts an array or a collection when setting
+
+Reference: [Laravel 13 — Queries: Vector Similarity Clauses](https://laravel.com/docs/13.x/queries#vector-similarity-clauses) · [Laravel 13 — Migrations: vector()](https://laravel.com/docs/13.x/migrations#column-method-vector) · [Laravel 13 — Eloquent: Vector Casting](https://laravel.com/docs/13.x/eloquent-mutators#vector-casting)
+
+---
+
 ## 3. Controllers & Routing (HIGH)
 
 **Impact:** HIGH  
@@ -3020,6 +3634,7 @@ class ArticleController extends Controller
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 
 class StoreArticleRequest extends FormRequest
 {
@@ -3085,14 +3700,14 @@ class StoreArticleRequest extends FormRequest
      */
     protected function passedValidation(): void
     {
-        // Modify validated data after validation passes
-        $this->replace([
-            ...$this->validated(),
-            'user_id' => $this->user()->id,
-        ]);
+        // Called after validation passes — use for side effects, not data modification
+        // To add extra fields like user_id, do so in the controller:
+        // Article::create([...$request->validated(), 'user_id' => $request->user()->id])
     }
 }
+```
 
+```php
 // Update request extending store
 namespace App\Http\Requests;
 
@@ -3115,7 +3730,9 @@ class UpdateArticleRequest extends StoreArticleRequest
         ];
     }
 }
+```
 
+```php
 // Clean controller
 class ArticleController extends Controller
 {
@@ -3135,8 +3752,10 @@ class ArticleController extends Controller
             ->with('success', 'Article updated successfully');
     }
 }
+```
 
-// Generate form request
+```bash
+# Generate form request
 php artisan make:request StoreArticleRequest
 ```
 
@@ -3223,7 +3842,9 @@ class OrderController extends Controller
         return $exporter->export($orders);
     }
 }
+```
 
+```php
 // Interface binding in service provider
 class AppServiceProvider extends ServiceProvider
 {
@@ -3244,8 +3865,16 @@ class AppServiceProvider extends ServiceProvider
         });
     }
 }
+```
 
+```php
 // Service class with injected dependencies
+namespace App\Services;
+
+use App\Models\Order;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+
 class OrderService
 {
     public function __construct(
@@ -3269,7 +3898,9 @@ class OrderService
         });
     }
 }
+```
 
+```php
 // Testing with injected dependencies
 class OrderControllerTest extends TestCase
 {
@@ -3291,7 +3922,9 @@ class OrderControllerTest extends TestCase
         $response->assertRedirect();
     }
 }
+```
 
+```php
 // Route model binding is also dependency injection
 class PostController extends Controller
 {
@@ -3331,6 +3964,8 @@ public function resolveRouteBinding($value, $field = null)
 **Impact: MEDIUM (Reusable request filtering and modification)**
 
 Use middleware to handle cross-cutting concerns like authentication, rate limiting, and request modification.
+
+Declare controller middleware with the `#[Middleware]` / `#[Authorize]` attributes (Laravel 13+) or the `HasMiddleware` interface (Laravel 11+). Do not generate `$this->middleware()` calls in a controller constructor: since Laravel 11 the application's base `App\Http\Controllers\Controller` is an empty abstract class that no longer extends `Illuminate\Routing\Controller`, so there is no `middleware()` method to call.
 
 ## Bad Example
 
@@ -3382,17 +4017,69 @@ class AdminController extends Controller
 ## Good Example
 
 ```php
-// Middleware in controller constructor
+// PHP Attributes (Laravel 13+) — preferred declarative approach
+use App\Models\Comment;
+use App\Models\Post;
+use Illuminate\Routing\Attributes\Controllers\Authorize;
+use Illuminate\Routing\Attributes\Controllers\Middleware;
+
+#[Middleware('auth')]
+#[Middleware('admin')]
 class AdminController extends Controller
 {
-    public function __construct()
+    public function index()
     {
-        $this->middleware('auth');
-        $this->middleware('admin');
+        return view('admin.dashboard');
+    }
 
-        // Apply to specific methods
-        $this->middleware('verified')->only(['store', 'update']);
-        $this->middleware('throttle:10,1')->only('store');
+    #[Middleware('verified')]
+    #[Authorize('manage', [Post::class])]
+    public function posts()
+    {
+        return view('admin.posts');
+    }
+
+    #[Middleware('subscribed')]
+    #[Authorize('create', [Comment::class, 'post'])]
+    public function store(Post $post)
+    {
+        // ...
+    }
+}
+```
+
+```php
+// Remove inherited or class-level middleware for some actions (Laravel 13.20+)
+use Illuminate\Routing\Attributes\Controllers\Middleware;
+use Illuminate\Routing\Attributes\Controllers\WithoutMiddleware;
+
+#[Middleware('auth')]
+#[Middleware('subscribed')]
+class ReportController extends Controller
+{
+    #[WithoutMiddleware('subscribed')]   // route middleware only; global middleware is not affected
+    public function preview()
+    {
+        return view('reports.preview');
+    }
+}
+```
+
+```php
+// HasMiddleware interface (Laravel 11+) — still supported
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class AdminController extends Controller implements HasMiddleware
+{
+    public static function middleware(): array
+    {
+        return [
+            'auth',
+            'admin',
+            new Middleware('verified', only: ['store', 'update']),
+            new Middleware('throttle:10,1', only: ['store']),
+        ];
     }
 
     public function index()
@@ -3405,25 +4092,23 @@ class AdminController extends Controller
         return view('admin.users');
     }
 }
+```
 
+```php
 // Using middleware in routes
 Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/admin', [AdminController::class, 'index']);
     Route::resource('admin/users', AdminUserController::class);
 });
+```
 
-// Using controller middleware attribute (Laravel 10+)
-#[Middleware(['auth', 'admin'])]
-class AdminController extends Controller
-{
-    public function index()
-    {
-        return view('admin.dashboard');
-    }
-}
-
+```php
 // Custom middleware
 namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 class EnsureUserIsAdmin
 {
@@ -3436,8 +4121,12 @@ class EnsureUserIsAdmin
         return $next($request);
     }
 }
+```
 
+```php
 // Register middleware alias in bootstrap/app.php (Laravel 11+)
+// Note: The $middleware parameter here is Illuminate\Foundation\Configuration\Middleware,
+// not Illuminate\Routing\Controllers\Middleware used above in the controller.
 return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
@@ -3446,14 +4135,15 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->create();
+```
 
-// Or in Kernel.php (Laravel 10 and earlier)
-protected $middlewareAliases = [
-    'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
-];
-
+```php
 // Middleware with parameters
 namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 class CheckRole
 {
@@ -3466,7 +4156,9 @@ class CheckRole
         return $next($request);
     }
 }
+```
 
+```php
 // Usage with parameters
 Route::get('/reports', [ReportController::class, 'index'])
     ->middleware('role:admin,manager');
@@ -3475,27 +4167,22 @@ Route::get('/reports', [ReportController::class, 'index'])
 Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::apiResource('posts', PostController::class);
 });
+```
 
-// Conditional middleware
-class ApiController extends Controller
+```php
+// Conditional middleware using HasMiddleware
+class ApiController extends Controller implements HasMiddleware
 {
-    public function __construct()
+    public static function middleware(): array
     {
-        $this->middleware('auth:sanctum');
-
-        $this->middleware(function ($request, $next) {
-            if ($request->user()->needsTwoFactor()) {
-                return response()->json([
-                    'message' => '2FA required',
-                    'requires_2fa' => true,
-                ], 403);
-            }
-
-            return $next($request);
-        });
+        return [
+            'auth:sanctum',
+        ];
     }
 }
+```
 
+```php
 // Middleware groups for common patterns
 // bootstrap/app.php
 $middleware->group('api', [
@@ -3512,7 +4199,8 @@ $middleware->group('api', [
 - **Separation of concerns**: Controllers focus on business logic
 - **Composability**: Stack multiple middleware for complex requirements
 - **Testability**: Middleware tested independently
-- **Declarative**: Clear what protection is applied just by looking at the route/controller
+- **Declarative**: PHP attributes (Laravel 13+) make middleware and authorization visible at the class/method level
+- **Colocated**: `#[Authorize]` keeps policy checks next to the method they protect
 
 ---
 
@@ -3566,7 +4254,9 @@ class ExportUsersController extends Controller
         );
     }
 }
+```
 
+```php
 // Another single action controller
 namespace App\Http\Controllers\User;
 
@@ -3585,7 +4275,9 @@ class ImportUsersController extends Controller
         return back()->with('success', "{$result->count} users imported");
     }
 }
+```
 
+```php
 // Newsletter sending as single action
 namespace App\Http\Controllers\User;
 
@@ -3598,7 +4290,9 @@ class SendUserNewsletterController extends Controller
         return back()->with('success', 'Newsletter queued for sending');
     }
 }
+```
 
+```php
 // Toggle status as single action
 namespace App\Http\Controllers\User;
 
@@ -3613,7 +4307,9 @@ class ToggleUserStatusController extends Controller
         return back()->with('success', 'User status updated');
     }
 }
+```
 
+```php
 // Clean routes
 Route::resource('users', UserController::class);
 
@@ -3629,8 +4325,10 @@ Route::post('users/{user}/newsletter', SendUserNewsletterController::class)
 
 Route::patch('users/{user}/toggle-status', ToggleUserStatusController::class)
     ->name('users.toggle-status');
+```
 
-// Generate single action controller
+```bash
+# Generate single action controller
 php artisan make:controller ExportUsersController --invokable
 ```
 
@@ -4108,7 +4806,7 @@ class UserController extends Controller
 ## Good Example
 
 ```php
-// API Resource for single model
+// app/Http/Resources/UserResource.php
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
@@ -4159,9 +4857,13 @@ class UserResource extends JsonResource
     }
 }
 
-// Resource collection for customizing collection behavior
+```
+
+```php
+// app/Http/Resources/UserCollection.php
 namespace App\Http\Resources;
 
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
 class UserCollection extends ResourceCollection
@@ -4178,7 +4880,16 @@ class UserCollection extends ResourceCollection
     }
 }
 
-// Nested resource
+```
+
+```php
+// app/Http/Resources/PostResource.php
+namespace App\Http\Resources;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Str;
+
 class PostResource extends JsonResource
 {
     public function toArray(Request $request): array
@@ -4214,7 +4925,15 @@ class PostResource extends JsonResource
     }
 }
 
+```
+
+```php
 // Clean API controller
+namespace App\Http\Controllers;
+
+use App\Http\Resources\UserResource;
+use App\Models\User;
+
 class UserController extends Controller
 {
     public function index()
@@ -4240,8 +4959,11 @@ class UserController extends Controller
         return new UserResource($user);
     }
 }
+```
 
-// Response structure is consistent:
+Response structure is consistent:
+
+```json
 {
     "data": {
         "id": 1,
@@ -4256,6 +4978,72 @@ class UserController extends Controller
 }
 ```
 
+## JSON:API Resources (Laravel 12.45+, documented in 13.x)
+
+For APIs that must follow the [JSON:API specification](https://jsonapi.org/), extend `Illuminate\Http\Resources\JsonApi\JsonApiResource` instead of `JsonResource`. It builds the `type` / `id` / `attributes` / `relationships` structure, handles `include` and sparse fieldsets (`?fields[orders]=number,total`), and sets the `Content-Type: application/vnd.api+json` header. For standard APIs, `JsonResource` above remains the recommended approach.
+
+```bash
+php artisan make:resource OrderResource --json-api
+```
+
+```php
+namespace App\Http\Resources;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\JsonApi\JsonApiResource;
+
+class OrderResource extends JsonApiResource
+{
+    // Attributes read straight from the model
+    public $attributes = [
+        'number',
+        'total',
+        'created_at',
+    ];
+
+    // Included only when the client asks: ?include=customer,lines
+    public $relationships = [
+        'customer' => CustomerResource::class,
+        'lines',
+    ];
+
+    // Optional: override the type derived from the class name ("orders")
+    public function toType(Request $request): string
+    {
+        return 'orders';
+    }
+}
+```
+
+```php
+// Controller — returned like any other resource
+public function show(Order $order): OrderResource
+{
+    return new OrderResource($order);
+}
+
+public function index(): mixed
+{
+    return OrderResource::collection(Order::paginate());
+}
+```
+
+```json
+{
+    "data": {
+        "id": "1",
+        "type": "orders",
+        "attributes": {
+            "number": "ORD-1001",
+            "total": 120.5,
+            "created_at": "2026-11-02T08:15:00.000000Z"
+        }
+    }
+}
+```
+
+`JsonApiResource` serializes responses only. Parsing incoming JSON:API filters and sorts is up to your controller or a query-builder package.
+
 ## Why
 
 - **Consistency**: Same model always produces same JSON structure
@@ -4265,6 +5053,9 @@ class UserController extends Controller
 - **Pagination**: Automatic pagination metadata
 - **API versioning**: Easy to create v2 resources
 - **Documentation**: Resource classes document your API structure
+- **JSON:API when required**: `JsonApiResource` (`make:resource --json-api`) handles the spec's structure, includes and sparse fieldsets
+
+Reference: [Laravel 13 — Eloquent: API Resources](https://laravel.com/docs/13.x/eloquent-resources) · [Laravel 13 — Eloquent: JSON:API Resources](https://laravel.com/docs/13.x/eloquent-resources#jsonapi-resources)
 
 ---
 
@@ -4273,268 +5064,7 @@ class UserController extends Controller
 **Impact:** HIGH  
 **Description:** Form request classes, custom validation rules, and authorization patterns. Proper validation ensures data integrity, security, and separation of concerns. Centralized validation logic in form requests keeps controllers clean and validation rules reusable.
 
-**Rules in this category:** 6
-
----
-
-## Form Request Classes for Validation
-
-**Impact: HIGH (Separation of concerns and reusable validation)**
-
-## Why It Matters
-
-Form Request classes separate validation from controllers, making code cleaner, reusable, and easier to test. They also provide a dedicated place for authorization logic.
-
-## Bad Example
-
-```php
-// Validation in controller - cluttered and not reusable
-class PostController extends Controller
-{
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'body' => 'required|string|min:100',
-            'category_id' => 'required|exists:categories,id',
-            'tags' => 'nullable|array',
-            'tags.*' => 'exists:tags,id',
-            'published_at' => 'nullable|date|after:now',
-        ]);
-
-        // Check authorization manually
-        if (!auth()->user()->can('create', Post::class)) {
-            abort(403);
-        }
-
-        // ... create post
-    }
-
-    public function update(Request $request, Post $post)
-    {
-        // Same validation repeated
-        $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'body' => 'required|string|min:100',
-            // ...
-        ]);
-
-        // ...
-    }
-}
-```
-
-## Good Example
-
-### Create Form Request
-
-```bash
-php artisan make:request StorePostRequest
-php artisan make:request UpdatePostRequest
-```
-
-### Form Request Class
-
-```php
-<?php
-
-namespace App\Http\Requests;
-
-use App\Models\Post;
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
-
-class StorePostRequest extends FormRequest
-{
-    /**
-     * Determine if the user is authorized to make this request.
-     */
-    public function authorize(): bool
-    {
-        return $this->user()->can('create', Post::class);
-    }
-
-    /**
-     * Get the validation rules that apply to the request.
-     */
-    public function rules(): array
-    {
-        return [
-            'title' => ['required', 'string', 'max:255'],
-            'slug' => ['nullable', 'string', 'max:255', 'unique:posts,slug'],
-            'body' => ['required', 'string', 'min:100'],
-            'excerpt' => ['nullable', 'string', 'max:500'],
-            'category_id' => ['required', 'exists:categories,id'],
-            'tags' => ['nullable', 'array'],
-            'tags.*' => ['exists:tags,id'],
-            'published_at' => ['nullable', 'date', 'after:now'],
-            'featured_image' => ['nullable', 'image', 'max:2048'],
-        ];
-    }
-
-    /**
-     * Get custom messages for validator errors.
-     */
-    public function messages(): array
-    {
-        return [
-            'body.min' => 'The post content must be at least 100 characters.',
-            'category_id.exists' => 'The selected category does not exist.',
-            'featured_image.max' => 'The image must not exceed 2MB.',
-        ];
-    }
-
-    /**
-     * Get custom attributes for validator errors.
-     */
-    public function attributes(): array
-    {
-        return [
-            'category_id' => 'category',
-            'published_at' => 'publication date',
-        ];
-    }
-
-    /**
-     * Prepare the data for validation.
-     */
-    protected function prepareForValidation(): void
-    {
-        $this->merge([
-            'slug' => $this->slug ?? Str::slug($this->title),
-        ]);
-    }
-}
-```
-
-### Update Request with Different Rules
-
-```php
-<?php
-
-namespace App\Http\Requests;
-
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
-
-class UpdatePostRequest extends FormRequest
-{
-    public function authorize(): bool
-    {
-        return $this->user()->can('update', $this->route('post'));
-    }
-
-    public function rules(): array
-    {
-        return [
-            'title' => ['required', 'string', 'max:255'],
-            'slug' => [
-                'nullable',
-                'string',
-                'max:255',
-                // Ignore current post when checking uniqueness
-                Rule::unique('posts', 'slug')->ignore($this->route('post')),
-            ],
-            'body' => ['required', 'string', 'min:100'],
-            'category_id' => ['required', 'exists:categories,id'],
-            'tags' => ['nullable', 'array'],
-            'tags.*' => ['exists:tags,id'],
-        ];
-    }
-}
-```
-
-### Clean Controller
-
-```php
-<?php
-
-namespace App\Http\Controllers;
-
-use App\Http\Requests\StorePostRequest;
-use App\Http\Requests\UpdatePostRequest;
-use App\Models\Post;
-
-class PostController extends Controller
-{
-    public function store(StorePostRequest $request)
-    {
-        // Validation and authorization happen automatically
-
-        $post = Post::create($request->validated());
-
-        if ($request->hasFile('featured_image')) {
-            $post->addMediaFromRequest('featured_image')
-                 ->toMediaCollection('featured');
-        }
-
-        return redirect()
-            ->route('posts.show', $post)
-            ->with('success', 'Post created successfully.');
-    }
-
-    public function update(UpdatePostRequest $request, Post $post)
-    {
-        $post->update($request->validated());
-
-        return redirect()
-            ->route('posts.show', $post)
-            ->with('success', 'Post updated successfully.');
-    }
-}
-```
-
-### Conditional Validation
-
-```php
-public function rules(): array
-{
-    return [
-        'payment_method' => ['required', 'in:credit_card,bank_transfer'],
-
-        // Only required if payment method is credit card
-        'card_number' => [
-            Rule::requiredIf($this->payment_method === 'credit_card'),
-            'nullable',
-            'string',
-            'size:16',
-        ],
-
-        // Required sometimes
-        'coupon_code' => [
-            'sometimes',
-            'nullable',
-            'exists:coupons,code',
-        ],
-    ];
-}
-```
-
-### After Validation Hook
-
-```php
-public function after(): array
-{
-    return [
-        function (Validator $validator) {
-            if ($this->somethingElseIsInvalid()) {
-                $validator->errors()->add(
-                    'field',
-                    'Something is wrong with this field!'
-                );
-            }
-        }
-    ];
-}
-```
-
-## Benefits
-
-- Separation of concerns
-- Reusable validation rules
-- Authorization in one place
-- Testable in isolation
-- Cleaner controllers
+**Rules in this category:** 5
 
 ---
 
@@ -4617,7 +5147,9 @@ class ProcessPaymentRequest extends FormRequest
         ];
     }
 }
+```
 
+```php
 // Using Rule::when() for complex conditions
 class StoreOrderRequest extends FormRequest
 {
@@ -4654,27 +5186,36 @@ class StoreOrderRequest extends FormRequest
         ];
     }
 }
+```
 
-// Sometimes rules (deprecated but still works)
+```php
+// Sometimes for dynamic conditions
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
+
 class ProfileRequest extends FormRequest
 {
     public function rules(): array
     {
-        $rules = [
+        return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email'],
             'newsletter' => ['boolean'],
         ];
+    }
 
-        // Add rules conditionally
-        $this->sometimes('phone', 'required|string', function ($input) {
+    public function withValidator(Validator $validator): void
+    {
+        $validator->sometimes('phone', 'required|string', function ($input) {
             return $input->newsletter === true;
         });
-
-        return $rules;
     }
 }
+```
 
+```php
 // Conditional rules in controller (when needed)
 class RegistrationController extends Controller
 {
@@ -4685,18 +5226,20 @@ class RegistrationController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'unique:users'],
 
-            // Business account requires additional fields
-            'company_name' => ['required_if:account_type,business', 'nullable', 'string'],
-            'tax_id' => ['required_if:account_type,business', 'nullable', 'string'],
-
-            // Prohibit certain fields for personal accounts
+            // Business account requires additional fields; prohibited for personal
             'company_name' => [
+                'required_if:account_type,business',
+                'nullable',
+                'string',
                 Rule::prohibitedIf($request->account_type === 'personal'),
             ],
+            'tax_id' => ['required_if:account_type,business', 'nullable', 'string'],
         ]);
     }
 }
+```
 
+```php
 // Multiple conditions
 class ComplexFormRequest extends FormRequest
 {
@@ -4839,7 +5382,9 @@ class StrongPassword implements ValidationRule
         }
     }
 }
+```
 
+```php
 // Phone number validation rule
 namespace App\Rules;
 
@@ -4866,12 +5411,15 @@ class ValidPhoneNumber implements ValidationRule
         }
     }
 }
+```
 
+```php
 // Rule with database check
 namespace App\Rules;
 
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Support\Facades\DB;
 
 class UniqueForUser implements ValidationRule
 {
@@ -4896,7 +5444,9 @@ class UniqueForUser implements ValidationRule
         }
     }
 }
+```
 
+```php
 // Invokable rule for simple cases
 namespace App\Rules;
 
@@ -4912,7 +5462,9 @@ class Uppercase implements ValidationRule
         }
     }
 }
+```
 
+```php
 // Using custom rules in Form Request
 class StoreUserRequest extends FormRequest
 {
@@ -4938,13 +5490,11 @@ class StoreUserRequest extends FormRequest
         ];
     }
 }
+```
 
-// Register rules globally via macro (optional)
+```php
+// Register as a fluent macro (optional)
 // In AppServiceProvider
-Validator::extend('strong_password', function ($attribute, $value, $parameters) {
-    return (new StrongPassword())->passes($attribute, $value);
-});
-
 // Or use Rule::macro for fluent syntax
 Rule::macro('strongPassword', function () {
     return new StrongPassword();
@@ -5013,7 +5563,9 @@ class ProductController extends Controller
 namespace App\Http\Requests;
 
 use App\Models\Product;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class StoreProductRequest extends FormRequest
@@ -5219,6 +5771,7 @@ namespace App\Http\Requests;
 
 use App\Models\Room;
 use App\Models\Booking;
+use Carbon\Carbon;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -5306,8 +5859,16 @@ class StoreBookingRequest extends FormRequest
         }
     }
 }
+```
 
+```php
 // After hook for cross-field validation
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Validator;
+
 class UpdatePasswordRequest extends FormRequest
 {
     public function rules(): array
@@ -5337,16 +5898,12 @@ class UpdatePasswordRequest extends FormRequest
         });
     }
 }
+```
 
+```php
 // After hook with external API validation
 class VerifyAddressRequest extends FormRequest
 {
-    public function __construct(
-        private AddressVerificationService $addressService
-    ) {
-        parent::__construct();
-    }
-
     public function rules(): array
     {
         return [
@@ -5364,7 +5921,8 @@ class VerifyAddressRequest extends FormRequest
                 return;
             }
 
-            $result = $this->addressService->verify([
+            $addressService = app(AddressVerificationService::class);
+            $result = $addressService->verify([
                 'street' => $this->street,
                 'city' => $this->city,
                 'state' => $this->state,
@@ -5490,7 +6048,9 @@ class StoreOrderRequest extends FormRequest
         ];
     }
 }
+```
 
+```php
 // Validating array keys
 class ConfigRequest extends FormRequest
 {
@@ -5508,7 +6068,9 @@ class ConfigRequest extends FormRequest
         ];
     }
 }
+```
 
+```php
 // Dynamic array keys validation
 class DynamicFormRequest extends FormRequest
 {
@@ -5530,7 +6092,9 @@ class DynamicFormRequest extends FormRequest
         return $rules;
     }
 }
+```
 
+```php
 // Validating file arrays
 class GalleryUploadRequest extends FormRequest
 {
@@ -5551,8 +6115,13 @@ class GalleryUploadRequest extends FormRequest
         ];
     }
 }
+```
 
+```php
 // Custom array validation rule
+namespace App\Rules;
+
+use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
 class UniqueArrayValues implements ValidationRule
@@ -5574,7 +6143,9 @@ class UniqueArrayValues implements ValidationRule
         }
     }
 }
+```
 
+```php
 // Usage
 'items' => ['required', 'array', new UniqueArrayValues('product_id')],
 ```
@@ -5818,7 +6389,7 @@ public function test_cannot_mass_assign_user_id()
 ## 7. API Design (MEDIUM)
 
 **Impact:** MEDIUM  
-**Description:** RESTful API patterns, resource transformers, versioning, and consistent response formatting. Well-designed APIs are essential for frontend-backend communication, third-party integrations, and mobile applications.
+**Description:** RESTful API patterns, resource transformers, versioning, and consistent response formatting. Well-designed APIs are essential for frontend-backend communication, third-party integrations, and mobile applications. API resources provide consistent data transformation.
 
 *Additional rules can be added to this category as needed.*
 

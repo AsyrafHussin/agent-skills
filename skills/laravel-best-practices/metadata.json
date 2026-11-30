@@ -1,11 +1,11 @@
 {
-  "version": "2.1.0",
+  "version": "2.2.0",
   "organization": "Laravel Community",
-  "date": "March 2026",
-  "laravelVersion": "13.x",
+  "date": "November 2026",
+  "laravelVersion": "13.x (tested 13.43+)",
   "phpVersion": "8.3+",
-  "rulesTotal": 31,
-  "abstract": "Comprehensive Laravel 13 best practices guide designed for AI agents and LLMs. Contains 31 rules across 7 categories, prioritized by impact from critical (architecture and database patterns) to incremental (performance optimization). Each rule includes detailed explanations, real-world examples with bad and good implementations using PHP 8.3 and Laravel 13 features, and specific impact metrics to guide automated refactoring and code generation. Focuses on modern Laravel patterns including typed properties, constructor property promotion, enums, readonly properties, PHP attributes, and vector search.",
+  "rulesTotal": 32,
+  "abstract": "Comprehensive Laravel 13 best practices guide designed for AI agents and LLMs. Contains 32 rules across 7 categories, prioritized by impact from critical (architecture and database patterns) to incremental (performance optimization). Each rule includes detailed explanations, real-world examples with bad and good implementations using PHP 8.3 and Laravel 13 features, and specific impact metrics to guide automated refactoring and code generation. Focuses on modern Laravel patterns including typed properties, constructor property promotion, enums, readonly properties, PHP attributes (controller middleware, authorization and Eloquent model attributes), and vector search.",
   "references": [
     "https://laravel.com",
     "https://laravel.com/docs/13.x",
@@ -74,7 +74,8 @@
     "Modern PHP 8.3 syntax (readonly properties, constructor promotion)",
     "Laravel 13 patterns and conventions",
     "PHP attributes for middleware and authorization (Laravel 13)",
-    "Vector / semantic search with pgvector (Laravel 13)",
-    "Centralized queue routing (Laravel 13)"
+    "Vector / semantic search with pgvector or MariaDB 11.7+ (Laravel 13)",
+    "Centralized queue routing (Laravel 13)",
+    "Eloquent model attributes: #[Table], #[Fillable], #[Scope], #[ScopedBy] (Laravel 13)"
   ]
 }

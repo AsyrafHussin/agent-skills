@@ -11,6 +11,8 @@ tags: controllers, middleware, authentication, authorization
 
 Use middleware to handle cross-cutting concerns like authentication, rate limiting, and request modification.
 
+Declare controller middleware with the `#[Middleware]` / `#[Authorize]` attributes (Laravel 13+) or the `HasMiddleware` interface (Laravel 11+). Do not generate `$this->middleware()` calls in a controller constructor: since Laravel 11 the application's base `App\Http\Controllers\Controller` is an empty abstract class that no longer extends `Illuminate\Routing\Controller`, so there is no `middleware()` method to call.
+
 ## Bad Example
 
 ```php
@@ -88,6 +90,23 @@ class AdminController extends Controller
     public function store(Post $post)
     {
         // ...
+    }
+}
+```
+
+```php
+// Remove inherited or class-level middleware for some actions (Laravel 13.20+)
+use Illuminate\Routing\Attributes\Controllers\Middleware;
+use Illuminate\Routing\Attributes\Controllers\WithoutMiddleware;
+
+#[Middleware('auth')]
+#[Middleware('subscribed')]
+class ReportController extends Controller
+{
+    #[WithoutMiddleware('subscribed')]   // route middleware only; global middleware is not affected
+    public function preview()
+    {
+        return view('reports.preview');
     }
 }
 ```

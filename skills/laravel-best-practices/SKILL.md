@@ -4,14 +4,14 @@ description: Laravel 13 conventions and best practices. Use when creating contro
 license: MIT
 metadata:
   author: Laravel Community
-  version: "2.1.0"
-  laravelVersion: "13.x"
+  version: "2.2.0"
+  laravelVersion: "13.x (tested 13.43+)"
   phpVersion: "8.3+"
 ---
 
 # Laravel 13 Best Practices
 
-Comprehensive best practices guide for Laravel 13 applications. Contains 31 rules across 7 categories for building scalable, maintainable Laravel applications.
+Comprehensive best practices guide for Laravel 13 applications. Contains 32 rules across 7 categories for building scalable, maintainable Laravel applications. Updated November 2026 for Laravel 13.x (tested 13.43+).
 
 ## When to Apply
 
@@ -58,7 +58,8 @@ Reference these guidelines when:
 - `eloquent-accessors-mutators` - Transform attributes
 - `eloquent-soft-deletes` - Safe deletion with recovery
 - `eloquent-pruning` - Automatic cleanup of old records
-- `eloquent-vector-search` - Semantic search with pgvector (Laravel 13+)
+- `eloquent-vector-search` - Semantic search with pgvector or MariaDB 11.7+, `AsVector` cast (Laravel 13)
+- `eloquent-model-attributes` - `#[Table]`, `#[Fillable]`, `#[Hidden]`, `#[Scope]`, `#[ScopedBy]` (Laravel 13)
 
 ### 3. Controllers & Routing (HIGH)
 
@@ -66,8 +67,8 @@ Reference these guidelines when:
 - `controller-single-action` - Single action invokable controllers
 - `controller-resource-methods` - RESTful resource methods
 - `controller-form-requests` - Use form requests
-- `controller-api-resources` - Transform API responses
-- `controller-middleware` - Apply middleware properly
+- `controller-api-resources` - Transform API responses; `JsonApiResource` (`make:resource --json-api`) when JSON:API is required
+- `controller-middleware` - `#[Middleware]` / `#[Authorize]` attributes or `HasMiddleware`; never `$this->middleware()` in a constructor
 - `controller-dependency-injection` - Inject dependencies
 
 ### 4. Validation & Requests (HIGH)
