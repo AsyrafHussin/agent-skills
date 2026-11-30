@@ -1,13 +1,13 @@
 ---
 title: Add ARIA Labels to Interactive Elements
 impact: CRITICAL
-impactDescription: "WCAG 2.1 Level A - Provides accessible names"
+impactDescription: "WCAG 2.2 Level A - Provides accessible names"
 tags: accessibility, aria, labels, screen-readers
 ---
 
 ## Add ARIA Labels to Interactive Elements
 
-**Impact: CRITICAL (WCAG 2.1 Level A - Provides accessible names)**
+**Impact: CRITICAL (WCAG 2.2 Level A - Provides accessible names)**
 
 Use ARIA (Accessible Rich Internet Applications) labels to provide accessible names and descriptions for elements that lack visible text or need additional context for assistive technologies.
 
@@ -87,4 +87,4 @@ Use ARIA (Accessible Rich Internet Applications) labels to provide accessible na
 - Decorative elements are hidden from assistive technology with `aria-hidden="true"`
 - Supplementary context is provided via `aria-describedby`
 
-Reference: [WCAG 4.1.2 Name, Role, Value](https://www.w3.org/WAI/WCAG21/Understanding/name-role-value.html)
+Reference: [WCAG 4.1.2 Name, Role, Value](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html)

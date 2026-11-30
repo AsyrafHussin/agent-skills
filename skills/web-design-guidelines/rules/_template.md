@@ -1,7 +1,7 @@
 ---
 title: Rule Title Here
 impact: CRITICAL
-impactDescription: Optional description of impact (e.g., "WCAG 2.1 Level A requirement")
+impactDescription: Optional description of impact (e.g., "WCAG 2.2 Level A requirement")
 tags: accessibility, forms, performance
 ---
 
@@ -35,4 +35,4 @@ const accessible = example()
 - Benefit 2
 - Impact on users and accessibility
 
-Reference: [WCAG 2.1 Guideline](https://www.w3.org/WAI/WCAG22/)
+Reference: [WCAG 2.2 Guideline](https://www.w3.org/WAI/WCAG22/)

@@ -1,13 +1,13 @@
 ---
 title: Ensure Sufficient Color Contrast
 impact: CRITICAL
-impactDescription: "WCAG 2.1 Level AA - 4.5:1 for text, 3:1 for large text"
+impactDescription: "WCAG 2.2 Level AA - 4.5:1 for text, 3:1 for large text"
 tags: accessibility, color, contrast, visual
 ---
 
 ## Ensure Sufficient Color Contrast
 
-**Impact: CRITICAL (WCAG 2.1 Level AA - 4.5:1 for text, 3:1 for large text)**
+**Impact: CRITICAL (WCAG 2.2 Level AA - 4.5:1 for text, 3:1 for large text)**
 
 Ensure sufficient color contrast between text and backgrounds to make content readable for users with low vision or color blindness.
 
@@ -129,4 +129,4 @@ Ensure sufficient color contrast between text and backgrounds to make content re
 - Non-color indicators ensure information reaches all users
 - Meets WCAG AA and AAA contrast requirements
 
-Reference: [WCAG 1.4.3 Contrast (Minimum)](https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html)
+Reference: [WCAG 1.4.3 Contrast (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)

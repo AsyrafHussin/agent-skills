@@ -1,13 +1,13 @@
 ---
 title: Manage Keyboard Focus Properly
 impact: CRITICAL
-impactDescription: "WCAG 2.1 Level A - Focus order and visibility"
+impactDescription: "WCAG 2.2 Level A - Focus order and visibility"
 tags: accessibility, keyboard, focus, navigation, modals
 ---
 
 ## Manage Keyboard Focus Properly
 
-**Impact: CRITICAL (WCAG 2.1 Level A - Focus order and visibility)**
+**Impact: CRITICAL (WCAG 2.2 Level A - Focus order and visibility)**
 
 Manage keyboard focus intentionally to create a logical, predictable navigation experience. Focus should follow the user's expectations and never get lost or trapped.
 
@@ -135,4 +135,4 @@ function trapFocus(e) {
 - Focus returns to the trigger element on close, preserving navigation context
 - Custom focus indicators ensure keyboard navigation is always visible
 
-Reference: [WCAG 2.4.3 Focus Order](https://www.w3.org/WAI/WCAG21/Understanding/focus-order.html)
+Reference: [WCAG 2.4.3 Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html)

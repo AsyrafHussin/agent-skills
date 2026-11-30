@@ -1,13 +1,13 @@
 ---
 title: Use ARIA Live Regions for Dynamic Content
 impact: HIGH
-impactDescription: "WCAG 2.1 Level AA - Status messages"
+impactDescription: "WCAG 2.2 Level AA - Status messages"
 tags: accessibility, aria, live-regions, dynamic-content
 ---
 
 ## Use ARIA Live Regions for Dynamic Content
 
-**Impact: HIGH (WCAG 2.1 Level AA - Status messages)**
+**Impact: HIGH (WCAG 2.2 Level AA - Status messages)**
 
 Use ARIA live regions to announce dynamic content changes to screen reader users. Live regions ensure that updates happening outside the user's current focus are communicated appropriately.
 
@@ -191,4 +191,4 @@ document.getElementById('contact-form').addEventListener('submit', async (e) => 
 - Loading states, search results, and form feedback reach all users
 - Pre-existing live regions in the DOM ensure reliable announcement across screen readers
 
-Reference: [WCAG 4.1.3 Status Messages](https://www.w3.org/WAI/WCAG21/Understanding/status-messages.html)
+Reference: [WCAG 4.1.3 Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html)

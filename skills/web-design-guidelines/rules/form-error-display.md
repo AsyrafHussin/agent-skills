@@ -1,13 +1,13 @@
 ---
 title: Display Form Errors Clearly
 impact: HIGH
-impactDescription: "WCAG 2.1 Level A - Error identification"
+impactDescription: "WCAG 2.2 Level A - Error identification"
 tags: forms, errors, validation, accessibility, ux
 ---
 
 ## Display Form Errors Clearly
 
-**Impact: HIGH (WCAG 2.1 Level A - Error identification)**
+**Impact: HIGH (WCAG 2.2 Level A - Error identification)**
 
 Display form errors clearly and consistently to help users identify and correct mistakes. Error messages should be visible, associated with their fields, and provide actionable guidance.
 
@@ -282,4 +282,4 @@ function clearAllErrors() {
 - ARIA attributes link errors programmatically for screen readers
 - User input is preserved on error so nothing needs to be retyped
 
-Reference: [WCAG 3.3.1 Error Identification](https://www.w3.org/WAI/WCAG21/Understanding/error-identification.html)
+Reference: [WCAG 3.3.1 Error Identification](https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html)

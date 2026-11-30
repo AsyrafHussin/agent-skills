@@ -1,13 +1,13 @@
 ---
 title: Provide Accessible Error Messages
 impact: CRITICAL
-impactDescription: "WCAG 2.1 Level A - Error identification and suggestions"
+impactDescription: "WCAG 2.2 Level A - Error identification and suggestions"
 tags: accessibility, forms, errors, aria, validation
 ---
 
 ## Provide Accessible Error Messages
 
-**Impact: CRITICAL (WCAG 2.1 Level A - Error identification and suggestions)**
+**Impact: CRITICAL (WCAG 2.2 Level A - Error identification and suggestions)**
 
 Error messages must be perceivable, understandable, and programmatically associated with their related form fields. Users should be able to identify and correct errors easily.
 
@@ -227,4 +227,4 @@ function showErrorSummary(errors) {
 - Visual indicators (icons, borders, text) work alongside color for all users
 - Specific, actionable messages guide users to correct their input
 
-Reference: [WCAG 3.3.1 Error Identification](https://www.w3.org/WAI/WCAG21/Understanding/error-identification.html)
+Reference: [WCAG 3.3.1 Error Identification](https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html)

@@ -1,13 +1,13 @@
 ---
 title: Use Autocomplete Attributes for Forms
 impact: CRITICAL
-impactDescription: "WCAG 2.1 Level AA - Identify input purpose"
+impactDescription: "WCAG 2.2 Level AA - Identify input purpose"
 tags: forms, autocomplete, accessibility, ux
 ---
 
 ## Use Autocomplete Attributes for Forms
 
-**Impact: CRITICAL (WCAG 2.1 Level AA - Identify input purpose)**
+**Impact: CRITICAL (WCAG 2.2 Level AA - Identify input purpose)**
 
 The `autocomplete` attribute enables browsers and password managers to autofill forms correctly. Proper autocomplete improves user experience, reduces errors, and is required for WCAG 1.3.5 compliance.
 
@@ -232,4 +232,4 @@ The `autocomplete` attribute enables browsers and password managers to autofill 
 <input type="text" name="address" autoComplete="off" /> // Address
 ```
 
-Reference: [WCAG 1.3.5 Identify Input Purpose](https://www.w3.org/WAI/WCAG21/Understanding/identify-input-purpose.html)
+Reference: [WCAG 1.3.5 Identify Input Purpose](https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html)

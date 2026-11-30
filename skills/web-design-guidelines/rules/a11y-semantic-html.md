@@ -1,13 +1,13 @@
 ---
 title: Use Semantic HTML Elements
 impact: CRITICAL
-impactDescription: "WCAG 2.1 Level A - Foundation for accessibility"
+impactDescription: "WCAG 2.2 Level A - Foundation for accessibility"
 tags: accessibility, semantic-html, screen-readers, seo
 ---
 
 ## Use Semantic HTML Elements
 
-**Impact: CRITICAL (WCAG 2.1 Level A - Foundation for accessibility)**
+**Impact: CRITICAL (WCAG 2.2 Level A - Foundation for accessibility)**
 
 Semantic HTML provides meaning to content, enabling screen readers and assistive technologies to understand page structure. It improves SEO, maintainability, and accessibility without extra effort.
 

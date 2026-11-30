@@ -1,13 +1,13 @@
 ---
 title: Provide Skip Links for Navigation
 impact: HIGH
-impactDescription: "WCAG 2.1 Level A - Bypass blocks"
+impactDescription: "WCAG 2.2 Level A - Bypass blocks"
 tags: accessibility, navigation, keyboard, skip-links
 ---
 
 ## Provide Skip Links for Navigation
 
-**Impact: HIGH (WCAG 2.1 Level A - Bypass blocks)**
+**Impact: HIGH (WCAG 2.2 Level A - Bypass blocks)**
 
 Provide skip links to allow keyboard and screen reader users to bypass repetitive content and navigate directly to main content areas.
 
@@ -168,4 +168,4 @@ Provide skip links to allow keyboard and screen reader users to bypass repetitiv
 - Motor-impaired users reduce the number of key presses needed
 - In-page navigation helps users of long pages find content quickly
 
-Reference: [WCAG 2.4.1 Bypass Blocks](https://www.w3.org/WAI/WCAG21/Understanding/bypass-blocks.html)
+Reference: [WCAG 2.4.1 Bypass Blocks](https://www.w3.org/WAI/WCAG22/Understanding/bypass-blocks.html)

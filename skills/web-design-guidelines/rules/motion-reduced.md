@@ -1,13 +1,13 @@
 ---
 title: Respect Prefers-Reduced-Motion
 impact: CRITICAL
-impactDescription: "WCAG 2.1 Level AAA - Animation from interactions"
+impactDescription: "WCAG 2.2 Level AAA - Animation from interactions"
 tags: accessibility, animation, motion, vestibular
 ---
 
 ## Respect Prefers-Reduced-Motion
 
-**Impact: CRITICAL (WCAG 2.1 Level AAA - Animation from interactions)**
+**Impact: CRITICAL (WCAG 2.2 Level AAA - Animation from interactions)**
 
 Some users experience motion sickness, vestibular disorders, or distraction from animations. The `prefers-reduced-motion` media query lets users opt out of non-essential motion. Respecting this preference is crucial for accessibility.
 
@@ -224,4 +224,4 @@ function LoadingIndicator() {
 }
 ```
 
-Reference: [WCAG 2.3.3 Animation from Interactions](https://www.w3.org/WAI/WCAG21/Understanding/animation-from-interactions.html)
+Reference: [WCAG 2.3.3 Animation from Interactions](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html)

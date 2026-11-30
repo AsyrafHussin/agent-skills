@@ -4,17 +4,17 @@ description: UI/UX best practices and accessibility audit. Use when reviewing UI
 license: MIT
 metadata:
   author: agent-skills
-  version: "2.1.0"
+  version: "2.2.0"
 ---
 
 # Web Design Guidelines
 
-WCAG accessibility, semantic HTML, keyboard navigation, forms, and performance patterns for inclusive web interfaces. Contains 23 rules across 4 categories. Supports both **coding reference** and **audit mode**.
+WCAG accessibility, semantic HTML, keyboard navigation, forms, and performance patterns for inclusive web interfaces. Contains 24 rules across 4 categories. Supports both **coding reference** and **audit mode**.
 
 ## Metadata
 
-- **Version:** 2.1.0
-- **Rule Count:** 23 rules across 4 categories
+- **Version:** 2.2.0
+- **Rule Count:** 24 rules across 4 categories
 - **License:** MIT
 
 ## How to Audit
@@ -54,6 +54,11 @@ Work through every item below. For each, output:
 - [ ] Focus indicator is visible on all focusable elements (not removed with `outline: none` without replacement)
 - [ ] Modal dialogs trap focus and return focus on close
 - [ ] Custom components (dropdowns, tabs, accordions) support expected keyboard patterns (Arrow keys, Escape, Enter)
+- [ ] Focused elements are not fully hidden by sticky headers, banners, or overlays (WCAG 2.2 SC 2.4.11)
+
+#### Pointer & Touch (WCAG 2.2)
+- [ ] Pointer targets are at least 24x24 CSS px or spaced so 24px circles do not overlap (SC 2.5.8)
+- [ ] Every drag action has a single-pointer alternative, such as buttons or a menu (SC 2.5.7)
 
 #### Images & Media
 - [ ] All `<img>` elements have `alt` attributes — descriptive for content images, empty (`alt=""`) for decorative
@@ -72,6 +77,9 @@ Work through every item below. For each, output:
 - [ ] Error messages use `role="alert"` or `aria-live="assertive"` for screen reader announcement
 - [ ] Correct `type` attributes on inputs (`email`, `tel`, `url`, `number`)
 - [ ] `autocomplete` attributes present on common fields (name, email, address, credit card)
+- [ ] Data already entered in the same process is auto-filled or selectable, not asked again (SC 3.3.7)
+- [ ] Sign-in allows paste and password managers; no memory or puzzle test without an alternative (SC 3.3.8)
+- [ ] Help links or contact details repeated across pages stay in the same relative order (SC 3.2.6)
 
 #### ARIA & Screen Readers
 - [ ] ARIA labels on icon-only buttons (`aria-label="Close"`)
@@ -133,6 +141,7 @@ Reference these guidelines when:
 - `a11y-error-messages` - Make error messages accessible
 - `a11y-form-labels` - Associate labels with form inputs
 - `a11y-live-regions` - Announce dynamic content to screen readers
+- `a11y-wcag22-criteria` - Meet the new WCAG 2.2 criteria (target size, focus not obscured, dragging, redundant entry, authentication, consistent help)
 
 ### 2. Forms (HIGH)
 

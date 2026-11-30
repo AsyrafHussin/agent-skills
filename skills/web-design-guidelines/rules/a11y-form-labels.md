@@ -1,13 +1,13 @@
 ---
 title: Associate Labels with Form Inputs
 impact: CRITICAL
-impactDescription: "WCAG 2.1 Level A - Info and Relationships"
+impactDescription: "WCAG 2.2 Level A - Info and Relationships"
 tags: accessibility, forms, labels, inputs
 ---
 
 ## Associate Labels with Form Inputs
 
-**Impact: CRITICAL (WCAG 2.1 Level A - Info and Relationships)**
+**Impact: CRITICAL (WCAG 2.2 Level A - Info and Relationships)**
 
 Every form input must have an associated label that clearly identifies its purpose. Labels are essential for screen reader users and improve usability for all users.
 
@@ -180,4 +180,4 @@ Every form input must have an associated label that clearly identifies its purpo
 - Grouped inputs with `<fieldset>`/`<legend>` provide clear context for related fields
 - Meets WCAG requirements for programmatically associated labels
 
-Reference: [WCAG 1.3.1 Info and Relationships](https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html)
+Reference: [WCAG 1.3.1 Info and Relationships](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html)

@@ -1,13 +1,13 @@
 ---
 title: Ensure Full Keyboard Navigation
 impact: CRITICAL
-impactDescription: "WCAG 2.1 Level A - Required for keyboard-only users"
+impactDescription: "WCAG 2.2 Level A - Required for keyboard-only users"
 tags: accessibility, keyboard, focus, navigation
 ---
 
 ## Ensure Full Keyboard Navigation
 
-**Impact: CRITICAL (WCAG 2.1 Level A - Required for keyboard-only users)**
+**Impact: CRITICAL (WCAG 2.2 Level A - Required for keyboard-only users)**
 
 Ensure all interactive elements and functionality are fully accessible via keyboard. Users should be able to navigate, activate, and interact with all features without requiring a mouse.
 
@@ -174,4 +174,4 @@ function handleSliderKey(event) {
 - ARIA roles and states communicate component behavior to screen readers
 - Native HTML elements (`<a>`, `<button>`) provide built-in keyboard support
 
-Reference: [WCAG 2.1.1 Keyboard](https://www.w3.org/WAI/WCAG21/Understanding/keyboard.html)
+Reference: [WCAG 2.1.1 Keyboard](https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html)

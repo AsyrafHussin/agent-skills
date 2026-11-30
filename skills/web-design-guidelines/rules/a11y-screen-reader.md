@@ -1,13 +1,13 @@
 ---
 title: Optimize for Screen Reader Compatibility
 impact: CRITICAL
-impactDescription: "WCAG 2.1 Level A - Perceivable and operable"
+impactDescription: "WCAG 2.2 Level A - Perceivable and operable"
 tags: accessibility, screen-readers, semantic-html, aria
 ---
 
 ## Optimize for Screen Reader Compatibility
 
-**Impact: CRITICAL (WCAG 2.1 Level A - Perceivable and operable)**
+**Impact: CRITICAL (WCAG 2.2 Level A - Perceivable and operable)**
 
 Design and code with screen reader users in mind. Screen readers convert visual content to audio output, requiring careful attention to how information is structured and announced.
 
@@ -133,4 +133,4 @@ Design and code with screen reader users in mind. Screen readers convert visual 
 - Split text (prices, ratings) is announced as a single coherent value
 - Screen reader users get the same information as sighted users
 
-Reference: [WCAG 1.3.1 Info and Relationships](https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html)
+Reference: [WCAG 1.3.1 Info and Relationships](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html)

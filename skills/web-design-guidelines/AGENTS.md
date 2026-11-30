@@ -1,12 +1,12 @@
 # Web Design Guidelines - Complete Reference
 
-**Version:** 2.1.0
-**Date:** March 2026
+**Version:** 2.2.0
+**Date:** November 2026
 **License:** MIT
 
 ## Abstract
 
-WCAG accessibility, semantic HTML, keyboard navigation, forms, and performance patterns for inclusive web interfaces. Contains 23 rules across 4 categories. Supports both coding reference and audit mode.
+WCAG accessibility, semantic HTML, keyboard navigation, forms, and performance patterns for inclusive web interfaces. Contains 24 rules across 4 categories. Supports both coding reference and audit mode.
 
 ## How to Audit
 
@@ -32,7 +32,7 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 ## 1. Accessibility (a11y)
 
 **Impact:** CRITICAL
-**Description:** WCAG 2.2 compliance patterns for inclusive web interfaces. Semantic HTML structure, heading hierarchy, keyboard navigation, focus management, ARIA labels, color contrast ratios, meaningful alt text, accessible error messages, form label associations, live regions for dynamic content, skip links, and screen reader optimization.
+**Description:** WCAG 2.2 compliance patterns for inclusive web interfaces. Semantic HTML structure, heading hierarchy, keyboard navigation, focus management, ARIA labels, color contrast ratios, meaningful alt text, accessible error messages, form label associations, live regions for dynamic content, skip links, screen reader optimization, and the criteria new in WCAG 2.2 (target size, focus not obscured, dragging, redundant entry, accessible authentication, consistent help).
 
 ## 2. Forms (form)
 
@@ -42,7 +42,7 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 ## 3. Animation & Motion (motion)
 
 **Impact:** CRITICAL
-**Description:** Respecting user motion preferences. The prefers-reduced-motion media query detects users with vestibular disorders who need reduced or eliminated animations. WCAG 2.1 SC 2.3.3 (Level AAA) requires providing controls to disable non-essential animations.
+**Description:** Respecting user motion preferences. The prefers-reduced-motion media query detects users with vestibular disorders who need reduced or eliminated animations. WCAG 2.2 SC 2.3.3 (Level AAA) requires providing controls to disable non-essential animations.
 
 ## 4. Performance & UX (perf)
 
@@ -54,7 +54,7 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 
 ## Use Semantic HTML Elements
 
-**Impact: CRITICAL (WCAG 2.1 Level A - Foundation for accessibility)**
+**Impact: CRITICAL (WCAG 2.2 Level A - Foundation for accessibility)**
 
 Semantic HTML provides meaning to content, enabling screen readers and assistive technologies to understand page structure. It improves SEO, maintainability, and accessibility without extra effort.
 
@@ -267,7 +267,7 @@ Reference: [MDN Semantics](https://developer.mozilla.org/en-US/docs/Glossary/Sem
 
 ## Maintain Proper Heading Hierarchy
 
-**Impact: CRITICAL (WCAG 2.1 Level A - Info and Relationships)**
+**Impact: CRITICAL (WCAG 2.2 Level A - Info and Relationships)**
 
 Use heading elements (h1-h6) in a logical, hierarchical order to create a clear document outline. Proper heading structure is essential for screen reader navigation and SEO.
 
@@ -425,14 +425,14 @@ Use heading elements (h1-h6) in a logical, hierarchical order to create a clear 
 - Users with cognitive disabilities can scan the document outline easily
 - CSS controls visual appearance independently of semantic heading level
 
-Reference: [WCAG 1.3.1 Info and Relationships](https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html)
+Reference: [WCAG 1.3.1 Info and Relationships](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html)
 
 
 ---
 
 ## Optimize for Screen Reader Compatibility
 
-**Impact: CRITICAL (WCAG 2.1 Level A - Perceivable and operable)**
+**Impact: CRITICAL (WCAG 2.2 Level A - Perceivable and operable)**
 
 Design and code with screen reader users in mind. Screen readers convert visual content to audio output, requiring careful attention to how information is structured and announced.
 
@@ -558,14 +558,14 @@ Design and code with screen reader users in mind. Screen readers convert visual 
 - Split text (prices, ratings) is announced as a single coherent value
 - Screen reader users get the same information as sighted users
 
-Reference: [WCAG 1.3.1 Info and Relationships](https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html)
+Reference: [WCAG 1.3.1 Info and Relationships](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html)
 
 
 ---
 
 ## Provide Skip Links for Navigation
 
-**Impact: HIGH (WCAG 2.1 Level A - Bypass blocks)**
+**Impact: HIGH (WCAG 2.2 Level A - Bypass blocks)**
 
 Provide skip links to allow keyboard and screen reader users to bypass repetitive content and navigate directly to main content areas.
 
@@ -726,14 +726,14 @@ Provide skip links to allow keyboard and screen reader users to bypass repetitiv
 - Motor-impaired users reduce the number of key presses needed
 - In-page navigation helps users of long pages find content quickly
 
-Reference: [WCAG 2.4.1 Bypass Blocks](https://www.w3.org/WAI/WCAG21/Understanding/bypass-blocks.html)
+Reference: [WCAG 2.4.1 Bypass Blocks](https://www.w3.org/WAI/WCAG22/Understanding/bypass-blocks.html)
 
 
 ---
 
 ## Ensure Full Keyboard Navigation
 
-**Impact: CRITICAL (WCAG 2.1 Level A - Required for keyboard-only users)**
+**Impact: CRITICAL (WCAG 2.2 Level A - Required for keyboard-only users)**
 
 Ensure all interactive elements and functionality are fully accessible via keyboard. Users should be able to navigate, activate, and interact with all features without requiring a mouse.
 
@@ -900,14 +900,14 @@ function handleSliderKey(event) {
 - ARIA roles and states communicate component behavior to screen readers
 - Native HTML elements (`<a>`, `<button>`) provide built-in keyboard support
 
-Reference: [WCAG 2.1.1 Keyboard](https://www.w3.org/WAI/WCAG21/Understanding/keyboard.html)
+Reference: [WCAG 2.1.1 Keyboard](https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html)
 
 
 ---
 
 ## Manage Keyboard Focus Properly
 
-**Impact: CRITICAL (WCAG 2.1 Level A - Focus order and visibility)**
+**Impact: CRITICAL (WCAG 2.2 Level A - Focus order and visibility)**
 
 Manage keyboard focus intentionally to create a logical, predictable navigation experience. Focus should follow the user's expectations and never get lost or trapped.
 
@@ -1035,14 +1035,14 @@ function trapFocus(e) {
 - Focus returns to the trigger element on close, preserving navigation context
 - Custom focus indicators ensure keyboard navigation is always visible
 
-Reference: [WCAG 2.4.3 Focus Order](https://www.w3.org/WAI/WCAG21/Understanding/focus-order.html)
+Reference: [WCAG 2.4.3 Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html)
 
 
 ---
 
 ## Add ARIA Labels to Interactive Elements
 
-**Impact: CRITICAL (WCAG 2.1 Level A - Provides accessible names)**
+**Impact: CRITICAL (WCAG 2.2 Level A - Provides accessible names)**
 
 Use ARIA (Accessible Rich Internet Applications) labels to provide accessible names and descriptions for elements that lack visible text or need additional context for assistive technologies.
 
@@ -1122,14 +1122,14 @@ Use ARIA (Accessible Rich Internet Applications) labels to provide accessible na
 - Decorative elements are hidden from assistive technology with `aria-hidden="true"`
 - Supplementary context is provided via `aria-describedby`
 
-Reference: [WCAG 4.1.2 Name, Role, Value](https://www.w3.org/WAI/WCAG21/Understanding/name-role-value.html)
+Reference: [WCAG 4.1.2 Name, Role, Value](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html)
 
 
 ---
 
 ## Ensure Sufficient Color Contrast
 
-**Impact: CRITICAL (WCAG 2.1 Level AA - 4.5:1 for text, 3:1 for large text)**
+**Impact: CRITICAL (WCAG 2.2 Level AA - 4.5:1 for text, 3:1 for large text)**
 
 Ensure sufficient color contrast between text and backgrounds to make content readable for users with low vision or color blindness.
 
@@ -1251,14 +1251,14 @@ Ensure sufficient color contrast between text and backgrounds to make content re
 - Non-color indicators ensure information reaches all users
 - Meets WCAG AA and AAA contrast requirements
 
-Reference: [WCAG 1.4.3 Contrast (Minimum)](https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html)
+Reference: [WCAG 1.4.3 Contrast (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)
 
 
 ---
 
 ## Provide Meaningful Alt Text for Images
 
-**Impact: CRITICAL (WCAG 2.1 Level A - Required for non-text content)**
+**Impact: CRITICAL (WCAG 2.2 Level A - Required for non-text content)**
 
 Provide meaningful alternative text for images that conveys the purpose and content of the image to users who cannot see it.
 
@@ -1366,14 +1366,14 @@ Provide meaningful alternative text for images that conveys the purpose and cont
 - Users with cognitive disabilities gain additional context
 - Legal compliance with WCAG non-text content requirements
 
-Reference: [WCAG 1.1.1 Non-text Content](https://www.w3.org/WAI/WCAG21/Understanding/non-text-content.html)
+Reference: [WCAG 1.1.1 Non-text Content](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html)
 
 
 ---
 
 ## Provide Accessible Error Messages
 
-**Impact: CRITICAL (WCAG 2.1 Level A - Error identification and suggestions)**
+**Impact: CRITICAL (WCAG 2.2 Level A - Error identification and suggestions)**
 
 Error messages must be perceivable, understandable, and programmatically associated with their related form fields. Users should be able to identify and correct errors easily.
 
@@ -1593,14 +1593,14 @@ function showErrorSummary(errors) {
 - Visual indicators (icons, borders, text) work alongside color for all users
 - Specific, actionable messages guide users to correct their input
 
-Reference: [WCAG 3.3.1 Error Identification](https://www.w3.org/WAI/WCAG21/Understanding/error-identification.html)
+Reference: [WCAG 3.3.1 Error Identification](https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html)
 
 
 ---
 
 ## Associate Labels with Form Inputs
 
-**Impact: CRITICAL (WCAG 2.1 Level A - Info and Relationships)**
+**Impact: CRITICAL (WCAG 2.2 Level A - Info and Relationships)**
 
 Every form input must have an associated label that clearly identifies its purpose. Labels are essential for screen reader users and improve usability for all users.
 
@@ -1773,14 +1773,14 @@ Every form input must have an associated label that clearly identifies its purpo
 - Grouped inputs with `<fieldset>`/`<legend>` provide clear context for related fields
 - Meets WCAG requirements for programmatically associated labels
 
-Reference: [WCAG 1.3.1 Info and Relationships](https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html)
+Reference: [WCAG 1.3.1 Info and Relationships](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html)
 
 
 ---
 
 ## Use ARIA Live Regions for Dynamic Content
 
-**Impact: HIGH (WCAG 2.1 Level AA - Status messages)**
+**Impact: HIGH (WCAG 2.2 Level AA - Status messages)**
 
 Use ARIA live regions to announce dynamic content changes to screen reader users. Live regions ensure that updates happening outside the user's current focus are communicated appropriately.
 
@@ -1964,14 +1964,123 @@ document.getElementById('contact-form').addEventListener('submit', async (e) => 
 - Loading states, search results, and form feedback reach all users
 - Pre-existing live regions in the DOM ensure reliable announcement across screen readers
 
-Reference: [WCAG 4.1.3 Status Messages](https://www.w3.org/WAI/WCAG21/Understanding/status-messages.html)
+Reference: [WCAG 4.1.3 Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html)
 
+
+---
+
+## Meet the New WCAG 2.2 Success Criteria
+
+**Impact: HIGH (WCAG 2.2 Level A/AA - Target size, focus not obscured, dragging, redundant entry, authentication, consistent help)**
+
+WCAG 2.2 (W3C Recommendation, 5 October 2023) adds criteria that a WCAG 2.1 audit never checks, and removes 4.1.1 Parsing. These six are at Level A or AA, so a WCAG 2.2 AA claim needs all of them.
+
+| SC | Name | Level | Requirement |
+|----|------|-------|-------------|
+| 2.4.11 | Focus Not Obscured (Minimum) | AA | A focused component is not entirely hidden by author-created content (sticky headers, cookie banners, chat widgets) |
+| 2.5.7 | Dragging Movements | AA | Anything done by dragging can also be done with a single pointer without dragging, unless dragging is essential |
+| 2.5.8 | Target Size (Minimum) | AA | Pointer targets are at least 24 by 24 CSS pixels, or meet an exception (spacing, equivalent control, inline in text, user agent control, essential) |
+| 3.2.6 | Consistent Help | A | Help options repeated across pages (contact details, chat, FAQ link) appear in the same relative order |
+| 3.3.7 | Redundant Entry | A | Information already entered in the same process is auto-filled or selectable, not typed again (except when re-entry is essential, for security, or the old data is no longer valid) |
+| 3.3.8 | Accessible Authentication (Minimum) | AA | Sign-in does not require a cognitive function test (remembering, transcribing, solving a puzzle) unless an alternative or help is provided |
+
+## Incorrect
+
+```tsx
+// ❌ 2.5.8: 16x16 icon buttons packed together, no spacing
+<div className="flex">
+  <button aria-label="Edit" className="h-4 w-4"><PencilIcon /></button>
+  <button aria-label="Delete" className="h-4 w-4"><TrashIcon /></button>
+</div>
+
+// ❌ 2.5.7: reordering a list only by drag and drop
+<SortableList items={items} onDragEnd={reorder} />
+
+// ❌ 3.3.7: checkout asks for the shipping address again as the billing address
+<fieldset>
+  <legend>Billing address</legend>
+  <input name="billing_street" autoComplete="off" />
+</fieldset>
+
+// ❌ 3.3.8: password field blocks paste, so password managers cannot fill it
+<input type="password" onPaste={(e) => e.preventDefault()} />
+```
+
+```css
+/* ❌ 2.4.11: sticky header covers the focused element when tabbing */
+.site-header { position: sticky; top: 0; height: 80px; }
+/* nothing reserves space, so focused links scroll under the header */
+```
+
+**Problems:**
+- Small, crowded targets cause mis-taps for people with tremors and on touch screens
+- Users who cannot drag (switch, keyboard, head pointer) cannot reorder the list at all
+- Retyping the same address adds errors and effort, especially for people with memory or motor impairments
+- Blocking paste forces users to remember and type a password, a cognitive function test
+- Keyboard users lose track of focus when it moves under a sticky header or banner
+
+## Correct
+
+```tsx
+// ✅ 2.5.8: targets at least 24x24 CSS px (here 40x40) with a gap
+<div className="flex gap-2">
+  <button aria-label="Edit" className="inline-flex h-10 w-10 items-center justify-center">
+    <PencilIcon aria-hidden="true" />
+  </button>
+  <button aria-label="Delete" className="inline-flex h-10 w-10 items-center justify-center">
+    <TrashIcon aria-hidden="true" />
+  </button>
+</div>
+
+// ✅ 2.5.7: drag stays, plus single-pointer Move up / Move down buttons
+<li>
+  {item.name}
+  <button onClick={() => move(item.id, -1)} aria-label={`Move ${item.name} up`}>↑</button>
+  <button onClick={() => move(item.id, 1)} aria-label={`Move ${item.name} down`}>↓</button>
+</li>
+
+// ✅ 3.3.7: offer the address already entered
+<label>
+  <input type="checkbox" checked={sameAsShipping} onChange={toggleSameAsShipping} />
+  Billing address same as shipping address
+</label>
+
+// ✅ 3.3.8: allow paste and password managers; offer WebAuthn (passkey) or an emailed sign-in link
+<input type="password" name="password" autoComplete="current-password" />
+<button type="button" onClick={signInWithPasskey}>Sign in with a passkey</button>
+```
+
+```css
+/* ✅ 2.4.11: keep focused elements clear of the sticky header */
+html { scroll-padding-top: 96px; }
+.site-header { position: sticky; top: 0; height: 80px; }
+```
+
+```html
+<!-- ✅ 3.2.6: the same help link in the same place in the footer on every page -->
+<footer>
+  <nav aria-label="Help">
+    <a href="/help">Help centre</a>
+    <a href="/contact">Contact us</a>
+  </nav>
+</footer>
+```
+
+**Benefits:**
+- Larger, spaced targets reduce mis-taps for everyone on touch screens
+- Single-pointer alternatives make drag interactions usable by keyboard and switch users
+- Re-using entered data cuts form errors and time to complete
+- Paste, password managers, and passkeys remove memory tests from sign-in
+- Focus stays visible, so keyboard users always know where they are
+- Help is easy to find because it is always in the same place
+
+Reference: [What's New in WCAG 2.2](https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/) · [2.5.8 Target Size (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) · [2.4.11 Focus Not Obscured (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) · [2.5.7 Dragging Movements](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html) · [3.3.7 Redundant Entry](https://www.w3.org/WAI/WCAG22/Understanding/redundant-entry.html) · [3.3.8 Accessible Authentication (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html) · [3.2.6 Consistent Help](https://www.w3.org/WAI/WCAG22/Understanding/consistent-help.html)
 
 ---
 
 ## Use Autocomplete Attributes for Forms
 
-**Impact: CRITICAL (WCAG 2.1 Level AA - Identify input purpose)**
+**Impact: CRITICAL (WCAG 2.2 Level AA - Identify input purpose)**
 
 The `autocomplete` attribute enables browsers and password managers to autofill forms correctly. Proper autocomplete improves user experience, reduces errors, and is required for WCAG 1.3.5 compliance.
 
@@ -2196,7 +2305,7 @@ The `autocomplete` attribute enables browsers and password managers to autofill 
 <input type="text" name="address" autoComplete="off" /> // Address
 ```
 
-Reference: [WCAG 1.3.5 Identify Input Purpose](https://www.w3.org/WAI/WCAG21/Understanding/identify-input-purpose.html)
+Reference: [WCAG 1.3.5 Identify Input Purpose](https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html)
 
 
 ---
@@ -2360,7 +2469,7 @@ Reference: [MDN Input Types](https://developer.mozilla.org/en-US/docs/Web/HTML/E
 
 ## Display Form Errors Clearly
 
-**Impact: HIGH (WCAG 2.1 Level A - Error identification)**
+**Impact: HIGH (WCAG 2.2 Level A - Error identification)**
 
 Display form errors clearly and consistently to help users identify and correct mistakes. Error messages should be visible, associated with their fields, and provide actionable guidance.
 
@@ -2635,7 +2744,7 @@ function clearAllErrors() {
 - ARIA attributes link errors programmatically for screen readers
 - User input is preserved on error so nothing needs to be retyped
 
-Reference: [WCAG 3.3.1 Error Identification](https://www.w3.org/WAI/WCAG21/Understanding/error-identification.html)
+Reference: [WCAG 3.3.1 Error Identification](https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html)
 
 
 ---
@@ -4120,7 +4229,7 @@ Reference: [web.dev - Form Submission](https://web.dev/learn/forms/auto)
 
 ## Respect Prefers-Reduced-Motion
 
-**Impact: CRITICAL (WCAG 2.1 Level AAA - Animation from interactions)**
+**Impact: CRITICAL (WCAG 2.2 Level AAA - Animation from interactions)**
 
 Some users experience motion sickness, vestibular disorders, or distraction from animations. The `prefers-reduced-motion` media query lets users opt out of non-essential motion. Respecting this preference is crucial for accessibility.
 
@@ -4337,7 +4446,7 @@ function LoadingIndicator() {
 }
 ```
 
-Reference: [WCAG 2.3.3 Animation from Interactions](https://www.w3.org/WAI/WCAG21/Understanding/animation-from-interactions.html)
+Reference: [WCAG 2.3.3 Animation from Interactions](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html)
 
 
 ---

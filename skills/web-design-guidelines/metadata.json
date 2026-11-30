@@ -1,20 +1,21 @@
 {
   "name": "Web Design Guidelines",
-  "version": "2.1.0",
-  "description": "WCAG accessibility, semantic HTML, keyboard navigation, forms, and performance patterns for inclusive web interfaces. Contains 23 rules across 4 categories. Supports accessibility audit mode with PASS/FAIL checklist output.",
+  "version": "2.2.0",
+  "description": "WCAG accessibility, semantic HTML, keyboard navigation, forms, and performance patterns for inclusive web interfaces. Contains 24 rules across 4 categories. Supports accessibility audit mode with PASS/FAIL checklist output.",
   "license": "MIT",
   "author": {
     "name": "Agent Skills Contributors",
     "url": "https://github.com/AsyrafHussin/agent-skills"
   },
   "categories": [
-    { "name": "Accessibility", "prefix": "a11y", "impact": "CRITICAL", "ruleCount": 12 },
+    { "name": "Accessibility", "prefix": "a11y", "impact": "CRITICAL", "ruleCount": 13 },
     { "name": "Forms", "prefix": "form", "impact": "HIGH", "ruleCount": 8 },
     { "name": "Animation & Motion", "prefix": "motion", "impact": "CRITICAL", "ruleCount": 1 },
     { "name": "Performance & UX", "prefix": "perf", "impact": "MEDIUM", "ruleCount": 2 }
   ],
   "references": [
     "https://www.w3.org/WAI/WCAG22/quickref/",
+    "https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/",
     "https://www.w3.org/WAI/ARIA/apg/",
     "https://web.dev/accessibility/",
     "https://developer.mozilla.org/en-US/docs/Web/Accessibility",
@@ -32,6 +33,6 @@
     "ui-ux",
     "audit"
   ],
-  "rulesTotal": 23,
-  "lastUpdated": "2026-03-26"
+  "rulesTotal": 24,
+  "lastUpdated": "2026-11-30"
 }
