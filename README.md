@@ -107,6 +107,26 @@ npx skills add AsyrafHussin/agent-skills --skill code-slop
 
 ---
 
+### [test-slop](skills/test-slop)
+
+Audit and safely prune a bloated **Laravel** test suite (Pest or PHPUnit), especially one grown by AI agents: copy-pasted tests, status-only checks, circular expectations, change-detectors, silent skips, slow setup. Every removal is gated on mutation testing — the tests that remain must still kill every mutant the removed test killed — and work goes one folder at a time. Ships a scanner, a slowest-tests report and a Pest / Infection mutation gate. 34 rules across 9 categories. Verdicts: KEEP / MERGE / STRENGTHEN / DELETE.
+
+**`test-slop` vs `code-slop` vs `laravel-testing` — which to pick?**
+
+| Use `test-slop` when… | Use `code-slop` when… | Use `laravel-testing` when… |
+|---|---|---|
+| The suite already exists and nobody trusts it | Reviewing code (and its tests) for AI patterns | Writing new tests |
+| Question: "Which tests can go, and how do we prove it?" | Question: "Is this clean code?" | Question: "How do I test this?" |
+| Output: ledger + gated, per-folder changes | Output: diff verdicts | Output: tests written the Laravel way |
+
+**Example:** `Audit the test suite for slop` or `Clean up tests/Feature/Orders without losing coverage`
+
+```bash
+npx skills add AsyrafHussin/agent-skills --skill test-slop
+```
+
+---
+
 ### [project-docs](skills/project-docs)
 
 Documentation lifecycle for **PHP/Laravel and Node/TypeScript/React**. Contains 25 rules across 6 categories (structure, naming, essential files, quality, cleanup, lifecycle). Supports bootstrap, audit, and reference modes — including AI-slop detection in both file names (PLAN.md, IMPLEMENTATION-SUMMARY.md) and content (filler phrases, generic praise, closing sign-offs).

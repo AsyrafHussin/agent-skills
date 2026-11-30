@@ -29,6 +29,7 @@ This repository contains comprehensive skills for AI coding agents, optimized fo
 | seo-best-practices | 31 | Meta tags, structured data, Core Web Vitals, SEO audit |
 | state-management | 26 | React Query, Zustand |
 | tailwind-best-practices | 29 | Responsive, dark mode |
+| test-slop | 34 | Audit and prune a Laravel test suite, mutation-gated removals |
 | testing-best-practices | 34 | Unit tests, mocking, coverage |
 | typescript-react-patterns | 33 | Type safety, generics |
 | web-design-guidelines | 23 | Accessibility, UX, WCAG audit |

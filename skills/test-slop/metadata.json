@@ -1,0 +1,121 @@
+{
+  "name": "Test Slop",
+  "version": "1.0.0",
+  "description": "Audit and safely prune a bloated Laravel test suite (Pest or PHPUnit), especially one grown by AI agents. Every removal is gated on mutation testing (no mutant the old tests killed may survive), work goes one folder at a time against a stated target, and an authoring gate stops the slop growing back. Ships a scanner, a slowest-tests report and a Pest / Infection mutation gate.",
+  "framework": "Laravel 10+ / Pest 3-4 / PHPUnit 10-12 (+ Vitest / Jest / Playwright in Inertia or Livewire apps)",
+  "license": "MIT",
+  "author": {
+    "name": "Agent Skills Contributors",
+    "url": "https://github.com/AsyrafHussin/agent-skills"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AsyrafHussin/agent-skills"
+  },
+  "keywords": [
+    "test-slop",
+    "test-suite",
+    "test-pruning",
+    "test-smells",
+    "mutation-testing",
+    "pest",
+    "phpunit",
+    "infection",
+    "laravel",
+    "ai-generated-tests",
+    "flaky-tests",
+    "test-performance",
+    "datasets",
+    "code-review"
+  ],
+  "categories": [
+    {
+      "id": "gate",
+      "name": "Gates",
+      "priority": "CRITICAL",
+      "description": "Evidence ladder, mutation gate on surviving mutants, one folder at a time, authoring gate for new tests",
+      "ruleCount": 4
+    },
+    {
+      "id": "keep",
+      "name": "Keep",
+      "priority": "CRITICAL",
+      "description": "Protected contracts (money, permissions, data shape, external contracts, regressions) and keep-when-unsure",
+      "ruleCount": 2
+    },
+    {
+      "id": "redundant",
+      "name": "Redundant",
+      "priority": "HIGH",
+      "description": "Copy-pasted tests to datasets, kill subsets, the same rule at every layer, testing the framework",
+      "ruleCount": 4
+    },
+    {
+      "id": "weak",
+      "name": "Weak",
+      "priority": "HIGH",
+      "description": "Status-only, no assertion, type-only, asserting the fixture, silent skips",
+      "ruleCount": 5
+    },
+    {
+      "id": "circular",
+      "name": "Circular",
+      "priority": "HIGH",
+      "description": "Expected values from the formula, mocking the unit under test, tests rewritten to pass",
+      "ruleCount": 3
+    },
+    {
+      "id": "brittle",
+      "name": "Change-detector",
+      "priority": "MEDIUM",
+      "description": "Pinned copy, source greps, internal call expectations, incidental details, big snapshots",
+      "ruleCount": 5
+    },
+    {
+      "id": "dead",
+      "name": "Dead",
+      "priority": "MEDIUM",
+      "description": "Removed features, long skips, flaky tests",
+      "ruleCount": 3
+    },
+    {
+      "id": "bloat",
+      "name": "Bloat",
+      "priority": "MEDIUM",
+      "description": "Narration comments, long tests, giant files, copied setup",
+      "ruleCount": 4
+    },
+    {
+      "id": "slow",
+      "name": "Slow",
+      "priority": "MEDIUM",
+      "description": "Real sleeps and clocks, real network, heavy setup, serial runs",
+      "ruleCount": 4
+    }
+  ],
+  "scripts": [
+    { "path": "scripts/scan.py", "description": "Candidate scanner (changes no tests or app code) for Pest, PHPUnit, Vitest, Jest and Playwright tests" },
+    { "path": "scripts/slowest.py", "description": "Slowest tests and files from a JUnit XML log" },
+    { "path": "scripts/mutate-gate.sh", "description": "Mutation baseline and check per class with Pest mutate or Infection; fails if any mutant killed in the baseline survives, refuses to compare a different run" }
+  ],
+  "references": [
+    { "title": "Pest — Mutation Testing", "url": "https://pestphp.com/docs/mutation-testing", "type": "documentation" },
+    { "title": "Infection — PHP mutation testing", "url": "https://infection.github.io/", "type": "tool" },
+    { "title": "Gyori et al. — Comparing coverage- and mutation-based test-suite reduction (FSE 2014)", "url": "https://mir.cs.illinois.edu/gyori/pubs/fse14reduction.pdf", "type": "research" },
+    { "title": "arXiv 2506.02954 — Mutation-guided unit test generation", "url": "https://arxiv.org/abs/2506.02954", "type": "research" },
+    { "title": "Panichella et al. — Test smells 20 years later", "url": "https://link.springer.com/article/10.1007/s10664-022-10207-5", "type": "research" },
+    { "title": "Google Testing Blog — Change-detector tests considered harmful", "url": "https://testing.googleblog.com/2015/01/testing-on-toilet-change-detector-tests.html", "type": "article" }
+  ],
+  "tags": [
+    "testing",
+    "test-quality",
+    "mutation-testing",
+    "laravel",
+    "pest",
+    "phpunit",
+    "ai-slop",
+    "code-review"
+  ],
+  "lastUpdated": "2026-11-30",
+  "rulesTotal": 34
+}
