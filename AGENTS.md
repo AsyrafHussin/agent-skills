@@ -3,36 +3,41 @@
 This repository contains comprehensive skills for AI coding agents, optimized for:
 - React + Vite
 - React + TypeScript
-- Laravel 13 + Inertia.js + React
+- Laravel 13 + Inertia.js 3 + React 19
 - Tailwind CSS
 - React Query + Zustand
-- PHP 8.x
+- PHP 8.x (to 8.6)
 - Clean Code & Design Patterns
 
 ## Skills Overview
 
 | Skill | Rules | Priority Focus |
 |-------|-------|----------------|
-| api-design-patterns | 38 | REST, error handling, pagination |
-| clean-code-principles | 23 | SOLID, DRY, design patterns |
-| git-workflow | 31 | Commits, branching, PRs |
-| laravel-ai-sdk | 17 | Agents, tools, embeddings, testing |
-| laravel-best-practices | 31 | Architecture, Eloquent, security |
+| api-design-patterns | 38 | REST, RFC 9457 errors, pagination, OpenAPI 3.2 |
+| clean-code-principles | 23 | SOLID, DRY, KISS, repository pattern |
+| code-slop | 24 | AI-slop in PHP/Laravel and TypeScript/React code |
+| e2e-playwright-testing | 10 | Playwright 1.65 locators, auth, aria snapshots, flaky tests |
+| git-workflow | 31 | Commits, branching, PRs (Git 2.23+) |
+| laravel-ai-sdk | 19 | laravel/ai 1.x agents, tools, approvals, embeddings, testing |
+| laravel-best-practices | 32 | Architecture, Eloquent, security |
 | laravel-database-optimization | 33 | Eloquent queries, indexing, caching, N+1 |
-| laravel-inertia-react | 24 | Page components, forms |
-| laravel-mcp | 7 | MCP servers, tools, prompts, resources |
-| laravel-owasp-security | 8 | OWASP Top 10, secure coding, auth |
-| laravel-testing | 24 | Pest PHP 4 & PHPUnit 12, HTTP tests, factories, faking, AI SDK |
+| laravel-inertia-react | 27 | Inertia 3 + React 19 pages, forms, deferred props |
+| laravel-mcp | 8 | laravel/mcp 1.x servers, tools, prompts, resources |
+| laravel-owasp-security | 8 | OWASP Top 10:2025, secure coding, auth |
+| laravel-queues | 22 | Jobs, retries, batches, workers, Horizon |
+| laravel-testing | 24 | Pest 4/5 and PHPUnit 12/13, HTTP tests, factories, faking |
 | php-best-practices | 57 | PHP 8.x (8.0–8.6), PSR, SOLID |
 | prd-writing | 25 | PRD workflow, feature specs, requirements |
-| react-vite-best-practices | 23 | Build optimization, code splitting |
-| seo-best-practices | 31 | Meta tags, structured data, Core Web Vitals, SEO audit |
-| state-management | 26 | React Query, Zustand |
-| tailwind-best-practices | 29 | Responsive, dark mode |
+| project-docs | 25 | README, docs structure, freshness, AI-slop in docs |
+| react-vite-best-practices | 24 | Vite 8 build optimization, code splitting |
+| seo-best-practices | 32 | Meta tags, structured data, Core Web Vitals, SEO audit |
+| state-management | 27 | TanStack Query v5, Zustand v5 |
+| tailwind-best-practices | 30 | Tailwind v4 (3.4 legacy), responsive, dark mode |
+| technical-debt | 42 | Debt audit and ledger for PHP/Laravel and Node/React |
 | test-slop | 34 | Audit and prune a Laravel test suite, mutation-gated removals |
-| testing-best-practices | 34 | Unit tests, mocking, coverage |
-| typescript-react-patterns | 33 | Type safety, generics |
-| web-design-guidelines | 23 | Accessibility, UX, WCAG audit |
+| testing-best-practices | 36 | Vitest 5, MSW 3, Testing Library, mocking, coverage |
+| typescript-react-patterns | 36 | React 19 + TypeScript 7 type safety, generics |
+| web-design-guidelines | 24 | Accessibility (WCAG 2.2), UX, audit |
 
 ## Usage
 

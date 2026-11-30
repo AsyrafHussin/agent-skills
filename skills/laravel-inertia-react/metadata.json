@@ -28,8 +28,7 @@
     "forms",
     "navigation",
     "shared-data",
-    "layouts",
-    "advanced-patterns"
+    "layouts"
   ],
   "priority": {
     "critical": [
