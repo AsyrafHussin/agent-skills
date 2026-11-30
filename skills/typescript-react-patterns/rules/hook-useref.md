@@ -9,7 +9,7 @@ tags: hook, useRef, ref, DOM, mutable
 
 **Impact: CRITICAL (prevents null reference errors and unnecessary null checks)**
 
-useRef has two distinct use cases with different typing: DOM element refs (nullable) and mutable value storage (non-nullable). Using the wrong pattern causes type errors or requires unnecessary null checks.
+useRef has two distinct use cases with different typing: DOM element refs (nullable) and mutable value storage (non-nullable). In @types/react 19, `useRef` always returns a mutable `RefObject` and always needs an argument. Using the wrong pattern causes type errors or requires unnecessary null checks.
 
 ## Incorrect
 
@@ -19,9 +19,12 @@ useRef has two distinct use cases with different typing: DOM element refs (nulla
 const inputRef = useRef(null)
 inputRef.current.focus()  // Error: possibly null
 
-// Wrong initial value for DOM ref
-const inputRef = useRef<HTMLInputElement>()  // undefined, not null
-<input ref={inputRef} />  // Type error
+// No initial value
+const inputRef = useRef<HTMLInputElement>()  // Error: Expected 1 argument (@types/react 19)
+
+// undefined instead of null for a DOM ref
+const divRef = useRef<HTMLDivElement>(undefined)  // RefObject<HTMLDivElement | undefined>
+<div ref={divRef} />  // Type error: undefined is not assignable to the ref type
 
 // Treating mutable ref as nullable
 const countRef = useRef<number>(0)
@@ -32,6 +35,7 @@ if (countRef.current !== null) {  // Unnecessary check
 
 **Problems:**
 - Missing element type generic means `current` has no useful properties
+- `useRef()` with no argument no longer compiles in @types/react 19
 - Using `undefined` instead of `null` for DOM refs causes type incompatibility
 - Unnecessary null checks on mutable refs add noise and reduce readability
 
@@ -39,7 +43,7 @@ if (countRef.current !== null) {  // Unnecessary check
 
 ```tsx
 // ✅ Good
-// DOM Element Refs - pass null, type the element
+// DOM Element Refs - pass null, type the element (RefObject<T | null>)
 // const inputRef = useRef<HTMLInputElement>(null)
 // const buttonRef = useRef<HTMLButtonElement>(null)
 // const divRef = useRef<HTMLDivElement>(null)
@@ -72,7 +76,7 @@ function Form() {
 // Mutable Value Refs - pass actual initial value
 function Timer() {
   const intervalRef = useRef<number | undefined>(undefined)
-  const countRef = useRef(0)  // Inferred as MutableRefObject<number>
+  const countRef = useRef(0)  // Inferred as RefObject<number>, mutable
 
   useEffect(() => {
     intervalRef.current = window.setInterval(() => {
@@ -151,10 +155,11 @@ function List({ items }: { items: Item[] }) {
 ```
 
 **Benefits:**
-- DOM refs with `null` initial value create `RefObject<T>` with nullable current
-- Mutable refs with actual initial value create `MutableRefObject<T>` with non-nullable current
+- DOM refs with `null` initial value create `RefObject<T | null>` with nullable current
+- Value refs with an actual initial value create `RefObject<T>` with non-nullable current
+- All refs are mutable in @types/react 19; `MutableRefObject` is deprecated, so write `RefObject<T>` in your own signatures
 - Optional chaining on DOM refs handles the "not yet attached" state cleanly
 - Callback refs enable dynamic ref management for lists of elements
 - Ref-stored callbacks avoid stale closure issues without triggering re-renders
 
-Reference: [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)
+Reference: [React 19 Upgrade Guide: useRef requires an argument](https://react.dev/blog/2024/04/25/react-19-upgrade-guide#useref-requires-argument), [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)

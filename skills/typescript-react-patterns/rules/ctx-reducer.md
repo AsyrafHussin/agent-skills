@@ -123,12 +123,13 @@ function useCounter(): CounterContextType {
 }
 
 function CounterProvider({ children }: { children: React.ReactNode }) {
+  // No type arguments: state and dispatch are inferred from the typed reducer
   const [state, dispatch] = useReducer(counterReducer, initialState);
 
   return (
-    <CounterContext.Provider value={{ state, dispatch }}>
+    <CounterContext value={{ state, dispatch }}>
       {children}
-    </CounterContext.Provider>
+    </CounterContext>
   );
 }
 
@@ -158,5 +159,7 @@ function Counter() {
 - Wrong payload types are caught at compile time: `{ type: "INCREMENT_BY", payload: "five" }` fails
 - Typos in action types are caught: `{ type: "INCRMENT" }` fails
 - The reducer switch is exhaustive — no silent fallthrough on unknown actions
+- `useReducer(counterReducer, initialState)` needs no type arguments; @types/react 19 no longer accepts `useReducer<React.Reducer<S, A>>`
+- `<CounterContext value={...}>` is the React 19 provider syntax (`.Provider` is the legacy form)
 
-Reference: [React TypeScript Cheatsheet — useReducer](https://react-typescript-cheatsheet.netlify.app/docs/basic/getting-started/hooks#usereducer)
+Reference: [React 19 Upgrade Guide: Better useReducer typings](https://react.dev/blog/2024/04/25/react-19-upgrade-guide#better-usereducer-typings), [React TypeScript Cheatsheet — useReducer](https://react-typescript-cheatsheet.netlify.app/docs/basic/getting-started/hooks#usereducer)

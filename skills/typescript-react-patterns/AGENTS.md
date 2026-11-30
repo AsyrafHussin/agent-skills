@@ -1,17 +1,19 @@
 # TypeScript React Patterns - Complete Reference
 
-**Version:** 2.0.0
-**Date:** March 2026
+**Version:** 2.1.0
+**Date:** November 2026
 **License:** MIT
 
 ## Abstract
 
-Type-safe React with TypeScript. Contains 33 rules across 7 categories covering component typing, hooks, event handling, refs, generics, context, and utility types. Based on patterns from the TypeScript React Cheatsheet.
+Type-safe React with TypeScript. Contains 36 rules across 7 categories covering component typing, hooks, event handling, refs, generics, context, and utility types. Targets React 19.x (@types/react 19) and TypeScript 5.x–7.x. Based on patterns from the TypeScript React Cheatsheet, the React 19 upgrade guide and the TypeScript 7.0 release notes.
 
 ## References
 
 - [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)
 - [React + TypeScript Guide](https://react.dev/learn/typescript)
+- [React 19 Upgrade Guide](https://react.dev/blog/2024/04/25/react-19-upgrade-guide)
+- [Announcing TypeScript 7.0](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/)
 - [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/)
 
 ---
@@ -26,17 +28,17 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 ## 1. Component Typing (comp)
 
 **Impact:** CRITICAL
-**Description:** Foundational patterns for typing React component props. Interface vs type for props, children typing with ReactNode, default props with destructuring, forwardRef, polymorphic "as" prop, FC vs function declaration, and rest props spreading.
+**Description:** Foundational patterns for typing React component props. Interface vs type for props, children typing with ReactNode, default props with destructuring, ref as a prop (React 19, replacing forwardRef), polymorphic "as" prop, FC vs function declaration, and rest props spreading.
 
 ## 2. Hook Typing (hook)
 
 **Impact:** CRITICAL
-**Description:** Type-safe React hooks. useState with generic types, useRef for DOM elements and mutable values, useReducer with discriminated union actions, useCallback/useMemo with typed parameters, useContext with null checking, and custom hooks with proper return types.
+**Description:** Type-safe React hooks. useState with generic types, useRef for DOM elements and mutable values, useReducer with discriminated union actions, useCallback/useMemo with typed parameters (an escape hatch under React Compiler), useContext with null checking, React 19 useActionState/useOptimistic/use, useEffectEvent, and custom hooks with proper return types.
 
 ## 3. Event Handling (event)
 
 **Impact:** HIGH
-**Description:** Typing React event handlers correctly. FormEvent, ChangeEvent, MouseEvent, KeyboardEvent with proper HTML element generics, and event handler prop types.
+**Description:** Typing React event handlers correctly. SubmitEvent, ChangeEvent, MouseEvent, KeyboardEvent with proper HTML element generics, and event handler prop types.
 
 ## 4. Ref Typing (ref)
 
@@ -51,12 +53,12 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 ## 6. Context & State (ctx)
 
 **Impact:** MEDIUM
-**Description:** Typed React Context patterns. Creating context with null default and custom hook that throws on missing provider, and combining Context with useReducer using discriminated union actions.
+**Description:** Typed React Context patterns. Creating context with null default and custom hook that throws on missing provider, rendering `<Context value>` as the provider (React 19), and combining Context with useReducer using discriminated union actions.
 
 ## 7. Utility Types (util)
 
 **Impact:** LOW
-**Description:** TypeScript utility types for React. ComponentPropsWithoutRef for inheriting HTML attributes, Pick/Omit/Partial for deriving prop types, and discriminated unions for modeling state machines with exhaustive checking.
+**Description:** TypeScript utility types for React. ComponentPropsWithoutRef for inheriting HTML attributes, Pick/Omit/Partial for deriving prop types, discriminated unions for modeling state machines with exhaustive checking, and a tsconfig that compiles on TypeScript 5.x–7.x.
 
 
 ---
@@ -220,16 +222,16 @@ interface CardProps {
   children: any
 }
 
-// JSX.Element - React Native incompatible
+// Global JSX.Element - the global JSX namespace was removed in @types/react 19
 interface CardProps {
-  children: JSX.Element
+  children: JSX.Element  // Error: Cannot find namespace 'JSX'
 }
 ```
 
 **Problems:**
 - `React.ReactElement` rejects valid renderable values like strings, numbers, and fragments
 - Using `any` removes all type checking and allows invalid children
-- `JSX.Element` is not cross-platform compatible
+- The global `JSX` namespace is gone in @types/react 19 (use `React.JSX` if you need it), and `React.JSX.Element` still rejects strings, numbers, `null` and arrays
 
 ## Correct
 
@@ -328,12 +330,14 @@ function Card({ title, children }: PropsWithChildren<CardBaseProps>) {
 // interface ContainerProps { children?: React.ReactNode }
 ```
 
+Use `React.ReactNode` for children by default. Reach for `React.ReactElement` (or `React.JSX.Element`) only when the component reads element props, and never write the bare global `JSX.Element`.
+
 **Benefits:**
 - Correct types prevent runtime errors
 - Better autocomplete and documentation
 - Catches invalid children at compile time
 
-Reference: [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)
+Reference: [React 19 Upgrade Guide: The JSX Namespace in TypeScript](https://react.dev/blog/2024/04/25/react-19-upgrade-guide#the-jsx-namespace-in-typescript), [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)
 
 
 ---
@@ -342,7 +346,7 @@ Reference: [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.net
 
 **Impact: CRITICAL (avoids deprecated patterns and ensures type-aware defaults)**
 
-Modern approaches to typing default props in React with TypeScript use destructuring defaults instead of the deprecated `defaultProps` static property.
+Give function components their defaults with destructuring defaults. React 19 removed `defaultProps` for function components (class components keep it), so a `defaultProps` object on a function component is silently ignored at runtime.
 
 ## Incorrect
 
@@ -363,7 +367,8 @@ const Button: React.FC<ButtonProps> = ({ variant, size, disabled, children }) =>
   );
 };
 
-// This pattern is deprecated and will be removed
+// Removed in React 19: ignored at runtime, and @types/react 19 no longer
+// declares defaultProps on function components, so TypeScript errors here too
 Button.defaultProps = {
   variant: 'primary',
   size: 'md',
@@ -387,7 +392,8 @@ Card.defaultProps = {
 ```
 
 **Problems:**
-- `defaultProps` is deprecated for function components and will be removed
+- React 19 removed `defaultProps` for function components: the defaults are never applied, so `variant` and `size` arrive as `undefined`
+- `FunctionComponent` in @types/react 19 has no `defaultProps` property, so the assignment is a type error
 - TypeScript does not reflect `defaultProps` values in the type system
 - Bundlers cannot tree-shake `defaultProps` effectively
 
@@ -547,160 +553,107 @@ function ThemeProvider({
   };
 
   return (
-    <ThemeContext.Provider value={theme}>
+    <ThemeContext value={theme}>
       {children}
-    </ThemeContext.Provider>
+    </ThemeContext>
   );
 }
 ```
 
 **Benefits:**
 - Default parameters are type-aware and TypeScript understands the values inside the function
-- No deprecation concerns since `defaultProps` is deprecated for function components
+- Works in React 19, where `defaultProps` for function components was removed (ES6 default parameters are the official replacement)
 - Better tree-shaking by bundlers
 - Explicit defaults make component behavior clear when reading the code
 - Extracted default objects can be imported in tests
 
-Reference: [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)
+Reference: [React 19 Upgrade Guide: Removed propTypes and defaultProps](https://react.dev/blog/2024/04/25/react-19-upgrade-guide#removed-proptypes-and-defaultprops), [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)
 
 
 ---
 
-## ForwardRef Typing
+## Ref as a Prop (forwardRef)
 
-**Impact: CRITICAL (ensures ref types match actual DOM elements)**
+**Impact: CRITICAL (ensures ref types match actual DOM elements without forwardRef boilerplate)**
 
-Properly typing components that forward refs to child elements. Mismatched ref types cause runtime errors or require unsafe type assertions.
+In React 19, function components receive `ref` as a regular prop, so new components no longer need `forwardRef`. Declare `ref` in the props type with the element (or handle) type it points to, and pass it straight to that element. `forwardRef` still works, but React has said it will be deprecated in a future release: keep it only in libraries that must also support React 18.
 
 ## Incorrect
 
 ```tsx
 // ❌ Bad
-// Missing ref type annotation
-const Input = React.forwardRef((props, ref) => {
+// forwardRef boilerplate in a React 19 codebase
+const Input = React.forwardRef<HTMLInputElement, InputProps>((props, ref) => {
   return <input ref={ref} {...props} />;
 });
+Input.displayName = 'Input';
 
-// Incorrect ref type
+// ref not declared in props - TypeScript rejects <Button ref={...}>
 interface ButtonProps {
   variant: 'primary' | 'secondary';
 }
 
-const Button = React.forwardRef<HTMLDivElement, ButtonProps>((props, ref) => {
-  // Ref type doesn't match the actual element
-  return <button ref={ref as any}>{props.variant}</button>;
-});
+function Button({ variant }: ButtonProps) {
+  return <button>{variant}</button>;
+}
 
-// Not exposing ref at all for imperative handle
-const ComplexInput = React.forwardRef((props: InputProps, ref) => {
-  const inputRef = React.useRef<HTMLInputElement>(null);
+// Wrong element type, silenced with a cast
+function Card({ ref }: { ref?: React.Ref<HTMLDivElement> }) {
+  return <section ref={ref as any} />;
+}
 
-  // ref is ignored, parent can't access input
-  return <input ref={inputRef} {...props} />;
-});
+// Generic component squeezed through forwardRef with a cast
+const Select = forwardRef(SelectInner) as <T>(
+  props: SelectProps<T> & { ref?: React.ForwardedRef<HTMLSelectElement> }
+) => React.ReactElement;
 ```
 
 **Problems:**
-- Missing type annotations result in `any` types for ref and props
-- Mismatched ref element types require unsafe `as any` casts
-- Ignoring the forwarded ref makes the component unusable by parent components
+- `forwardRef` adds a wrapper, a separate render signature and a `displayName` chore that React 19 no longer needs
+- A ref that is not in the props type is a compile error for callers
+- A mismatched element type hides behind `as any` and breaks `ref.current` typing for the parent
+- Generic components lose their type parameter through `forwardRef` and need a cast to get it back
 
 ## Correct
 
 ```tsx
 // ✅ Good
-import React, { forwardRef, useRef, useImperativeHandle } from 'react';
+import { useRef } from 'react';
 
-// Basic forwardRef with proper typing
-interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'> {
+// ref is just a prop: type it with React.Ref<Element>
+interface InputProps extends Omit<React.ComponentPropsWithoutRef<'input'>, 'size'> {
   label: string;
   error?: string;
   size?: 'sm' | 'md' | 'lg';
+  ref?: React.Ref<HTMLInputElement>;
 }
 
-const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, size = 'md', className, ...rest }, ref) => {
-    return (
-      <div className={`input-wrapper input-${size}`}>
-        <label>{label}</label>
-        <input
-          ref={ref}
-          className={`input ${error ? 'input-error' : ''} ${className ?? ''}`}
-          aria-invalid={!!error}
-          {...rest}
-        />
-        {error && <span className="error-message">{error}</span>}
-      </div>
-    );
-  }
-);
-
-Input.displayName = 'Input';
-
-// ForwardRef with useImperativeHandle for custom methods
-interface FormInputHandle {
-  focus: () => void;
-  clear: () => void;
-  getValue: () => string;
-  validate: () => boolean;
+function Input({ label, error, size = 'md', className, ref, ...rest }: InputProps) {
+  return (
+    <div className={`input-wrapper input-${size}`}>
+      <label>{label}</label>
+      <input
+        ref={ref}
+        className={`input ${error ? 'input-error' : ''} ${className ?? ''}`}
+        aria-invalid={!!error}
+        {...rest}
+      />
+      {error && <span className="error-message">{error}</span>}
+    </div>
+  );
 }
 
-interface FormInputProps {
-  name: string;
-  label: string;
-  required?: boolean;
-  pattern?: RegExp;
+// Shortcut: ComponentProps<'button'> already includes a correctly typed ref
+type ButtonProps = React.ComponentProps<'button'> & {
+  variant: 'primary' | 'secondary';
+};
+
+function Button({ variant, className, ...rest }: ButtonProps) {
+  // rest.ref is React.Ref<HTMLButtonElement> | undefined and is spread through
+  return <button className={`btn-${variant} ${className ?? ''}`} {...rest} />;
 }
 
-const FormInput = forwardRef<FormInputHandle, FormInputProps>(
-  ({ name, label, required = false, pattern }, ref) => {
-    const inputRef = useRef<HTMLInputElement>(null);
-    const [error, setError] = React.useState<string | null>(null);
-
-    useImperativeHandle(ref, () => ({
-      focus: () => {
-        inputRef.current?.focus();
-      },
-      clear: () => {
-        if (inputRef.current) {
-          inputRef.current.value = '';
-          setError(null);
-        }
-      },
-      getValue: () => {
-        return inputRef.current?.value ?? '';
-      },
-      validate: () => {
-        const value = inputRef.current?.value ?? '';
-
-        if (required && !value) {
-          setError('This field is required');
-          return false;
-        }
-
-        if (pattern && !pattern.test(value)) {
-          setError('Invalid format');
-          return false;
-        }
-
-        setError(null);
-        return true;
-      },
-    }));
-
-    return (
-      <div className="form-input">
-        <label htmlFor={name}>{label}</label>
-        <input ref={inputRef} id={name} name={name} aria-invalid={!!error} />
-        {error && <span className="error">{error}</span>}
-      </div>
-    );
-  }
-);
-
-FormInput.displayName = 'FormInput';
-
-// Generic forwardRef component
+// Generic components keep their type parameter - no cast needed
 interface SelectOption<T> {
   value: T;
   label: string;
@@ -711,46 +664,67 @@ interface SelectProps<T> {
   value?: T;
   onChange: (value: T) => void;
   placeholder?: string;
+  ref?: React.Ref<HTMLSelectElement>;
 }
 
-type GenericForwardRefComponent = <T>(
-  props: SelectProps<T> & { ref?: React.ForwardedRef<HTMLSelectElement> }
-) => React.ReactElement;
+function Select<T>({ options, value, onChange, placeholder, ref }: SelectProps<T>) {
+  return (
+    <select
+      ref={ref}
+      value={value === undefined ? '' : String(value)}
+      onChange={(e) => {
+        const selected = options.find((opt) => String(opt.value) === e.target.value);
+        if (selected) onChange(selected.value);
+      }}
+    >
+      {placeholder && <option value="">{placeholder}</option>}
+      {options.map((option) => (
+        <option key={String(option.value)} value={String(option.value)}>
+          {option.label}
+        </option>
+      ))}
+    </select>
+  );
+}
 
-const Select: GenericForwardRefComponent = forwardRef(
-  <T,>(
-    { options, value, onChange, placeholder }: SelectProps<T>,
-    ref: React.ForwardedRef<HTMLSelectElement>
-  ) => {
-    return (
-      <select
-        ref={ref}
-        value={String(value)}
-        onChange={(e) => {
-          const selected = options.find((opt) => String(opt.value) === e.target.value);
-          if (selected) onChange(selected.value);
-        }}
-      >
-        {placeholder && <option value="">{placeholder}</option>}
-        {options.map((option) => (
-          <option key={String(option.value)} value={String(option.value)}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    );
-  }
-) as GenericForwardRefComponent;
+// Parent: the ref type flows from the prop declaration
+function SignupForm() {
+  const emailRef = useRef<HTMLInputElement>(null);
+  const planRef = useRef<HTMLSelectElement>(null);
+
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); emailRef.current?.focus(); }}>
+      <Input ref={emailRef} label="Email" type="email" />
+      <Select
+        ref={planRef}
+        options={[{ value: 1, label: 'Basic' }, { value: 2, label: 'Pro' }]}
+        onChange={(plan) => console.log(plan)} // plan: number
+      />
+      <Button variant="primary" type="submit">Sign up</Button>
+    </form>
+  );
+}
+```
+
+### Libraries that still support React 18
+
+```tsx
+// forwardRef is still the only option when the same component must run on React 18
+import { forwardRef } from 'react';
+
+export const LegacyInput = forwardRef<HTMLInputElement, React.ComponentPropsWithoutRef<'input'>>(
+  (props, ref) => <input ref={ref} {...props} />
+);
+LegacyInput.displayName = 'LegacyInput';
 ```
 
 **Benefits:**
-- Proper typing ensures ref type matches the actual DOM element
-- `useImperativeHandle` enables custom methods with full type safety
-- Setting displayName improves React DevTools debugging
-- Special patterns enable generic forwardRef components
-- Parent components can imperatively control children safely
+- No wrapper and no `displayName` chore: the component is a plain named function
+- `React.Ref<HTMLInputElement>` accepts object refs and callback refs, and the parent's `useRef<HTMLInputElement>(null)` matches it
+- Generic components keep full inference (`plan` is `number` above) without the `forwardRef` cast
+- To expose custom methods instead of the DOM node, combine the `ref` prop with `useImperativeHandle` (see `ref-imperative-handle`)
 
-Reference: [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)
+Reference: [React 19: ref as a prop](https://react.dev/blog/2024/12/05/react-19#ref-as-a-prop), [forwardRef reference](https://react.dev/reference/react/forwardRef)
 
 
 ---
@@ -935,7 +909,7 @@ Reference: [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.net
 
 **Impact: CRITICAL (ensures consistent and future-proof component typing)**
 
-Choosing between `React.FC` and regular function declarations for component typing. Regular function declarations are preferred over `React.FC` for clarity and generic support.
+Choosing between `React.FC` and regular function declarations for component typing. In React 19 `React.FC<P>` is only a call signature, `(props: P) => ReactNode | Promise<ReactNode>`, plus `displayName`: it adds no `children`, no `defaultProps` and no `ref`. Typing the props parameter directly says the same thing with less ceremony and keeps generics simple, so prefer plain function declarations.
 
 ## Incorrect
 
@@ -948,8 +922,8 @@ interface ButtonProps {
   onClick: () => void;
 }
 
-// FC used to include children implicitly (React 17 and earlier)
-// In React 18+, FC no longer includes children automatically
+// FC adds nothing here: no children (removed from FC in @types/react 18),
+// no defaultProps (removed for function components in React 19), no ref
 const Button: FC<ButtonProps> = ({ label, onClick }) => {
   return <button onClick={onClick}>{label}</button>;
 };
@@ -965,10 +939,9 @@ const List: FC<{ items: string[] }> = ({ items }) => (
 ```
 
 **Problems:**
-- `React.FC` had implicit children in React 17, causing confusion across versions
-- `React.FC` makes generic components awkward to type
-- `React.FC` had issues with `defaultProps` typing
-- Inconsistent community conventions between React 17 and 18
+- `React.FC` makes generic components awkward to type: a `const` arrow typed as `FC<Props<T>>` cannot declare its own `<T>`
+- Older articles promise implicit `children` or `defaultProps` support from `FC`; neither applies to React 19 types
+- A `ref` prop (React 19) still has to be declared in the props type, so `FC` saves nothing there either
 
 ## Correct
 
@@ -1018,11 +991,11 @@ export function UserProfile({ user }: { user: User }): React.ReactElement {
 **Benefits:**
 - Explicit over implicit: regular functions require explicit children prop declaration
 - Generic support: regular functions work better with TypeScript generics
-- Consistency: avoids confusion about React 17 vs 18 FC behavior
+- Consistency: one style for plain, generic and ref-taking components (`ref` is just another prop in React 19)
 - Better debugging: named function declarations appear with their names in DevTools
-- Industry trend: the React and TypeScript communities have moved away from FC
+- `React.FC` is not wrong in React 19, only redundant; if a codebase already uses it, consistency matters more than rewriting it
 
-Reference: [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)
+Reference: [React + TypeScript](https://react.dev/learn/typescript), [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)
 
 
 ---
@@ -1061,7 +1034,8 @@ const ExpensiveList = React.memo(({ items }: { items: string[] }) => {
   );
 });
 
-// ForwardRef without displayName
+// Anonymous forwardRef render function, no displayName (and forwardRef is
+// not needed in React 19: ref is a prop)
 const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
   (props, ref) => <input ref={ref} {...props} />
 );
@@ -1080,7 +1054,7 @@ const ThemeContext = React.createContext<'light' | 'dark'>('light');
 
 ```tsx
 // ✅ Good
-import React, { forwardRef, memo, createContext } from 'react';
+import React, { memo, createContext } from 'react';
 
 // Named function export - automatically has displayName
 export function Button({ children }: { children: React.ReactNode }): React.ReactElement {
@@ -1134,28 +1108,30 @@ const ExpensiveList = memo<ListProps>(({ items, onItemClick }) => {
 });
 ExpensiveList.displayName = 'ExpensiveList';
 
-// ForwardRef with displayName
+// React 19: ref is a prop, so a named function needs no forwardRef and no displayName
 interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'> {
   size?: 'sm' | 'md' | 'lg';
   error?: string;
+  ref?: React.Ref<HTMLInputElement>;
 }
 
-const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ size = 'md', error, className, ...rest }, ref) => {
-    return (
-      <div className="input-wrapper">
-        <input
-          ref={ref}
-          className={`input input-${size} ${error ? 'input-error' : ''} ${className ?? ''}`}
-          aria-invalid={!!error}
-          {...rest}
-        />
-        {error && <span className="error">{error}</span>}
-      </div>
-    );
-  }
-);
-Input.displayName = 'Input';
+function Input({ size = 'md', error, className, ref, ...rest }: InputProps) {
+  return (
+    <div className="input-wrapper">
+      <input
+        ref={ref}
+        className={`input input-${size} ${error ? 'input-error' : ''} ${className ?? ''}`}
+        aria-invalid={!!error}
+        {...rest}
+      />
+      {error && <span className="error">{error}</span>}
+    </div>
+  );
+}
+
+// Only when a library still wraps with forwardRef (React 18 support), name it:
+// const LegacyInput = forwardRef<HTMLInputElement, InputProps>((props, ref) => ...);
+// LegacyInput.displayName = 'LegacyInput';
 
 // Context with displayName
 interface ThemeContextValue {
@@ -1527,7 +1503,7 @@ Reference: [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.net
 
 **Impact: CRITICAL (prevents null reference errors and unnecessary null checks)**
 
-useRef has two distinct use cases with different typing: DOM element refs (nullable) and mutable value storage (non-nullable). Using the wrong pattern causes type errors or requires unnecessary null checks.
+useRef has two distinct use cases with different typing: DOM element refs (nullable) and mutable value storage (non-nullable). In @types/react 19, `useRef` always returns a mutable `RefObject` and always needs an argument. Using the wrong pattern causes type errors or requires unnecessary null checks.
 
 ## Incorrect
 
@@ -1537,9 +1513,12 @@ useRef has two distinct use cases with different typing: DOM element refs (nulla
 const inputRef = useRef(null)
 inputRef.current.focus()  // Error: possibly null
 
-// Wrong initial value for DOM ref
-const inputRef = useRef<HTMLInputElement>()  // undefined, not null
-<input ref={inputRef} />  // Type error
+// No initial value
+const inputRef = useRef<HTMLInputElement>()  // Error: Expected 1 argument (@types/react 19)
+
+// undefined instead of null for a DOM ref
+const divRef = useRef<HTMLDivElement>(undefined)  // RefObject<HTMLDivElement | undefined>
+<div ref={divRef} />  // Type error: undefined is not assignable to the ref type
 
 // Treating mutable ref as nullable
 const countRef = useRef<number>(0)
@@ -1550,6 +1529,7 @@ if (countRef.current !== null) {  // Unnecessary check
 
 **Problems:**
 - Missing element type generic means `current` has no useful properties
+- `useRef()` with no argument no longer compiles in @types/react 19
 - Using `undefined` instead of `null` for DOM refs causes type incompatibility
 - Unnecessary null checks on mutable refs add noise and reduce readability
 
@@ -1557,7 +1537,7 @@ if (countRef.current !== null) {  // Unnecessary check
 
 ```tsx
 // ✅ Good
-// DOM Element Refs - pass null, type the element
+// DOM Element Refs - pass null, type the element (RefObject<T | null>)
 // const inputRef = useRef<HTMLInputElement>(null)
 // const buttonRef = useRef<HTMLButtonElement>(null)
 // const divRef = useRef<HTMLDivElement>(null)
@@ -1590,7 +1570,7 @@ function Form() {
 // Mutable Value Refs - pass actual initial value
 function Timer() {
   const intervalRef = useRef<number | undefined>(undefined)
-  const countRef = useRef(0)  // Inferred as MutableRefObject<number>
+  const countRef = useRef(0)  // Inferred as RefObject<number>, mutable
 
   useEffect(() => {
     intervalRef.current = window.setInterval(() => {
@@ -1669,13 +1649,14 @@ function List({ items }: { items: Item[] }) {
 ```
 
 **Benefits:**
-- DOM refs with `null` initial value create `RefObject<T>` with nullable current
-- Mutable refs with actual initial value create `MutableRefObject<T>` with non-nullable current
+- DOM refs with `null` initial value create `RefObject<T | null>` with nullable current
+- Value refs with an actual initial value create `RefObject<T>` with non-nullable current
+- All refs are mutable in @types/react 19; `MutableRefObject` is deprecated, so write `RefObject<T>` in your own signatures
 - Optional chaining on DOM refs handles the "not yet attached" state cleanly
 - Callback refs enable dynamic ref management for lists of elements
 - Ref-stored callbacks avoid stale closure issues without triggering re-renders
 
-Reference: [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)
+Reference: [React 19 Upgrade Guide: useRef requires an argument](https://react.dev/blog/2024/04/25/react-19-upgrade-guide#useref-requires-argument), [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)
 
 
 ---
@@ -1715,6 +1696,10 @@ function badReducer(state: State, action: Action): State {
   }
   return state;
 }
+
+// Full reducer type as the type argument (React 18 style)
+// @types/react 19: "Expected 2 type arguments, but got 1"
+const [state, dispatch] = useReducer<React.Reducer<State, Action>>(badReducer, initialState);
 ```
 
 **Problems:**
@@ -1722,12 +1707,13 @@ function badReducer(state: State, action: Action): State {
 - String-typed action types provide no autocomplete or validation
 - Without exhaustiveness checking, missing action cases are silently ignored
 - `any` payload types allow invalid data to pass through
+- @types/react 19 removed the `useReducer<Reducer<S, A>>` form: pass no type arguments, or `useReducer<S, [A]>` in edge cases
 
 ## Correct
 
 ```tsx
 // ✅ Good
-import { useReducer, Reducer } from 'react';
+import { useReducer } from 'react';
 
 // Define state interface
 interface CounterState {
@@ -1770,6 +1756,7 @@ function counterReducer(state: CounterState, action: CounterAction): CounterStat
 
 // Usage in component
 function Counter() {
+  // No type arguments: inferred from the annotated reducer
   const [state, dispatch] = useReducer(counterReducer, initialState);
 
   return (
@@ -1926,13 +1913,14 @@ dispatch(todoActions.toggleTodo('123'));
 
 **Benefits:**
 - Discriminated unions enable exhaustive switch statements
+- Annotating the reducer's parameters is the React 19 best practice; `useReducer` infers state and `dispatch` from it
 - Compile-time errors when action cases are missing
 - Each action has its own strongly-typed payload
 - Type system helps ensure proper immutable state updates
 - Lazy initialization third argument properly types the init function
 - Action creator factory functions provide better developer experience
 
-Reference: [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)
+Reference: [React 19 Upgrade Guide: Better useReducer typings](https://react.dev/blog/2024/04/25/react-19-upgrade-guide#better-usereducer-typings), [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)
 
 
 ---
@@ -2122,6 +2110,10 @@ function Parent() {
 }
 ```
 
+### With React Compiler
+
+React Compiler 1.0 (stable since October 2025) memoizes components and values automatically. In a project that uses it, write plain functions and values first and keep `useCallback` as an escape hatch for precise control, for example when the value is an Effect dependency that must stay stable. Leave existing `useCallback` calls in place unless you test the change: removing them can change the compiled output. In projects without the compiler, the guidance above still applies.
+
 **Benefits:**
 - Explicit parameter types enable autocomplete and catch errors
 - Declared return types ensure callbacks return expected values
@@ -2129,7 +2121,7 @@ function Parent() {
 - Proper React event types for form and DOM events
 - Stable references prevent unnecessary child re-renders with React.memo
 
-Reference: [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)
+Reference: [React Compiler v1.0](https://react.dev/blog/2025/10/07/react-compiler-1), [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)
 
 
 ---
@@ -2289,9 +2281,9 @@ function ThemeProvider({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <ThemeContext.Provider value={contextValue}>
+    <ThemeContext value={contextValue}>
       {children}
-    </ThemeContext.Provider>
+    </ThemeContext>
   );
 }
 
@@ -2369,6 +2361,10 @@ function UserList({ state }: { state: AppState }) {
 }
 ```
 
+### With React Compiler
+
+React Compiler 1.0 (stable since October 2025) memoizes components and values automatically. In a project that uses it, write plain functions and values first and keep `useMemo` as an escape hatch for precise control, for example when the value is an Effect dependency that must stay stable. Leave existing `useMemo` calls in place unless you test the change: removing them can change the compiled output. In projects without the compiler, the guidance above still applies.
+
 **Benefits:**
 - Explicit types make code more readable and catch type mismatches
 - Correct dependencies ensure memoized values stay up to date
@@ -2377,7 +2373,7 @@ function UserList({ state }: { state: AppState }) {
 - Derived state avoids storing redundant data
 - Memoized context values prevent provider-triggered re-renders
 
-Reference: [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)
+Reference: [React Compiler v1.0](https://react.dev/blog/2025/10/07/react-compiler-1), [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)
 
 
 ---
@@ -2480,7 +2476,7 @@ function AuthProvider({ children }: { children: React.ReactNode }): React.ReactE
     [user, login, logout]
   );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return <AuthContext value={value}>{children}</AuthContext>;
 }
 
 // Usage in component
@@ -2547,7 +2543,8 @@ function createSafeContext<T>(displayName: string) {
     return context;
   }
 
-  return [Context.Provider, useContextSafe] as const;
+  // React 19: the context itself is the provider (<Context value={...}>)
+  return [Context, useContextSafe] as const;
 }
 
 // Usage of factory
@@ -3068,7 +3065,7 @@ interface UseFormResult<T extends Record<string, unknown>> {
   isValid: boolean;
   handleChange: <K extends keyof T>(field: K, value: T[K]) => void;
   handleBlur: <K extends keyof T>(field: K) => void;
-  handleSubmit: (e?: React.FormEvent) => Promise<void>;
+  handleSubmit: (e?: React.SubmitEvent<HTMLFormElement>) => Promise<void>;
   reset: () => void;
   setFieldValue: <K extends keyof T>(field: K, value: T[K]) => void;
   setFieldError: <K extends keyof T>(field: K, error: string) => void;
@@ -3131,7 +3128,7 @@ function useForm<T extends Record<string, unknown>>({
   }, [values, validateField]);
 
   const handleSubmit = useCallback(
-    async (e?: React.FormEvent) => {
+    async (e?: React.SubmitEvent<HTMLFormElement>) => {
       e?.preventDefault();
 
       if (!validateAll()) return;
@@ -3233,6 +3230,283 @@ Reference: [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.net
 
 ---
 
+## useActionState, useOptimistic and use Typing
+
+**Impact: HIGH (keeps React 19 Action state, optimistic values and suspended reads typed end to end)**
+
+React 19 adds `useActionState` (state that is the result of an Action), `useOptimistic` (a temporary value shown while an Action runs) and `use` (read a promise or context during render). Their types are inferred from the function and initial value you pass, so the job is to type those inputs: annotate the action's `previousState` and payload, give the optimistic reducer typed parameters, and pass `use` a typed `Promise<T>` or `Context<T>`.
+
+## Incorrect
+
+```tsx
+// ❌ Bad
+import { use, useActionState, useOptimistic } from 'react';
+
+// Untyped action: previousState and formData are implicitly any
+// (an error under strict), so nothing about the form data is checked
+const [error, submitAction, isPending] = useActionState(async (previousState, formData) => {
+  const name = formData.get('name'); // formData: any
+  return name ? null : 'Name is required';
+}, null);
+
+// Action returns a different shape than initialState
+type SaveState = { error: string | null; savedAt: Date | null };
+const [state, saveAction] = useActionState(
+  async (previous: SaveState, formData: FormData) => {
+    await saveProfile(formData);
+    return { savedAt: new Date() }; // Error: Property 'error' is missing
+  },
+  { error: null, savedAt: null },
+);
+
+// Optimistic reducer without parameter types: newTodo is unknown,
+// so the returned array no longer matches the todo type (compile error)
+const [optimisticTodos, addOptimisticTodo] = useOptimistic(todos, (state, newTodo) => [...state, newTodo]);
+
+// Promise created during render: a new promise every render, so use() suspends forever
+function Comments({ postId }: { postId: string }) {
+  const comments = use(fetchComments(postId));
+  return <CommentList comments={comments} />;
+}
+```
+
+**Problems:**
+- Unannotated action parameters are implicit `any` (a `strict` error): the form data and previous state go unchecked
+- The action's return type must match `initialState`; a missing field is a compile error, or worse, an `any` that hides it
+- An untyped `useOptimistic` action parameter is `unknown`, so the reducer does not compile until it is typed
+- `use` does not support promises created in render: pass a promise created outside render (by a loader, a parent, or a caching library)
+
+## Correct
+
+```tsx
+// ✅ Good
+import { Suspense, createContext, use, useActionState, useOptimistic, startTransition } from 'react';
+
+// useActionState: annotate previousState and the payload; return the same type
+type SaveState = { error: string | null; savedAt: Date | null };
+
+const initialSaveState: SaveState = { error: null, savedAt: null };
+
+async function saveProfileAction(previous: SaveState, formData: FormData): Promise<SaveState> {
+  const name = formData.get('name');
+  if (typeof name !== 'string' || name.trim() === '') {
+    return { ...previous, error: 'Name is required' };
+  }
+  await saveProfile(formData);
+  return { error: null, savedAt: new Date() };
+}
+
+function ProfileForm() {
+  // state: SaveState, formAction: (payload: FormData) => void, isPending: boolean
+  const [state, formAction, isPending] = useActionState(saveProfileAction, initialSaveState);
+
+  return (
+    <form action={formAction}>
+      <input name="name" />
+      <button type="submit" disabled={isPending}>Save</button>
+      {state.error && <p role="alert">{state.error}</p>}
+      {state.savedAt && <p>Saved at {state.savedAt.toLocaleTimeString()}</p>}
+    </form>
+  );
+}
+
+// Non-form payloads: type the payload and dispatch inside a transition
+type CartAction = { type: 'add'; productId: string } | { type: 'remove'; productId: string };
+
+function CartButtons({ productId }: { productId: string }) {
+  const [count, dispatch, isPending] = useActionState(
+    async (previous: number, action: CartAction) => {
+      await updateCart(action);
+      return action.type === 'add' ? previous + 1 : previous - 1;
+    },
+    0,
+  );
+
+  return (
+    <button
+      disabled={isPending}
+      onClick={() => startTransition(() => dispatch({ type: 'add', productId }))}
+    >
+      Add ({count})
+    </button>
+  );
+}
+
+// useOptimistic: typed reducer; the update runs inside an Action
+interface Todo {
+  id: string;
+  title: string;
+  pending?: boolean;
+}
+
+function TodoList({ todos, addTodo }: { todos: Todo[]; addTodo: (title: string) => Promise<void> }) {
+  const [optimisticTodos, addOptimisticTodo] = useOptimistic(
+    todos,
+    (state: Todo[], newTodo: Todo): Todo[] => [...state, newTodo],
+  );
+
+  async function createAction(formData: FormData) {
+    const title = String(formData.get('title') ?? '');
+    addOptimisticTodo({ id: crypto.randomUUID(), title, pending: true });
+    await addTodo(title);
+  }
+
+  return (
+    <form action={createAction}>
+      <input name="title" />
+      <ul>
+        {optimisticTodos.map((todo) => (
+          <li key={todo.id} style={{ opacity: todo.pending ? 0.5 : 1 }}>{todo.title}</li>
+        ))}
+      </ul>
+    </form>
+  );
+}
+
+// use(): pass a typed promise created outside render; T is inferred
+interface Comment {
+  id: string;
+  body: string;
+}
+
+function Comments({ commentsPromise }: { commentsPromise: Promise<Comment[]> }) {
+  const comments = use(commentsPromise); // Comment[]
+  return <ul>{comments.map((c) => <li key={c.id}>{c.body}</li>)}</ul>;
+}
+
+function PostPage({ commentsPromise }: { commentsPromise: Promise<Comment[]> }) {
+  return (
+    <Suspense fallback={<p>Loading comments...</p>}>
+      <Comments commentsPromise={commentsPromise} />
+    </Suspense>
+  );
+}
+
+// use() also reads context, and unlike useContext it may run after an early return
+const ThemeContext = createContext<'light' | 'dark'>('light');
+
+function Heading({ children }: { children?: React.ReactNode }) {
+  if (children == null) return null;
+  const theme = use(ThemeContext); // 'light' | 'dark'
+  return <h1 className={`heading-${theme}`}>{children}</h1>;
+}
+```
+
+**Benefits:**
+- `useActionState(action, initialState)` infers `[state, dispatch, isPending]` from the annotated action, so `dispatch` only accepts the payload type
+- Returning `Promise<SaveState>` makes TypeScript check every branch against the initial state
+- A typed `useOptimistic` reducer means the optimistic list has the same type as the real one
+- `use(promise)` returns the resolved type without a cast; `use(Context)` returns the context type
+- Prefer inference over explicit type arguments; if you need them, `useActionState<State, Payload>` takes the state and payload types
+
+Reference: [useActionState](https://react.dev/reference/react/useActionState), [useOptimistic](https://react.dev/reference/react/useOptimistic), [use](https://react.dev/reference/react/use), [React 19](https://react.dev/blog/2024/12/05/react-19)
+
+
+---
+
+## useEffectEvent Typing
+
+**Impact: MEDIUM (reads the latest props and state in an Effect without re-running it)**
+
+`useEffectEvent` (React 19.2) splits the "event" part of an Effect out of the Effect, so it always sees the latest props and state without being a dependency. Its type is the type of the callback you pass (`useEffectEvent<T extends Function>(callback: T): T`), so annotate the callback's parameters and return type. Call the result only from inside Effects or other Effect Events, never during render, and never put it in a dependency array.
+
+## Incorrect
+
+```tsx
+// ❌ Bad
+import { useEffect, useEffectEvent } from 'react';
+
+function ChatRoom({ roomId, theme }: { roomId: string; theme: Theme }) {
+  // Untyped parameter: message is implicitly any
+  const onMessage = useEffectEvent((message) => {
+    showToast(message.text, theme);
+  });
+
+  useEffect(() => {
+    const connection = createConnection(roomId);
+    connection.on('message', onMessage);
+    connection.connect();
+    return () => connection.disconnect();
+  }, [roomId, onMessage]); // Effect Events are not dependencies
+
+  // Called during render, or passed to a child
+  onMessage({ id: 'x', text: 'hello' });
+  return <MessageList onMessage={onMessage} />;
+}
+
+// Used only to silence the dependency linter: roomId really is reactive
+function Room({ roomId }: { roomId: string }) {
+  const connect = useEffectEvent(() => createConnection(roomId).connect());
+  useEffect(() => {
+    connect();
+  }, []); // the room never reconnects when roomId changes
+  return null;
+}
+```
+
+**Problems:**
+- An untyped callback parameter is implicit `any`, and that `any` flows to every caller
+- Effect Events do not have a stable identity, so listing one as a dependency re-runs the Effect every render
+- Calling it during render or passing it to other components or Hooks is not allowed (the linter flags it)
+- Wrapping reactive logic to dodge the dependency array hides real bugs: `roomId` must stay a dependency
+
+## Correct
+
+```tsx
+// ✅ Good
+import { useEffect, useEffectEvent } from 'react';
+
+type Theme = 'light' | 'dark';
+
+interface ChatMessage {
+  id: string;
+  text: string;
+}
+
+function ChatRoom({ roomId, theme }: { roomId: string; theme: Theme }) {
+  // Typed callback: onMessage is (message: ChatMessage) => void
+  const onMessage = useEffectEvent((message: ChatMessage): void => {
+    showToast(message.text, theme); // always the latest theme
+  });
+
+  useEffect(() => {
+    const connection = createConnection(roomId);
+    connection.on('message', (message) => onMessage(message));
+    connection.connect();
+    return () => connection.disconnect();
+  }, [roomId]); // ✅ All dependencies declared (Effect Events aren't dependencies)
+
+  return <h1>Welcome to {roomId}</h1>;
+}
+
+// Effect Event that reads the latest state from a timer
+function AutoSave({ draft, onSave }: { draft: string; onSave: (text: string) => Promise<void> }) {
+  const saveLatest = useEffectEvent(async (): Promise<void> => {
+    await onSave(draft);
+  });
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      void saveLatest();
+    }, 30_000);
+    return () => clearInterval(id);
+  }, []); // the interval is not reset on every keystroke
+
+  return null;
+}
+```
+
+**Benefits:**
+- The returned function has exactly the callback's signature, so parameter and return types are checked at the call site in the Effect
+- Effects re-run only for the values they really depend on (`roomId`), not for values only the event reads (`theme`)
+- Replaces hand-written "latest ref" patterns (`useRef` + assign in an Effect) for this case
+- Needs React 19.2+, @types/react 19.2+, and an up-to-date `eslint-plugin-react-hooks` so the linter knows not to ask for Effect Events as dependencies
+
+Reference: [useEffectEvent](https://react.dev/reference/react/useEffectEvent), [React 19.2](https://react.dev/blog/2025/10/01/react-19-2#use-effect-event)
+
+
+---
+
 ## Event Handler Types
 
 **Impact: HIGH (provides autocomplete for event properties and catches errors at compile time)**
@@ -3254,7 +3528,7 @@ const handleChange = (e: React.ChangeEvent) => {
 }
 
 // Wrong event type
-const handleSubmit = (e: React.MouseEvent) => {  // Should be FormEvent
+const handleSubmit = (e: React.MouseEvent) => {  // Should be SubmitEvent
   e.preventDefault()
 }
 ```
@@ -3281,8 +3555,8 @@ const handleDivClick = (e: React.MouseEvent<HTMLDivElement>) => {
 <button onClick={handleClick}>Click</button>
 <div onClick={handleDivClick}>Click</div>
 
-// Form Events
-const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+// Form Events (SubmitEvent: @types/react 19.2.10+, replaces the deprecated FormEvent)
+const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
   e.preventDefault()
   const formData = new FormData(e.currentTarget)
 }
@@ -3355,6 +3629,10 @@ const handleButtonClick = (e: React.MouseEvent<HTMLButtonElement>) => {
 interface ButtonProps {
   onClick?: React.MouseEventHandler<HTMLButtonElement>
   onFocus?: React.FocusEventHandler<HTMLButtonElement>
+}
+
+interface SearchFormProps {
+  onSubmit?: React.SubmitEventHandler<HTMLFormElement>  // not the deprecated FormEventHandler
 }
 ```
 
@@ -3549,7 +3827,7 @@ Reference: [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.net
 
 **Impact: HIGH (prevents runtime errors from untyped form data access)**
 
-Form events require specific types for each input element. Using `any` or omitting types loses all safety around `e.target.value` and form data access.
+Form events require specific types for each input element. Using `any` or omitting types loses all safety around `e.target.value` and form data access. Type submit handlers with `React.SubmitEvent<HTMLFormElement>`: @types/react 19.2.10 added it and deprecated `React.FormEvent`, which never matched a real DOM event (on older 19.x typings, `FormEvent` is still the type to use).
 
 ## Incorrect
 
@@ -3613,7 +3891,7 @@ function LoginForm() {
     setRole(e.target.value); // e.target is HTMLSelectElement
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     const data = {
@@ -3658,10 +3936,10 @@ function LoginForm() {
 **Benefits:**
 - Each input element gets its correct event type (`HTMLInputElement`, `HTMLSelectElement`, `HTMLTextAreaElement`)
 - `e.target` properties are fully typed with autocomplete
-- `React.FormEvent<HTMLFormElement>` gives typed access to `e.currentTarget` for `FormData`
+- `React.SubmitEvent<HTMLFormElement>` gives typed access to `e.currentTarget` for `FormData` and to `e.submitter` (the button that submitted the form)
 - Compile-time errors if you access properties that don't exist on the element
 
-Reference: [React TypeScript Cheatsheet — Forms and Events](https://react-typescript-cheatsheet.netlify.app/docs/basic/getting-started/forms_and_events)
+Reference: [@types/react (SubmitEvent, deprecated FormEvent)](https://www.npmjs.com/package/@types/react), [React TypeScript Cheatsheet — Forms and Events](https://react-typescript-cheatsheet.netlify.app/docs/basic/getting-started/forms_and_events)
 
 
 ---
@@ -3785,20 +4063,21 @@ Reference: [React TypeScript Cheatsheet — Forms and Events](https://react-type
 
 **Impact: HIGH (prevents null access crashes and enables precise DOM typing)**
 
-When using `useRef` for DOM elements, pass `null` as the initial value and use the most specific HTML element type. This returns a `RefObject` with a read-only `.current` that is `null` until React attaches the element.
+When using `useRef` for DOM elements, pass `null` as the initial value and use the most specific HTML element type. With @types/react 19, `useRef<HTMLInputElement>(null)` returns `RefObject<HTMLInputElement | null>`: `.current` is `null` until React attaches the element, so check it before use.
 
 ## Incorrect
 
 ```tsx
 // ❌ Bad
 function BadForm() {
-  // Missing type parameter — .current is undefined, not null
+  // No argument — a type error in @types/react 19 (useRef requires an argument)
   const inputRef = useRef();
 
   // Too generic — loses element-specific properties like .value, .focus()
   const anotherRef = useRef<HTMLElement>(null);
 
-  // Missing null initial value — returns MutableRefObject, not RefObject
+  // Same error; useRef<HTMLDivElement>(undefined) compiles but gives
+  // RefObject<HTMLDivElement | undefined>, which a DOM ref prop rejects
   const divRef = useRef<HTMLDivElement>();
 
   const handleClick = () => {
@@ -3817,9 +4096,9 @@ function BadForm() {
 ```
 
 **Problems:**
-- `useRef()` without a type defaults to `undefined`, not `null` — won't match React's ref assignment
+- `useRef()` with no argument is rejected by @types/react 19 ("Expected 1 argument")
 - `HTMLElement` is too generic and lacks element-specific properties like `value` on inputs
-- Missing `null` initial value creates a `MutableRefObject` instead of `RefObject`
+- Starting with `undefined` instead of `null` gives `RefObject<T | undefined>`, which does not match the `Ref<T>` that DOM elements accept
 - No null check before accessing `.current` causes runtime crashes
 
 ## Correct
@@ -3827,7 +4106,7 @@ function BadForm() {
 ```tsx
 // ✅ Good
 function SearchForm() {
-  // Specific element types — pass null to get RefObject
+  // Specific element types — pass null to get RefObject<T | null>
   const inputRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -3839,7 +4118,7 @@ function SearchForm() {
     }
   }, []);
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (inputRef.current) {
       console.log(inputRef.current.value); // .value is typed
@@ -3884,12 +4163,12 @@ function VideoPlayer({ src }: { src: string }) {
 ```
 
 **Benefits:**
-- `useRef<HTMLInputElement>(null)` returns `RefObject<HTMLInputElement>` with read-only `.current`
+- `useRef<HTMLInputElement>(null)` returns `RefObject<HTMLInputElement | null>`; in React 19 every ref is mutable (`MutableRefObject` is deprecated) and React writes the element into `.current`
 - Element-specific methods and properties (`value`, `focus`, `select`, `getContext`) are fully typed
 - Null checks prevent runtime crashes when the element isn't mounted
 - Optional chaining (`ref.current?.method()`) provides concise null-safe access
 
-Reference: [React TypeScript Cheatsheet — useRef](https://react-typescript-cheatsheet.netlify.app/docs/basic/getting-started/hooks#useref)
+Reference: [React 19 Upgrade Guide: useRef requires an argument](https://react.dev/blog/2024/04/25/react-19-upgrade-guide#useref-requires-argument), [React TypeScript Cheatsheet — useRef](https://react-typescript-cheatsheet.netlify.app/docs/basic/getting-started/hooks#useref)
 
 
 ---
@@ -3922,6 +4201,12 @@ function MeasuredBox() {
     </div>
   );
 }
+
+// Implicit return from an inline ref callback (React 19 types reject it)
+let instance: HTMLDivElement | null = null;
+<div ref={(node) => (instance = node)} />
+// Error: the callback returns HTMLDivElement | null, but a ref callback
+// may only return nothing or a cleanup function
 ```
 
 **Problems:**
@@ -3929,6 +4214,7 @@ function MeasuredBox() {
 - Requires an extra render cycle: mount, then measure, then re-render with measurement
 - Does not react to the element being conditionally shown/hidden
 - If the element mounts later (e.g., after data loads), the effect won't re-run
+- In React 19 a ref callback's return value is treated as a cleanup function, so an arrow with an expression body (`node => (x = node)`) is a type error
 
 ## Correct
 
@@ -3976,20 +4262,25 @@ function Tooltip({ show, text }: { show: boolean; text: string }) {
   );
 }
 
+// Inline callback ref: use a block body so nothing is returned
+function Field() {
+  let inputEl: HTMLInputElement | null = null;
+  return <input ref={(node) => { inputEl = node; }} onFocus={() => inputEl?.select()} />;
+}
+
 // Callback ref with cleanup (React 19+)
 function ResizeObserverBox() {
   const [width, setWidth] = useState(0);
 
-  const observerRef = useCallback((node: HTMLDivElement | null) => {
-    if (node) {
-      const observer = new ResizeObserver(([entry]) => {
-        setWidth(entry.contentRect.width);
-      });
-      observer.observe(node);
+  // When a cleanup is returned, React calls it on detach instead of
+  // calling the ref with null, so node is the element here
+  const observerRef = useCallback((node: HTMLDivElement) => {
+    const observer = new ResizeObserver(([entry]) => {
+      setWidth(entry.contentRect.width);
+    });
+    observer.observe(node);
 
-      // Return cleanup function (React 19+)
-      return () => observer.disconnect();
-    }
+    return () => observer.disconnect();
   }, []);
 
   return (
@@ -4004,9 +4295,9 @@ function ResizeObserverBox() {
 - No extra render cycle — measurement happens the instant the node attaches
 - Automatically fires when conditionally rendered elements mount or unmount
 - Works with elements that appear after async data loads
-- Cleanup function support (React 19+) enables attaching observers cleanly
+- Cleanup function support (React 19+) enables attaching observers cleanly; React skips the `null` call for refs that return a cleanup
 
-Reference: [React TypeScript Cheatsheet — useRef](https://react-typescript-cheatsheet.netlify.app/docs/basic/getting-started/hooks#useref)
+Reference: [React 19: Cleanup functions for refs](https://react.dev/blog/2024/12/05/react-19#cleanup-functions-for-refs), [React 19 Upgrade Guide: no implicit ref callback return](https://react.dev/blog/2024/04/25/react-19-upgrade-guide#no-implicit-returns-from-ref-callbacks)
 
 
 ---
@@ -4015,14 +4306,14 @@ Reference: [React TypeScript Cheatsheet — useRef](https://react-typescript-che
 
 **Impact: HIGH (enables type-safe parent-to-child method calls via refs)**
 
-`useImperativeHandle` lets a child component expose specific methods to a parent via a ref. Define a handle interface for the exposed methods and use `forwardRef` with the handle type to ensure full type safety.
+`useImperativeHandle` lets a child component expose specific methods to a parent via a ref. Define a handle interface for the exposed methods and, in React 19, declare `ref?: React.Ref<Handle>` as a regular prop and pass it to `useImperativeHandle`. No `forwardRef` is needed (keep `forwardRef<Handle, Props>` only for libraries that must also run on React 18).
 
 ## Incorrect
 
 ```tsx
 // ❌ Bad
 // No handle type — parent has no idea what methods are available
-const Timer = forwardRef((props, ref) => {
+function Timer({ ref }: { ref?: React.Ref<any> }) {
   const [count, setCount] = useState(0);
 
   useImperativeHandle(ref, () => ({
@@ -4032,14 +4323,14 @@ const Timer = forwardRef((props, ref) => {
   }));
 
   return <div>{count}</div>;
-});
+}
 
-// Parent — ref.current is typed as unknown, no autocomplete
+// Parent — useRef(null) gives RefObject<null>: ref.current is never, no autocomplete
 function Parent() {
   const timerRef = useRef(null);
 
   const handleClick = () => {
-    // TypeScript doesn't know .start() exists
+    // Error: Property 'start' does not exist on type 'never'
     timerRef.current?.start();
   };
 
@@ -4049,7 +4340,7 @@ function Parent() {
 
 **Problems:**
 - `ref` is untyped — parent gets no autocomplete or type checking on exposed methods
-- Typos like `ref.current.stat()` won't be caught at compile time
+- `useRef(null)` without a type gives `RefObject<null>`, so every call on `ref.current` is an error; typing it `any` instead lets typos like `stat()` through
 - No contract between parent and child about what the ref exposes
 
 ## Correct
@@ -4064,12 +4355,13 @@ interface TimerHandle {
   getCount: () => number;
 }
 
+// 2. Declare ref as a prop typed with the handle (React 19: no forwardRef)
 interface TimerProps {
   interval?: number;
+  ref?: React.Ref<TimerHandle>;
 }
 
-// 2. Use forwardRef<HandleType, PropsType>
-const Timer = forwardRef<TimerHandle, TimerProps>(({ interval = 1000 }, ref) => {
+function Timer({ interval = 1000, ref }: TimerProps) {
   const [count, setCount] = useState(0);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -4096,9 +4388,7 @@ const Timer = forwardRef<TimerHandle, TimerProps>(({ interval = 1000 }, ref) => 
   }), [interval, count]);
 
   return <div>Count: {count}</div>;
-});
-
-Timer.displayName = "Timer";
+}
 
 // 4. Parent uses the handle type for full type safety
 function Dashboard() {
@@ -4135,11 +4425,12 @@ function Dashboard() {
 
 **Benefits:**
 - `TimerHandle` interface creates a clear contract for the ref's public API
-- `forwardRef<TimerHandle, TimerProps>` ensures the ref type flows to the parent
+- `ref?: React.Ref<TimerHandle>` in the props makes the ref type flow to the parent, and `useImperativeHandle` checks the returned object against `TimerHandle`
+- A plain named function: no `forwardRef` wrapper or `displayName` (React 19)
 - Parent gets full autocomplete and type checking on `timerRef.current`
 - Only explicitly exposed methods are accessible — internal state stays encapsulated
 
-Reference: [React TypeScript Cheatsheet — forwardRef/createRef](https://react-typescript-cheatsheet.netlify.app/docs/basic/getting-started/forward_and_create_ref)
+Reference: [useImperativeHandle](https://react.dev/reference/react/useImperativeHandle), [React 19: ref as a prop](https://react.dev/blog/2024/12/05/react-19#ref-as-a-prop)
 
 
 ---
@@ -4860,9 +5151,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, isLoading }}>
+    <AuthContext value={{ user, login, logout, isLoading }}>
       {children}
-    </AuthContext.Provider>
+    </AuthContext>
   )
 }
 
@@ -4907,9 +5198,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme }}>
+    <ThemeContext value={{ theme, toggleTheme }}>
       {children}
-    </ThemeContext.Provider>
+    </ThemeContext>
   )
 }
 
@@ -4959,9 +5250,9 @@ export function CounterProvider({ children }: { children: React.ReactNode }) {
   })
 
   return (
-    <CounterContext.Provider value={{ state, dispatch }}>
+    <CounterContext value={{ state, dispatch }}>
       {children}
-    </CounterContext.Provider>
+    </CounterContext>
   )
 }
 ```
@@ -4971,8 +5262,9 @@ export function CounterProvider({ children }: { children: React.ReactNode }) {
 - Runtime safety: custom hook throws a clear error if used outside the provider
 - No fake defaults: null indicates "not provided" clearly
 - Clean API: custom hook provides a nice consumer interface
+- React 19 renders the context itself as the provider (`<ThemeContext value={...}>`); `<ThemeContext.Provider>` still works but React plans to deprecate it
 
-Reference: [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)
+Reference: [React 19: Context as a provider](https://react.dev/blog/2024/12/05/react-19#context-as-a-provider), [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)
 
 
 ---
@@ -5070,7 +5362,7 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
     logout,
   };
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return <AuthContext value={value}>{children}</AuthContext>;
 }
 
 // 5. Consumers use the custom hook — no null checks needed
@@ -5106,8 +5398,9 @@ function App() {
 - Custom `useAuth` hook throws a clear error if used outside `AuthProvider`
 - Consumers get `AuthContextType` (not `AuthContextType | null`), removing redundant null checks
 - Provider encapsulates all state logic in one place
+- React 19 renders the context itself as the provider (`<AuthContext value={...}>`); `<AuthContext.Provider>` still works but React plans to deprecate it
 
-Reference: [React TypeScript Cheatsheet — Context](https://react-typescript-cheatsheet.netlify.app/docs/basic/getting-started/context)
+Reference: [React 19: Context as a provider](https://react.dev/blog/2024/12/05/react-19#context-as-a-provider), [React TypeScript Cheatsheet — Context](https://react-typescript-cheatsheet.netlify.app/docs/basic/getting-started/context)
 
 
 ---
@@ -5230,12 +5523,13 @@ function useCounter(): CounterContextType {
 }
 
 function CounterProvider({ children }: { children: React.ReactNode }) {
+  // No type arguments: state and dispatch are inferred from the typed reducer
   const [state, dispatch] = useReducer(counterReducer, initialState);
 
   return (
-    <CounterContext.Provider value={{ state, dispatch }}>
+    <CounterContext value={{ state, dispatch }}>
       {children}
-    </CounterContext.Provider>
+    </CounterContext>
   );
 }
 
@@ -5265,8 +5559,10 @@ function Counter() {
 - Wrong payload types are caught at compile time: `{ type: "INCREMENT_BY", payload: "five" }` fails
 - Typos in action types are caught: `{ type: "INCRMENT" }` fails
 - The reducer switch is exhaustive — no silent fallthrough on unknown actions
+- `useReducer(counterReducer, initialState)` needs no type arguments; @types/react 19 no longer accepts `useReducer<React.Reducer<S, A>>`
+- `<CounterContext value={...}>` is the React 19 provider syntax (`.Provider` is the legacy form)
 
-Reference: [React TypeScript Cheatsheet — useReducer](https://react-typescript-cheatsheet.netlify.app/docs/basic/getting-started/hooks#usereducer)
+Reference: [React 19 Upgrade Guide: Better useReducer typings](https://react.dev/blog/2024/04/25/react-19-upgrade-guide#better-usereducer-typings), [React TypeScript Cheatsheet — useReducer](https://react-typescript-cheatsheet.netlify.app/docs/basic/getting-started/hooks#usereducer)
 
 
 ---
@@ -5699,6 +5995,103 @@ function Notification(props: NotificationProps) {
 - Component variant props are enforced: `error` requires `retry`, `success` does not accept it
 
 Reference: [React TypeScript Cheatsheet — Discriminated Unions](https://react-typescript-cheatsheet.netlify.app/docs/basic/troubleshooting/types#discriminated-unions)
+
+
+---
+
+## tsconfig for React with TypeScript 7
+
+**Impact: LOW (keeps a React project compiling on TypeScript 7 and with React 19 types)**
+
+TypeScript 7 (the native compiler, July 2026) changes several defaults and turns options deprecated in 6.0 into hard errors. A React app built by a bundler (such as Vite) should use `module: "esnext"` with `moduleResolution: "bundler"`, keep `strict` on, list global type packages in `types` explicitly, and write `paths` without `baseUrl`. The same config also works on TypeScript 5.x and 6.x.
+
+## Incorrect
+
+```jsonc
+// ❌ Bad
+{
+  "compilerOptions": {
+    "target": "es5",                 // Error in TS 7: no longer supported
+    "downlevelIteration": true,      // Error in TS 7: no longer supported
+    "module": "umd",                 // Error in TS 7: amd, umd, systemjs, none removed
+    "moduleResolution": "node",      // Error in TS 7: node/node10 and classic removed
+    "esModuleInterop": false,        // Error in TS 7: cannot be set to false
+    "baseUrl": "./src",              // Error in TS 7: baseUrl removed
+    "paths": { "@/*": ["*"] },       // resolved against baseUrl, which is gone
+    "strict": false,                 // turns off the checks every rule here relies on
+    "jsx": "react"                   // classic runtime: needs React in scope in every file
+  }
+  // No "types": in TS 7 it defaults to [], so vite/client (import.meta.env,
+  // asset imports) and test globals silently disappear
+}
+```
+
+**Problems:**
+- `target: es5`, `downlevelIteration`, `moduleResolution: node`/`node10`/`classic`, `module: amd`/`umd`/`systemjs`/`none` and `baseUrl` are hard errors in TypeScript 7
+- `esModuleInterop` and `allowSyntheticDefaultImports` can no longer be `false`
+- `types` now defaults to `[]`: ambient types from `@types/*` and tool packages are no longer picked up automatically
+- `rootDir` now defaults to the folder that holds the tsconfig, so emitting builds need it set explicitly
+- `strict: false` hides the null and `any` errors the React typing patterns depend on
+
+## Correct
+
+```jsonc
+// ✅ Good: tsconfig.json for a Vite + React 19 app (TypeScript 5.x to 7.x)
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",              // automatic runtime: no React import needed for JSX
+    "strict": true,                  // the default in TS 7; keep it explicit for 5.x/6.x
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "noEmit": true,                  // the bundler emits; tsc only type-checks
+    "skipLibCheck": true,
+    "types": ["vite/client"],        // list every global type package you rely on
+    "paths": {
+      "@/*": ["./src/*"]             // relative to this tsconfig, no baseUrl
+    }
+  },
+  "include": ["src"]
+}
+```
+
+```jsonc
+// ✅ Test config: add the test runner's globals explicitly
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client", "vitest/globals"]
+  },
+  "include": ["src", "tests"]
+}
+```
+
+### Augmenting JSX types
+
+```tsx
+// ✅ With "jsx": "react-jsx", custom elements are declared on react/jsx-runtime
+// (the global JSX namespace is gone in @types/react 19)
+declare module 'react/jsx-runtime' {
+  namespace JSX {
+    interface IntrinsicElements {
+      'chart-widget': { dataset: string; theme?: 'light' | 'dark' };
+    }
+  }
+}
+```
+
+**Benefits:**
+- Compiles unchanged on TypeScript 5.x, 6.x and 7.x
+- `moduleResolution: "bundler"` matches how Vite and other bundlers resolve imports, including package `exports`
+- Explicit `types` makes ambient globals deliberate instead of accidental
+- `paths` relative to the tsconfig is the documented replacement for `baseUrl`
+- `strict` keeps `null` refs, optional props and untyped events visible to the compiler
+- TypeScript 7 ships in the `typescript` package with a `tsc` binary; `@typescript/typescript6` provides `tsc6` if a tool still needs the 6.x API
+
+Reference: [Announcing TypeScript 7.0](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/), [React 19 Upgrade Guide: The JSX Namespace in TypeScript](https://react.dev/blog/2024/04/25/react-19-upgrade-guide#the-jsx-namespace-in-typescript)
 
 
 ---

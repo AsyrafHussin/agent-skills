@@ -29,16 +29,16 @@ interface CardProps {
   children: any
 }
 
-// JSX.Element - React Native incompatible
+// Global JSX.Element - the global JSX namespace was removed in @types/react 19
 interface CardProps {
-  children: JSX.Element
+  children: JSX.Element  // Error: Cannot find namespace 'JSX'
 }
 ```
 
 **Problems:**
 - `React.ReactElement` rejects valid renderable values like strings, numbers, and fragments
 - Using `any` removes all type checking and allows invalid children
-- `JSX.Element` is not cross-platform compatible
+- The global `JSX` namespace is gone in @types/react 19 (use `React.JSX` if you need it), and `React.JSX.Element` still rejects strings, numbers, `null` and arrays
 
 ## Correct
 
@@ -137,9 +137,11 @@ function Card({ title, children }: PropsWithChildren<CardBaseProps>) {
 // interface ContainerProps { children?: React.ReactNode }
 ```
 
+Use `React.ReactNode` for children by default. Reach for `React.ReactElement` (or `React.JSX.Element`) only when the component reads element props, and never write the bare global `JSX.Element`.
+
 **Benefits:**
 - Correct types prevent runtime errors
 - Better autocomplete and documentation
 - Catches invalid children at compile time
 
-Reference: [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)
+Reference: [React 19 Upgrade Guide: The JSX Namespace in TypeScript](https://react.dev/blog/2024/04/25/react-19-upgrade-guide#the-jsx-namespace-in-typescript), [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)

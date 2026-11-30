@@ -2,14 +2,14 @@
 title: Typing Form Events
 impact: HIGH
 impactDescription: "prevents runtime errors from untyped form data access"
-tags: events, forms, ChangeEvent, FormEvent
+tags: events, forms, ChangeEvent, SubmitEvent
 ---
 
 ## Typing Form Events
 
 **Impact: HIGH (prevents runtime errors from untyped form data access)**
 
-Form events require specific types for each input element. Using `any` or omitting types loses all safety around `e.target.value` and form data access.
+Form events require specific types for each input element. Using `any` or omitting types loses all safety around `e.target.value` and form data access. Type submit handlers with `React.SubmitEvent<HTMLFormElement>`: @types/react 19.2.10 added it and deprecated `React.FormEvent`, which never matched a real DOM event (on older 19.x typings, `FormEvent` is still the type to use).
 
 ## Incorrect
 
@@ -73,7 +73,7 @@ function LoginForm() {
     setRole(e.target.value); // e.target is HTMLSelectElement
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     const data = {
@@ -118,7 +118,7 @@ function LoginForm() {
 **Benefits:**
 - Each input element gets its correct event type (`HTMLInputElement`, `HTMLSelectElement`, `HTMLTextAreaElement`)
 - `e.target` properties are fully typed with autocomplete
-- `React.FormEvent<HTMLFormElement>` gives typed access to `e.currentTarget` for `FormData`
+- `React.SubmitEvent<HTMLFormElement>` gives typed access to `e.currentTarget` for `FormData` and to `e.submitter` (the button that submitted the form)
 - Compile-time errors if you access properties that don't exist on the element
 
-Reference: [React TypeScript Cheatsheet — Forms and Events](https://react-typescript-cheatsheet.netlify.app/docs/basic/getting-started/forms_and_events)
+Reference: [@types/react (SubmitEvent, deprecated FormEvent)](https://www.npmjs.com/package/@types/react), [React TypeScript Cheatsheet — Forms and Events](https://react-typescript-cheatsheet.netlify.app/docs/basic/getting-started/forms_and_events)

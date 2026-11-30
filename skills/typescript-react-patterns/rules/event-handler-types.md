@@ -2,7 +2,7 @@
 title: Event Handler Types
 impact: HIGH
 impactDescription: "provides autocomplete for event properties and catches errors at compile time"
-tags: event, handler, ChangeEvent, FormEvent, KeyboardEvent
+tags: event, handler, ChangeEvent, SubmitEvent, KeyboardEvent
 ---
 
 ## Event Handler Types
@@ -26,7 +26,7 @@ const handleChange = (e: React.ChangeEvent) => {
 }
 
 // Wrong event type
-const handleSubmit = (e: React.MouseEvent) => {  // Should be FormEvent
+const handleSubmit = (e: React.MouseEvent) => {  // Should be SubmitEvent
   e.preventDefault()
 }
 ```
@@ -53,8 +53,8 @@ const handleDivClick = (e: React.MouseEvent<HTMLDivElement>) => {
 <button onClick={handleClick}>Click</button>
 <div onClick={handleDivClick}>Click</div>
 
-// Form Events
-const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+// Form Events (SubmitEvent: @types/react 19.2.10+, replaces the deprecated FormEvent)
+const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
   e.preventDefault()
   const formData = new FormData(e.currentTarget)
 }
@@ -127,6 +127,10 @@ const handleButtonClick = (e: React.MouseEvent<HTMLButtonElement>) => {
 interface ButtonProps {
   onClick?: React.MouseEventHandler<HTMLButtonElement>
   onFocus?: React.FocusEventHandler<HTMLButtonElement>
+}
+
+interface SearchFormProps {
+  onSubmit?: React.SubmitEventHandler<HTMLFormElement>  // not the deprecated FormEventHandler
 }
 ```
 

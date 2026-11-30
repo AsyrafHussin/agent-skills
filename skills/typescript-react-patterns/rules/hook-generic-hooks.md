@@ -195,7 +195,7 @@ interface UseFormResult<T extends Record<string, unknown>> {
   isValid: boolean;
   handleChange: <K extends keyof T>(field: K, value: T[K]) => void;
   handleBlur: <K extends keyof T>(field: K) => void;
-  handleSubmit: (e?: React.FormEvent) => Promise<void>;
+  handleSubmit: (e?: React.SubmitEvent<HTMLFormElement>) => Promise<void>;
   reset: () => void;
   setFieldValue: <K extends keyof T>(field: K, value: T[K]) => void;
   setFieldError: <K extends keyof T>(field: K, error: string) => void;
@@ -258,7 +258,7 @@ function useForm<T extends Record<string, unknown>>({
   }, [values, validateField]);
 
   const handleSubmit = useCallback(
-    async (e?: React.FormEvent) => {
+    async (e?: React.SubmitEvent<HTMLFormElement>) => {
       e?.preventDefault();
 
       if (!validateAll()) return;

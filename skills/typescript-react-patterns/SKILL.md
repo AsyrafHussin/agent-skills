@@ -4,17 +4,19 @@ description: TypeScript best practices for React development. Use when writing t
 license: MIT
 metadata:
   author: agent-skills
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # TypeScript React Patterns
 
-Type-safe React with TypeScript. Contains 33 rules across 7 categories covering component typing, hooks, event handling, refs, generics, context, and utility types.
+Type-safe React with TypeScript. Contains 36 rules across 7 categories covering component typing, hooks, event handling, refs, generics, context, and utility types. Targets React 19.x (`@types/react` 19) and TypeScript 5.x–7.x.
 
 ## Metadata
 
-- **Version:** 2.0.0
-- **Rule Count:** 33 rules across 7 categories
+- **Version:** 2.1.0
+- **Updated:** November 2026
+- **Targets:** React 19.x, @types/react 19, TypeScript 5.x–7.x
+- **Rule Count:** 36 rules across 7 categories
 - **License:** MIT
 
 ## When to Apply
@@ -27,6 +29,8 @@ Reference these guidelines when:
 - Building generic, reusable components
 - Setting up typed Context providers
 - Fixing TypeScript errors in React code
+- Typing React 19 Actions (useActionState, useOptimistic, use) and useEffectEvent
+- Migrating React 18 types (forwardRef, defaultProps, global JSX, useRef()) or a tsconfig to TypeScript 7
 
 ## Rule Categories by Priority
 
@@ -47,7 +51,7 @@ Reference these guidelines when:
 - `comp-props-interface` - Use interface for props, type for unions
 - `comp-children-types` - Correct children typing (ReactNode, ReactElement)
 - `comp-default-props` - Default props with destructuring defaults
-- `comp-forward-ref` - Typing forwardRef components
+- `comp-forward-ref` - Ref as a prop in React 19 (forwardRef only for React 18 libraries)
 - `comp-polymorphic` - Polymorphic "as" prop typing
 - `comp-fc-vs-function` - Function declaration vs React.FC
 - `comp-display-name` - Display names for debugging
@@ -63,12 +67,14 @@ Reference these guidelines when:
 - `hook-use-context` - useContext with null checking
 - `hook-custom-hooks` - Custom hook return types
 - `hook-generic-hooks` - Generic custom hooks
+- `hook-use-action-state` - useActionState, useOptimistic and use() typing
+- `hook-use-effect-event` - useEffectEvent typing (React 19.2)
 
 ### 3. Event Handling (HIGH)
 
 - `event-handler-types` - Event handler type patterns
 - `event-click-handler` - Click event typing
-- `event-form` - Form event handling (submit, change, select)
+- `event-form` - Form event handling (SubmitEvent, ChangeEvent, select)
 - `event-keyboard` - Keyboard event types
 
 ### 4. Ref Typing (HIGH)
@@ -87,7 +93,7 @@ Reference these guidelines when:
 ### 6. Context & State (MEDIUM)
 
 - `ctx-create` - Creating typed context
-- `ctx-provider` - Provider pattern with null check hook
+- `ctx-provider` - Provider pattern with null check hook (`<Context value>`)
 - `ctx-reducer` - Context with useReducer
 
 ### 7. Utility Types (LOW)
@@ -95,6 +101,7 @@ Reference these guidelines when:
 - `util-component-props` - ComponentPropsWithoutRef for HTML props
 - `util-pick-omit` - Pick, Omit, Partial for prop derivation
 - `util-discriminated-unions` - Discriminated unions for state machines
+- `util-tsconfig` - tsconfig for React with TypeScript 7
 
 ## Essential Patterns
 
@@ -165,6 +172,8 @@ rules/util-discriminated-unions.md
 
 - [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)
 - [React + TypeScript Guide](https://react.dev/learn/typescript)
+- [React 19 Upgrade Guide](https://react.dev/blog/2024/04/25/react-19-upgrade-guide)
+- [Announcing TypeScript 7.0](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/)
 - [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/)
 
 ## Full Compiled Document

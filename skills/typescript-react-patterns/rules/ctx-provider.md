@@ -98,7 +98,7 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
     logout,
   };
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return <AuthContext value={value}>{children}</AuthContext>;
 }
 
 // 5. Consumers use the custom hook — no null checks needed
@@ -134,5 +134,6 @@ function App() {
 - Custom `useAuth` hook throws a clear error if used outside `AuthProvider`
 - Consumers get `AuthContextType` (not `AuthContextType | null`), removing redundant null checks
 - Provider encapsulates all state logic in one place
+- React 19 renders the context itself as the provider (`<AuthContext value={...}>`); `<AuthContext.Provider>` still works but React plans to deprecate it
 
-Reference: [React TypeScript Cheatsheet — Context](https://react-typescript-cheatsheet.netlify.app/docs/basic/getting-started/context)
+Reference: [React 19: Context as a provider](https://react.dev/blog/2024/12/05/react-19#context-as-a-provider), [React TypeScript Cheatsheet — Context](https://react-typescript-cheatsheet.netlify.app/docs/basic/getting-started/context)

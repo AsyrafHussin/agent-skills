@@ -33,6 +33,12 @@ function MeasuredBox() {
     </div>
   );
 }
+
+// Implicit return from an inline ref callback (React 19 types reject it)
+let instance: HTMLDivElement | null = null;
+<div ref={(node) => (instance = node)} />
+// Error: the callback returns HTMLDivElement | null, but a ref callback
+// may only return nothing or a cleanup function
 ```
 
 **Problems:**
@@ -40,6 +46,7 @@ function MeasuredBox() {
 - Requires an extra render cycle: mount, then measure, then re-render with measurement
 - Does not react to the element being conditionally shown/hidden
 - If the element mounts later (e.g., after data loads), the effect won't re-run
+- In React 19 a ref callback's return value is treated as a cleanup function, so an arrow with an expression body (`node => (x = node)`) is a type error
 
 ## Correct
 
@@ -87,20 +94,25 @@ function Tooltip({ show, text }: { show: boolean; text: string }) {
   );
 }
 
+// Inline callback ref: use a block body so nothing is returned
+function Field() {
+  let inputEl: HTMLInputElement | null = null;
+  return <input ref={(node) => { inputEl = node; }} onFocus={() => inputEl?.select()} />;
+}
+
 // Callback ref with cleanup (React 19+)
 function ResizeObserverBox() {
   const [width, setWidth] = useState(0);
 
-  const observerRef = useCallback((node: HTMLDivElement | null) => {
-    if (node) {
-      const observer = new ResizeObserver(([entry]) => {
-        setWidth(entry.contentRect.width);
-      });
-      observer.observe(node);
+  // When a cleanup is returned, React calls it on detach instead of
+  // calling the ref with null, so node is the element here
+  const observerRef = useCallback((node: HTMLDivElement) => {
+    const observer = new ResizeObserver(([entry]) => {
+      setWidth(entry.contentRect.width);
+    });
+    observer.observe(node);
 
-      // Return cleanup function (React 19+)
-      return () => observer.disconnect();
-    }
+    return () => observer.disconnect();
   }, []);
 
   return (
@@ -115,6 +127,6 @@ function ResizeObserverBox() {
 - No extra render cycle — measurement happens the instant the node attaches
 - Automatically fires when conditionally rendered elements mount or unmount
 - Works with elements that appear after async data loads
-- Cleanup function support (React 19+) enables attaching observers cleanly
+- Cleanup function support (React 19+) enables attaching observers cleanly; React skips the `null` call for refs that return a cleanup
 
-Reference: [React TypeScript Cheatsheet — useRef](https://react-typescript-cheatsheet.netlify.app/docs/basic/getting-started/hooks#useref)
+Reference: [React 19: Cleanup functions for refs](https://react.dev/blog/2024/12/05/react-19#cleanup-functions-for-refs), [React 19 Upgrade Guide: no implicit ref callback return](https://react.dev/blog/2024/04/25/react-19-upgrade-guide#no-implicit-returns-from-ref-callbacks)

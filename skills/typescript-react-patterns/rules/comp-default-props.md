@@ -9,7 +9,7 @@ tags: component, defaultProps, defaults, destructuring
 
 **Impact: CRITICAL (avoids deprecated patterns and ensures type-aware defaults)**
 
-Modern approaches to typing default props in React with TypeScript use destructuring defaults instead of the deprecated `defaultProps` static property.
+Give function components their defaults with destructuring defaults. React 19 removed `defaultProps` for function components (class components keep it), so a `defaultProps` object on a function component is silently ignored at runtime.
 
 ## Incorrect
 
@@ -30,7 +30,8 @@ const Button: React.FC<ButtonProps> = ({ variant, size, disabled, children }) =>
   );
 };
 
-// This pattern is deprecated and will be removed
+// Removed in React 19: ignored at runtime, and @types/react 19 no longer
+// declares defaultProps on function components, so TypeScript errors here too
 Button.defaultProps = {
   variant: 'primary',
   size: 'md',
@@ -54,7 +55,8 @@ Card.defaultProps = {
 ```
 
 **Problems:**
-- `defaultProps` is deprecated for function components and will be removed
+- React 19 removed `defaultProps` for function components: the defaults are never applied, so `variant` and `size` arrive as `undefined`
+- `FunctionComponent` in @types/react 19 has no `defaultProps` property, so the assignment is a type error
 - TypeScript does not reflect `defaultProps` values in the type system
 - Bundlers cannot tree-shake `defaultProps` effectively
 
@@ -214,18 +216,18 @@ function ThemeProvider({
   };
 
   return (
-    <ThemeContext.Provider value={theme}>
+    <ThemeContext value={theme}>
       {children}
-    </ThemeContext.Provider>
+    </ThemeContext>
   );
 }
 ```
 
 **Benefits:**
 - Default parameters are type-aware and TypeScript understands the values inside the function
-- No deprecation concerns since `defaultProps` is deprecated for function components
+- Works in React 19, where `defaultProps` for function components was removed (ES6 default parameters are the official replacement)
 - Better tree-shaking by bundlers
 - Explicit defaults make component behavior clear when reading the code
 - Extracted default objects can be imported in tests
 
-Reference: [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)
+Reference: [React 19 Upgrade Guide: Removed propTypes and defaultProps](https://react.dev/blog/2024/04/25/react-19-upgrade-guide#removed-proptypes-and-defaultprops), [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)

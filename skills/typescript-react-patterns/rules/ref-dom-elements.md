@@ -9,20 +9,21 @@ tags: refs, useRef, DOM, HTMLElement
 
 **Impact: HIGH (prevents null access crashes and enables precise DOM typing)**
 
-When using `useRef` for DOM elements, pass `null` as the initial value and use the most specific HTML element type. This returns a `RefObject` with a read-only `.current` that is `null` until React attaches the element.
+When using `useRef` for DOM elements, pass `null` as the initial value and use the most specific HTML element type. With @types/react 19, `useRef<HTMLInputElement>(null)` returns `RefObject<HTMLInputElement | null>`: `.current` is `null` until React attaches the element, so check it before use.
 
 ## Incorrect
 
 ```tsx
 // ❌ Bad
 function BadForm() {
-  // Missing type parameter — .current is undefined, not null
+  // No argument — a type error in @types/react 19 (useRef requires an argument)
   const inputRef = useRef();
 
   // Too generic — loses element-specific properties like .value, .focus()
   const anotherRef = useRef<HTMLElement>(null);
 
-  // Missing null initial value — returns MutableRefObject, not RefObject
+  // Same error; useRef<HTMLDivElement>(undefined) compiles but gives
+  // RefObject<HTMLDivElement | undefined>, which a DOM ref prop rejects
   const divRef = useRef<HTMLDivElement>();
 
   const handleClick = () => {
@@ -41,9 +42,9 @@ function BadForm() {
 ```
 
 **Problems:**
-- `useRef()` without a type defaults to `undefined`, not `null` — won't match React's ref assignment
+- `useRef()` with no argument is rejected by @types/react 19 ("Expected 1 argument")
 - `HTMLElement` is too generic and lacks element-specific properties like `value` on inputs
-- Missing `null` initial value creates a `MutableRefObject` instead of `RefObject`
+- Starting with `undefined` instead of `null` gives `RefObject<T | undefined>`, which does not match the `Ref<T>` that DOM elements accept
 - No null check before accessing `.current` causes runtime crashes
 
 ## Correct
@@ -51,7 +52,7 @@ function BadForm() {
 ```tsx
 // ✅ Good
 function SearchForm() {
-  // Specific element types — pass null to get RefObject
+  // Specific element types — pass null to get RefObject<T | null>
   const inputRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -63,7 +64,7 @@ function SearchForm() {
     }
   }, []);
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (inputRef.current) {
       console.log(inputRef.current.value); // .value is typed
@@ -108,9 +109,9 @@ function VideoPlayer({ src }: { src: string }) {
 ```
 
 **Benefits:**
-- `useRef<HTMLInputElement>(null)` returns `RefObject<HTMLInputElement>` with read-only `.current`
+- `useRef<HTMLInputElement>(null)` returns `RefObject<HTMLInputElement | null>`; in React 19 every ref is mutable (`MutableRefObject` is deprecated) and React writes the element into `.current`
 - Element-specific methods and properties (`value`, `focus`, `select`, `getContext`) are fully typed
 - Null checks prevent runtime crashes when the element isn't mounted
 - Optional chaining (`ref.current?.method()`) provides concise null-safe access
 
-Reference: [React TypeScript Cheatsheet — useRef](https://react-typescript-cheatsheet.netlify.app/docs/basic/getting-started/hooks#useref)
+Reference: [React 19 Upgrade Guide: useRef requires an argument](https://react.dev/blog/2024/04/25/react-19-upgrade-guide#useref-requires-argument), [React TypeScript Cheatsheet — useRef](https://react-typescript-cheatsheet.netlify.app/docs/basic/getting-started/hooks#useref)

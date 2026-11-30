@@ -160,9 +160,9 @@ function ThemeProvider({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <ThemeContext.Provider value={contextValue}>
+    <ThemeContext value={contextValue}>
       {children}
-    </ThemeContext.Provider>
+    </ThemeContext>
   );
 }
 
@@ -240,6 +240,10 @@ function UserList({ state }: { state: AppState }) {
 }
 ```
 
+### With React Compiler
+
+React Compiler 1.0 (stable since October 2025) memoizes components and values automatically. In a project that uses it, write plain functions and values first and keep `useMemo` as an escape hatch for precise control, for example when the value is an Effect dependency that must stay stable. Leave existing `useMemo` calls in place unless you test the change: removing them can change the compiled output. In projects without the compiler, the guidance above still applies.
+
 **Benefits:**
 - Explicit types make code more readable and catch type mismatches
 - Correct dependencies ensure memoized values stay up to date
@@ -248,4 +252,4 @@ function UserList({ state }: { state: AppState }) {
 - Derived state avoids storing redundant data
 - Memoized context values prevent provider-triggered re-renders
 
-Reference: [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)
+Reference: [React Compiler v1.0](https://react.dev/blog/2025/10/07/react-compiler-1), [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)

@@ -40,6 +40,10 @@ function badReducer(state: State, action: Action): State {
   }
   return state;
 }
+
+// Full reducer type as the type argument (React 18 style)
+// @types/react 19: "Expected 2 type arguments, but got 1"
+const [state, dispatch] = useReducer<React.Reducer<State, Action>>(badReducer, initialState);
 ```
 
 **Problems:**
@@ -47,12 +51,13 @@ function badReducer(state: State, action: Action): State {
 - String-typed action types provide no autocomplete or validation
 - Without exhaustiveness checking, missing action cases are silently ignored
 - `any` payload types allow invalid data to pass through
+- @types/react 19 removed the `useReducer<Reducer<S, A>>` form: pass no type arguments, or `useReducer<S, [A]>` in edge cases
 
 ## Correct
 
 ```tsx
 // ✅ Good
-import { useReducer, Reducer } from 'react';
+import { useReducer } from 'react';
 
 // Define state interface
 interface CounterState {
@@ -95,6 +100,7 @@ function counterReducer(state: CounterState, action: CounterAction): CounterStat
 
 // Usage in component
 function Counter() {
+  // No type arguments: inferred from the annotated reducer
   const [state, dispatch] = useReducer(counterReducer, initialState);
 
   return (
@@ -251,10 +257,11 @@ dispatch(todoActions.toggleTodo('123'));
 
 **Benefits:**
 - Discriminated unions enable exhaustive switch statements
+- Annotating the reducer's parameters is the React 19 best practice; `useReducer` infers state and `dispatch` from it
 - Compile-time errors when action cases are missing
 - Each action has its own strongly-typed payload
 - Type system helps ensure proper immutable state updates
 - Lazy initialization third argument properly types the init function
 - Action creator factory functions provide better developer experience
 
-Reference: [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)
+Reference: [React 19 Upgrade Guide: Better useReducer typings](https://react.dev/blog/2024/04/25/react-19-upgrade-guide#better-usereducer-typings), [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)

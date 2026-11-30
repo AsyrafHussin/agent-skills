@@ -1,145 +1,92 @@
 ---
-title: ForwardRef Typing
+title: Ref as a Prop (forwardRef)
 impact: CRITICAL
-impactDescription: "ensures ref types match actual DOM elements"
-tags: component, forwardRef, ref, useImperativeHandle
+impactDescription: "ensures ref types match actual DOM elements without forwardRef boilerplate"
+tags: component, ref, ref-as-prop, forwardRef, react-19
 ---
 
-## ForwardRef Typing
+## Ref as a Prop (forwardRef)
 
-**Impact: CRITICAL (ensures ref types match actual DOM elements)**
+**Impact: CRITICAL (ensures ref types match actual DOM elements without forwardRef boilerplate)**
 
-Properly typing components that forward refs to child elements. Mismatched ref types cause runtime errors or require unsafe type assertions.
+In React 19, function components receive `ref` as a regular prop, so new components no longer need `forwardRef`. Declare `ref` in the props type with the element (or handle) type it points to, and pass it straight to that element. `forwardRef` still works, but React has said it will be deprecated in a future release: keep it only in libraries that must also support React 18.
 
 ## Incorrect
 
 ```tsx
 // ❌ Bad
-// Missing ref type annotation
-const Input = React.forwardRef((props, ref) => {
+// forwardRef boilerplate in a React 19 codebase
+const Input = React.forwardRef<HTMLInputElement, InputProps>((props, ref) => {
   return <input ref={ref} {...props} />;
 });
+Input.displayName = 'Input';
 
-// Incorrect ref type
+// ref not declared in props - TypeScript rejects <Button ref={...}>
 interface ButtonProps {
   variant: 'primary' | 'secondary';
 }
 
-const Button = React.forwardRef<HTMLDivElement, ButtonProps>((props, ref) => {
-  // Ref type doesn't match the actual element
-  return <button ref={ref as any}>{props.variant}</button>;
-});
+function Button({ variant }: ButtonProps) {
+  return <button>{variant}</button>;
+}
 
-// Not exposing ref at all for imperative handle
-const ComplexInput = React.forwardRef((props: InputProps, ref) => {
-  const inputRef = React.useRef<HTMLInputElement>(null);
+// Wrong element type, silenced with a cast
+function Card({ ref }: { ref?: React.Ref<HTMLDivElement> }) {
+  return <section ref={ref as any} />;
+}
 
-  // ref is ignored, parent can't access input
-  return <input ref={inputRef} {...props} />;
-});
+// Generic component squeezed through forwardRef with a cast
+const Select = forwardRef(SelectInner) as <T>(
+  props: SelectProps<T> & { ref?: React.ForwardedRef<HTMLSelectElement> }
+) => React.ReactElement;
 ```
 
 **Problems:**
-- Missing type annotations result in `any` types for ref and props
-- Mismatched ref element types require unsafe `as any` casts
-- Ignoring the forwarded ref makes the component unusable by parent components
+- `forwardRef` adds a wrapper, a separate render signature and a `displayName` chore that React 19 no longer needs
+- A ref that is not in the props type is a compile error for callers
+- A mismatched element type hides behind `as any` and breaks `ref.current` typing for the parent
+- Generic components lose their type parameter through `forwardRef` and need a cast to get it back
 
 ## Correct
 
 ```tsx
 // ✅ Good
-import React, { forwardRef, useRef, useImperativeHandle } from 'react';
+import { useRef } from 'react';
 
-// Basic forwardRef with proper typing
-interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'> {
+// ref is just a prop: type it with React.Ref<Element>
+interface InputProps extends Omit<React.ComponentPropsWithoutRef<'input'>, 'size'> {
   label: string;
   error?: string;
   size?: 'sm' | 'md' | 'lg';
+  ref?: React.Ref<HTMLInputElement>;
 }
 
-const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, size = 'md', className, ...rest }, ref) => {
-    return (
-      <div className={`input-wrapper input-${size}`}>
-        <label>{label}</label>
-        <input
-          ref={ref}
-          className={`input ${error ? 'input-error' : ''} ${className ?? ''}`}
-          aria-invalid={!!error}
-          {...rest}
-        />
-        {error && <span className="error-message">{error}</span>}
-      </div>
-    );
-  }
-);
-
-Input.displayName = 'Input';
-
-// ForwardRef with useImperativeHandle for custom methods
-interface FormInputHandle {
-  focus: () => void;
-  clear: () => void;
-  getValue: () => string;
-  validate: () => boolean;
+function Input({ label, error, size = 'md', className, ref, ...rest }: InputProps) {
+  return (
+    <div className={`input-wrapper input-${size}`}>
+      <label>{label}</label>
+      <input
+        ref={ref}
+        className={`input ${error ? 'input-error' : ''} ${className ?? ''}`}
+        aria-invalid={!!error}
+        {...rest}
+      />
+      {error && <span className="error-message">{error}</span>}
+    </div>
+  );
 }
 
-interface FormInputProps {
-  name: string;
-  label: string;
-  required?: boolean;
-  pattern?: RegExp;
+// Shortcut: ComponentProps<'button'> already includes a correctly typed ref
+type ButtonProps = React.ComponentProps<'button'> & {
+  variant: 'primary' | 'secondary';
+};
+
+function Button({ variant, className, ...rest }: ButtonProps) {
+  // rest.ref is React.Ref<HTMLButtonElement> | undefined and is spread through
+  return <button className={`btn-${variant} ${className ?? ''}`} {...rest} />;
 }
 
-const FormInput = forwardRef<FormInputHandle, FormInputProps>(
-  ({ name, label, required = false, pattern }, ref) => {
-    const inputRef = useRef<HTMLInputElement>(null);
-    const [error, setError] = React.useState<string | null>(null);
-
-    useImperativeHandle(ref, () => ({
-      focus: () => {
-        inputRef.current?.focus();
-      },
-      clear: () => {
-        if (inputRef.current) {
-          inputRef.current.value = '';
-          setError(null);
-        }
-      },
-      getValue: () => {
-        return inputRef.current?.value ?? '';
-      },
-      validate: () => {
-        const value = inputRef.current?.value ?? '';
-
-        if (required && !value) {
-          setError('This field is required');
-          return false;
-        }
-
-        if (pattern && !pattern.test(value)) {
-          setError('Invalid format');
-          return false;
-        }
-
-        setError(null);
-        return true;
-      },
-    }));
-
-    return (
-      <div className="form-input">
-        <label htmlFor={name}>{label}</label>
-        <input ref={inputRef} id={name} name={name} aria-invalid={!!error} />
-        {error && <span className="error">{error}</span>}
-      </div>
-    );
-  }
-);
-
-FormInput.displayName = 'FormInput';
-
-// Generic forwardRef component
+// Generic components keep their type parameter - no cast needed
 interface SelectOption<T> {
   value: T;
   label: string;
@@ -150,43 +97,64 @@ interface SelectProps<T> {
   value?: T;
   onChange: (value: T) => void;
   placeholder?: string;
+  ref?: React.Ref<HTMLSelectElement>;
 }
 
-type GenericForwardRefComponent = <T>(
-  props: SelectProps<T> & { ref?: React.ForwardedRef<HTMLSelectElement> }
-) => React.ReactElement;
+function Select<T>({ options, value, onChange, placeholder, ref }: SelectProps<T>) {
+  return (
+    <select
+      ref={ref}
+      value={value === undefined ? '' : String(value)}
+      onChange={(e) => {
+        const selected = options.find((opt) => String(opt.value) === e.target.value);
+        if (selected) onChange(selected.value);
+      }}
+    >
+      {placeholder && <option value="">{placeholder}</option>}
+      {options.map((option) => (
+        <option key={String(option.value)} value={String(option.value)}>
+          {option.label}
+        </option>
+      ))}
+    </select>
+  );
+}
 
-const Select: GenericForwardRefComponent = forwardRef(
-  <T,>(
-    { options, value, onChange, placeholder }: SelectProps<T>,
-    ref: React.ForwardedRef<HTMLSelectElement>
-  ) => {
-    return (
-      <select
-        ref={ref}
-        value={String(value)}
-        onChange={(e) => {
-          const selected = options.find((opt) => String(opt.value) === e.target.value);
-          if (selected) onChange(selected.value);
-        }}
-      >
-        {placeholder && <option value="">{placeholder}</option>}
-        {options.map((option) => (
-          <option key={String(option.value)} value={String(option.value)}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    );
-  }
-) as GenericForwardRefComponent;
+// Parent: the ref type flows from the prop declaration
+function SignupForm() {
+  const emailRef = useRef<HTMLInputElement>(null);
+  const planRef = useRef<HTMLSelectElement>(null);
+
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); emailRef.current?.focus(); }}>
+      <Input ref={emailRef} label="Email" type="email" />
+      <Select
+        ref={planRef}
+        options={[{ value: 1, label: 'Basic' }, { value: 2, label: 'Pro' }]}
+        onChange={(plan) => console.log(plan)} // plan: number
+      />
+      <Button variant="primary" type="submit">Sign up</Button>
+    </form>
+  );
+}
+```
+
+### Libraries that still support React 18
+
+```tsx
+// forwardRef is still the only option when the same component must run on React 18
+import { forwardRef } from 'react';
+
+export const LegacyInput = forwardRef<HTMLInputElement, React.ComponentPropsWithoutRef<'input'>>(
+  (props, ref) => <input ref={ref} {...props} />
+);
+LegacyInput.displayName = 'LegacyInput';
 ```
 
 **Benefits:**
-- Proper typing ensures ref type matches the actual DOM element
-- `useImperativeHandle` enables custom methods with full type safety
-- Setting displayName improves React DevTools debugging
-- Special patterns enable generic forwardRef components
-- Parent components can imperatively control children safely
+- No wrapper and no `displayName` chore: the component is a plain named function
+- `React.Ref<HTMLInputElement>` accepts object refs and callback refs, and the parent's `useRef<HTMLInputElement>(null)` matches it
+- Generic components keep full inference (`plan` is `number` above) without the `forwardRef` cast
+- To expose custom methods instead of the DOM node, combine the `ref` prop with `useImperativeHandle` (see `ref-imperative-handle`)
 
-Reference: [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)
+Reference: [React 19: ref as a prop](https://react.dev/blog/2024/12/05/react-19#ref-as-a-prop), [forwardRef reference](https://react.dev/reference/react/forwardRef)

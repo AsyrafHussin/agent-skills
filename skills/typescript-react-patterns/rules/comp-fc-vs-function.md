@@ -9,7 +9,7 @@ tags: component, FC, function, declaration
 
 **Impact: CRITICAL (ensures consistent and future-proof component typing)**
 
-Choosing between `React.FC` and regular function declarations for component typing. Regular function declarations are preferred over `React.FC` for clarity and generic support.
+Choosing between `React.FC` and regular function declarations for component typing. In React 19 `React.FC<P>` is only a call signature, `(props: P) => ReactNode | Promise<ReactNode>`, plus `displayName`: it adds no `children`, no `defaultProps` and no `ref`. Typing the props parameter directly says the same thing with less ceremony and keeps generics simple, so prefer plain function declarations.
 
 ## Incorrect
 
@@ -22,8 +22,8 @@ interface ButtonProps {
   onClick: () => void;
 }
 
-// FC used to include children implicitly (React 17 and earlier)
-// In React 18+, FC no longer includes children automatically
+// FC adds nothing here: no children (removed from FC in @types/react 18),
+// no defaultProps (removed for function components in React 19), no ref
 const Button: FC<ButtonProps> = ({ label, onClick }) => {
   return <button onClick={onClick}>{label}</button>;
 };
@@ -39,10 +39,9 @@ const List: FC<{ items: string[] }> = ({ items }) => (
 ```
 
 **Problems:**
-- `React.FC` had implicit children in React 17, causing confusion across versions
-- `React.FC` makes generic components awkward to type
-- `React.FC` had issues with `defaultProps` typing
-- Inconsistent community conventions between React 17 and 18
+- `React.FC` makes generic components awkward to type: a `const` arrow typed as `FC<Props<T>>` cannot declare its own `<T>`
+- Older articles promise implicit `children` or `defaultProps` support from `FC`; neither applies to React 19 types
+- A `ref` prop (React 19) still has to be declared in the props type, so `FC` saves nothing there either
 
 ## Correct
 
@@ -92,8 +91,8 @@ export function UserProfile({ user }: { user: User }): React.ReactElement {
 **Benefits:**
 - Explicit over implicit: regular functions require explicit children prop declaration
 - Generic support: regular functions work better with TypeScript generics
-- Consistency: avoids confusion about React 17 vs 18 FC behavior
+- Consistency: one style for plain, generic and ref-taking components (`ref` is just another prop in React 19)
 - Better debugging: named function declarations appear with their names in DevTools
-- Industry trend: the React and TypeScript communities have moved away from FC
+- `React.FC` is not wrong in React 19, only redundant; if a codebase already uses it, consistency matters more than rewriting it
 
-Reference: [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)
+Reference: [React + TypeScript](https://react.dev/learn/typescript), [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)

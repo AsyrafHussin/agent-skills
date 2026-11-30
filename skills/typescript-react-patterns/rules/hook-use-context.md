@@ -103,7 +103,7 @@ function AuthProvider({ children }: { children: React.ReactNode }): React.ReactE
     [user, login, logout]
   );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return <AuthContext value={value}>{children}</AuthContext>;
 }
 
 // Usage in component
@@ -170,7 +170,8 @@ function createSafeContext<T>(displayName: string) {
     return context;
   }
 
-  return [Context.Provider, useContextSafe] as const;
+  // React 19: the context itself is the provider (<Context value={...}>)
+  return [Context, useContextSafe] as const;
 }
 
 // Usage of factory

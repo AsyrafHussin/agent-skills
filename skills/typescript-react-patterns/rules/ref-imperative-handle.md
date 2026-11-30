@@ -2,21 +2,21 @@
 title: useImperativeHandle Typing
 impact: HIGH
 impactDescription: "enables type-safe parent-to-child method calls via refs"
-tags: refs, useImperativeHandle, forwardRef, expose-methods
+tags: refs, useImperativeHandle, ref-as-prop, expose-methods
 ---
 
 ## useImperativeHandle Typing
 
 **Impact: HIGH (enables type-safe parent-to-child method calls via refs)**
 
-`useImperativeHandle` lets a child component expose specific methods to a parent via a ref. Define a handle interface for the exposed methods and use `forwardRef` with the handle type to ensure full type safety.
+`useImperativeHandle` lets a child component expose specific methods to a parent via a ref. Define a handle interface for the exposed methods and, in React 19, declare `ref?: React.Ref<Handle>` as a regular prop and pass it to `useImperativeHandle`. No `forwardRef` is needed (keep `forwardRef<Handle, Props>` only for libraries that must also run on React 18).
 
 ## Incorrect
 
 ```tsx
 // ❌ Bad
 // No handle type — parent has no idea what methods are available
-const Timer = forwardRef((props, ref) => {
+function Timer({ ref }: { ref?: React.Ref<any> }) {
   const [count, setCount] = useState(0);
 
   useImperativeHandle(ref, () => ({
@@ -26,14 +26,14 @@ const Timer = forwardRef((props, ref) => {
   }));
 
   return <div>{count}</div>;
-});
+}
 
-// Parent — ref.current is typed as unknown, no autocomplete
+// Parent — useRef(null) gives RefObject<null>: ref.current is never, no autocomplete
 function Parent() {
   const timerRef = useRef(null);
 
   const handleClick = () => {
-    // TypeScript doesn't know .start() exists
+    // Error: Property 'start' does not exist on type 'never'
     timerRef.current?.start();
   };
 
@@ -43,7 +43,7 @@ function Parent() {
 
 **Problems:**
 - `ref` is untyped — parent gets no autocomplete or type checking on exposed methods
-- Typos like `ref.current.stat()` won't be caught at compile time
+- `useRef(null)` without a type gives `RefObject<null>`, so every call on `ref.current` is an error; typing it `any` instead lets typos like `stat()` through
 - No contract between parent and child about what the ref exposes
 
 ## Correct
@@ -58,12 +58,13 @@ interface TimerHandle {
   getCount: () => number;
 }
 
+// 2. Declare ref as a prop typed with the handle (React 19: no forwardRef)
 interface TimerProps {
   interval?: number;
+  ref?: React.Ref<TimerHandle>;
 }
 
-// 2. Use forwardRef<HandleType, PropsType>
-const Timer = forwardRef<TimerHandle, TimerProps>(({ interval = 1000 }, ref) => {
+function Timer({ interval = 1000, ref }: TimerProps) {
   const [count, setCount] = useState(0);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -90,9 +91,7 @@ const Timer = forwardRef<TimerHandle, TimerProps>(({ interval = 1000 }, ref) => 
   }), [interval, count]);
 
   return <div>Count: {count}</div>;
-});
-
-Timer.displayName = "Timer";
+}
 
 // 4. Parent uses the handle type for full type safety
 function Dashboard() {
@@ -129,8 +128,9 @@ function Dashboard() {
 
 **Benefits:**
 - `TimerHandle` interface creates a clear contract for the ref's public API
-- `forwardRef<TimerHandle, TimerProps>` ensures the ref type flows to the parent
+- `ref?: React.Ref<TimerHandle>` in the props makes the ref type flow to the parent, and `useImperativeHandle` checks the returned object against `TimerHandle`
+- A plain named function: no `forwardRef` wrapper or `displayName` (React 19)
 - Parent gets full autocomplete and type checking on `timerRef.current`
 - Only explicitly exposed methods are accessible — internal state stays encapsulated
 
-Reference: [React TypeScript Cheatsheet — forwardRef/createRef](https://react-typescript-cheatsheet.netlify.app/docs/basic/getting-started/forward_and_create_ref)
+Reference: [useImperativeHandle](https://react.dev/reference/react/useImperativeHandle), [React 19: ref as a prop](https://react.dev/blog/2024/12/05/react-19#ref-as-a-prop)

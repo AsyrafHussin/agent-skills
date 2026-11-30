@@ -1,7 +1,7 @@
 {
   "name": "TypeScript React Patterns",
-  "version": "2.0.0",
-  "description": "Type-safe React with TypeScript. Contains 33 rules across 7 categories covering component typing, hooks, event handling, refs, generics, context, and utility types.",
+  "version": "2.1.0",
+  "description": "Type-safe React with TypeScript. Contains 36 rules across 7 categories covering component typing, hooks, event handling, refs, generics, context, and utility types. Targets React 19.x, @types/react 19 and TypeScript 5.x–7.x.",
   "license": "MIT",
   "author": {
     "name": "Agent Skills Contributors",
@@ -9,16 +9,19 @@
   },
   "categories": [
     { "name": "Component Typing", "prefix": "comp", "impact": "CRITICAL", "ruleCount": 8 },
-    { "name": "Hook Typing", "prefix": "hook", "impact": "CRITICAL", "ruleCount": 8 },
+    { "name": "Hook Typing", "prefix": "hook", "impact": "CRITICAL", "ruleCount": 10 },
     { "name": "Event Handling", "prefix": "event", "impact": "HIGH", "ruleCount": 4 },
     { "name": "Ref Typing", "prefix": "ref", "impact": "HIGH", "ruleCount": 3 },
     { "name": "Generic Components", "prefix": "generic", "impact": "MEDIUM", "ruleCount": 4 },
     { "name": "Context & State", "prefix": "ctx", "impact": "MEDIUM", "ruleCount": 3 },
-    { "name": "Utility Types", "prefix": "util", "impact": "LOW", "ruleCount": 3 }
+    { "name": "Utility Types", "prefix": "util", "impact": "LOW", "ruleCount": 4 }
   ],
   "references": [
     "https://react-typescript-cheatsheet.netlify.app",
     "https://react.dev/learn/typescript",
+    "https://react.dev/blog/2024/04/25/react-19-upgrade-guide",
+    "https://react.dev/blog/2024/12/05/react-19",
+    "https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/",
     "https://www.typescriptlang.org/docs/handbook/"
   ],
   "keywords": [
@@ -29,8 +32,10 @@
     "generics",
     "events",
     "refs",
-    "context"
+    "context",
+    "react-19",
+    "typescript-7"
   ],
-  "rulesTotal": 33,
-  "lastUpdated": "2026-03-14"
+  "rulesTotal": 36,
+  "lastUpdated": "2026-11-30"
 }

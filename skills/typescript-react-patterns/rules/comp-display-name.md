@@ -39,7 +39,8 @@ const ExpensiveList = React.memo(({ items }: { items: string[] }) => {
   );
 });
 
-// ForwardRef without displayName
+// Anonymous forwardRef render function, no displayName (and forwardRef is
+// not needed in React 19: ref is a prop)
 const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
   (props, ref) => <input ref={ref} {...props} />
 );
@@ -58,7 +59,7 @@ const ThemeContext = React.createContext<'light' | 'dark'>('light');
 
 ```tsx
 // ✅ Good
-import React, { forwardRef, memo, createContext } from 'react';
+import React, { memo, createContext } from 'react';
 
 // Named function export - automatically has displayName
 export function Button({ children }: { children: React.ReactNode }): React.ReactElement {
@@ -112,28 +113,30 @@ const ExpensiveList = memo<ListProps>(({ items, onItemClick }) => {
 });
 ExpensiveList.displayName = 'ExpensiveList';
 
-// ForwardRef with displayName
+// React 19: ref is a prop, so a named function needs no forwardRef and no displayName
 interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'> {
   size?: 'sm' | 'md' | 'lg';
   error?: string;
+  ref?: React.Ref<HTMLInputElement>;
 }
 
-const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ size = 'md', error, className, ...rest }, ref) => {
-    return (
-      <div className="input-wrapper">
-        <input
-          ref={ref}
-          className={`input input-${size} ${error ? 'input-error' : ''} ${className ?? ''}`}
-          aria-invalid={!!error}
-          {...rest}
-        />
-        {error && <span className="error">{error}</span>}
-      </div>
-    );
-  }
-);
-Input.displayName = 'Input';
+function Input({ size = 'md', error, className, ref, ...rest }: InputProps) {
+  return (
+    <div className="input-wrapper">
+      <input
+        ref={ref}
+        className={`input input-${size} ${error ? 'input-error' : ''} ${className ?? ''}`}
+        aria-invalid={!!error}
+        {...rest}
+      />
+      {error && <span className="error">{error}</span>}
+    </div>
+  );
+}
+
+// Only when a library still wraps with forwardRef (React 18 support), name it:
+// const LegacyInput = forwardRef<HTMLInputElement, InputProps>((props, ref) => ...);
+// LegacyInput.displayName = 'LegacyInput';
 
 // Context with displayName
 interface ThemeContextValue {

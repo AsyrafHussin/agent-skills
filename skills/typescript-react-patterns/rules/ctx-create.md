@@ -89,9 +89,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, isLoading }}>
+    <AuthContext value={{ user, login, logout, isLoading }}>
       {children}
-    </AuthContext.Provider>
+    </AuthContext>
   )
 }
 
@@ -136,9 +136,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme }}>
+    <ThemeContext value={{ theme, toggleTheme }}>
       {children}
-    </ThemeContext.Provider>
+    </ThemeContext>
   )
 }
 
@@ -188,9 +188,9 @@ export function CounterProvider({ children }: { children: React.ReactNode }) {
   })
 
   return (
-    <CounterContext.Provider value={{ state, dispatch }}>
+    <CounterContext value={{ state, dispatch }}>
       {children}
-    </CounterContext.Provider>
+    </CounterContext>
   )
 }
 ```
@@ -200,5 +200,6 @@ export function CounterProvider({ children }: { children: React.ReactNode }) {
 - Runtime safety: custom hook throws a clear error if used outside the provider
 - No fake defaults: null indicates "not provided" clearly
 - Clean API: custom hook provides a nice consumer interface
+- React 19 renders the context itself as the provider (`<ThemeContext value={...}>`); `<ThemeContext.Provider>` still works but React plans to deprecate it
 
-Reference: [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)
+Reference: [React 19: Context as a provider](https://react.dev/blog/2024/12/05/react-19#context-as-a-provider), [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app)
