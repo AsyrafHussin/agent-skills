@@ -4,7 +4,7 @@ description: Project documentation lifecycle for PHP/Laravel and Node/TypeScript
 license: MIT
 metadata:
   author: agent-skills
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # Project Documentation
@@ -13,7 +13,7 @@ End-to-end documentation lifecycle for PHP/Laravel and Node/TypeScript/React pro
 
 ## Metadata
 
-- **Version:** 1.0.0
+- **Version:** 1.0.1
 - **Scope:** PHP / Laravel + Node / TypeScript / React projects
 - **Rule Count:** 25 rules across 6 categories
 - **License:** MIT
@@ -203,12 +203,12 @@ The rules themselves are mostly stack-agnostic — README format, ADR structure,
 ```yaml
 # .github/workflows/docs.yml
 - name: Lint markdown
-  uses: DavidAnson/markdownlint-cli2-action@v23
+  uses: DavidAnson/markdownlint-cli2-action@v25
 
 - name: Check links
   uses: lycheeverse/lychee-action@v2
   with:
-    args: --no-progress --exclude-mail './**/*.md'
+    args: --no-progress './**/*.md'
 ```
 
 ## How to Use

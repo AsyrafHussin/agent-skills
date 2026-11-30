@@ -1,6 +1,6 @@
 {
   "name": "Project Documentation",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "End-to-end documentation lifecycle for PHP/Laravel and Node/TypeScript/React projects. Covers folder structure, naming conventions, essential files, freshness, and cleanup of accumulated AI-generated junk. Supports bootstrap, audit, and reference modes.",
   "framework": "PHP / Laravel + Node / TypeScript / React",
   "license": "MIT",
@@ -124,6 +124,6 @@
     "conventions",
     "lifecycle"
   ],
-  "lastUpdated": "2026-05-17",
+  "lastUpdated": "2026-11-30",
   "rulesTotal": 25
 }

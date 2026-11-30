@@ -2,7 +2,7 @@
 
 End-to-end documentation lifecycle for **PHP/Laravel and Node/TypeScript/React** projects. Covers folder structure, naming conventions, essential files, freshness, and cleanup of AI-generated junk. Supports bootstrap, audit, and reference modes.
 
-**Version:** 1.0.0
+**Version:** 1.0.1
 
 ## Overview
 

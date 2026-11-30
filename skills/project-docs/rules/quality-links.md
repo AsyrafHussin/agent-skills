@@ -66,7 +66,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: lycheeverse/lychee-action@v2
         with:
-          args: --no-progress --exclude-mail './**/*.md' README.md
+          args: --no-progress './**/*.md' README.md
           fail: true
 ```
 
@@ -114,8 +114,9 @@ grep -rEnH '\[(click here|here|this|this link|read more|more|link)\]\(' \
 ORG_REPO="your-org/your-repo"
 grep -rEnH "github\.com/$ORG_REPO/(blob|tree)/" --include='*.md' .
 
-# Run link checker locally
-npx lychee --no-progress './**/*.md' README.md
+# Run link checker locally (lychee is a Rust binary: brew install lychee, cargo install lychee,
+# or docker run --rm -v "$PWD":/input lycheeverse/lychee; the npm package named lychee is unrelated)
+lychee --no-progress './**/*.md' README.md
 ```
 
-Reference: [Lychee](https://github.com/lycheeverse/lychee) · [markdown-link-check](https://github.com/tcort/markdown-link-check) · [WCAG 2.4.4 — Link Purpose](https://www.w3.org/WAI/WCAG21/Understanding/link-purpose-in-context.html)
+Reference: [Lychee](https://github.com/lycheeverse/lychee) · [markdown-link-check](https://github.com/tcort/markdown-link-check) · [WCAG 2.4.4 — Link Purpose](https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html)
