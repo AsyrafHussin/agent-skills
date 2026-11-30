@@ -2,7 +2,7 @@
 
 Fundamental software design principles for writing maintainable, scalable code.
 
-**Version:** 1.0.2
+**Version:** 1.0.3
 **Rules:** 23 (10 SOLID + 12 Core + 1 Pattern); 4 categories planned
 **License:** MIT
 

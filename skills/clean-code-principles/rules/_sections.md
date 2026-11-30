@@ -117,12 +117,8 @@ Common design patterns that provide tested solutions to recurring software desig
 ### Rules
 
 - `pattern-repository` - Abstraction for data access layer
-- `pattern-factory` - Object creation without specifying exact class (planned)
-- `pattern-strategy` - Encapsulate algorithms for runtime selection (planned)
-- `pattern-decorator` - Add behavior without modifying objects (planned)
-- `pattern-observer` - Define one-to-many dependencies (planned)
-- `pattern-adapter` - Make incompatible interfaces work together (planned)
-- `pattern-facade` - Simplified interface to complex subsystems (planned)
+
+More patterns (factory, strategy, decorator, observer, adapter, facade) are planned and have no rule files yet.
 
 **Key Concepts:**
 - Proven solutions

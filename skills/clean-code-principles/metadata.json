@@ -1,11 +1,10 @@
 {
   "name": "clean-code-principles",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "AsyrafHussin",
   "license": "MIT",
   "description": "SOLID principles, design patterns, DRY, KISS, and clean code fundamentals for writing maintainable, scalable software",
-  "author": "Agent Skills",
-  "license": "MIT",
+  "rulesTotal": 23,
   "tags": [
     "SOLID",
     "clean-code",
@@ -363,7 +362,7 @@
   },
   "metadata": {
     "created": "2026-01-17",
-    "updated": "2026-03-07",
+    "updated": "2026-11-30",
     "status": "active",
     "maturity": "stable",
     "coverage": {

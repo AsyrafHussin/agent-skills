@@ -4,7 +4,7 @@ description: SOLID principles, design patterns, DRY, KISS, and clean code fundam
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.0.2"
+  version: "1.0.3"
 ---
 
 # Clean Code Principles
@@ -36,33 +36,37 @@ Reference these guidelines when:
 
 ### 1. SOLID Principles (CRITICAL)
 
-- `solid-srp` - Single Responsibility Principle
-- `solid-ocp` - Open/Closed Principle
-- `solid-lsp` - Liskov Substitution Principle
-- `solid-isp` - Interface Segregation Principle
-- `solid-dip` - Dependency Inversion Principle
+- `solid-srp-class` - A class should have only one reason to change
+- `solid-srp-function` - A function should do one thing and do it well
+- `solid-ocp-extension` - Open for extension, closed for modification
+- `solid-ocp-abstraction` - Use abstractions to enable extension
+- `solid-lsp-contracts` - Subtypes must honor base type contracts
+- `solid-lsp-preconditions` - Cannot strengthen preconditions or weaken postconditions
+- `solid-isp-clients` - Client-specific interfaces, not general-purpose
+- `solid-isp-interfaces` - Small, cohesive interfaces
+- `solid-dip-abstractions` - Depend on abstractions, not concretions
+- `solid-dip-injection` - Inject dependencies from outside
 
 ### 2. Core Principles (CRITICAL)
 
 - `core-dry` - Don't Repeat Yourself
-- `core-kiss` - Keep It Simple, Stupid
-- `core-yagni` - You Aren't Gonna Need It
-- `core-separation-of-concerns` - Separate different responsibilities
-- `core-composition-over-inheritance` - Favor composition
-- `core-law-of-demeter` - Principle of least knowledge
+- `core-dry-extraction` - Extract duplicated code into reusable functions
+- `core-dry-single-source` - Single source of truth for configuration and data
+- `core-kiss-simplicity` - Choose the simplest solution that works
+- `core-kiss-readability` - Optimize for readability over cleverness
+- `core-yagni-features` - Don't implement features before they're needed
+- `core-yagni-abstractions` - Don't create abstractions prematurely
+- `core-separation-concerns` - Different concerns in different modules
+- `core-composition` - Favor composition over inheritance
+- `core-law-demeter` - Only talk to immediate friends
 - `core-fail-fast` - Detect and report errors early
 - `core-encapsulation` - Hide implementation details
 
 ### 3. Design Patterns (HIGH)
 
-- `pattern-factory` - Factory pattern for object creation
-- `pattern-strategy` - Strategy pattern for algorithms
 - `pattern-repository` - Repository pattern for data access
-- `pattern-decorator` - Decorator pattern for behavior extension
-- `pattern-observer` - Observer pattern for event handling
-- `pattern-adapter` - Adapter pattern for interface conversion
-- `pattern-facade` - Facade pattern for simplified interfaces
-- `pattern-dependency-injection` - DI for loose coupling
+
+More patterns (factory, strategy, decorator, observer, adapter, facade) are planned and have no rule files yet.
 
 ### 4. Code Organization (HIGH) — planned
 
@@ -165,9 +169,9 @@ file:line - [principle] Description of issue
 
 Example:
 ```
-src/services/UserService.ts:15 - [solid-srp] Class handles validation, persistence, and notifications
+src/services/UserService.ts:15 - [solid-srp-class] Class handles validation, persistence, and notifications
 src/utils/helpers.ts:42 - [core-dry] Email validation duplicated from validators/email.ts
-src/models/Order.ts:28 - [name-meaningful] Variable 'x' should describe its purpose
+src/models/Order.ts:28 - [core-kiss-readability] Variable 'x' should describe its purpose
 ```
 
 ## How to Use
@@ -201,10 +205,10 @@ This skill is built on established software engineering principles:
 
 ## Metadata
 
-**Version:** 1.0.2
+**Version:** 1.0.3
 **Status:** Active
 **Coverage:** 23 rules across 3 implemented categories (SOLID, Core Principles, Design Patterns); 4 planned
-**Last Updated:** 2026-03-07
+**Last Updated:** November 2026
 
 ### Rule Statistics
 - SOLID Principles: 10 rules
