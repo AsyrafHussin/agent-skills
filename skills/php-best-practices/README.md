@@ -42,6 +42,7 @@ Ask Claude to:
 - "Check PHP types"
 - "Audit PHP for SOLID"
 - "Check PHP best practices"
+- "What changes when we upgrade to PHP 8.6?"
 
 ## Key Guidelines
 
@@ -53,6 +54,9 @@ Ask Claude to:
 - Match expressions over switch
 - Named arguments for clarity
 - Type declarations everywhere
+- 8.6+: partial function application instead of wrapper closures (`array_map(str_replace(' ', '-', ?), $titles)`)
+- 8.6+: `Time\Duration` for timeouts and delays, `clamp()` for bounded values
+- 8.6+: `StreamErrorMode::Exception` instead of `@fopen`
 
 ### Avoid
 - Mixed type when specific type possible
@@ -61,9 +65,14 @@ Ask Claude to:
 - Suppressing errors with @
 - Global variables
 - God classes
+- `return` inside `finally` (deprecated in 8.6)
+- Functions deprecated in 8.6: `is_integer()`, `is_long()`, `is_double()`, `doubleval()`, `spl_object_hash()`, `strcoll()`, `mb_ereg*()` (full table in `SKILL.md`)
+- Turning off the 8.6 session defaults (`use_strict_mode`, `cookie_httponly`, `cookie_samesite=Lax`)
 
 ## References
 
 - [PHP Manual](https://www.php.net/manual/)
+- [PHP 8.6 Release](https://www.php.net/releases/8.6/en.php)
+- [PHP 8.6 RFCs (PHP.Watch)](https://php.watch/versions/8.6/rfcs)
 - [PHP-FIG PSR Standards](https://www.php-fig.org/psr/)
 - [PHP The Right Way](https://phptherightway.com/)

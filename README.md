@@ -177,9 +177,9 @@ npx skills add AsyrafHussin/agent-skills --skill laravel-owasp-security
 
 ### [php-best-practices](skills/php-best-practices)
 
-Modern PHP 8.0–8.6 patterns, type system, PSR standards, and SOLID principles. Contains 57 rules for secure, maintainable code.
+Modern PHP 8.0–8.6 patterns, type system, PSR standards, and SOLID principles. Contains 57 rules across 7 categories, each annotated with its minimum PHP version, so advice matches the project's `composer.json`. Covers PHP 8.6: partial function application (`str_replace(' ', '-', ?)`), readonly property defaults, `clamp()`, `Time\Duration`, stream errors as exceptions, the new secure session defaults, and a table of 8.6 deprecations to flag in reviews.
 
-**Example:** `Review my PHP class for SOLID principles`
+**Example:** `Review my PHP class for SOLID principles` · `What should change when we move this project to PHP 8.6?`
 
 ```bash
 npx skills add AsyrafHussin/agent-skills --skill php-best-practices
