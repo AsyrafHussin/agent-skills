@@ -4,7 +4,7 @@ description: Step-by-step workflow for writing Product Requirements Documents. U
 license: MIT
 metadata:
   author: agent-skills
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # PRD Writing
@@ -13,7 +13,7 @@ Step-by-step workflow for writing clear, actionable Product Requirements Documen
 
 ## Metadata
 
-- **Version:** 1.0.0
+- **Version:** 1.0.1
 - **Rule Count:** 25 rules across 7 categories
 - **License:** MIT
 

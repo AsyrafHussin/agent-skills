@@ -1,7 +1,7 @@
 # PRD Writing - Complete Reference
 
-**Version:** 1.0.0
-**Date:** March 2026
+**Version:** 1.0.1
+**Date:** November 2026
 **License:** MIT
 
 ## Abstract
@@ -1134,7 +1134,7 @@ Non-functional requirements (NFRs) define how the system should behave — perfo
 - **NFR-12:** System operates normally with database queue driver
 
 ### Accessibility
-- **NFR-13:** All pages meet WCAG 2.1 AA compliance
+- **NFR-13:** All pages meet WCAG 2.2 AA compliance
 - **NFR-14:** Full keyboard navigation support
 - **NFR-15:** Forms have associated labels and error messages
 

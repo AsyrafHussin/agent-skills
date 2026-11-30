@@ -1,4 +1,4 @@
-# PRD Writing v1.0.0
+# PRD Writing v1.0.1
 
 Step-by-step workflow for writing clear, actionable Product Requirements Documents.
 

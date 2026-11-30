@@ -1,6 +1,6 @@
 {
   "name": "PRD Writing",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Step-by-step workflow for writing clear, actionable Product Requirements Documents. 6-step process with 25 rules across 7 categories as supporting knowledge.",
   "license": "MIT",
   "author": {
@@ -70,5 +70,5 @@
     "requirements-document"
   ],
   "rulesTotal": 25,
-  "lastUpdated": "2026-03-24"
+  "lastUpdated": "2026-11-30"
 }
