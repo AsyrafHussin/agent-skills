@@ -4,14 +4,19 @@ description: OWASP Top 10 security audit and secure coding guidelines for Larave
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.1.0"
+  version: "1.2.0"
   laravelVersion: "13.x"
   phpVersion: "8.3+"
 ---
 
 # Laravel OWASP Security
 
-Dual-purpose security skill for Laravel 13 + React/Inertia.js applications. Run a full OWASP Top 10:2025 audit against a codebase, or use as a secure coding reference when building features.
+Dual-purpose security skill for Laravel 13 + React/Inertia.js applications. Run an OWASP Top 10:2025 audit against a codebase, or use as a secure coding reference when building features.
+
+## Modes
+
+- **Guidance (default):** questions, writing secure code, reviewing one feature. Use the relevant rule files; do not produce a full audit report.
+- **Audit:** only when asked to audit, pen-test or security-review the codebase (or a named part of it). Follow the steps below and report with verdicts, not PASS/FAIL.
 
 ## How to Audit
 
@@ -34,12 +39,30 @@ Check if the project uses React + Inertia.js by looking for:
 - If arguments provided (`$ARGUMENTS`): review only those files or features
 - If no arguments: review the entire codebase
 
-### Step 3: Run Checklist
+### Step 3: Map the Trust Boundaries
 
-Work through every item below. For each, output:
-- **PASS** — brief confirmation of what was verified
-- **FAIL** — exact `file:line`, a description of the vulnerability (do NOT reproduce any code, values, API keys, tokens, or .env contents from the file), and a fix recommendation
-- **N/A** — if the check does not apply to this project
+Before hunting, list what an attacker can reach and who they can be:
+- Routes and their middleware: `php artisan route:list --json` (guest, `auth`, roles, `signed`, `throttle`)
+- Guards and actors: guests, customers, staff, admins, API tokens, other tenants
+- Authorization points: policies, gates, Form Request `authorize()`, global scopes, `scopeBindings()`
+- Inputs beyond forms: webhooks, uploads, imports, queued payloads, Inertia partial reloads
+- Data leaving the server: Inertia shared props and page props, API Resources, exports
+- Controls outside the repository (production `.env`, web server, proxy/CDN): see `audit-outside-repo-controls`
+
+### Step 4: Hunt With the Checklist
+
+Use the OWASP checklist below as a map of where to look. A failed checklist item is a **lead**, not a finding. Follow each lead to a concrete path an actor can use.
+
+### Step 5: Gate, Prove, Disprove
+
+- Pass every candidate through `audit-candidate-gate`: actor, input, control, boundary, result
+- Prove it with a Pest feature test on the test database (`audit-prove-with-tests`). Never test against production, staging data or real accounts
+- Try to disprove it (global scopes, middleware in `bootstrap/app.php`, policies registered elsewhere). When another agent is available, ask it to disprove the finding before reporting it
+- Never reproduce secrets, API keys, tokens or `.env` values from the code in the report
+
+### Step 6: Report With Verdicts
+
+Classify each item with `audit-verdicts-severity`: **Confirmed** (with severity), **Needs validation** (missing fact and how to check it, no severity), **Hardening** (no severity). List checklist areas that were reviewed with nothing found as coverage, not as findings.
 
 ---
 
@@ -242,25 +265,25 @@ Structure the audit report as:
 ## Laravel OWASP Security Audit Report
 
 > React + Inertia.js detected — Laravel OWASP checklist AND React/Inertia security checks will both be applied.
+> Scope: whole codebase at <commit>. Not covered: production configuration (see Needs validation).
 
-### 1. Broken Access Control (A01:2025)
-- **PASS** `app/Http/Middleware/RoleMiddleware.php` — role middleware applied to all route groups
-- **FAIL** `app/Http/Controllers/PaymentController.php:42` — Payment model fetched without ownership check (direct object reference exposure). Fix: scope the query to the authenticated user.
+### Confirmed
+1. **HIGH** — Customer reads another customer's order (A01:2025)
+   - Actor and input: signed-in customer, `{order}` in `GET /orders/{order}`
+   - Missing control: `OrderController@show` has no policy check (`app/Http/Controllers/OrderController.php:31`)
+   - Result: another customer's order and address returned (`tests/Feature/Security/OrderOwnershipTest.php`)
+   - Fix: `Gate::authorize('view', $order)` with `OrderPolicy::view()`; keep the test as a regression test
 
-[Continue for all 10 OWASP Top 10:2025 checks + Additional Checks + R1–R6 React/Inertia checks]
+### Needs validation (no severity)
+1. Debug mode in production — `config/app.php` reads `APP_DEBUG` from the environment.
+   Check: production `APP_DEBUG=false`, and a staging error page shows no stack trace.
 
----
+### Hardening (no severity)
+1. No `Content-Security-Policy` header in the app; no user-supplied HTML is rendered today.
 
-## Summary
-
-### Critical Issues (fix immediately)
-1. ...
-
-### Warnings (fix soon)
-1. ...
-
-### Passed
-X checks passed.
+### Coverage
+- Reviewed with nothing found: A04 Cryptographic Failures, A05 Injection, R1 XSS, R3 CSRF
+- Not reviewed: <areas>, and why
 
 ### Recommended Commands
 composer audit
@@ -292,6 +315,7 @@ Reference the rule files when:
 | 6 | Security Misconfiguration (A02) | HIGH | `sec-security-misconfiguration` |
 | 7 | Authentication & Rate Limiting (A07) | HIGH | `sec-authentication-rate-limiting` |
 | 8 | Inertia Data Exposure (R2) | HIGH | `sec-inertia-data-exposure` |
+| 9 | Audit Method | CRITICAL | `audit-candidate-gate`, `audit-verdicts-severity`, `audit-outside-repo-controls`, `audit-prove-with-tests` |
 
 ## Quick Reference
 
@@ -319,6 +343,12 @@ Reference the rule files when:
 ### 8. Inertia Data Exposure (HIGH)
 - `sec-inertia-data-exposure` — initial page data in View Source, secret props, API Resources
 
+### 9. Audit Method (CRITICAL, audit mode)
+- `audit-candidate-gate` — actor, input, control, boundary, result; checklist gaps are leads or hardening
+- `audit-verdicts-severity` — Confirmed / Needs validation / Hardening, severity anchors for confirmed only
+- `audit-outside-repo-controls` — production `.env`, proxy, CDN and server settings are not guessed from the repo
+- `audit-prove-with-tests` — Pest test on the test database, disprove first, fix at the decision point
+
 ## How to Use
 
 Read individual rule files for detailed explanations and code examples:
@@ -332,6 +362,10 @@ rules/sec-csrf-protection.md
 rules/sec-security-misconfiguration.md
 rules/sec-authentication-rate-limiting.md
 rules/sec-inertia-data-exposure.md
+rules/audit-candidate-gate.md
+rules/audit-verdicts-severity.md
+rules/audit-outside-repo-controls.md
+rules/audit-prove-with-tests.md
 ```
 
 Each rule file contains:
@@ -343,9 +377,9 @@ Each rule file contains:
 
 ## Metadata
 
-- **Version**: 1.1.0
+- **Version**: 1.2.0
 - **Last Updated**: November 2026
-- **Rule Count**: 8 rules
+- **Rule Count**: 12 rules
 - **OWASP Mapping**: Top 10:2025
 
 ## Full Compiled Document

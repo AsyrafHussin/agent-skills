@@ -6,10 +6,11 @@ OWASP Top 10 security audit and secure coding guidelines for Laravel 13 + React/
 
 This skill provides:
 - Full OWASP Top 10:2025 security audit checklist mapped to Laravel 13 patterns
-- 8 rule files with incorrect vs. correct examples
+- 12 rule files with incorrect vs. correct examples, including 4 on the audit method
 - 6 React/Inertia.js-specific security checks (R1–R6)
 - Auto-detection of React + Inertia.js stack
-- PASS/FAIL/N/A audit output with `file:line` references
+- Two modes: guidance (default) and audit (on request)
+- Audit findings that pass a gate (actor, input, control, boundary, result), proved with a Pest test, reported as Confirmed (with severity), Needs validation (no severity) or Hardening; checklist gaps are leads, not findings
 - Secure coding reference with incorrect vs. correct PHP/TSX examples
 
 ## Categories
@@ -29,6 +30,12 @@ This skill provides:
 ### Additional Checks
 - File Uploads
 - Security Headers
+
+### Audit Method
+- Candidate gate: report boundary failures, not checklist gaps
+- Verdicts and calibrated severity
+- Controls outside the repository (production `.env`, proxy, CDN) are not guessed
+- Prove with a Pest test, disprove first, fix at the decision point
 
 ### React + Inertia.js Checks (R1–R6)
 - R1. XSS in React Components
@@ -60,4 +67,4 @@ This skill provides:
 
 ---
 
-**Version**: 1.1.0 | **Last Updated**: November 2026
+**Version**: 1.2.0 | **Last Updated**: November 2026

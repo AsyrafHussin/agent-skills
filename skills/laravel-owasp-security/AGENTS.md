@@ -2,7 +2,7 @@
 
 OWASP Top 10:2025 security audit checklist and secure coding reference for Laravel 13 + React/Inertia.js applications.
 
-**Version:** 1.1.0 | **Updated:** November 2026 | **OWASP:** Top 10:2025 | **Laravel:** 13.x | **PHP:** 8.3+ | **Author:** AsyrafHussin
+**Version:** 1.2.0 | **Updated:** November 2026 | **OWASP:** Top 10:2025 | **Laravel:** 13.x | **PHP:** 8.3+ | **Author:** AsyrafHussin
 
 ---
 
@@ -25,11 +25,26 @@ State at the top of report:
 - Arguments provided: review only those files/features
 - No arguments: review entire codebase
 
-### Step 3: Output Format
+Modes: **guidance** (default; use the relevant sections) or **audit** (only when an audit, pen test or security review is asked for).
 
-- **PASS** `file:line` — brief confirmation
-- **FAIL** `file:line` — description of the vulnerability (do NOT reproduce any code, values, API keys, tokens, or .env contents from the file) + fix recommendation
-- **N/A** — not applicable to this project
+### Step 3: Map Trust Boundaries
+
+Routes and middleware (`php artisan route:list --json`), actors (guest, customer, staff, admin, API token, other tenant), authorization points (policies, gates, Form Request `authorize()`, global scopes), non-form inputs (webhooks, uploads, imports, queued payloads), data leaving the server (Inertia props, API Resources, exports), and controls outside the repository.
+
+### Step 4: Hunt With the Checklist
+
+The checklists below are a map. A failed item is a lead, not a finding.
+
+### Step 5: Gate, Prove, Disprove
+
+A finding names an **actor**, the **input** they control, the **control** that should stop them, the **boundary** crossed and the concrete **result**. Prove it with a Pest feature test on the test database; try to disprove it first; never test against production or real accounts. Do not reproduce secrets, keys, tokens or `.env` values in the report.
+
+### Step 6: Report With Verdicts
+
+- **Confirmed** — gate passed, result observed. Severity: critical / high / medium / low / informational, never above what was demonstrated
+- **Needs validation** — one named fact is missing (often outside the repo); give the safe check. No severity
+- **Hardening** — best practice with nothing reachable behind it. No severity
+- **Coverage** — areas reviewed with nothing found, and areas not reviewed
 
 ---
 
@@ -82,8 +97,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     Route::resource('users', UserController::class);
 });
 
-// ✅ Policy-based authorization
-$this->authorize('view', $payment);
+// ✅ Policy-based authorization (Laravel 11+ base Controller has no authorize() helper)
+Gate::authorize('view', $payment);
 ```
 
 ### CSRF
@@ -450,6 +465,281 @@ DB::transaction(function () use ($walletId, $total, $data) {
     Order::create($data);
 });
 ```
+
+---
+
+## Section 11: Audit Method — CRITICAL (audit mode)
+
+### Report Boundary Failures, Not Checklist Gaps
+
+**Impact: CRITICAL (Keeps an audit report to real vulnerabilities, so owners fix what an attacker can use first)**
+
+### Why It Matters
+
+- **Risk**: A report that lists every missing header, every route without `throttle`, and every `$guarded = []` as a FAIL buries the one real cross-user data leak under thirty items nobody can rank
+- **Impact**: Owners stop reading, fix the easy cosmetic items, and ship the actual hole
+- **The checklist is a map**: The OWASP checklist in `SKILL.md` tells you where to look. A failed checklist item is a lead to investigate, not a finding to report
+
+### The Gate
+
+A candidate becomes a finding only when you can name all five:
+
+| Element | Question | Laravel example |
+|---|---|---|
+| **Actor** | Who has less trust? | A signed-in customer, a guest, a tenant's staff user |
+| **Input** | What do they control? | Route parameter `{order}`, a form field, a webhook body, an uploaded file |
+| **Control** | What should have stopped them? | `OrderPolicy::view()`, a query scoped to `auth()->id()`, a Form Request rule |
+| **Boundary** | What did they cross? | Read another customer's order, act as staff, write another tenant's row |
+| **Result** | What concrete thing happens? | The other customer's address is in the JSON, the refund is created |
+
+If any element is missing, it is not a finding:
+
+- No actor or no crossed boundary (the user can only affect their own data): **not a finding**
+- Only a missing best practice with nothing reachable behind it: **hardening note**
+- The decisive control lives outside the repository (proxy, CDN, server config): **needs validation** (see `audit-outside-repo-controls`)
+- The source disproves it: **drop it**, do not keep it as "maybe"
+
+### Incorrect
+
+```markdown
+### Findings
+- FAIL `app/Models/User.php` — `$guarded = []` (mass assignment) — HIGH
+- FAIL `routes/web.php` — `/orders/{order}` has no `throttle` middleware — HIGH
+- FAIL — no `Content-Security-Policy` header — HIGH
+- FAIL `config/session.php` — `secure` is `env('SESSION_SECURE_COOKIE')` — MEDIUM
+```
+
+Every line is a checklist deviation. None names who gains what. `$guarded = []` is only exploitable if some write path passes unvalidated input into `create()` or `update()`; the missing throttle and header may be handled by middleware or the proxy; the cookie flag depends on production `.env`.
+
+### Correct
+
+```markdown
+### Confirmed
+**Customer can read another customer's order (HIGH)**
+- Actor: signed-in customer. Input: `{order}` in `GET /orders/{order}`.
+- Control expected: ownership check. `OrderController@show` loads `Order::findOrFail($id)`
+  with no policy call and no `user_id` scope (`app/Http/Controllers/OrderController.php:31`).
+- Boundary and result: customer A receives customer B's order with shipping address
+  (proved by `tests/Feature/Security/OrderOwnershipTest.php`).
+- Fix: `Gate::authorize('view', $order)` with `OrderPolicy::view()` comparing `user_id`.
+
+### Hardening (no severity)
+- `User` uses `$guarded = []`; every write path found uses `$request->validated()`,
+  so nothing is reachable today. Switch to `#[Fillable]` to keep it that way.
+```
+
+### Why
+
+- **Rankable**: Every finding says who gains what, so severity follows from the result instead of from the checklist item's label
+- **Trustworthy**: Owners can reproduce a finding that has an actor, an input and a result; they cannot reproduce "missing header"
+- **Still complete**: Hardening notes keep the useful checklist observations without inflating them into vulnerabilities
+
+Reference: [OWASP Top 10:2025](https://top10.owasp.org/2025/) · [OWASP Web Security Testing Guide](https://owasp.org/www-project-web-security-testing-guide/) · Internal: `audit-verdicts-severity`, `audit-outside-repo-controls`, `audit-prove-with-tests`
+
+---
+
+### Use Verdicts and Calibrated Severity
+
+**Impact: HIGH (Separates what is proven from what is suspected, and ranks proven issues by real damage)**
+
+### Why It Matters
+
+- **Risk**: "HIGH" on a guess and "HIGH" on a proven cross-tenant read look the same in a report, so the guess gets fixed first or the proven issue gets ignored
+- **Impact**: Wrong priorities, and a report the team stops trusting after the first false alarm
+
+### Verdicts
+
+| Verdict | Meaning | Severity |
+|---|---|---|
+| **Confirmed** | Passes `audit-candidate-gate`, and the result was observed (a failing Pest test, or a source trace with no preventing layer) | Yes |
+| **Needs validation** | A specific boundary failure is plausible from source, but one named fact is missing (often outside the repo) | **No** — state the missing fact and how to check it |
+| **Hardening** | A missing best practice with nothing reachable behind it today | **No** |
+| **Rejected** | Investigated and disproved (optional section, useful on re-audits) | No |
+
+A *needs validation* item is not a low-confidence vulnerability. Never give it a severity, and never round it up to *confirmed* because it "probably" holds.
+
+### Severity anchors (confirmed only)
+
+- **Critical** — a guest gains code execution, full database or storage access, or takes over arbitrary accounts (e.g. an unauthenticated route that runs `Artisan::call()` with user input; an `APP_KEY` committed and used for encrypted cookies)
+- **High** — an explicit control is fully defeated with real consequences: authentication bypass, reading or writing another user's or tenant's records, stored XSS that runs for other users, a customer acting as staff
+- **Medium** — a real boundary failure with a narrow reach or unusual preconditions: reading another user's non-sensitive field, a staff user reaching one admin action they should not, CSRF on a low-value state change
+- **Low** — disclosure of non-secret internals (framework version, stack traces with no secrets), or abuse needing sustained effort for little gain
+- **Informational** — confirmed but minimal on its own; record it when it is a step in a larger finding
+
+Deciding between high and medium: did the result *fully defeat* a control on an action that matters (money, personal data, roles), or only *weaken* it? If you cannot name the concrete damage, the severity is lower than it feels. Severity never exceeds what was demonstrated.
+
+### Incorrect
+
+```markdown
+- HIGH: `/api/invoices/{invoice}/pdf` might be accessible to other users
+- HIGH: Content-Security-Policy header is missing
+```
+
+### Correct
+
+```markdown
+### Confirmed
+- **HIGH** — Customer downloads another customer's invoice PDF
+  (`InvoicePdfController@__invoke` has no policy; `tests/Feature/Security/InvoicePdfTest.php` fails before the fix)
+
+### Needs validation
+- Invoice PDFs under `storage/app/public/invoices` may be served directly by the web server.
+  Missing fact: whether the production web root exposes `public/storage` with directory paths
+  that can be guessed. Check: request a known PDF path while signed out on staging.
+
+### Hardening
+- No `Content-Security-Policy` header is set in the app; the React pages render no
+  user-supplied HTML today. Add a CSP in middleware or at the proxy.
+```
+
+### Why
+
+- **Honest**: The report shows exactly what was proven and what still needs a fact from someone else
+- **Rankable**: Severity anchors tie the label to damage, so two auditors grade the same issue the same way
+- **Actionable**: Needs-validation items carry their own check, so they get closed instead of argued about
+
+Reference: [OWASP Risk Rating Methodology](https://owasp.org/www-community/OWASP_Risk_Rating_Methodology) · [CVSS v4.0](https://www.first.org/cvss/v4-0/) · Internal: `audit-candidate-gate`
+
+---
+
+### Do Not Guess Controls That Live Outside the Repository
+
+**Impact: HIGH (Prevents both false alarms and false all-clears about production configuration)**
+
+### Why It Matters
+
+- **Risk**: Many real Laravel controls are not in the codebase: the production `.env`, the web server, the proxy or CDN, the queue and cache servers, cloud storage permissions. An audit that assumes they are missing raises false alarms; an audit that assumes they are present gives a false all-clear
+- **Impact**: Either the team chases issues that are already handled, or a real gap (debug mode on in production) is marked PASS because `.env.example` looks fine
+
+### What usually lives outside the repo
+
+| Control | Where it actually is | What the repo can show |
+|---|---|---|
+| `APP_DEBUG`, `APP_ENV`, `SESSION_SECURE_COOKIE` | Production `.env` / secret store | Only defaults in `config/*.php` and `.env.example` |
+| Security headers (HSTS, CSP, frame-ancestors) | Middleware **or** web server / proxy / CDN | Middleware if present; absence proves nothing |
+| TLS, HTTP to HTTPS redirect | Proxy / load balancer | `URL::forceScheme`, `TrustProxies` settings |
+| Rate limits | `throttle` middleware **or** WAF / CDN rules | Only the middleware side |
+| Public file access | Web root, `storage:link`, bucket ACLs | Disk names and visibility in `config/filesystems.php` |
+| Trusted proxies and client IP | `TrustProxies` plus proxy behaviour | The middleware config only |
+| Queue, Redis, database exposure | Network and server config | Connection names, not reachability |
+
+### Rule
+
+When a finding depends on one of these, do not decide it from the repo:
+
+1. If the repo already settles it (the app sets the header in middleware for every response; the route is behind `auth`), decide it from source.
+2. If the decisive fact is outside the repo, mark it **needs validation**, name the exact fact, and give a safe way to check it: read the production value, look at the proxy config, or request a URL on staging. No severity.
+3. Never probe production or shared environments to settle it yourself.
+
+### Incorrect
+
+```markdown
+- FAIL — APP_DEBUG is enabled (.env.example has APP_DEBUG=true) — CRITICAL
+- PASS — HTTPS enforced (APP_URL starts with https)
+```
+
+`.env.example` is a template, not production. `APP_URL` does not redirect HTTP.
+
+### Correct
+
+```markdown
+### Needs validation
+- Debug mode in production. The repo cannot show it: `config/app.php` reads `APP_DEBUG`
+  from the environment. Check: the production value of `APP_DEBUG` is `false`, and an error
+  page on staging shows no stack trace.
+- HTTPS redirect. No `URL::forceScheme('https')` and no redirect middleware in the app;
+  it may be done by the proxy. Check: `curl -I http://<staging-host>/` returns a 301 to https.
+```
+
+### Why
+
+- **Accurate**: The report says what the code does and hands the rest to whoever owns the server, with a concrete check
+- **No false comfort**: A PASS is only given for what the repository can actually prove
+- **Safe**: The auditor never needs production access or live probing to write the report
+
+Reference: [Laravel 13 — Configuration: Environment](https://laravel.com/docs/13.x/configuration#environment-configuration) · [Laravel 13 — Requests: Trusting Proxies](https://laravel.com/docs/13.x/requests#configuring-trusted-proxies) · [OWASP HTTP Headers Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html) · Internal: `audit-verdicts-severity`, `sec-security-misconfiguration`
+
+---
+
+### Prove Findings With a Test, Then Fix at the Decision Point
+
+**Impact: HIGH (Turns a suspected vulnerability into a reproducible failing test that becomes its regression test)**
+
+### Why It Matters
+
+- **Risk**: A finding argued from reading code alone can be wrong in either direction: a global scope or a middleware you missed already blocks it, or a second route you missed is also open
+- **Impact**: False findings waste the owner's time; unproven real ones get dismissed
+- **Laravel makes proof cheap**: A feature test with two factory users on the test database shows the boundary failure in a few lines, never touching production
+
+### Rules
+
+1. **Prove on the test database only.** Use factories, fake users and `RefreshDatabase`. Never run proofs against production, staging data, real accounts or paid APIs (fake them with `Http::fake()`, `Mail::fake()`, `Queue::fake()`).
+2. **Stop at the minimum result.** Show that user A received user B's record, or that the refund row was created. Do not go further than that.
+3. **Try to disprove it before reporting.** Look for a global scope, route model binding scoping (`scopeBindings()`), a policy registered elsewhere, middleware in `bootstrap/app.php`, or a Form Request `authorize()`. When a second agent is available, give it the finding and ask it to disprove it.
+4. **Fix at the last trusted decision point.** Put the check where the decision is made (policy, Form Request, scoped query), not in the React page or a wrapper that another route can skip.
+5. **Keep the test.** The failing test turns green with the fix and stays as the regression test.
+
+### Incorrect
+
+```tsx
+// "Verified" by hand in the browser, against the shared staging site, with a real customer account
+// Fix: hide the "View" button for orders that are not yours
+{order.user_id === auth.user.id && <Link href={route('orders.show', order.id)}>View</Link>}
+```
+
+The proof used real data and cannot be repeated. The fix only hides a link: `GET /orders/{id}` still returns the order.
+
+### Correct
+
+```php
+// tests/Feature/Security/OrderOwnershipTest.php — fails before the fix, passes after
+use App\Models\Order;
+use App\Models\User;
+
+it('does not show a customer another customer\'s order', function () {
+    $owner = User::factory()->create();
+    $other = User::factory()->create();
+    $order = Order::factory()->for($owner)->create();
+
+    $this->actingAs($other)
+        ->get(route('orders.show', $order))
+        ->assertForbidden();
+});
+
+it('still shows the owner their order', function () {
+    $owner = User::factory()->create();
+    $order = Order::factory()->for($owner)->create();
+
+    $this->actingAs($owner)
+        ->get(route('orders.show', $order))
+        ->assertOk();
+});
+```
+
+```php
+// Fix at the decision point: the policy, called by the controller
+// app/Policies/OrderPolicy.php
+public function view(User $user, Order $order): bool
+{
+    return $order->user_id === $user->id;
+}
+
+// app/Http/Controllers/OrderController.php
+public function show(Order $order): Response
+{
+    Gate::authorize('view', $order);
+
+    return Inertia::render('Orders/Show', ['order' => OrderResource::make($order)]);
+}
+```
+
+### Why
+
+- **Reproducible**: Anyone can run the test and see the boundary failure; no screenshots or "trust me"
+- **Safe**: Factories on the test database prove the issue without touching real users or systems
+- **Durable**: The same test guards against the bug coming back, and the allowed-side test keeps the fix from locking out the owner
+
+Reference: [Laravel 13 — HTTP Tests](https://laravel.com/docs/13.x/http-tests) · [Laravel 13 — Authorization: Policies](https://laravel.com/docs/13.x/authorization#creating-policies) · [Pest — Writing Tests](https://pestphp.com/docs/writing-tests) · Internal: `audit-candidate-gate`, `sec-broken-access-control`
 
 ---
 

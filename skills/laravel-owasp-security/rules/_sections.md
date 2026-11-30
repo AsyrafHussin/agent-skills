@@ -52,3 +52,9 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 **Impact:** HIGH
 **OWASP:** React/Inertia R2
 **Description:** Initial page data exposure, secret props in shared state, and API Resources. All Inertia props passed from Laravel controllers are embedded in the HTML on initial page load — in Inertia v3 a `<script type="application/json">` element (v2 and earlier: the `data-page` attribute) — visible to anyone who views page source. Secret keys, admin flags, or sensitive credentials passed as Inertia props are publicly exposed regardless of frontend rendering logic.
+
+## 9. Audit Method (audit)
+
+**Impact:** CRITICAL
+**OWASP:** methodology (all categories)
+**Description:** How to run the audit itself: the candidate gate (actor, input, control, boundary, result), verdicts (confirmed, needs validation, hardening) with severity anchors for confirmed findings only, controls that live outside the repository, and proving findings with a Pest test before fixing at the decision point. A failed checklist item is a lead to investigate, not a finding.
