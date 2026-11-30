@@ -4,7 +4,7 @@ description: Laravel 13 conventions and best practices. Use when creating contro
 license: MIT
 metadata:
   author: Laravel Community
-  version: "2.2.0"
+  version: "2.2.1"
   laravelVersion: "13.x (tested 13.43+)"
   phpVersion: "8.3+"
 ---

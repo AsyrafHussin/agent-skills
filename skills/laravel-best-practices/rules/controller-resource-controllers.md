@@ -63,6 +63,7 @@ use App\Http\Requests\StorePostRequest;
 use App\Http\Requests\UpdatePostRequest;
 use App\Models\Post;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class PostController extends Controller
@@ -119,7 +120,7 @@ class PostController extends Controller
      */
     public function edit(Post $post): View
     {
-        $this->authorize('update', $post);
+        Gate::authorize('update', $post);
 
         $categories = Category::all();
 
@@ -143,7 +144,7 @@ class PostController extends Controller
      */
     public function destroy(Post $post): RedirectResponse
     {
-        $this->authorize('delete', $post);
+        Gate::authorize('delete', $post);
 
         $post->delete();
 

@@ -1,6 +1,6 @@
 # Laravel 13 Best Practices - Complete Guide
 
-**Version:** 2.2.0
+**Version:** 2.2.1
 **Laravel Version:** 13.x (tested 13.43+)
 **PHP Version:** 8.3+
 **Organization:** Laravel Community
@@ -4381,6 +4381,8 @@ Route::post('/articles/{id}/remove', [ArticleController::class, 'remove']);
 // Standard resource controller
 namespace App\Http\Controllers;
 
+use Illuminate\Support\Facades\Gate;
+
 class ArticleController extends Controller
 {
     /**
@@ -4440,7 +4442,7 @@ class ArticleController extends Controller
      */
     public function edit(Article $article)
     {
-        $this->authorize('update', $article);
+        Gate::authorize('update', $article);
         $categories = Category::all();
 
         return view('articles.edit', compact('article', 'categories'));
@@ -4465,7 +4467,7 @@ class ArticleController extends Controller
      */
     public function destroy(Article $article)
     {
-        $this->authorize('delete', $article);
+        Gate::authorize('delete', $article);
 
         $article->delete();
 
@@ -4573,6 +4575,7 @@ use App\Http\Requests\StorePostRequest;
 use App\Http\Requests\UpdatePostRequest;
 use App\Models\Post;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class PostController extends Controller
@@ -4629,7 +4632,7 @@ class PostController extends Controller
      */
     public function edit(Post $post): View
     {
-        $this->authorize('update', $post);
+        Gate::authorize('update', $post);
 
         $categories = Category::all();
 
@@ -4653,7 +4656,7 @@ class PostController extends Controller
      */
     public function destroy(Post $post): RedirectResponse
     {
-        $this->authorize('delete', $post);
+        Gate::authorize('delete', $post);
 
         $post->delete();
 

@@ -42,6 +42,8 @@ Route::post('/articles/{id}/remove', [ArticleController::class, 'remove']);
 // Standard resource controller
 namespace App\Http\Controllers;
 
+use Illuminate\Support\Facades\Gate;
+
 class ArticleController extends Controller
 {
     /**
@@ -101,7 +103,7 @@ class ArticleController extends Controller
      */
     public function edit(Article $article)
     {
-        $this->authorize('update', $article);
+        Gate::authorize('update', $article);
         $categories = Category::all();
 
         return view('articles.edit', compact('article', 'categories'));
@@ -126,7 +128,7 @@ class ArticleController extends Controller
      */
     public function destroy(Article $article)
     {
-        $this->authorize('delete', $article);
+        Gate::authorize('delete', $article);
 
         $article->delete();
 
