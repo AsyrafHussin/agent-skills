@@ -155,4 +155,4 @@ class PostValidationTest extends TestCase
 - **Coverage**: Add cases by appending to the dataset/provider — no new test function needed
 - **Clear output**: Both Pest and PHPUnit label each run with the dataset key, making failures locatable
 
-Reference: [Pest PHP — Datasets](https://pestphp.com/docs/datasets) · [PHPUnit — Data Providers](https://docs.phpunit.de/en/12.0/writing-tests-for-phpunit.html#data-providers)
+Reference: [Pest PHP — Datasets](https://pestphp.com/docs/datasets) · [PHPUnit — Data Providers](https://docs.phpunit.de/en/13.4/writing-tests-for-phpunit.html#data-providers)

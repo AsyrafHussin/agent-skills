@@ -1,19 +1,25 @@
-# Laravel 13 Testing — Pest PHP 4 & PHPUnit 12 — Complete Guide
+# Laravel 13 Testing — Pest PHP 4/5 & PHPUnit 12/13 — Complete Guide
 
-**Version:** 1.1.0
+**Version:** 1.2.0
 **Laravel Version:** 13.x
-**PHP Version:** 8.3+
-**Pest Version:** 4.x | **PHPUnit Version:** 12.x (Laravel 13 default: `^12.5.12`; PHPUnit 11 and 13 also compatible)
+**PHP Version:** 8.3+ (8.4+ for Pest 5 / PHPUnit 13)
+**Pest Version:** 4.x (PHP 8.3) or 5.x (PHP 8.4+, PHPUnit 13) | **PHPUnit Version:** 12.x or 13.x (Laravel 13 default: `^12.5.12`)
 **Organization:** Laravel Community
-**Date:** March 2026
+**Date:** November 2026
+
+> **Versions:** Pest 4 (PHP 8.3) or Pest 5 (PHP 8.4+, built on PHPUnit 13); plain PHPUnit 12 or 13. Laravel 13 ships with `phpunit/phpunit: ^12.5.12` in its default `composer.json`; PHPUnit 13 and Pest 5 both need PHP 8.4+. No example in this skill uses an API that PHPUnit 13 removed or deprecated.
+>
+> **PHPUnit 13 note:** `assertContainsOnly()` and `isType()` were removed — use the typed assertions (`assertContainsOnlyString()`, `assertContainsOnlyInt()`, `assertContainsOnlyInstancesOf()`, …). The `any()` invocation matcher is deprecated (removal planned for PHPUnit 14): use `createStub()` when the call count does not matter, or `once()` / `exactly(n)` when it does.
+>
+> **Pest 5 extras:** `./vendor/bin/pest --parallel --tia` re-runs only the tests affected by your changes (needs Git and a coverage driver; keep it out of CI), and `--update-shards` + `--shard=1/4` split CI by measured test time.
 
 ## Overview
 
-Comprehensive testing guide for Laravel 13 applications using Pest PHP 4. Contains 24 rules across 6 categories covering HTTP feature tests, model factories, database assertions, facade faking (including AI SDK), authentication testing, and Pest-specific patterns. All examples use PHP 8.3 syntax and Laravel 13 APIs.
+Comprehensive testing guide for Laravel 13 applications using Pest PHP 4 or 5 (with PHPUnit 12 or 13 equivalents). Contains 24 rules across 6 categories covering HTTP feature tests, model factories, database assertions, facade faking (including AI SDK), authentication testing, and Pest-specific patterns. All examples use PHP 8.3 syntax and Laravel 13 APIs.
 
 ### Key Features
 
-- Pest PHP 4 syntax throughout (test(), it(), describe())
+- Pest PHP syntax throughout (test(), it(), describe()), valid on Pest 4 and Pest 5
 - RefreshDatabase and DatabaseTransactions guidance
 - Model factory states, sequences, and relationship helpers
 - Full facade faking: Mail, Queue, Notification, Event, Storage
@@ -65,6 +71,8 @@ Before writing or reviewing any test code, detect which framework the project us
 - [Laravel Eloquent Factories](https://laravel.com/docs/13.x/eloquent-factories)
 - [Laravel Mocking](https://laravel.com/docs/13.x/mocking)
 - [Pest PHP Docs](https://pestphp.com/docs/writing-tests)
+- [Pest 5 Upgrade Guide](https://pestphp.com/docs/upgrade-guide)
+- [PHPUnit 13 Manual](https://docs.phpunit.de/en/13.4/)
 
 ---
 

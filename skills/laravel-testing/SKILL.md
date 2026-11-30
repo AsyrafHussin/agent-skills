@@ -1,23 +1,30 @@
 ---
 name: laravel-testing
-description: Laravel 13 testing with Pest PHP 4 or PHPUnit 12. Use when writing feature tests, unit tests, or any test code in a Laravel application. Triggers on tasks involving HTTP tests, model factories, database assertions, mocking facades, authentication testing, or test organisation patterns.
+description: Laravel 13 testing with Pest PHP 4/5 or PHPUnit 12/13. Use when writing feature tests, unit tests, or any test code in a Laravel application. Triggers on tasks involving HTTP tests, model factories, database assertions, mocking facades, authentication testing, or test organisation patterns.
 license: MIT
 metadata:
   author: Laravel Community
-  version: "1.1.0"
+  version: "1.2.0"
   laravelVersion: "13.x"
-  phpVersion: "8.3+"
-  pestVersion: "4.x"
-  phpunitVersion: "12.x"
+  phpVersion: "8.3+ (8.4+ for Pest 5 / PHPUnit 13)"
+  pestVersion: "4.x | 5.x"
+  phpunitVersion: "12.x | 13.x"
 ---
 
-# Laravel 13 Testing — Pest PHP 4 & PHPUnit 12
+# Laravel 13 Testing — Pest PHP 4/5 & PHPUnit 12/13
 
-> **Supports both Pest PHP 4 and PHPUnit 12.** See Framework Detection below.
+> **Supports Pest PHP and PHPUnit.** See Framework Detection below.
 >
-> **PHPUnit version note:** Laravel 13 ships with `phpunit/phpunit: ^12.5.12` in its default `composer.json`. All patterns in this skill are compatible with PHPUnit 11, 12, and 13.
+> **Versions:** Pest 4 (PHP 8.3) or Pest 5 (PHP 8.4+, built on PHPUnit 13); plain PHPUnit 12 or 13. Laravel 13 ships with `phpunit/phpunit: ^12.5.12` in its default `composer.json`; PHPUnit 13 and Pest 5 both need PHP 8.4+. No example in this skill uses an API that PHPUnit 13 removed or deprecated.
+>
+> **PHPUnit 13 note:** `assertContainsOnly()` and `isType()` were removed — use the typed assertions (`assertContainsOnlyString()`, `assertContainsOnlyInt()`, `assertContainsOnlyInstancesOf()`, …). The `any()` invocation matcher is deprecated (removal planned for PHPUnit 14): use `createStub()` when the call count does not matter, or `once()` / `exactly(n)` when it does.
+>
+> **Pest 5 extras:** `./vendor/bin/pest --parallel --tia` re-runs only the tests affected by your changes (needs Git and a coverage driver; keep it out of CI), and `--update-shards` + `--shard=1/4` split CI by measured test time.
 
-Comprehensive testing guide for Laravel 13 applications. Contains 24 rules across 6 categories for writing fast, readable, and reliable tests. Supports both **Pest PHP 4** and **PHPUnit 12** (Laravel 13 default).
+Comprehensive testing guide for Laravel 13 applications. Contains 24 rules across 6 categories for writing fast, readable, and reliable tests. Supports **Pest PHP 4 or 5** and **PHPUnit 12 or 13** (Laravel 13 default: PHPUnit 12).
+
+- **Version:** 1.2.0
+- **Last Updated:** November 2026
 
 ## Framework Detection
 
@@ -38,6 +45,12 @@ Comprehensive testing guide for Laravel 13 applications. Contains 24 rules acros
 ### Step 2 — Check for tests/Pest.php
 
 - If `tests/Pest.php` exists → **Pest is configured**, use Pest syntax
+
+### Step 2b — Check the major versions
+
+- `pestphp/pest` `^5` (or `vendor/bin/pest --version` shows 5.x) → Pest 5 on PHPUnit 13, PHP 8.4+
+- `pestphp/pest` `^4` → Pest 4 on PHPUnit 12
+- `phpunit/phpunit` `^13` → avoid `assertContainsOnly()`, `isType()` and `any()` (see the PHPUnit 13 note above)
 
 ### Step 3 — If still unclear, ask the user
 

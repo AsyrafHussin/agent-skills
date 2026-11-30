@@ -1,13 +1,13 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "organization": "Laravel Community",
-  "date": "March 2026",
+  "date": "November 2026",
   "laravelVersion": "13.x",
-  "phpVersion": "8.3+",
-  "pestVersion": "4.x",
-  "phpunitVersion": "12.x",
+  "phpVersion": "8.3+ (8.4+ for Pest 5 / PHPUnit 13)",
+  "pestVersion": "4.x | 5.x",
+  "phpunitVersion": "12.x | 13.x",
   "rulesTotal": 24,
-  "abstract": "Comprehensive Laravel 13 testing guide for AI agents and LLMs, supporting both Pest PHP 4 and PHPUnit 12. Contains 21 rules across 6 categories covering HTTP feature tests, model factories, database assertions, facade faking, authentication testing, and test organisation patterns. Includes framework detection logic: checks composer.json and tests/Pest.php to determine the framework, asks the user if unclear. Framework-specific rules (describe/it, datasets, hooks) show both Pest and PHPUnit syntax side by side.",
+  "abstract": "Comprehensive Laravel 13 testing guide for AI agents and LLMs, supporting Pest 4 (PHP 8.3) or Pest 5 (PHP 8.4+, PHPUnit 13) and PHPUnit 12 or 13. Contains 24 rules across 6 categories covering HTTP feature tests, model factories, database assertions, facade faking, authentication testing, and test organisation patterns. Includes framework detection logic: checks composer.json and tests/Pest.php to determine the framework, asks the user if unclear. Framework-specific rules (describe/it, datasets, hooks) show both Pest and PHPUnit syntax side by side. Notes PHPUnit 13 removals (assertContainsOnly, isType) and the any() deprecation.",
   "references": [
     "https://laravel.com/docs/13.x/testing",
     "https://laravel.com/docs/13.x/http-tests",
@@ -20,7 +20,8 @@
     "https://laravel.com/docs/13.x/console-tests",
     "https://pestphp.com/docs/writing-tests",
     "https://pestphp.com/docs/datasets",
-    "https://docs.phpunit.de/en/12.0/writing-tests-for-phpunit.html"
+    "https://docs.phpunit.de/en/13.4/writing-tests-for-phpunit.html",
+    "https://pestphp.com/docs/upgrade-guide"
   ],
   "categories": [
     {
@@ -69,6 +70,7 @@
     "assertJson with fluent AssertableJson closures",
     "Parameterized testing with Pest datasets",
     "Modern PHP 8.3 syntax in all examples",
-    "AI SDK faking: Agent::fake(), Image::fake(), Audio::fake(), Embeddings::fake()"
+    "AI SDK faking: Agent::fake(), Image::fake(), Audio::fake(), Embeddings::fake()",
+    "Pest 5 / PHPUnit 13 version notes: removed assertions, any() deprecation, --tia and time-balanced sharding"
   ]
 }
