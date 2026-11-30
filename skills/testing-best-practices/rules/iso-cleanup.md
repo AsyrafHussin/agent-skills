@@ -50,7 +50,7 @@ describe('FileProcessor', () => {
   });
 
   test('adds global event listener', () => {
-    const handler = jest.fn();
+    const handler = vi.fn();
     window.addEventListener('resize', handler);
 
     window.dispatchEvent(new Event('resize'));
@@ -70,6 +70,8 @@ describe('FileProcessor', () => {
 
 ```typescript
 // ✅ Good: Proper cleanup ensures isolation and prevents resource leaks
+import { vi, type Mock } from 'vitest';
+
 describe('FileProcessor', () => {
   const testFiles: string[] = [];
 
@@ -150,10 +152,10 @@ describe('Configuration', () => {
 });
 
 describe('EventHandling', () => {
-  let handler: jest.Mock;
+  let handler: Mock;
 
   beforeEach(() => {
-    handler = jest.fn();
+    handler = vi.fn();
     window.addEventListener('resize', handler);
   });
 

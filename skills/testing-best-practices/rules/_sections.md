@@ -13,12 +13,12 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 ## 2. Test Isolation (iso)
 
 **Impact:** CRITICAL
-**Description:** Tests must run independently without shared mutable state. Independent execution, deterministic results, no order dependency, proper cleanup, and strategic use of test doubles ensure reliable test suites that can run in any order and in parallel.
+**Description:** Tests must run independently without shared mutable state. Independent execution, deterministic results, no order dependency, proper cleanup, fake timers for time-dependent code, and strategic use of test doubles ensure reliable test suites that can run in any order and in parallel.
 
 ## 3. Assertions (assert)
 
 **Impact:** HIGH
-**Description:** Effective assertions catch bugs and communicate intent. Specific matchers (toBe, toEqual, toContain), meaningful failure messages, consistent expected-first ordering, named constants over magic numbers, and custom matchers for domain logic.
+**Description:** Effective assertions catch bugs and communicate intent. Specific matchers (toBe, toEqual, toContain), meaningful failure messages, consistent expected-first ordering, named constants over magic numbers, custom matchers for domain logic, and user-facing Testing Library queries in component tests.
 
 ## 4. Test Data (data)
 

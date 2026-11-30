@@ -20,13 +20,11 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    // Forces all tests to run one at a time
-    pool: 'forks',
-    poolOptions: {
-      forks: { singleFork: true },
-    },
+    // Forces every test file to run one after another in a single worker
     // Needed because tests share a database and write to the same tables
-    sequence: { concurrent: false },
+    fileParallelism: false,
+    maxWorkers: 1,
+    isolate: false,
   },
 });
 
@@ -55,7 +53,8 @@ describe('UserService', () => {
 ```
 
 **Problems:**
-- `singleFork: true` forces all test files to run sequentially — wasting CPU cores
+- `fileParallelism: false` with `maxWorkers: 1` forces all test files to run sequentially — wasting CPU cores
+- `isolate: false` shares module state between files, so one file's leftovers leak into the next
 - Shared database means tests can't run in parallel without stomping on each other
 - Order-dependent tests fail when execution order changes
 - CI takes minutes instead of seconds on multi-core runners
@@ -69,14 +68,15 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    // Run test files in parallel using threads (fastest for I/O-light tests)
-    pool: 'threads',
-    poolOptions: {
-      threads: {
-        minThreads: 2,
-        maxThreads: 8,
-      },
-    },
+    // 'forks' is the default pool; 'threads' can be faster for I/O-light tests
+    pool: 'forks',
+    // Upper limit on parallel workers: a number or a percentage of CPU cores
+    maxWorkers: '50%',
+    projects: [
+      { test: { name: 'unit', include: ['src/**/*.unit.test.ts'] } },
+      // Only the tier that truly shares one database runs its files one at a time
+      { test: { name: 'db', include: ['src/**/*.db.test.ts'], fileParallelism: false } },
+    ],
   },
 });
 
@@ -146,9 +146,11 @@ describe('UserService (integration)', () => {
 ```
 
 **Benefits:**
-- `pool: 'threads'` distributes test files across CPU cores automatically
+- Test files run in parallel by default; `maxWorkers` caps how many run at once
+- Vitest 4 removed `poolOptions`, `singleFork`, `singleThread`, `minThreads` and `maxThreads`: use top-level `maxWorkers`, `isolate: false` or `fileParallelism: false` instead
+- `fileParallelism: false` is set per project, so only the shared-database tier gives up parallelism
 - `test.concurrent` runs independent tests within a file simultaneously
 - In-memory stores eliminate database contention between parallel test files
 - Isolated database schemas allow even integration tests to run in parallel
 
-Reference: [Vitest - Pool Configuration](https://vitest.dev/config/#pool)
+Reference: [Vitest - Parallelism](https://vitest.dev/guide/parallelism) · [Vitest 4 migration: pool rework](https://v4.vitest.dev/guide/migration#pool-rework)

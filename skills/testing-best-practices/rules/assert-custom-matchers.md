@@ -59,6 +59,9 @@ describe('DateUtils', () => {
 
 ```typescript
 // ✅ Good: Custom matchers encapsulate domain-specific assertions
+// tests/matchers.ts — load it from setupFiles in vitest.config.ts
+import { expect } from 'vitest';
+
 expect.extend({
   toBePendingOrder(received: Order) {
     const isPending = received.status === 'pending';
@@ -104,7 +107,7 @@ expect.extend({
   toHaveValidationError(received: ValidationResult, field: string, message?: string) {
     const error = received.errors.find(e => e.field === field);
     const hasError = !!error;
-    const messageMatches = message ? error?.message.includes(message) : true;
+    const messageMatches = message ? Boolean(error?.message.includes(message)) : true;
 
     const pass = hasError && messageMatches;
 
@@ -120,14 +123,12 @@ expect.extend({
   }
 });
 
-// TypeScript declarations for custom matchers
-declare global {
-  namespace jest {
-    interface Matchers<R> {
-      toBePendingOrder(): R;
-      toBeWithinBusinessHours(): R;
-      toHaveValidationError(field: string, message?: string): R;
-    }
+// TypeScript declarations for custom matchers (Vitest 5 no longer reads jest.Matchers)
+declare module 'vitest' {
+  interface Matchers<R, T> {
+    toBePendingOrder(): R;
+    toBeWithinBusinessHours(): R;
+    toHaveValidationError(field: string, message?: string): R;
   }
 }
 
@@ -164,5 +165,6 @@ describe('FormValidation', () => {
 - Custom error messages explain failures in business terms
 - Validation logic is maintained in a single place
 - Consistent validation rules applied uniformly across tests
+- Types come from augmenting `Matchers<R, T>` in `declare module 'vitest'`; Vitest 5 ignores the global `jest.Matchers` interface, so the Jest-style declaration leaves `toBePendingOrder` untyped. A shared library that serves both runners augments each one separately.
 
-Reference: [Jest Docs — Custom Matchers](https://jestjs.io/docs/expect#expectextendmatchers)
+Reference: [Vitest — Extending Matchers](https://vitest.dev/guide/extending-matchers) · [Vitest 5 migration](https://vitest.dev/guide/migration) · [Jest Docs — Custom Matchers](https://jestjs.io/docs/expect#expectextendmatchers)

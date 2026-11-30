@@ -52,7 +52,8 @@ describe('Dashboard', () => {
 
 ```typescript
 // ✅ Good: realistic mocks with MSW for API simulation
-import { http, HttpResponse } from 'msw';
+// MSW 3 imports handlers from subpaths (msw/http, msw/graphql, msw/ws)
+import { http, HttpResponse } from 'msw/http';
 import { setupServer } from 'msw/node';
 
 // Realistic response shapes matching the actual API contract
@@ -98,7 +99,8 @@ const handlers = [
 
 const server = setupServer(...handlers);
 
-beforeAll(() => server.listen());
+// 'error' fails the test on any request without a handler ('warn' and 'bypass' are the other values)
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
@@ -146,5 +148,6 @@ describe('DashboardService', () => {
 - Response shapes match the actual API contract, catching field-access bugs early
 - Both success and error paths are tested with realistic status codes
 - Tests run against the same HTTP layer used in production
+- `onUnhandledFrame: 'error'` (MSW 3's name for `onUnhandledRequest`) turns a forgotten handler into a failing test instead of a real network call
 
-Reference: [Mock Service Worker](https://mswjs.io/docs/getting-started)
+Reference: [Mock Service Worker](https://mswjs.io/docs/getting-started) · [MSW 2.x to 3.x migration](https://mswjs.io/docs/migrations/2.x-to-3.x)

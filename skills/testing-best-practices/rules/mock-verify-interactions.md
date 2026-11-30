@@ -51,6 +51,8 @@ describe('RegistrationService', () => {
   const mockAuditLog = vi.fn();
 
   beforeEach(() => {
+    // Vitest 5 clears mock calls before every test by default (clearMocks: true);
+    // keep this line for Jest, or where clearMocks is set to false
     vi.clearAllMocks();
     mockSaveUser.mockResolvedValue({ id: 'user_1', name: 'Alice', email: 'alice@example.com' });
     mockSendEmail.mockResolvedValue(undefined);

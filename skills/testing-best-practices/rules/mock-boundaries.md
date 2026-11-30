@@ -65,6 +65,8 @@ describe('OrderService', () => {
   const service = new OrderService(mockPaymentGateway, mockOrderRepository);
 
   beforeEach(() => {
+    // Vitest 5 clears mock calls before every test by default (clearMocks: true);
+    // keep this line for Jest, or where clearMocks is set to false
     vi.clearAllMocks();
   });
 

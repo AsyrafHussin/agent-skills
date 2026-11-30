@@ -68,35 +68,37 @@ describe('OrderService', () => {
 
 ```typescript
 // ✅ Good: Using test doubles for isolation
+import { vi, type Mocked } from 'vitest';
+
 describe('OrderService', () => {
   let orderService: OrderService;
-  let emailService: jest.Mocked<EmailService>;
-  let orderRepository: jest.Mocked<OrderRepository>;
-  let paymentGateway: jest.Mocked<PaymentGateway>;
-  let inventoryService: jest.Mocked<InventoryService>;
+  let emailService: Mocked<EmailService>;
+  let orderRepository: Mocked<OrderRepository>;
+  let paymentGateway: Mocked<PaymentGateway>;
+  let inventoryService: Mocked<InventoryService>;
 
   beforeEach(() => {
     emailService = {
-      send: jest.fn().mockResolvedValue({ messageId: 'msg-123' })
+      send: vi.fn().mockResolvedValue({ messageId: 'msg-123' })
     };
 
     orderRepository = {
-      save: jest.fn().mockImplementation(order =>
+      save: vi.fn().mockImplementation(order =>
         Promise.resolve({ ...order, id: 'order-123' })
       ),
-      findById: jest.fn()
+      findById: vi.fn()
     };
 
     paymentGateway = {
-      charge: jest.fn().mockResolvedValue({
+      charge: vi.fn().mockResolvedValue({
         transactionId: 'txn-456',
         status: 'success'
       })
     };
 
     inventoryService = {
-      reserve: jest.fn().mockResolvedValue(true),
-      release: jest.fn().mockResolvedValue(true)
+      reserve: vi.fn().mockResolvedValue(true),
+      release: vi.fn().mockResolvedValue(true)
     };
 
     orderService = new OrderService(

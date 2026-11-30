@@ -1,17 +1,19 @@
-# Testing Best Practices v2.0.0
+# Testing Best Practices v2.1.0
 
 Unit testing, integration testing, and TDD principles for reliable, maintainable test suites.
+
+Targets Vitest 5.1 (Node 22.12+ or 24), MSW 3, React Testing Library 16 and user-event 14, with Jest equivalents. Updated November 2026.
 
 ## Overview
 
 - Test structure (AAA pattern, descriptive names, one assertion per test)
-- Test isolation (independent, deterministic, no shared state)
-- Assertions (specific matchers, meaningful messages, custom matchers)
+- Test isolation (independent, deterministic, no shared state, fake timers)
+- Assertions (specific matchers, meaningful messages, custom matchers, Testing Library queries)
 - Test data (factories, builders, faker, fixtures)
 - Mocking (boundaries only, verify interactions, MSW)
 - Coverage (meaningful coverage, edge cases, unhappy paths)
 - Performance (fast unit tests, parallel execution, test organization)
-- 34 rules across 7 categories
+- 36 rules across 7 categories
 
 ## Categories
 
@@ -19,10 +21,10 @@ Unit testing, integration testing, and TDD principles for reliable, maintainable
 AAA pattern, descriptive names, one assertion, describe/it, BDD, setup/teardown.
 
 ### 2. Test Isolation (Critical)
-Independent tests, no shared state, deterministic, cleanup, test doubles.
+Independent tests, no shared state, deterministic, cleanup, fake timers, test doubles.
 
 ### 3. Assertions (High)
-Specific assertions, meaningful messages, expected-first, custom matchers.
+Specific assertions, meaningful messages, expected-first, custom matchers, user-facing queries.
 
 ### 4. Test Data (High)
 Factories, builders, faker, minimal data, realistic edge cases, fixtures.
@@ -50,3 +52,5 @@ Set up testing strategy for this project
 - [Jest Documentation](https://jestjs.io)
 - [Testing Library](https://testing-library.com)
 - [MSW (Mock Service Worker)](https://mswjs.io)
+- [Vitest 5 Migration Guide](https://vitest.dev/guide/migration)
+- [MSW 2.x to 3.x Migration](https://mswjs.io/docs/migrations/2.x-to-3.x)

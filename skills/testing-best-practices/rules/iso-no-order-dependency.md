@@ -127,10 +127,11 @@ describe('Step Processing', () => {
 ```
 
 **Benefits:**
-- Tests can be shuffled with `jest --randomize` to detect hidden dependencies
+- Tests can be shuffled with `vitest --sequence.shuffle` (or `jest --randomize`) to detect hidden dependencies
+- Every shuffled run prints its seed (`Running tests with seed "…"`); replay a failing order with `vitest --sequence.shuffle --sequence.seed=<seed>`
 - Parallel execution is safe because no test depends on another
 - Developers can run single tests or subsets during development
 - Watch mode correctly re-runs only changed tests
 - Individual tests are easy to debug in isolation
 
-Reference: [Jest CLI — Randomize](https://jestjs.io/docs/cli#--randomize)
+Reference: [Vitest — sequence](https://vitest.dev/config/sequence) · [Jest CLI — Randomize](https://jestjs.io/docs/cli#--randomize)

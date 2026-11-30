@@ -77,6 +77,10 @@ export default defineConfig({
   test: {
     coverage: {
       provider: 'v8',
+      // Required since Vitest 4: without include, only files a test imported are reported,
+      // so a module no test touches never shows up as 0%.
+      // Vitest 5 matches these patterns against the path relative to the project root.
+      include: ['src/**/*.{ts,tsx}'],
       reporter: ['text', 'html', 'lcov'],
       thresholds: {
         statements: 80,
@@ -85,8 +89,7 @@ export default defineConfig({
         lines: 80,
       },
       exclude: [
-        'node_modules/',
-        'test/',
+        '**/*.test.{ts,tsx}',
         '**/*.d.ts',
         '**/*.config.ts',
         '**/types/**',
@@ -125,8 +128,9 @@ describe('InvoiceCalculator', () => {
 
 **Benefits:**
 - 80% threshold catches missing tests for important code without busywork
+- `coverage.include` makes untested files count as 0% instead of silently missing from the report
 - Excluding generated code, types, and config prevents false coverage pressure
 - Coverage reports become useful — uncovered lines point to genuinely untested risk areas
 - Team velocity improves because effort targets high-value tests
 
-Reference: [Test Coverage - Martin Fowler](https://martinfowler.com/bliki/TestCoverage.html)
+Reference: [Test Coverage - Martin Fowler](https://martinfowler.com/bliki/TestCoverage.html) · [Vitest - Coverage](https://vitest.dev/guide/coverage)

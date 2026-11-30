@@ -4,17 +4,21 @@ description: Unit testing, integration testing, and test-driven development prin
 license: MIT
 metadata:
   author: agent-skills
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # Testing Best Practices
 
-Unit testing, integration testing, and TDD principles for reliable, maintainable test suites. Contains 34 rules across 7 categories using TypeScript with Jest/Vitest.
+Unit testing, integration testing, and TDD principles for reliable, maintainable test suites. Contains 36 rules across 7 categories using TypeScript, Vitest-first with Jest equivalents.
+
+**Targets:** Vitest 5.1 (Node 22.12+ or 24), MSW 3, React Testing Library 16, user-event 14. Jest users: the patterns carry over with `jest.*` in place of `vi.*`.
 
 ## Metadata
 
-- **Version:** 2.0.0
-- **Rule Count:** 34 rules across 7 categories
+- **Version:** 2.1.0
+- **Rule Count:** 36 rules across 7 categories
+- **Targets:** Vitest 5.1, MSW 3, React Testing Library 16, user-event 14, Node 22.12+ or 24
+- **Last Updated:** November 2026
 - **License:** MIT
 
 ## When to Apply
@@ -56,6 +60,7 @@ Reference these guidelines when:
 - `iso-deterministic` - Same result every run
 - `iso-no-order-dependency` - Run in any order
 - `iso-cleanup` - Clean up after tests
+- `iso-fake-timers` - Fake timers for time-dependent code
 - `iso-test-doubles` - Strategic use of test doubles
 
 ### 3. Assertions (HIGH)
@@ -65,6 +70,7 @@ Reference these guidelines when:
 - `assert-expected-actual` - Expected value first
 - `assert-no-magic-numbers` - Use named constants
 - `assert-custom-matchers` - Custom matchers for domain logic
+- `assert-user-facing-queries` - Query by role/label and drive with user-event
 
 ### 4. Test Data (HIGH)
 
@@ -152,6 +158,8 @@ rules/cov-meaningful.md
 - [Jest Documentation](https://jestjs.io)
 - [Testing Library](https://testing-library.com)
 - [MSW (Mock Service Worker)](https://mswjs.io)
+- [Vitest 5 Migration Guide](https://vitest.dev/guide/migration)
+- [MSW 2.x to 3.x Migration](https://mswjs.io/docs/migrations/2.x-to-3.x)
 
 ## Full Compiled Document
 

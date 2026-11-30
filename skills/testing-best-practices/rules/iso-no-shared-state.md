@@ -45,8 +45,8 @@ describe('UserCache', () => {
 });
 
 // Global mock that persists between tests
-jest.mock('./emailService', () => ({
-  send: jest.fn()
+vi.mock('./emailService', () => ({
+  send: vi.fn()
 }));
 ```
 
@@ -54,12 +54,14 @@ jest.mock('./emailService', () => ({
 - Module-level variables are mutated across tests
 - Cache and array state depend on prior test execution
 - Counter values are only correct if tests run in a specific order
-- Global mocks retain call counts from previous tests
+- Global mocks keep implementations set by earlier tests (`clearMocks`, the Vitest 5 default, clears only calls)
 
 ## Correct
 
 ```typescript
 // ✅ Good: Each test has its own isolated state
+import { vi, type Mocked } from 'vitest';
+
 describe('UserCache', () => {
   let cache: UserCache;
   let userIdCounter: number;
@@ -100,13 +102,13 @@ describe('UserCache', () => {
 });
 
 describe('EmailNotificationService', () => {
-  let emailService: jest.Mocked<EmailService>;
+  let emailService: Mocked<EmailService>;
   let notificationService: NotificationService;
 
   beforeEach(() => {
     // Fresh mock for each test
     emailService = {
-      send: jest.fn().mockResolvedValue(true)
+      send: vi.fn().mockResolvedValue(true)
     };
     notificationService = new NotificationService(emailService);
   });

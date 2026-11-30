@@ -61,17 +61,19 @@ describe('OrderService', () => {
 
 ```typescript
 // ✅ Good: Deterministic tests with controlled dependencies
+import { vi, type Mocked } from 'vitest';
+
 describe('OrderService', () => {
   let orderService: OrderService;
-  let mockIdGenerator: jest.Mocked<IdGenerator>;
-  let mockClock: jest.Mocked<Clock>;
+  let mockIdGenerator: Mocked<IdGenerator>;
+  let mockClock: Mocked<Clock>;
 
   beforeEach(() => {
     mockIdGenerator = {
-      generate: jest.fn()
+      generate: vi.fn()
     };
     mockClock = {
-      now: jest.fn()
+      now: vi.fn()
     };
     orderService = new OrderService(mockIdGenerator, mockClock);
   });

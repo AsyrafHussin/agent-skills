@@ -1,7 +1,7 @@
 {
   "name": "Testing Best Practices",
-  "version": "2.0.0",
-  "description": "Unit testing, integration testing, and TDD principles for reliable, maintainable test suites. Contains 34 rules across 7 categories using TypeScript with Jest/Vitest.",
+  "version": "2.1.0",
+  "description": "Unit testing, integration testing, and TDD principles for reliable, maintainable test suites. Contains 36 rules across 7 categories using TypeScript, Vitest-first with Jest equivalents. Targets Vitest 5.1 (Node 22.12+ or 24), MSW 3, React Testing Library 16 and user-event 14.",
   "license": "MIT",
   "author": {
     "name": "Agent Skills Contributors",
@@ -18,13 +18,13 @@
       "name": "Test Isolation",
       "prefix": "iso",
       "impact": "CRITICAL",
-      "ruleCount": 6
+      "ruleCount": 7
     },
     {
       "name": "Assertions",
       "prefix": "assert",
       "impact": "HIGH",
-      "ruleCount": 5
+      "ruleCount": 6
     },
     {
       "name": "Test Data",
@@ -55,7 +55,9 @@
     "https://vitest.dev",
     "https://jestjs.io",
     "https://testing-library.com",
-    "https://mswjs.io"
+    "https://mswjs.io",
+    "https://vitest.dev/guide/migration",
+    "https://mswjs.io/docs/migrations/2.x-to-3.x"
   ],
   "keywords": [
     "testing",
@@ -65,8 +67,18 @@
     "vitest",
     "jest",
     "mocking",
-    "coverage"
+    "coverage",
+    "msw",
+    "testing-library",
+    "fake-timers"
   ],
-  "rulesTotal": 34,
-  "lastUpdated": "2026-03-14"
+  "rulesTotal": 36,
+  "lastUpdated": "2026-11-30",
+  "targets": {
+    "vitest": "5.1",
+    "msw": "3.x",
+    "reactTestingLibrary": "16.x",
+    "userEvent": "14.x",
+    "node": "22.12+ or 24"
+  }
 }

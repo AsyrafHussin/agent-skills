@@ -44,79 +44,82 @@ export default defineConfig({
 ## Correct
 
 ```typescript
-// ✅ Good: organized by speed tier with separate configs
+// ✅ Good: organized by speed tier, one config with named projects
 // src/
 //   services/
 //     user-service.ts
-//     user-service.unit.test.ts       (fast — pure logic)
+//     user-service.unit.test.ts        (fast — pure logic)
 //     user-service.integration.test.ts (medium — hits DB)
 // e2e/
-//   signup.e2e.test.ts                (slow — browser)
+//   signup.spec.ts                     (slow — browser, run by Playwright)
 
-// vitest.config.ts — default runs only unit tests (fast feedback)
+// vitest.config.ts — one file, one project per tier
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    include: ['src/**/*.unit.test.ts'],
-    // Watch mode only runs affected unit tests — feedback in < 2 seconds
+    projects: [
+      {
+        test: {
+          name: 'unit',
+          include: ['src/**/*.unit.test.ts'],
+          environment: 'node',
+        },
+      },
+      {
+        test: {
+          name: 'integration',
+          include: ['src/**/*.integration.test.ts'],
+          testTimeout: 10_000,
+          hookTimeout: 15_000,
+          fileParallelism: false, // the tier that shares one database
+        },
+      },
+    ],
   },
 });
 
-// vitest.config.integration.ts — for integration tests
-export default defineConfig({
-  test: {
-    include: ['src/**/*.integration.test.ts'],
-    pool: 'forks', // Isolation for database tests
-    testTimeout: 10000,
-    hookTimeout: 15000,
-  },
-});
-
-// vitest.config.e2e.ts — for end-to-end tests
-export default defineConfig({
-  test: {
-    include: ['e2e/**/*.e2e.test.ts'],
-    testTimeout: 30000,
-    hookTimeout: 30000,
-  },
-});
+// Browser end-to-end tests live in e2e/ and run with Playwright (playwright.config.ts),
+// not Vitest — so they never slow down the Vitest watch loop.
 
 // package.json scripts for each tier
 // {
 //   "scripts": {
-//     "test": "vitest",
-//     "test:unit": "vitest --config vitest.config.ts",
-//     "test:integration": "vitest --config vitest.config.integration.ts",
-//     "test:e2e": "vitest --config vitest.config.e2e.ts",
-//     "test:all": "vitest --config vitest.config.ts && vitest run --config vitest.config.integration.ts && vitest run --config vitest.config.e2e.ts",
-//     "test:ci": "vitest run --config vitest.config.ts --coverage && vitest run --config vitest.config.integration.ts && vitest run --config vitest.config.e2e.ts"
+//     "test": "vitest --project unit",
+//     "test:integration": "vitest run --project integration",
+//     "test:e2e": "playwright test",
+//     "test:ci": "vitest run --coverage && playwright test"
 //   }
 // }
 
 // --- Use Vitest's built-in filtering for quick targeted runs ---
 
-// Run tests related to changed files only (watch mode default)
-// $ vitest
+// Run one project (-p is the short form; repeat it for several)
+// $ vitest -p unit
 
-// Run tests matching a pattern
+// Run only tests affected by uncommitted changes (or since a branch/commit)
+// $ vitest run --changed
+// $ vitest run --changed origin/main
+
+// Re-run only the tests that failed in the last run
+// $ vitest run --last-failed
+
+// Run tests matching a file name pattern
 // $ vitest user-service
-
-// Run a specific test file
-// $ vitest src/services/user-service.unit.test.ts
 
 // --- CI pipeline runs tiers in order: fast failures first ---
 // .github/workflows/test.yml
 // jobs:
-//   unit:        runs test:unit      (~10s)
-//   integration: runs test:integration (~60s, needs unit to pass)
-//   e2e:         runs test:e2e       (~5min, needs integration to pass)
+//   unit:        vitest run --project unit        (~10s)
+//   integration: vitest run --project integration (~60s, needs unit to pass)
+//   e2e:         playwright test                  (~5min, needs integration to pass)
 ```
 
 **Benefits:**
-- Watch mode runs only fast unit tests, giving sub-second feedback during development
-- `vitest user-service` instantly filters to relevant tests without configuration
+- One config with `test.projects` replaces separate config files (Vitest 4 removed `vitest.workspace`); `vitest -p unit` picks a tier
+- `--changed` and `--last-failed` re-run only what a change or a failure touches
+- Browser E2E runs in Playwright, so the Vitest watch loop stays fast
 - CI runs tiers in order — if unit tests fail, slow integration/e2e tests are skipped
 - Developers can run the right level of testing for their current task
 
-Reference: [Vitest - Filtering Tests](https://vitest.dev/guide/filtering)
+Reference: [Vitest - Projects](https://vitest.dev/guide/projects) · [Vitest - Filtering Tests](https://vitest.dev/guide/filtering) · [Vitest CLI](https://vitest.dev/guide/cli)

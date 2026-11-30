@@ -1,12 +1,14 @@
 # Testing Best Practices - Complete Reference
 
-**Version:** 2.0.0
-**Date:** March 2026
+**Version:** 2.1.0
+**Date:** November 2026
 **License:** MIT
 
 ## Abstract
 
-Unit testing, integration testing, and TDD principles for reliable, maintainable test suites. Contains 34 rules across 7 categories using TypeScript with Jest/Vitest.
+Unit testing, integration testing, and TDD principles for reliable, maintainable test suites. Contains 36 rules across 7 categories using TypeScript, Vitest-first with Jest equivalents.
+
+**Targets:** Vitest 5.1 (Node 22.12+ or 24), MSW 3, React Testing Library 16, user-event 14. Jest users: the patterns carry over with `jest.*` in place of `vi.*`.
 
 ## References
 
@@ -14,6 +16,8 @@ Unit testing, integration testing, and TDD principles for reliable, maintainable
 - [Jest Documentation](https://jestjs.io)
 - [Testing Library](https://testing-library.com)
 - [MSW (Mock Service Worker)](https://mswjs.io)
+- [Vitest 5 Migration Guide](https://vitest.dev/guide/migration)
+- [MSW 2.x to 3.x Migration](https://mswjs.io/docs/migrations/2.x-to-3.x)
 
 ---
 
@@ -32,12 +36,12 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 ## 2. Test Isolation (iso)
 
 **Impact:** CRITICAL
-**Description:** Tests must run independently without shared mutable state. Independent execution, deterministic results, no order dependency, proper cleanup, and strategic use of test doubles ensure reliable test suites that can run in any order and in parallel.
+**Description:** Tests must run independently without shared mutable state. Independent execution, deterministic results, no order dependency, proper cleanup, fake timers for time-dependent code, and strategic use of test doubles ensure reliable test suites that can run in any order and in parallel.
 
 ## 3. Assertions (assert)
 
 **Impact:** HIGH
-**Description:** Effective assertions catch bugs and communicate intent. Specific matchers (toBe, toEqual, toContain), meaningful failure messages, consistent expected-first ordering, named constants over magic numbers, and custom matchers for domain logic.
+**Description:** Effective assertions catch bugs and communicate intent. Specific matchers (toBe, toEqual, toContain), meaningful failure messages, consistent expected-first ordering, named constants over magic numbers, custom matchers for domain logic, and user-facing Testing Library queries in component tests.
 
 ## 4. Test Data (data)
 
@@ -798,8 +802,8 @@ describe('UserCache', () => {
 });
 
 // Global mock that persists between tests
-jest.mock('./emailService', () => ({
-  send: jest.fn()
+vi.mock('./emailService', () => ({
+  send: vi.fn()
 }));
 ```
 
@@ -807,12 +811,14 @@ jest.mock('./emailService', () => ({
 - Module-level variables are mutated across tests
 - Cache and array state depend on prior test execution
 - Counter values are only correct if tests run in a specific order
-- Global mocks retain call counts from previous tests
+- Global mocks keep implementations set by earlier tests (`clearMocks`, the Vitest 5 default, clears only calls)
 
 ## Correct
 
 ```typescript
 // ✅ Good: Each test has its own isolated state
+import { vi, type Mocked } from 'vitest';
+
 describe('UserCache', () => {
   let cache: UserCache;
   let userIdCounter: number;
@@ -853,13 +859,13 @@ describe('UserCache', () => {
 });
 
 describe('EmailNotificationService', () => {
-  let emailService: jest.Mocked<EmailService>;
+  let emailService: Mocked<EmailService>;
   let notificationService: NotificationService;
 
   beforeEach(() => {
     // Fresh mock for each test
     emailService = {
-      send: jest.fn().mockResolvedValue(true)
+      send: vi.fn().mockResolvedValue(true)
     };
     notificationService = new NotificationService(emailService);
   });
@@ -947,17 +953,19 @@ describe('OrderService', () => {
 
 ```typescript
 // ✅ Good: Deterministic tests with controlled dependencies
+import { vi, type Mocked } from 'vitest';
+
 describe('OrderService', () => {
   let orderService: OrderService;
-  let mockIdGenerator: jest.Mocked<IdGenerator>;
-  let mockClock: jest.Mocked<Clock>;
+  let mockIdGenerator: Mocked<IdGenerator>;
+  let mockClock: Mocked<Clock>;
 
   beforeEach(() => {
     mockIdGenerator = {
-      generate: jest.fn()
+      generate: vi.fn()
     };
     mockClock = {
-      now: jest.fn()
+      now: vi.fn()
     };
     orderService = new OrderService(mockIdGenerator, mockClock);
   });
@@ -1158,13 +1166,14 @@ describe('Step Processing', () => {
 ```
 
 **Benefits:**
-- Tests can be shuffled with `jest --randomize` to detect hidden dependencies
+- Tests can be shuffled with `vitest --sequence.shuffle` (or `jest --randomize`) to detect hidden dependencies
+- Every shuffled run prints its seed (`Running tests with seed "…"`); replay a failing order with `vitest --sequence.shuffle --sequence.seed=<seed>`
 - Parallel execution is safe because no test depends on another
 - Developers can run single tests or subsets during development
 - Watch mode correctly re-runs only changed tests
 - Individual tests are easy to debug in isolation
 
-Reference: [Jest CLI — Randomize](https://jestjs.io/docs/cli#--randomize)
+Reference: [Vitest — sequence](https://vitest.dev/config/sequence) · [Jest CLI — Randomize](https://jestjs.io/docs/cli#--randomize)
 
 
 ---
@@ -1214,7 +1223,7 @@ describe('FileProcessor', () => {
   });
 
   test('adds global event listener', () => {
-    const handler = jest.fn();
+    const handler = vi.fn();
     window.addEventListener('resize', handler);
 
     window.dispatchEvent(new Event('resize'));
@@ -1234,6 +1243,8 @@ describe('FileProcessor', () => {
 
 ```typescript
 // ✅ Good: Proper cleanup ensures isolation and prevents resource leaks
+import { vi, type Mock } from 'vitest';
+
 describe('FileProcessor', () => {
   const testFiles: string[] = [];
 
@@ -1314,10 +1325,10 @@ describe('Configuration', () => {
 });
 
 describe('EventHandling', () => {
-  let handler: jest.Mock;
+  let handler: Mock;
 
   beforeEach(() => {
-    handler = jest.fn();
+    handler = vi.fn();
     window.addEventListener('resize', handler);
   });
 
@@ -1407,35 +1418,37 @@ describe('OrderService', () => {
 
 ```typescript
 // ✅ Good: Using test doubles for isolation
+import { vi, type Mocked } from 'vitest';
+
 describe('OrderService', () => {
   let orderService: OrderService;
-  let emailService: jest.Mocked<EmailService>;
-  let orderRepository: jest.Mocked<OrderRepository>;
-  let paymentGateway: jest.Mocked<PaymentGateway>;
-  let inventoryService: jest.Mocked<InventoryService>;
+  let emailService: Mocked<EmailService>;
+  let orderRepository: Mocked<OrderRepository>;
+  let paymentGateway: Mocked<PaymentGateway>;
+  let inventoryService: Mocked<InventoryService>;
 
   beforeEach(() => {
     emailService = {
-      send: jest.fn().mockResolvedValue({ messageId: 'msg-123' })
+      send: vi.fn().mockResolvedValue({ messageId: 'msg-123' })
     };
 
     orderRepository = {
-      save: jest.fn().mockImplementation(order =>
+      save: vi.fn().mockImplementation(order =>
         Promise.resolve({ ...order, id: 'order-123' })
       ),
-      findById: jest.fn()
+      findById: vi.fn()
     };
 
     paymentGateway = {
-      charge: jest.fn().mockResolvedValue({
+      charge: vi.fn().mockResolvedValue({
         transactionId: 'txn-456',
         status: 'success'
       })
     };
 
     inventoryService = {
-      reserve: jest.fn().mockResolvedValue(true),
-      release: jest.fn().mockResolvedValue(true)
+      reserve: vi.fn().mockResolvedValue(true),
+      release: vi.fn().mockResolvedValue(true)
     };
 
     orderService = new OrderService(
@@ -1543,6 +1556,110 @@ class FakeOrderRepository implements OrderRepository {
 - No flakiness from external services
 
 Reference: [Martin Fowler — Mocks Aren't Stubs](https://martinfowler.com/articles/mocksArentStubs.html)
+
+
+---
+
+## Fake Timers for Time-Dependent Code
+
+**Impact: CRITICAL (removes clock-based flakiness and real waiting from time-dependent tests)**
+
+When code reads the clock directly (`Date.now()`, `new Date()`) or schedules work (`setTimeout`, `setInterval`, debounce), control time with `vi.useFakeTimers()`. Pin the date with `vi.setSystemTime()`, move time with `vi.advanceTimersByTime()`, and restore real timers after each test. Where you own the design, injecting a clock (see `iso-deterministic`) is still the cleaner option.
+
+## Incorrect
+
+```typescript
+// ❌ Bad: real clock and real waiting
+import { describe, test, expect, vi } from 'vitest';
+import { isOverdue, debounce } from './invoice';
+
+describe('invoice timing', () => {
+  test('marks an invoice overdue after its due date', () => {
+    // Passes today, fails once the calendar moves past this date
+    expect(isOverdue(new Date('2026-12-31T00:00:00Z'))).toBe(false);
+  });
+
+  test('searches once after typing stops', async () => {
+    const search = vi.fn();
+    const debounced = debounce(search, 300);
+
+    debounced('in');
+    debounced('invoice');
+
+    // Real wait: slow, and flaky on a busy CI runner
+    await new Promise(resolve => setTimeout(resolve, 350));
+    expect(search).toHaveBeenCalledWith('invoice');
+  });
+});
+```
+
+**Problems:**
+- The result depends on the day the suite runs
+- Real `setTimeout` waits add up across the suite
+- Timing margins (`350` vs `300`) fail under CPU load
+- Fake timers left on leak into the next test
+
+## Correct
+
+```typescript
+// ✅ Good: fake timers, a pinned date, and explicit time steps
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
+import { isOverdue, debounce } from './invoice';
+
+describe('invoice timing', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test('marks an invoice overdue the day after its due date', () => {
+    vi.setSystemTime(new Date('2026-03-02T09:00:00Z'));
+
+    expect(isOverdue(new Date('2026-03-01T23:59:59Z'))).toBe(true);
+  });
+
+  test('searches once after typing stops for 300ms', () => {
+    const search = vi.fn();
+    const debounced = debounce(search, 300);
+
+    debounced('in');
+    debounced('inv');
+    debounced('invoice');
+
+    vi.advanceTimersByTime(299);
+    expect(search).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(1);
+    expect(search).toHaveBeenCalledExactlyOnceWith('invoice');
+  });
+
+  test('sends the reminder after 5 seconds', async () => {
+    const sendReminder = vi.fn();
+    setTimeout(sendReminder, 5000);
+
+    // Async variant also flushes promises queued by the timer callbacks
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(sendReminder).toHaveBeenCalledOnce();
+  });
+});
+```
+
+**Benefits:**
+- `vi.setSystemTime()` fixes `Date.now()` and `new Date()` to one moment, so date logic gives the same answer every day
+- `vi.advanceTimersByTime()` runs scheduled callbacks instantly: no real waiting
+- Stepping to `299` then `1` proves the exact boundary, not just "roughly later"
+- `vi.useRealTimers()` in `afterEach` keeps fake time from leaking into other tests
+
+Guidelines:
+- With Testing Library's `user-event`, fake timers make `user.type()` and `user.click()` hang. Use `vi.useFakeTimers({ shouldAdvanceTime: true })` and `userEvent.setup({ advanceTimers: vi.advanceTimersByTime })`
+- Prefer `vi.advanceTimersByTimeAsync()` / `vi.runAllTimersAsync()` when timer callbacks await promises
+- In Jest the same calls are `jest.useFakeTimers()`, `jest.setSystemTime()` and `jest.advanceTimersByTime()`
+
+Reference: [Vitest — Timers](https://vitest.dev/guide/mocking/timers) · [Vitest — vi API](https://vitest.dev/api/vi)
 
 
 ---
@@ -2149,6 +2266,9 @@ describe('DateUtils', () => {
 
 ```typescript
 // ✅ Good: Custom matchers encapsulate domain-specific assertions
+// tests/matchers.ts — load it from setupFiles in vitest.config.ts
+import { expect } from 'vitest';
+
 expect.extend({
   toBePendingOrder(received: Order) {
     const isPending = received.status === 'pending';
@@ -2194,7 +2314,7 @@ expect.extend({
   toHaveValidationError(received: ValidationResult, field: string, message?: string) {
     const error = received.errors.find(e => e.field === field);
     const hasError = !!error;
-    const messageMatches = message ? error?.message.includes(message) : true;
+    const messageMatches = message ? Boolean(error?.message.includes(message)) : true;
 
     const pass = hasError && messageMatches;
 
@@ -2210,14 +2330,12 @@ expect.extend({
   }
 });
 
-// TypeScript declarations for custom matchers
-declare global {
-  namespace jest {
-    interface Matchers<R> {
-      toBePendingOrder(): R;
-      toBeWithinBusinessHours(): R;
-      toHaveValidationError(field: string, message?: string): R;
-    }
+// TypeScript declarations for custom matchers (Vitest 5 no longer reads jest.Matchers)
+declare module 'vitest' {
+  interface Matchers<R, T> {
+    toBePendingOrder(): R;
+    toBeWithinBusinessHours(): R;
+    toHaveValidationError(field: string, message?: string): R;
   }
 }
 
@@ -2254,8 +2372,103 @@ describe('FormValidation', () => {
 - Custom error messages explain failures in business terms
 - Validation logic is maintained in a single place
 - Consistent validation rules applied uniformly across tests
+- Types come from augmenting `Matchers<R, T>` in `declare module 'vitest'`; Vitest 5 ignores the global `jest.Matchers` interface, so the Jest-style declaration leaves `toBePendingOrder` untyped. A shared library that serves both runners augments each one separately.
 
-Reference: [Jest Docs — Custom Matchers](https://jestjs.io/docs/expect#expectextendmatchers)
+Reference: [Vitest — Extending Matchers](https://vitest.dev/guide/extending-matchers) · [Vitest 5 migration](https://vitest.dev/guide/migration) · [Jest Docs — Custom Matchers](https://jestjs.io/docs/expect#expectextendmatchers)
+
+
+---
+
+## Query and Interact Like a User
+
+**Impact: HIGH (component tests that survive refactors and catch accessibility regressions)**
+
+In component tests, find elements the way a user does — by role and accessible name, or by label — and drive them with `@testing-library/user-event`, not `fireEvent` or DOM selectors. Use `findBy*` for content that appears later and `queryBy*` only to assert that something is absent.
+
+## Incorrect
+
+```tsx
+// ❌ Bad: DOM selectors, synthetic events, and no wait for async content
+import { test, expect, vi } from 'vitest';
+import { render, fireEvent } from '@testing-library/react';
+import { CouponForm } from './CouponForm';
+
+test('applies the coupon code', () => {
+  const onApply = vi.fn();
+  const { container } = render(<CouponForm onApply={onApply} />);
+
+  // Breaks when the markup or class names change
+  const input = container.querySelector('#coupon') as HTMLInputElement;
+  fireEvent.change(input, { target: { value: 'SAVE10' } });
+  fireEvent.click(container.querySelector('.btn-primary')!);
+
+  expect(onApply).toHaveBeenCalledWith('SAVE10');
+});
+
+test('shows an error when the code is empty', () => {
+  const { container } = render(<CouponForm onApply={vi.fn()} />);
+  fireEvent.click(container.querySelector('button')!);
+
+  // Reads markup, not what the user sees; no wait if the error renders later
+  expect(container.innerHTML).toContain('Enter a coupon code');
+});
+```
+
+**Problems:**
+- `querySelector` couples the test to ids and class names, not behaviour
+- `fireEvent.change` sets the value in one step; real typing fires key, input and focus events that the component may rely on
+- A button without an accessible name still passes, so accessibility regressions go unnoticed
+- `innerHTML` checks pass for hidden or detached text
+
+## Correct
+
+```tsx
+// ✅ Good: role and label queries, user-event, findBy for async content
+import { test, expect, vi, afterEach } from 'vitest';
+import { render, screen, cleanup } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { CouponForm } from './CouponForm';
+
+// Needed unless Vitest runs with globals: true (Testing Library then cleans up itself)
+afterEach(cleanup);
+
+test('applies the typed coupon code', async () => {
+  const user = userEvent.setup();
+  const onApply = vi.fn();
+  render(<CouponForm onApply={onApply} />);
+
+  await user.type(screen.getByLabelText('Coupon code'), 'SAVE10');
+  await user.click(screen.getByRole('button', { name: 'Apply' }));
+
+  expect(onApply).toHaveBeenCalledWith('SAVE10');
+});
+
+test('shows an error when the code is empty', async () => {
+  const user = userEvent.setup();
+  render(<CouponForm onApply={vi.fn()} />);
+
+  await user.click(screen.getByRole('button', { name: 'Apply' }));
+
+  // findBy* waits for content that renders after the event
+  expect(await screen.findByRole('alert')).toHaveTextContent('Enter a coupon code');
+  // queryBy* returns null instead of throwing: use it only for absence
+  expect(screen.queryByText('Coupon applied')).not.toBeInTheDocument();
+});
+```
+
+**Benefits:**
+- `getByRole(..., { name })` and `getByLabelText` fail when a control loses its label, so the test doubles as an accessibility check
+- `userEvent.setup()` + `await user.type()` replays the full event sequence a browser fires
+- `findBy*` retries until the element appears, so async rendering does not make the test flaky
+- Markup and styling refactors do not break tests that only describe behaviour
+
+Guidelines:
+- Query priority: `getByRole` → `getByLabelText` → `getByPlaceholderText` → `getByText` → `getByDisplayValue` → `getByAltText` / `getByTitle` → `getByTestId` as the last resort
+- Call `userEvent.setup()` once per test, before `render`, and `await` every interaction
+- `toHaveTextContent` and `toBeInTheDocument` come from `@testing-library/jest-dom` (import `@testing-library/jest-dom/vitest` in a setup file)
+- Without `globals: true`, Vitest does not clean the DOM between tests: add `afterEach(cleanup)` or the next test finds two of every element
+
+Reference: [Testing Library — Queries](https://testing-library.com/docs/queries/about) · [user-event](https://testing-library.com/docs/user-event/intro) · [React Testing Library setup](https://testing-library.com/docs/react-testing-library/setup)
 
 
 ---
@@ -3475,6 +3688,8 @@ describe('OrderService', () => {
   const service = new OrderService(mockPaymentGateway, mockOrderRepository);
 
   beforeEach(() => {
+    // Vitest 5 clears mock calls before every test by default (clearMocks: true);
+    // keep this line for Jest, or where clearMocks is set to false
     vi.clearAllMocks();
   });
 
@@ -3562,6 +3777,8 @@ describe('RegistrationService', () => {
   const mockAuditLog = vi.fn();
 
   beforeEach(() => {
+    // Vitest 5 clears mock calls before every test by default (clearMocks: true);
+    // keep this line for Jest, or where clearMocks is set to false
     vi.clearAllMocks();
     mockSaveUser.mockResolvedValue({ id: 'user_1', name: 'Alice', email: 'alice@example.com' });
     mockSendEmail.mockResolvedValue(undefined);
@@ -3779,7 +3996,8 @@ describe('Dashboard', () => {
 
 ```typescript
 // ✅ Good: realistic mocks with MSW for API simulation
-import { http, HttpResponse } from 'msw';
+// MSW 3 imports handlers from subpaths (msw/http, msw/graphql, msw/ws)
+import { http, HttpResponse } from 'msw/http';
 import { setupServer } from 'msw/node';
 
 // Realistic response shapes matching the actual API contract
@@ -3825,7 +4043,8 @@ const handlers = [
 
 const server = setupServer(...handlers);
 
-beforeAll(() => server.listen());
+// 'error' fails the test on any request without a handler ('warn' and 'bypass' are the other values)
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
@@ -3873,8 +4092,9 @@ describe('DashboardService', () => {
 - Response shapes match the actual API contract, catching field-access bugs early
 - Both success and error paths are tested with realistic status codes
 - Tests run against the same HTTP layer used in production
+- `onUnhandledFrame: 'error'` (MSW 3's name for `onUnhandledRequest`) turns a forgotten handler into a failing test instead of a real network call
 
-Reference: [Mock Service Worker](https://mswjs.io/docs/getting-started)
+Reference: [Mock Service Worker](https://mswjs.io/docs/getting-started) · [MSW 2.x to 3.x migration](https://mswjs.io/docs/migrations/2.x-to-3.x)
 
 
 ---
@@ -4351,6 +4571,10 @@ export default defineConfig({
   test: {
     coverage: {
       provider: 'v8',
+      // Required since Vitest 4: without include, only files a test imported are reported,
+      // so a module no test touches never shows up as 0%.
+      // Vitest 5 matches these patterns against the path relative to the project root.
+      include: ['src/**/*.{ts,tsx}'],
       reporter: ['text', 'html', 'lcov'],
       thresholds: {
         statements: 80,
@@ -4359,8 +4583,7 @@ export default defineConfig({
         lines: 80,
       },
       exclude: [
-        'node_modules/',
-        'test/',
+        '**/*.test.{ts,tsx}',
         '**/*.d.ts',
         '**/*.config.ts',
         '**/types/**',
@@ -4399,11 +4622,12 @@ describe('InvoiceCalculator', () => {
 
 **Benefits:**
 - 80% threshold catches missing tests for important code without busywork
+- `coverage.include` makes untested files count as 0% instead of silently missing from the report
 - Excluding generated code, types, and config prevents false coverage pressure
 - Coverage reports become useful — uncovered lines point to genuinely untested risk areas
 - Team velocity improves because effort targets high-value tests
 
-Reference: [Test Coverage - Martin Fowler](https://martinfowler.com/bliki/TestCoverage.html)
+Reference: [Test Coverage - Martin Fowler](https://martinfowler.com/bliki/TestCoverage.html) · [Vitest - Coverage](https://vitest.dev/guide/coverage)
 
 
 ---
@@ -4557,13 +4781,11 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    // Forces all tests to run one at a time
-    pool: 'forks',
-    poolOptions: {
-      forks: { singleFork: true },
-    },
+    // Forces every test file to run one after another in a single worker
     // Needed because tests share a database and write to the same tables
-    sequence: { concurrent: false },
+    fileParallelism: false,
+    maxWorkers: 1,
+    isolate: false,
   },
 });
 
@@ -4592,7 +4814,8 @@ describe('UserService', () => {
 ```
 
 **Problems:**
-- `singleFork: true` forces all test files to run sequentially — wasting CPU cores
+- `fileParallelism: false` with `maxWorkers: 1` forces all test files to run sequentially — wasting CPU cores
+- `isolate: false` shares module state between files, so one file's leftovers leak into the next
 - Shared database means tests can't run in parallel without stomping on each other
 - Order-dependent tests fail when execution order changes
 - CI takes minutes instead of seconds on multi-core runners
@@ -4606,14 +4829,15 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    // Run test files in parallel using threads (fastest for I/O-light tests)
-    pool: 'threads',
-    poolOptions: {
-      threads: {
-        minThreads: 2,
-        maxThreads: 8,
-      },
-    },
+    // 'forks' is the default pool; 'threads' can be faster for I/O-light tests
+    pool: 'forks',
+    // Upper limit on parallel workers: a number or a percentage of CPU cores
+    maxWorkers: '50%',
+    projects: [
+      { test: { name: 'unit', include: ['src/**/*.unit.test.ts'] } },
+      // Only the tier that truly shares one database runs its files one at a time
+      { test: { name: 'db', include: ['src/**/*.db.test.ts'], fileParallelism: false } },
+    ],
   },
 });
 
@@ -4683,12 +4907,14 @@ describe('UserService (integration)', () => {
 ```
 
 **Benefits:**
-- `pool: 'threads'` distributes test files across CPU cores automatically
+- Test files run in parallel by default; `maxWorkers` caps how many run at once
+- Vitest 4 removed `poolOptions`, `singleFork`, `singleThread`, `minThreads` and `maxThreads`: use top-level `maxWorkers`, `isolate: false` or `fileParallelism: false` instead
+- `fileParallelism: false` is set per project, so only the shared-database tier gives up parallelism
 - `test.concurrent` runs independent tests within a file simultaneously
 - In-memory stores eliminate database contention between parallel test files
 - Isolated database schemas allow even integration tests to run in parallel
 
-Reference: [Vitest - Pool Configuration](https://vitest.dev/config/#pool)
+Reference: [Vitest - Parallelism](https://vitest.dev/guide/parallelism) · [Vitest 4 migration: pool rework](https://v4.vitest.dev/guide/migration#pool-rework)
 
 
 ---
@@ -4732,82 +4958,85 @@ export default defineConfig({
 ## Correct
 
 ```typescript
-// ✅ Good: organized by speed tier with separate configs
+// ✅ Good: organized by speed tier, one config with named projects
 // src/
 //   services/
 //     user-service.ts
-//     user-service.unit.test.ts       (fast — pure logic)
+//     user-service.unit.test.ts        (fast — pure logic)
 //     user-service.integration.test.ts (medium — hits DB)
 // e2e/
-//   signup.e2e.test.ts                (slow — browser)
+//   signup.spec.ts                     (slow — browser, run by Playwright)
 
-// vitest.config.ts — default runs only unit tests (fast feedback)
+// vitest.config.ts — one file, one project per tier
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    include: ['src/**/*.unit.test.ts'],
-    // Watch mode only runs affected unit tests — feedback in < 2 seconds
+    projects: [
+      {
+        test: {
+          name: 'unit',
+          include: ['src/**/*.unit.test.ts'],
+          environment: 'node',
+        },
+      },
+      {
+        test: {
+          name: 'integration',
+          include: ['src/**/*.integration.test.ts'],
+          testTimeout: 10_000,
+          hookTimeout: 15_000,
+          fileParallelism: false, // the tier that shares one database
+        },
+      },
+    ],
   },
 });
 
-// vitest.config.integration.ts — for integration tests
-export default defineConfig({
-  test: {
-    include: ['src/**/*.integration.test.ts'],
-    pool: 'forks', // Isolation for database tests
-    testTimeout: 10000,
-    hookTimeout: 15000,
-  },
-});
-
-// vitest.config.e2e.ts — for end-to-end tests
-export default defineConfig({
-  test: {
-    include: ['e2e/**/*.e2e.test.ts'],
-    testTimeout: 30000,
-    hookTimeout: 30000,
-  },
-});
+// Browser end-to-end tests live in e2e/ and run with Playwright (playwright.config.ts),
+// not Vitest — so they never slow down the Vitest watch loop.
 
 // package.json scripts for each tier
 // {
 //   "scripts": {
-//     "test": "vitest",
-//     "test:unit": "vitest --config vitest.config.ts",
-//     "test:integration": "vitest --config vitest.config.integration.ts",
-//     "test:e2e": "vitest --config vitest.config.e2e.ts",
-//     "test:all": "vitest --config vitest.config.ts && vitest run --config vitest.config.integration.ts && vitest run --config vitest.config.e2e.ts",
-//     "test:ci": "vitest run --config vitest.config.ts --coverage && vitest run --config vitest.config.integration.ts && vitest run --config vitest.config.e2e.ts"
+//     "test": "vitest --project unit",
+//     "test:integration": "vitest run --project integration",
+//     "test:e2e": "playwright test",
+//     "test:ci": "vitest run --coverage && playwright test"
 //   }
 // }
 
 // --- Use Vitest's built-in filtering for quick targeted runs ---
 
-// Run tests related to changed files only (watch mode default)
-// $ vitest
+// Run one project (-p is the short form; repeat it for several)
+// $ vitest -p unit
 
-// Run tests matching a pattern
+// Run only tests affected by uncommitted changes (or since a branch/commit)
+// $ vitest run --changed
+// $ vitest run --changed origin/main
+
+// Re-run only the tests that failed in the last run
+// $ vitest run --last-failed
+
+// Run tests matching a file name pattern
 // $ vitest user-service
-
-// Run a specific test file
-// $ vitest src/services/user-service.unit.test.ts
 
 // --- CI pipeline runs tiers in order: fast failures first ---
 // .github/workflows/test.yml
 // jobs:
-//   unit:        runs test:unit      (~10s)
-//   integration: runs test:integration (~60s, needs unit to pass)
-//   e2e:         runs test:e2e       (~5min, needs integration to pass)
+//   unit:        vitest run --project unit        (~10s)
+//   integration: vitest run --project integration (~60s, needs unit to pass)
+//   e2e:         playwright test                  (~5min, needs integration to pass)
 ```
 
 **Benefits:**
-- Watch mode runs only fast unit tests, giving sub-second feedback during development
-- `vitest user-service` instantly filters to relevant tests without configuration
+- One config with `test.projects` replaces separate config files (Vitest 4 removed `vitest.workspace`); `vitest -p unit` picks a tier
+- `--changed` and `--last-failed` re-run only what a change or a failure touches
+- Browser E2E runs in Playwright, so the Vitest watch loop stays fast
 - CI runs tiers in order — if unit tests fail, slow integration/e2e tests are skipped
 - Developers can run the right level of testing for their current task
 
-Reference: [Vitest - Filtering Tests](https://vitest.dev/guide/filtering)
+Reference: [Vitest - Projects](https://vitest.dev/guide/projects) · [Vitest - Filtering Tests](https://vitest.dev/guide/filtering) · [Vitest CLI](https://vitest.dev/guide/cli)
 
 
 ---
