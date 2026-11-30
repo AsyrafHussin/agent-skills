@@ -39,7 +39,7 @@ List all external dependencies, internal prerequisites, and potential blockers. 
 | Dependency | Owner | Status | Blocks |
 |-----------|-------|--------|--------|
 | Analytics page design mockups | Priya (Design) | In progress, ETA Mar 28 | US-5, US-6 |
-| Queue worker deployment | Ahmad (DevOps) | Not started | Click tracking (FR-14) |
+| Queue worker deployment | Alex (DevOps) | Not started | Click tracking (FR-14) |
 | Database migration review | Sarah (DBA) | Scheduled Mar 26 | All data model work |
 
 ### External Dependencies

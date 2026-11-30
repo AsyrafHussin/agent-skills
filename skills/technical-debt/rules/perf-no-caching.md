@@ -48,7 +48,7 @@ public function categories() {
 
 // ❌ Third-party rate fetched per request — 200ms latency on every checkout
 public function checkout(Order $order) {
-    $rate = Http::get('https://api.fx.example.com/rates/USD-MYR')->json('rate');
+    $rate = Http::get('https://api.fx.example.com/rates/USD-EUR')->json('rate');
     return ['total' => $order->total * $rate];
 }
 
@@ -87,8 +87,8 @@ public function categories() {
 
 ```php
 // ✅ External API result cached for an hour
-$rate = Cache::remember('fx:USD-MYR', now()->addHour(), function () {
-    return Http::get('https://api.fx.example.com/rates/USD-MYR')->json('rate');
+$rate = Cache::remember('fx:USD-EUR', now()->addHour(), function () {
+    return Http::get('https://api.fx.example.com/rates/USD-EUR')->json('rate');
 });
 ```
 

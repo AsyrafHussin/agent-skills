@@ -87,7 +87,7 @@ Maintain a register:
 ```markdown
 | Flag                          | State    | Created    | Owner    | Action |
 |-------------------------------|----------|------------|----------|--------|
-| new-checkout-redesign-v3      | 100% 18mo| 2024-09-01 | @asyraf  | DELETE |
+| new-checkout-redesign-v3      | 100% 18mo| 2024-09-01 | @owner   | DELETE |
 | experimental-promo-engine     | 50% A/B  | 2026-04-01 | @growth  | KEEP   |
 | disable-legacy-search         | 0% 9mo   | 2025-09-15 | @search  | DELETE |
 ```

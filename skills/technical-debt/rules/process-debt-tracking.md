@@ -55,9 +55,9 @@ Pick **one** lightweight mechanism and use it consistently:
 
 | # | Category | Item | Effort | Impact | Owner | Linked |
 |---|----------|------|--------|--------|-------|--------|
-| 1 | deps     | guzzle 6.x (5y behind, blocks PHP 8.4)  | M | HIGH     | @asyraf | #1842 |
+| 1 | deps     | guzzle 6.x (5y behind, blocks PHP 8.4)  | M | HIGH     | @owner  | #1842 |
 | 2 | code     | OrderService god class (820 LoC)        | L | HIGH     | @team-orders | #1844 |
-| 3 | test     | Checkout flow has no integration test   | M | CRITICAL | @asyraf | #1845 |
+| 3 | test     | Checkout flow has no integration test   | M | CRITICAL | @owner  | #1845 |
 
 Last reviewed: 2026-05-01.  Next review: 2026-08-01.
 ```

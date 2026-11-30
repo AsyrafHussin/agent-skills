@@ -45,13 +45,13 @@ await expect(page.getByRole('heading', { name: 'Order Summary' })).toBeVisible()
 await expect(page.locator('.form-section').getByText('Item Type')).toBeVisible();
 
 // Good: use specific button text
-await page.getByRole('button', { name: /convert 10 sp/i }).click();
+await page.getByRole('button', { name: /redeem 10 points/i }).click();
 
 // Good: use .first() when you know the first match is correct
 await page.getByText('Dashboard').first().click();
 
 // Good: filter with parent context
-await page.locator('button').filter({ hasText: 'Arif Azmi' }).first().click();
+await page.locator('button').filter({ hasText: 'Jane Doe' }).first().click();
 ```
 
 **Strategies (in order of preference):**

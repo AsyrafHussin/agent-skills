@@ -2393,7 +2393,7 @@ public function categories() {
 
 // ❌ Third-party rate fetched per request — 200ms latency on every checkout
 public function checkout(Order $order) {
-    $rate = Http::get('https://api.fx.example.com/rates/USD-MYR')->json('rate');
+    $rate = Http::get('https://api.fx.example.com/rates/USD-EUR')->json('rate');
     return ['total' => $order->total * $rate];
 }
 
@@ -2432,8 +2432,8 @@ public function categories() {
 
 ```php
 // ✅ External API result cached for an hour
-$rate = Cache::remember('fx:USD-MYR', now()->addHour(), function () {
-    return Http::get('https://api.fx.example.com/rates/USD-MYR')->json('rate');
+$rate = Cache::remember('fx:USD-EUR', now()->addHour(), function () {
+    return Http::get('https://api.fx.example.com/rates/USD-EUR')->json('rate');
 });
 ```
 
@@ -3905,9 +3905,9 @@ Pick **one** lightweight mechanism and use it consistently:
 
 | # | Category | Item | Effort | Impact | Owner | Linked |
 |---|----------|------|--------|--------|-------|--------|
-| 1 | deps     | guzzle 6.x (5y behind, blocks PHP 8.4)  | M | HIGH     | @asyraf | #1842 |
+| 1 | deps     | guzzle 6.x (5y behind, blocks PHP 8.4)  | M | HIGH     | @owner  | #1842 |
 | 2 | code     | OrderService god class (820 LoC)        | L | HIGH     | @team-orders | #1844 |
-| 3 | test     | Checkout flow has no integration test   | M | CRITICAL | @asyraf | #1845 |
+| 3 | test     | Checkout flow has no integration test   | M | CRITICAL | @owner  | #1845 |
 
 Last reviewed: 2026-05-01.  Next review: 2026-08-01.
 ```
@@ -4133,7 +4133,7 @@ Maintain a register:
 ```markdown
 | Flag                          | State    | Created    | Owner    | Action |
 |-------------------------------|----------|------------|----------|--------|
-| new-checkout-redesign-v3      | 100% 18mo| 2024-09-01 | @asyraf  | DELETE |
+| new-checkout-redesign-v3      | 100% 18mo| 2024-09-01 | @owner   | DELETE |
 | experimental-promo-engine     | 50% A/B  | 2026-04-01 | @growth  | KEEP   |
 | disable-legacy-search         | 0% 9mo   | 2025-09-15 | @search  | DELETE |
 ```

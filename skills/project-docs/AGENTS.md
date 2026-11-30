@@ -2359,7 +2359,7 @@ An architecture doc from 2022 might still be accurate or might be wildly out of 
 ```markdown
 # Architecture Overview
 
-_Last verified on a fresh checkout: 2026-04-12 by @asyraf_
+_Last verified on a fresh checkout: 2026-04-12 by @owner_
 
 ## System layout
 
@@ -2372,7 +2372,7 @@ Or as a table at the top:
 | Field | Value |
 |---|---|
 | Last verified | 2026-04-12 |
-| Verified by   | @asyraf |
+| Verified by   | @owner  |
 | Owner         | @org/platform |
 ```
 

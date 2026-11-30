@@ -42,7 +42,7 @@ charts, exportable reports, and custom date ranges.
 | Role | Person | Priority | Key Concern |
 |------|--------|----------|-------------|
 | Product Owner | Sarah | User engagement metrics | Must show daily active users |
-| Engineering Lead | Ahmad | Technical feasibility | Team has 2 devs available |
+| Engineering Lead | Alex | Technical feasibility | Team has 2 devs available |
 | Sales | Wei | Client-facing demos | Needs export to PDF |
 | Design | Priya | Usability | Mobile responsive required |
 

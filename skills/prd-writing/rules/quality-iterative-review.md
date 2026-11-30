@@ -42,7 +42,7 @@ Status: Draft → Under Review → Approved
 | Version | Date | Reviewer | Changes |
 |---------|------|----------|---------|
 | Draft | Mar 20 | Asyraf (Product) | Initial draft |
-| v0.2 | Mar 22 | Ahmad (Engineering) | Revised NFRs; added queue dependency |
+| v0.2 | Mar 22 | Alex (Engineering) | Revised NFRs; added queue dependency |
 | v0.3 | Mar 23 | Priya (Design) | Updated user stories with UX feedback |
 | v1.0 | Mar 24 | All stakeholders | Approved for development |
 
@@ -58,7 +58,7 @@ Status: Draft → Under Review → Approved
 > "Should we support CSV export from day one?" — Wei (Sales)
 > **Decision:** Deferred to v1.1. Added to Out of Scope section.
 
-> "p95 < 100ms for redirects might be tight with geo lookup" — Ahmad
+> "p95 < 100ms for redirects might be tight with geo lookup" — Alex
 > **Decision:** Geo lookup moved to async job. Redirect itself < 100ms.
 ```
 
