@@ -1,15 +1,15 @@
 # PHP Best Practices - Complete Guide
 
-**Version:** 2.1.0
-**Focus:** PHP 8.0 - 8.5, PSR Standards, Modern PHP Features
-**Rules:** 51 (9 type + 16 modern + 6 PSR + 5 SOLID + 5 error + 5 perf + 5 security)
+**Version:** 2.2.0
+**Focus:** PHP 8.0 - 8.6, PSR Standards, Modern PHP Features
+**Rules:** 57 (9 type + 20 modern + 6 PSR + 5 SOLID + 6 error + 5 perf + 6 security)
 **License:** MIT
 
 ---
 
 ## Step 1: Detect PHP Version
 
-**Always check the project's PHP version before giving advice.** Features vary across 8.0 - 8.5.
+**Always check the project's PHP version before giving advice.** Features vary across 8.0 - 8.6.
 
 ```bash
 # Check composer.json
@@ -29,6 +29,7 @@ php -v                        # e.g. PHP 8.3.12
 | 8.3+ | Typed class constants, `#[\Override]`, `json_validate()` |
 | 8.4+ | Property hooks, asymmetric visibility, `#[\Deprecated]`, `new` without parens |
 | 8.5+ | Pipe operator `\|>` |
+| 8.6+ | Partial function application (`f(?, 1)`), readonly property defaults, `clamp()`, `Time\Duration`, `SortDirection`, `#[\Override]` on constants, stream error exceptions, secure session defaults |
 
 ## Overview
 
@@ -37,7 +38,7 @@ Comprehensive PHP 8.x best practices covering type system, modern features, PSR 
 ## Categories
 
 1. **Type System (CRITICAL)** - Strict types, return types, union types, null handling
-2. **Modern PHP Features (CRITICAL)** - Constructor promotion, enums, readonly, match, property hooks, pipe operator
+2. **Modern PHP Features (CRITICAL)** - Constructor promotion, enums, readonly, match, property hooks, pipe operator, partial function application
 3. **PSR Standards (HIGH)** - PSR-4 autoloading, PSR-12 coding style, naming conventions
 4. **SOLID Principles (HIGH)** - SRP, OCP, LSP, ISP, DIP
 5. **Error Handling (HIGH)** - Custom exceptions, proper try-catch, error recovery
@@ -539,6 +540,12 @@ class UserRepo extends BaseRepo {
     #[\Override]
     public function findById(int $id): ?User { /* typo caught when class is loaded */ }
 }
+
+// 8.6+: constants and enum cases too
+final class AuditLog implements HasPageSize {
+    #[\Override]
+    public const int PAGE_SIZE = 100;
+}
 ```
 
 ---
@@ -629,6 +636,110 @@ $result = $input
     |> trim(...)
     |> strtolower(...)
     |> htmlspecialchars(...);
+
+// 8.6+: multi-argument steps with partial function application
+$slug = $title |> trim(...) |> str_replace(' ', '-', ?);
+```
+
+---
+
+### 2.12 Partial Function Application (8.6+)
+
+**Impact:** HIGH
+
+Use `?` (one argument) and `...` (the rest) placeholders instead of wrapper closures. Given arguments are evaluated when the callable is created; the callable keeps the original parameter names and types.
+
+**Bad:**
+```php
+<?php
+$dashes = array_map(fn(string $s): string => str_replace(' ', '-', $s), $titles);
+```
+
+**Good:**
+```php
+<?php
+
+declare(strict_types=1);
+
+$dashes = array_map(str_replace(' ', '-', ?), $titles);
+$priceInEuro = $formatter->format(?, 'EUR');
+$log = sprintf('[%s] %s', ?, ...);
+```
+
+---
+
+### 2.13 Readonly Property Defaults (8.6+)
+
+**Impact:** MEDIUM
+
+A readonly property may have a default. The default is the initialization, so the constructor cannot overwrite it: use it only for values fixed for every instance.
+
+**Bad:**
+```php
+<?php
+final readonly class HttpClientConfig {
+    public int $retries;
+    public function __construct(public string $baseUrl) { $this->retries = 3; }
+}
+```
+
+**Good:**
+```php
+<?php
+
+declare(strict_types=1);
+
+final readonly class HttpClientConfig {
+    public int $retries = 3;
+    public function __construct(public string $baseUrl) {}
+}
+```
+
+---
+
+### 2.14 clamp() (8.6+)
+
+**Impact:** LOW
+
+**Bad:**
+```php
+<?php
+$perPage = max(1, min(100, $requested)); // easy to swap
+```
+
+**Good:**
+```php
+<?php
+
+declare(strict_types=1);
+
+$perPage = clamp($requested, min: 1, max: 100);
+```
+
+---
+
+### 2.15 Time\Duration (8.6+)
+
+**Impact:** MEDIUM
+
+Pass lengths of time as `Time\Duration`, not integers whose unit lives in a comment. Build it with factories (`fromSeconds()`, `fromMilliseconds()`, `fromMinutes()`, `fromHours()`); convert to integers only where an API needs them. It is elapsed time, not a calendar interval (`DateInterval`).
+
+**Bad:**
+```php
+<?php
+new ApiClient(timeout: 30); // seconds or milliseconds?
+```
+
+**Good:**
+```php
+<?php
+
+declare(strict_types=1);
+
+use Time\Duration;
+
+new ApiClient(Duration::fromSeconds(30));
+$retryDelay = Duration::fromMilliseconds(250)->multiplyBy($attempt);
 ```
 
 ---
@@ -968,6 +1079,33 @@ $data = file_get_contents($path);
 
 ---
 
+### 5.4 Stream Errors as Exceptions (8.6+)
+
+**Impact:** HIGH
+
+Set `error_mode` to `StreamErrorMode::Exception` on the stream context and catch `StreamException`; `getErrors()` returns `StreamError` objects with a `StreamErrorCode` enum.
+
+**Good:**
+```php
+<?php
+
+declare(strict_types=1);
+
+$context = stream_context_create(['stream' => ['error_mode' => StreamErrorMode::Exception]]);
+
+try {
+    $handle = fopen($path, 'r', false, $context);
+} catch (StreamException $e) {
+    throw new FeedUnavailable($path, previous: $e);
+}
+```
+
+### 5.5 No return in finally (8.6 deprecation)
+
+A `return` in `finally` replaces the result or exception from `try`. It is deprecated in 8.6; `finally` only cleans up.
+
+---
+
 ## 6. Performance
 
 ### 6.1 Generators for Large Datasets
@@ -1125,10 +1263,39 @@ if (password_verify($inputPassword, $storedHash)) {
 
 ---
 
+### 7.4 Secure Session Defaults (8.6+)
+
+**Impact:** HIGH
+
+PHP 8.6 defaults `session.use_strict_mode=1`, `session.cookie_httponly=1` and `session.cookie_samesite=Lax`. Keep them; set them explicitly on older versions. Custom save handlers implement `validateId()` and `create_sid()` (8.6 warns they will be required in 9.0). A cross-site callback (payment or identity provider POST) should be stateless rather than switching the session to `SameSite=None`.
+
+---
+
+## PHP 8.6 Deprecations
+
+| Deprecated | Use instead |
+|---|---|
+| `is_integer()`, `is_long()` | `is_int()` |
+| `is_double()`, `doubleval()` | `is_float()`, `floatval()` |
+| `spl_object_hash()` | `spl_object_id()` |
+| `return` inside `finally` | return from `try` |
+| Return value from `__construct()` / `__destruct()` | none |
+| `strcoll()`, `SORT_LOCALE_STRING` | `Collator` |
+| `metaphone()` | a phonetic library |
+| `mb_ereg*()`, `mb_split()` | `preg_*()` with `u` |
+| Third argument of `define()` | `const` |
+| `?array` on `__debugInfo()` | `array` |
+| `let`/`is` as names, `readonly` as a function name, `_` as a constant | another name |
+
+---
+
 ## References
 
 - [PHP Manual](https://www.php.net/manual/en/)
 - [PHP 8.3 Release](https://www.php.net/releases/8.3/en.php)
+- [PHP 8.4 Release](https://www.php.net/releases/8.4/en.php)
+- [PHP 8.5 Release](https://www.php.net/releases/8.5/en.php)
+- [PHP 8.6 Release](https://www.php.net/releases/8.6/en.php)
 - [PSR Standards](https://www.php-fig.org/psr/)
 - [PHPStan - Static Analysis](https://phpstan.org/)
 - [Psalm - Static Analysis](https://psalm.dev/)
@@ -1136,6 +1303,6 @@ if (password_verify($inputPassword, $storedHash)) {
 
 ---
 
-**Last Updated:** March 2026
-**Version:** 2.1.0
+**Last Updated:** November 2026
+**Version:** 2.2.0
 **License:** MIT

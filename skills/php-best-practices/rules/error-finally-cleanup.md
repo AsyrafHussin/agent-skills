@@ -108,9 +108,44 @@ function withLocale(string $locale, callable $callback): mixed
 }
 ```
 
+## Never return from finally
+
+A `return` in `finally` replaces whatever `try` returned or threw, so the exception disappears. PHP 8.6 deprecates it ("Returning from a finally block is deprecated").
+
+```php
+<?php
+
+declare(strict_types=1);
+
+final class InvoicePayer
+{
+    // Bad: the exception from charge() is swallowed and the caller gets true
+    public function payBad(Invoice $invoice): bool
+    {
+        try {
+            return $this->gateway->charge($invoice);
+        } finally {
+            $this->audit->log($invoice);
+            return true;
+        }
+    }
+
+    // Good: finally only cleans up
+    public function pay(Invoice $invoice): bool
+    {
+        try {
+            return $this->gateway->charge($invoice);
+        } finally {
+            $this->audit->log($invoice);
+        }
+    }
+}
+```
+
 ## Why
 
 - **Guaranteed Execution**: `finally` runs whether try succeeds, catch fires, or exception propagates
 - **No Duplication**: Write cleanup once instead of in both try and catch
 - **Resource Safety**: File handles, locks, connections always released
 - **State Restoration**: Temporary changes always reverted
+- **No return in finally**: It hides exceptions and is deprecated in 8.6

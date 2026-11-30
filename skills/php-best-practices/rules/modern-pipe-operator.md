@@ -88,9 +88,14 @@ $sanitized = $request->input('comment')
 The pipe operator passes the left-hand value as the **sole argument** to the right-hand callable. `$x |> foo(...)` is equivalent to `foo($x)`. For multi-argument functions, wrap in an arrow function:
 
 ```php
-// str_replace has 3 args - wrap in arrow function
+// str_replace has 3 args - wrap in arrow function (8.5)
 $clean = $input |> (fn(string $s) => str_replace(' ', '-', $s));
+
+// 8.6+: partial function application leaves the slot open, no wrapper needed
+$clean = $input |> str_replace(' ', '-', ?);
 ```
+
+See `modern-partial-application` (8.6+).
 
 ## Why
 

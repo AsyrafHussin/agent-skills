@@ -2,13 +2,13 @@
 title: Override Attribute
 impact: HIGH
 impactDescription: Catches silent bugs from misspelled or removed parent methods
-tags: modern-features, override, attributes, inheritance, php83
-phpVersion: "8.3+"
+tags: modern-features, override, attributes, inheritance, php83, php86
+phpVersion: "8.3+ (constants and enum cases 8.6+)"
 ---
 
 # Override Attribute
 
-Use `#[\Override]` on methods that override a parent method (PHP 8.3+).
+Use `#[\Override]` on methods that override a parent method (PHP 8.3+), and on class constants and enum cases that override or implement a parent or interface constant (PHP 8.6+).
 
 ## Bad Example
 
@@ -118,6 +118,25 @@ class UserController extends Controller
 }
 ```
 
+### Constants (8.6+)
+
+```php
+<?php
+
+declare(strict_types=1);
+
+interface HasPageSize
+{
+    public const int PAGE_SIZE = 25;
+}
+
+final class AuditLog implements HasPageSize
+{
+    #[\Override]
+    public const int PAGE_SIZE = 100; // fatal error if the interface constant is renamed or removed
+}
+```
+
 ## Why
 
 - **Catches Typos**: Misspelled method names are caught when the class is loaded
@@ -125,3 +144,4 @@ class UserController extends Controller
 - **Clear Intent**: Signals that a method is meant to override a parent
 - **Interface Changes**: Detects when an interface removes a method
 - **Low Overhead**: Validated at class loading, no per-call cost
+- **Constants too (8.6+)**: A constant marked `#[\Override]` with no parent constant is a fatal error ("has #[\Override] attribute, but no matching parent constant exists")

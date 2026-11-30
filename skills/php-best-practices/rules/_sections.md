@@ -13,7 +13,7 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 ## 2. Modern PHP Features (modern)
 
 **Impact:** CRITICAL
-**Description:** PHP 8.x features that reduce boilerplate and improve code clarity. Each rule is annotated with its minimum PHP version. Always check the project's PHP version before suggesting features. Covers: constructor promotion (8.0), enums (8.1), readonly (8.1/8.2), typed constants and #[\Override] (8.3), property hooks and asymmetric visibility (8.4), and pipe operator (8.5).
+**Description:** PHP 8.x features that reduce boilerplate and improve code clarity. Each rule is annotated with its minimum PHP version. Always check the project's PHP version before suggesting features. Covers: constructor promotion (8.0), enums (8.1), readonly (8.1/8.2), typed constants and #[\Override] (8.3), property hooks and asymmetric visibility (8.4), pipe operator (8.5), and partial function application, readonly property defaults, clamp() and Time\Duration (8.6).
 
 ## 3. PSR Standards (psr)
 
@@ -28,7 +28,7 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 ## 5. Error Handling (error)
 
 **Impact:** HIGH
-**Description:** Proper exception handling, custom exceptions, exception hierarchies, and resource cleanup strategies prevent silent failures and enable graceful error management.
+**Description:** Proper exception handling, custom exceptions, exception hierarchies, resource cleanup strategies, and stream errors as exceptions (8.6) prevent silent failures and enable graceful error management.
 
 ## 6. Performance (perf)
 
@@ -38,4 +38,4 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 ## 7. Security (sec)
 
 **Impact:** CRITICAL
-**Description:** Security practices including input validation, output escaping, password hashing, prepared statements, and file upload validation protect against OWASP Top 10 vulnerabilities.
+**Description:** Security practices including input validation, output escaping, password hashing, prepared statements, file upload validation, and secure session defaults (8.6) protect against OWASP Top 10 vulnerabilities.

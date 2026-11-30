@@ -301,6 +301,26 @@ Order::where('status', OrderStatus::Pending)->get();
 'status' => ['required', new Enum(OrderStatus::class)],
 ```
 
+## PHP 8.6 additions
+
+- Enums may define `__debugInfo()` to control what `var_dump()` shows.
+- A built-in `SortDirection` enum (`SortDirection::Ascending`, `SortDirection::Descending`) exists. Use it in your own APIs instead of a `bool $desc` or an `'asc'|'desc'` string:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+// 8.6+
+final class OrderQuery
+{
+    public function latest(SortDirection $direction = SortDirection::Descending): array
+    {
+        return $this->orders->orderBy('created_at', $direction === SortDirection::Ascending ? 'asc' : 'desc')->get();
+    }
+}
+```
+
 ## Why
 
 - **Type Safety**: Invalid values caught immediately (TypeError)

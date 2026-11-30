@@ -177,7 +177,7 @@ npx skills add AsyrafHussin/agent-skills --skill laravel-owasp-security
 
 ### [php-best-practices](skills/php-best-practices)
 
-Modern PHP 8.0–8.5 patterns, type system, PSR standards, and SOLID principles. Contains 51 rules for secure, maintainable code.
+Modern PHP 8.0–8.6 patterns, type system, PSR standards, and SOLID principles. Contains 57 rules for secure, maintainable code.
 
 **Example:** `Review my PHP class for SOLID principles`
 
