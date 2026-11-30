@@ -193,6 +193,6 @@ export default function FaqPage({ faqs, title, description }: FaqPageProps) {
 - Existing `FAQPage` markup can stay: it is valid Schema.org and is not an error, it just no longer produces a Google rich result
 - The `acceptedAnswer.text` uses `strip_tags` to provide clean plaintext for the schema while the visible HTML can use rich formatting
 
-> **History:** In September 2023 Google limited FAQ rich results to well-known, authoritative government and health websites. On 8 May 2026 it added a deprecation notice (no longer shown from 7 May 2026), and on 15 June 2026 it removed the FAQ documentation. In audits, treat FAQ markup as informational (N/A), never as PASS/FAIL for Google rich results.
+> **History:** In August 2023 Google limited FAQ rich results to well-known, authoritative government and health websites. On 8 May 2026 it added a deprecation notice (no longer shown from 7 May 2026), and on 15 June 2026 it removed the FAQ documentation. In audits, treat FAQ markup as informational (N/A), never as PASS/FAIL for Google rich results.
 
 Reference: [Google Search Central - Documentation updates (FAQ rich result removed)](https://developers.google.com/search/updates) · [Schema.org FAQPage](https://schema.org/FAQPage)

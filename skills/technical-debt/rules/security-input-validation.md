@@ -78,7 +78,7 @@ const ListUsersQuery = z.object({
 // can fail to bind JS numbers to `LIMIT ?` (ER_WRONG_ARGUMENTS in some
 // MySQL versions). With `query()` mysql2 escapes the number safely.
 // Also: MySQL's default collation (`utf8mb4_0900_ai_ci`) is case-insensitive,
-// so plain LIKE matches both 'Asyraf' and 'asyraf' without `LOWER(...)`.
+// so plain LIKE matches both 'Alex' and 'alex' without `LOWER(...)`.
 import mysql from 'mysql2/promise';
 const pool = mysql.createPool({ /* ... */ });
 

@@ -1655,7 +1655,7 @@ describe('invoice timing', () => {
 - `vi.useRealTimers()` in `afterEach` keeps fake time from leaking into other tests
 
 Guidelines:
-- With Testing Library's `user-event`, fake timers make `user.type()` and `user.click()` hang. Use `vi.useFakeTimers({ shouldAdvanceTime: true })` and `userEvent.setup({ advanceTimers: vi.advanceTimersByTime })`
+- With Testing Library's `user-event`, pass `userEvent.setup({ advanceTimers: vi.advanceTimersByTime })` so its internal delays move with fake time. If a test still hangs (for example a `waitFor` polling loop), add `vi.useFakeTimers({ shouldAdvanceTime: true })`; that lets real time advance the clock too, so step the clock yourself in boundary assertions
 - Prefer `vi.advanceTimersByTimeAsync()` / `vi.runAllTimersAsync()` when timer callbacks await promises
 - In Jest the same calls are `jest.useFakeTimers()`, `jest.setSystemTime()` and `jest.advanceTimersByTime()`
 

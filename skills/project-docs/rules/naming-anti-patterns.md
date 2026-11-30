@@ -30,7 +30,7 @@ A docs folder degrades one bad name at a time. `MyNotes.md` makes `JohnsThoughts
 ```
 ❌ MyNotes.md
 ❌ JohnsArchitectureThoughts.md
-❌ Asyraf-deployment-draft.md
+❌ alex-deployment-draft.md
 ```
 
 **Why bad:** docs belong to the project, not a person. If only one person can maintain it, it's not documentation — it's a private note. Use the issue tracker or a personal scratchpad.

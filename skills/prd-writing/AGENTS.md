@@ -772,7 +772,7 @@ Google Docs link in Slack            (external, not versioned)
 ---
 title: URL Shortener
 status: approved | draft | deprecated
-author: Asyraf Hussin
+author: Alex Morgan
 created: 2026-03-24
 updated: 2026-03-24
 ---
@@ -1999,7 +1999,7 @@ Status: Draft → Under Review → Approved
 
 | Version | Date | Reviewer | Changes |
 |---------|------|----------|---------|
-| Draft | Mar 20 | Asyraf (Product) | Initial draft |
+| Draft | Mar 20 | Sam (Product) | Initial draft |
 | v0.2 | Mar 22 | Alex (Engineering) | Revised NFRs; added queue dependency |
 | v0.3 | Mar 23 | Priya (Design) | Updated user stories with UX feedback |
 | v1.0 | Mar 24 | All stakeholders | Approved for development |

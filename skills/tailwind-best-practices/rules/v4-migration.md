@@ -252,12 +252,12 @@ plugins: [
 ```css
 /* ❌ v3 — no longer registers a utility (no variants) */
 @layer utilities {
-  .tab-4 { tab-size: 4; }
+  .content-auto { content-visibility: auto; }
 }
 
 /* ✅ v4 */
-@utility tab-4 {
-  tab-size: 4;
+@utility content-auto {
+  content-visibility: auto;
 }
 ```
 

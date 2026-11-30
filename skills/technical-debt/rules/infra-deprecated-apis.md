@@ -46,7 +46,9 @@ public function failed(Exception $e)        // Laravel 10+ expects ?Throwable
 {
     // ...
 }
+```
 
+```tsx
 // ❌ React APIs removed in React 19
 import { render } from 'react-dom';
 render(<App />, document.getElementById('root'));   // ReactDOM.render: removed in 19
@@ -75,7 +77,7 @@ public function failed(?Throwable $e): void
 ```typescript
 // ✅ Current APIs
 import { createRoot } from 'react-dom/client';
-createRoot(document.getElementById('root')).render(<App />);
+createRoot(document.getElementById('root')!).render(<App />);
 
 function Button({ label }: { label: string }) { /* ... */ }   // TypeScript types instead of propTypes
 ```

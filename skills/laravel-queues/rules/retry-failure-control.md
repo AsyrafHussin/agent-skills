@@ -109,11 +109,19 @@ use Illuminate\Foundation\Configuration\Exceptions;
 
 ```php
 // ✅ Polling an external status with the job's own backoff
+use App\Models\Payment;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Attributes\Backoff;
+use Illuminate\Queue\Attributes\Tries;
+
 #[Tries(10)]
 #[Backoff([10, 30, 60])]
 class CheckPaymentStatus implements ShouldQueue
 {
     use Queueable;
+
+    public function __construct(public Payment $payment) {}
 
     public function handle(): void
     {

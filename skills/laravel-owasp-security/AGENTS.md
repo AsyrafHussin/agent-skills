@@ -46,7 +46,7 @@ The most common critical vulnerability. Attackers access other users' records, p
 - [ ] Frontend role checks are mirrored server-side — never rely on React UI checks alone
 
 **CSRF (CWE-352):**
-- [ ] `VerifyCsrfToken` active in web group
+- [ ] CSRF middleware (`PreventRequestForgery` in Laravel 13; `VerifyCsrfToken` / `ValidateCsrfToken` are aliases of it) active in the web group
 - [ ] Only external webhook routes excluded
 - [ ] `@csrf` in all Blade forms
 - [ ] Inertia `X-XSRF-TOKEN` not disabled
@@ -108,9 +108,9 @@ Http::get($request->input('url'));
 
 // ✅ Allowlist-validated
 $allowedHosts = ['api.payments.example.com', 'sandbox.payments.example.com'];
-$host = parse_url($url, PHP_URL_HOST);
-abort_unless(in_array($host, $allowedHosts), 422, 'Invalid URL.');
-Http::get($url);
+abort_unless(parse_url($url, PHP_URL_SCHEME) === 'https', 422, 'Invalid URL.');
+abort_unless(in_array(parse_url($url, PHP_URL_HOST), $allowedHosts, true), 422, 'Invalid URL.');
+Http::withoutRedirecting()->get($url);   // a redirect could point back inside the network
 ```
 
 ---
@@ -140,7 +140,7 @@ Misconfigured environments expose stack traces and leave browser protections dis
 // .env (production)
 APP_ENV=production
 APP_DEBUG=false
-DB_USERNAME=app_user  // Not root
+DB_USERNAME=app_user  # not root
 
 // config/cors.php
 'allowed_origins' => ['https://yourdomain.com'],
@@ -439,6 +439,10 @@ try {
     return back()->with('error', 'Payment could not be verified. Please try again.');
 }
 
+if (! $paid) {
+    return back()->with('error', 'Payment was not confirmed.');
+}
+
 DB::transaction(function () use ($walletId, $total, $data) {
     $wallet = Wallet::whereKey($walletId)->lockForUpdate()->firstOrFail();
     abort_if($wallet->balance < $total, 422, 'Insufficient balance.');
@@ -451,7 +455,7 @@ DB::transaction(function () use ($walletId, $total, $data) {
 
 ## Additional Checks
 
-> Not part of the OWASP Top 10 but critical for Laravel applications.
+> Laravel-specific checks that sit across several Top 10 categories.
 
 ### Command Injection & Dangerous Functions
 

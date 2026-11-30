@@ -109,8 +109,8 @@ Automate the watch:
 
 - **Effort:**
   - **S** — minor runtime bump within supported major
-  - **M** — major bump (Node 18 → 22, PHP 8.1 → 8.3)
-  - **L** — multiple majors at once (Node 14 → 22) — break into steps
+  - **M** — major bump (Node 22 → 24, PHP 8.3 → 8.4)
+  - **L** — multiple majors at once (Node 18 → 24) — break into steps
 - **When to pay down:**
   - **6 months before EOL:** start the upgrade
   - **3 months before EOL:** be done

@@ -900,7 +900,7 @@ return $products;
 ## Correct
 
 ```php
-// ✅ Cache::remember() — atomic get-or-set with TTL
+// ✅ Cache::remember() — get-or-store with TTL in one call (no lock; see below)
 $products = Cache::remember('products:featured', 3600, function () {
     return Product::where('featured', true)
         ->with('category')

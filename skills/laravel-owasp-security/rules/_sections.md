@@ -33,7 +33,7 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 
 **Impact:** HIGH
 **OWASP:** A01:2025 (CSRF, CWE-352)
-**Description:** VerifyCsrfToken middleware, webhook exclusions, and Inertia CSRF. Cross-site request forgery tricks authenticated users into submitting requests they did not intend. Laravel's `VerifyCsrfToken` middleware prevents this. Only stateless webhook routes should be excluded — all other routes must remain protected.
+**Description:** CSRF middleware (`PreventRequestForgery` in Laravel 13, also reachable as `VerifyCsrfToken`), webhook exclusions, and Inertia CSRF. Cross-site request forgery tricks authenticated users into submitting requests they did not intend. Laravel's `VerifyCsrfToken` middleware prevents this. Only stateless webhook routes should be excluded — all other routes must remain protected.
 
 ## 6. Security Misconfiguration (sec-security-misconfiguration)
 

@@ -33,18 +33,14 @@
   "priority": {
     "critical": [
       "page-components",
-      "forms",
-      "navigation",
-      "shared-data",
-      "layouts"
+      "forms"
     ],
     "high": [
       "navigation",
       "shared-data"
     ],
     "medium": [
-      "layouts",
-      "advanced-patterns"
+      "layouts"
     ]
   },
   "references": [

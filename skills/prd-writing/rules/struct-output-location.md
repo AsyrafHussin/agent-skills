@@ -60,7 +60,7 @@ Google Docs link in Slack            (external, not versioned)
 ---
 title: URL Shortener
 status: approved | draft | deprecated
-author: Asyraf Hussin
+author: Alex Morgan
 created: 2026-03-24
 updated: 2026-03-24
 ---

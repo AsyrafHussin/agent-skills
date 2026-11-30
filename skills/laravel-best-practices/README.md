@@ -36,9 +36,6 @@ Caching, queues, and database optimization.
 ### 7. API Design (Medium)
 Versioning, resources, pagination, and error handling.
 
-### 8. Testing (Low-Medium)
-Feature tests, unit tests, factories, and mocking.
-
 ## Quick Start
 
 ```php

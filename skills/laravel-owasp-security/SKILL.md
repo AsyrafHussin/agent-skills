@@ -57,7 +57,7 @@ Work through every item below. For each, output:
 - [ ] Frontend role checks are mirrored server-side — never rely on React UI checks alone
 
 **CSRF (CWE-352):**
-- [ ] `VerifyCsrfToken` middleware active in the web group
+- [ ] CSRF middleware (`PreventRequestForgery` in Laravel 13; `VerifyCsrfToken` / `ValidateCsrfToken` are aliases of it) active in the web group
 - [ ] Only stateless routes (webhooks, external callbacks) are excluded from CSRF
 - [ ] `@csrf` directive used in all non-Inertia POST forms
 - [ ] Excluded routes in `validateCsrfTokens(except: [...])` are justified
@@ -308,7 +308,7 @@ Reference the rule files when:
 - `sec-xss-react-inertia` — dangerouslySetInnerHTML, DOMPurify, href/src validation
 
 ### 5. CSRF Protection (HIGH)
-- `sec-csrf-protection` — VerifyCsrfToken, webhook exclusions, Inertia v3 XSRF header and `useHttp`
+- `sec-csrf-protection` — PreventRequestForgery (VerifyCsrfToken), webhook exclusions, Inertia v3 XSRF header and `useHttp`
 
 ### 6. Security Misconfiguration (HIGH)
 - `sec-security-misconfiguration` — APP_DEBUG, APP_KEY, security headers, CORS

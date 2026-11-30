@@ -57,7 +57,7 @@ function calculateShipping(order: Order): number {
 ```typescript
 // ✅ TODO with ticket, date, and owner (or no TODO at all)
 function calculateShipping(order: Order): number {
-  // Hardcoded $15 — international + premium discounts tracked in #1842 (asyraf, 2026-03)
+  // Hardcoded $15 — international + premium discounts tracked in #1842 (alex, 2026-03)
   return 15;
 }
 ```

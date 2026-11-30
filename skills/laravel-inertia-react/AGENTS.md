@@ -49,7 +49,7 @@ Complete form handling with Inertia's useForm hook:
 
 **When to reference**: Building forms, handling validation, file uploads, or managing form state.
 
-### 3. Navigation (CRITICAL-HIGH)
+### 3. Navigation (HIGH)
 **Priority**: CRITICAL to HIGH | **Rules**: 6
 
 SPA-like navigation without full page reloads:
@@ -62,7 +62,7 @@ SPA-like navigation without full page reloads:
 
 **When to reference**: Implementing navigation, links, routing, or programmatic page transitions.
 
-### 4. Shared Data (CRITICAL-HIGH)
+### 4. Shared Data (HIGH)
 **Priority**: CRITICAL to HIGH | **Rules**: 4
 
 Global props shared across all pages:
@@ -73,8 +73,8 @@ Global props shared across all pages:
 
 **When to reference**: Accessing user data, displaying flash messages, using Laravel routes in JS, or sharing global config.
 
-### 5. Layouts (CRITICAL)
-**Priority**: CRITICAL | **Rules**: 1
+### 5. Layouts (MEDIUM)
+**Priority**: MEDIUM | **Rules**: 1
 
 Persistent layout implementation:
 - Layout property pattern
@@ -85,15 +85,6 @@ Persistent layout implementation:
 - Performance benefits
 
 **When to reference**: Setting up layouts, preventing layout re-renders, or optimizing navigation performance.
-
-### 6. Advanced Patterns (MEDIUM)
-**Priority**: MEDIUM | **Rules**: Covered in other sections
-
-Advanced techniques integrated into other categories:
-- Partial reloads (Page Components)
-- Scroll preservation (Page Components)
-- Progress indicators (Forms)
-- Dirty tracking (Forms)
 
 ## Integration Patterns
 

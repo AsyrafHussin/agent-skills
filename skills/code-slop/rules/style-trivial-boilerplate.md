@@ -14,7 +14,7 @@ The class of "code that says less than the underlying expression". Common AI var
 - `if (x) return true; else return false;` — when `return x` does it
 - `return x === true ? true : false;` — ditto
 - `const isPaid: boolean = order.status === 'paid';` — TS infers `boolean` already; the annotation is noise
-- `const name: string = 'asyraf';` — TS infers `string`
+- `const name: string = 'alex';` — TS infers `string`
 - `await Promise.resolve(value)` — when `value` is already non-Promise
 - `try { await fn(); } catch (e) { throw e; }` — pass-through catch
 - `[...array]` to "make a copy" when the next operation doesn't mutate
@@ -39,7 +39,7 @@ function isCompleted(order: Order): boolean {
 }
 
 // ❌ Redundant type annotations on obvious literals
-const name: string = 'asyraf';
+const name: string = 'alex';
 const age: number = 30;
 const isActive: boolean = true;
 const orders: Order[] = await db.orders.find();   // db.orders.find() return type IS Order[]
@@ -105,7 +105,7 @@ function isCompleted(order: Order): boolean {
 }
 
 // ✅ Let TS infer
-const name = 'asyraf';
+const name = 'alex';
 const age = 30;
 const isActive = true;
 const orders = await db.orders.find();

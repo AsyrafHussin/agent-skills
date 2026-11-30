@@ -34,46 +34,47 @@ Reference these guidelines when:
 
 ### 1. Commit Messages (CRITICAL)
 
-- `commit-conventional` - Use conventional commits
-- `commit-atomic` - Atomic commits (one logical change)
-- `commit-present-tense` - Use imperative present tense
-- `commit-meaningful` - Descriptive, meaningful messages
-- `commit-body` - Add body for complex changes
+- `commit-conventional-format` - Use conventional commits
+- `commit-atomic-changes` - Atomic commits (one logical change)
+- `commit-imperative-mood` - Use imperative present tense
+- `commit-meaningful-subject` - Descriptive, meaningful messages
+- `commit-body-context` - Add body for complex changes
+- `commit-breaking-changes` - Mark breaking changes (`!` and `BREAKING CHANGE:`)
 - `commit-references` - Reference issues/tickets
 - `commit-git-hooks` - Enforce standards with Husky + commitlint
 
 ### 2. Branching Strategy (HIGH)
 
-- `branch-naming` - Consistent branch naming
-- `branch-feature` - Feature branch workflow
+- `branch-naming-convention` - Consistent branch naming
+- `branch-feature-workflow` - Feature branch workflow
 - `branch-main-protected` - Protect main branch
 - `branch-short-lived` - Keep branches short-lived
 - `branch-delete-merged` - Delete merged branches
-- `branch-release` - Release branch strategy
+- `branch-release-strategy` - Release branch strategy
 - `branch-workflow-strategies` - GitFlow vs GitHub Flow vs Trunk-Based
 - `branch-monorepo` - Monorepo git workflows
 
 ### 3. Pull Requests (HIGH)
 
-- `pr-small` - Keep PRs small and focused
-- `pr-description` - Write clear descriptions
+- `pr-small-focused` - Keep PRs small and focused
+- `pr-description-template` - Write clear descriptions
 - `pr-reviewers` - Request appropriate reviewers
-- `pr-ci-pass` - Ensure CI passes
-- `pr-squash` - Squash when appropriate
-- `pr-draft` - Use draft PRs for WIP and early feedback
+- `pr-ci-checks` - Ensure CI passes
+- `pr-squash-merge` - Squash when appropriate
+- `pr-draft-usage` - Use draft PRs for WIP and early feedback
 
 ### 4. History Management (MEDIUM)
 
-- `history-rebase` - Rebase vs merge
+- `history-rebase-vs-merge` - Rebase vs merge
 - `history-no-force-push` - Avoid force push to shared branches
-- `history-clean` - Keep history clean
-- `history-tags` - Use tags for releases
+- `history-clean-commits` - Keep history clean
+- `history-tags-releases` - Use tags for releases
 - `history-worktree` - Work on multiple branches with git worktree
 
 ### 5. Collaboration (MEDIUM)
 
 - `collab-code-review` - Effective code reviews
-- `collab-conflicts` - Handle merge conflicts
+- `collab-conflict-resolution` - Handle merge conflicts
 - `collab-communication` - Communicate changes
 - `collab-gitignore` - .gitignore best practices
 

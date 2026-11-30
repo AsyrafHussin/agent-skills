@@ -18,7 +18,10 @@ A public API without documentation forces consumers to read source or guess. Onc
 # Requires eslint-plugin-jsdoc installed and added to eslint.config.js (flat config); the
 # rule below is a config-file rule (not a CLI one-liner override):
 #   import jsdoc from 'eslint-plugin-jsdoc';
-#   export default [{ plugins: { jsdoc }, rules: { 'jsdoc/require-jsdoc': ['error', { publicOnly: true }] } }];
+#   export default [{ files: ['**/*.{ts,tsx}'], plugins: { jsdoc },
+#     rules: { 'jsdoc/require-jsdoc': ['error', { publicOnly: true }] } }];
+# (merge into the config that already sets the typescript-eslint parser for .ts/.tsx;
+#  without `files`, a flat config only applies to .js/.mjs/.cjs)
 
 # PHP: public methods on public classes without docblocks
 # PHPStan does NOT natively flag missing docblocks — use PHP_CodeSniffer with a

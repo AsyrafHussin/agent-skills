@@ -904,7 +904,7 @@ const ListUsersQuery = z.object({
 // can fail to bind JS numbers to `LIMIT ?` (ER_WRONG_ARGUMENTS in some
 // MySQL versions). With `query()` mysql2 escapes the number safely.
 // Also: MySQL's default collation (`utf8mb4_0900_ai_ci`) is case-insensitive,
-// so plain LIKE matches both 'Asyraf' and 'asyraf' without `LOWER(...)`.
+// so plain LIKE matches both 'Alex' and 'alex' without `LOWER(...)`.
 import mysql from 'mysql2/promise';
 const pool = mysql.createPool({ /* ... */ });
 
@@ -1481,7 +1481,7 @@ Indicators to check on each direct dependency:
 ```bash
 # Node
 npm view <pkg> time.modified deprecated
-npm install 2>&1 | grep -i 'deprecated'   # npm prints a warning for each deprecated package
+npm ci --ignore-scripts 2>&1 | grep -i 'deprecated'   # clean install from the lockfile (as in CI); npm warns per deprecated package
 npx snyk test                       # warns on unmaintained packages
 
 # PHP
@@ -3056,7 +3056,10 @@ A public API without documentation forces consumers to read source or guess. Onc
 # Requires eslint-plugin-jsdoc installed and added to eslint.config.js (flat config); the
 # rule below is a config-file rule (not a CLI one-liner override):
 #   import jsdoc from 'eslint-plugin-jsdoc';
-#   export default [{ plugins: { jsdoc }, rules: { 'jsdoc/require-jsdoc': ['error', { publicOnly: true }] } }];
+#   export default [{ files: ['**/*.{ts,tsx}'], plugins: { jsdoc },
+#     rules: { 'jsdoc/require-jsdoc': ['error', { publicOnly: true }] } }];
+# (merge into the config that already sets the typescript-eslint parser for .ts/.tsx;
+#  without `files`, a flat config only applies to .js/.mjs/.cjs)
 
 # PHP: public methods on public classes without docblocks
 # PHPStan does NOT natively flag missing docblocks — use PHP_CodeSniffer with a
@@ -3230,8 +3233,8 @@ Automate the watch:
 
 - **Effort:**
   - **S** — minor runtime bump within supported major
-  - **M** — major bump (Node 18 → 22, PHP 8.1 → 8.3)
-  - **L** — multiple majors at once (Node 14 → 22) — break into steps
+  - **M** — major bump (Node 22 → 24, PHP 8.3 → 8.4)
+  - **L** — multiple majors at once (Node 18 → 24) — break into steps
 - **When to pay down:**
   - **6 months before EOL:** start the upgrade
   - **3 months before EOL:** be done
@@ -3283,7 +3286,9 @@ public function failed(Exception $e)        // Laravel 10+ expects ?Throwable
 {
     // ...
 }
+```
 
+```tsx
 // ❌ React APIs removed in React 19
 import { render } from 'react-dom';
 render(<App />, document.getElementById('root'));   // ReactDOM.render: removed in 19
@@ -3312,7 +3317,7 @@ public function failed(?Throwable $e): void
 ```typescript
 // ✅ Current APIs
 import { createRoot } from 'react-dom/client';
-createRoot(document.getElementById('root')).render(<App />);
+createRoot(document.getElementById('root')!).render(<App />);
 
 function Button({ label }: { label: string }) { /* ... */ }   // TypeScript types instead of propTypes
 ```
@@ -3735,7 +3740,7 @@ function calculateShipping(order: Order): number {
 ```typescript
 // ✅ TODO with ticket, date, and owner (or no TODO at all)
 function calculateShipping(order: Order): number {
-  // Hardcoded $15 — international + premium discounts tracked in #1842 (asyraf, 2026-03)
+  // Hardcoded $15 — international + premium discounts tracked in #1842 (alex, 2026-03)
   return 15;
 }
 ```

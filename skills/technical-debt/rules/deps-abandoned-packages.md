@@ -24,7 +24,7 @@ Indicators to check on each direct dependency:
 ```bash
 # Node
 npm view <pkg> time.modified deprecated
-npm install 2>&1 | grep -i 'deprecated'   # npm prints a warning for each deprecated package
+npm ci --ignore-scripts 2>&1 | grep -i 'deprecated'   # clean install from the lockfile (as in CI); npm warns per deprecated package
 npx snyk test                       # warns on unmaintained packages
 
 # PHP

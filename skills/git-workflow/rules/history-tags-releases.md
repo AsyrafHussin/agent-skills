@@ -139,7 +139,7 @@ git tag -d v1.0.0
 git push origin --delete v1.0.0
 
 # Checkout specific tag
-git switch --detach v1.0.0  # older: git switch v1.0.0
+git switch --detach v1.0.0  # older: git checkout v1.0.0
 ```
 
 Best practices:

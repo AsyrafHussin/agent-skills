@@ -81,7 +81,7 @@ $middleware->validateCsrfTokens(except: [
 
 ### Inertia Handles CSRF Automatically
 
-Inertia v3 uses its own HTTP client (Axios is no longer shipped). It reads Laravel's `XSRF-TOKEN` cookie and sends it in the `X-XSRF-TOKEN` header on every same-origin request. Laravel's `VerifyCsrfToken` middleware accepts that header. Keep the `XSRF-TOKEN` cookie in place and do not rename it unless you also set `http.xsrfCookieName` / `http.xsrfHeaderName` in `createInertiaApp`.
+Inertia v3 uses its own HTTP client (Axios is no longer shipped). It reads Laravel's `XSRF-TOKEN` cookie and sends it in the `X-XSRF-TOKEN` header on every same-origin request. Laravel's CSRF middleware (`PreventRequestForgery` in Laravel 13; `VerifyCsrfToken` extends it) accepts that header. Keep the `XSRF-TOKEN` cookie in place and do not rename it unless you also set `http.xsrfCookieName` / `http.xsrfHeaderName` in `createInertiaApp`.
 
 ```tsx
 import { router, useForm, useHttp } from '@inertiajs/react';

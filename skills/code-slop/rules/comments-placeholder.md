@@ -28,7 +28,7 @@ Common AI-generated placeholders that should never reach `main`:
 
 These mean the AI produced scaffolding the developer was supposed to fill in. If they reach the PR, they signal the author shipped without reading.
 
-Distinct from properly-tagged debt markers — a `// TODO(#1234, asyraf): rewrite after Stripe v2 migration` with an owner, ticket, and concrete unblocking condition is *not* slop. That's tracked debt.
+Distinct from properly-tagged debt markers — a `// TODO(#1234, alex): rewrite after Stripe v2 migration` with an owner, ticket, and concrete unblocking condition is *not* slop. That's tracked debt.
 
 ## Incorrect
 
@@ -85,7 +85,7 @@ public function calculateRefund(Order $order): Money
 }
 
 // ✅ Or genuine, tracked work-in-progress with owner + ticket:
-// TODO(#1842, asyraf): cap refunds at original-charge-minus-shipping
+// TODO(#1842, alex): cap refunds at original-charge-minus-shipping
 public function calculateRefund(Order $order): Money
 {
     return $order->total->subtract($order->shippingCost);
