@@ -96,6 +96,6 @@ Transcription::fromStorage('audio.mp3')
 - **Multiple sources**: Generate from text, transcribe from path, storage, or upload
 - **Diarization**: Speaker-segmented transcripts for meetings and interviews
 - **Queueable**: Offload long audio processing to background workers
-- **Provider support**: TTS via OpenAI, ElevenLabs. STT via OpenAI, ElevenLabs, Mistral
+- **Provider support**: TTS via OpenAI, ElevenLabs, Gemini, Mistral, OpenRouter. STT via OpenAI, OpenAI Compatible, ElevenLabs, Groq, Mistral, Gemini, OpenRouter (provider support table, laravel/ai 1.4)
 
 Reference: [Laravel AI SDK — Audio](https://laravel.com/docs/13.x/ai-sdk#audio)

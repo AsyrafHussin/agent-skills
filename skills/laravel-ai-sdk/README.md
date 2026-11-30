@@ -1,13 +1,17 @@
 # Laravel AI SDK
 
-Comprehensive guide for building AI-powered features with the Laravel AI SDK (`laravel/ai`). 17 rules across 7 categories.
+Comprehensive guide for building AI-powered features with the Laravel AI SDK (`laravel/ai`). 19 rules across 7 categories.
 
-**Version:** 1.0.0
+**Version:** 1.1.0 (November 2026)
+
+**Targets:** `laravel/ai` ^1.0, tested on 1.4 (1.4.2)
 
 ## Overview
 
 This skill provides guidance for:
 - Creating and configuring AI agents
+- Step middleware, prompt caching, and token usage
+- Human approval for sensitive tools
 - Building custom tools and using provider tools
 - Generating images, audio, and transcriptions
 - Creating and querying vector embeddings
@@ -17,10 +21,10 @@ This skill provides guidance for:
 ## Categories
 
 ### 1. Agents (Critical)
-Create agents with instructions, tools, structured output, streaming, and middleware.
+Create agents with instructions, tools, structured output, streaming, step middleware, prompt caching, and usage tracking.
 
 ### 2. Tools (High)
-Build custom tools with JSON schemas. Use provider tools like WebSearch, WebFetch, FileSearch.
+Build custom tools with JSON schemas, require human approval for sensitive ones, and use provider tools like WebSearch, WebFetch, FileSearch.
 
 ### 3. Embeddings & Search (High)
 Generate embeddings, cache them, query with pgvector, and rerank results.
@@ -46,9 +50,11 @@ Fake agents, images, audio, embeddings, and vector stores. Assert prompts and ge
 | `agent-structured-output` | Agents | HIGH |
 | `agent-streaming-async` | Agents | HIGH |
 | `agent-middleware` | Agents | MEDIUM |
+| `agent-caching-usage` | Agents | MEDIUM |
 | `agent-anonymous` | Agents | MEDIUM |
 | `tool-create` | Tools | HIGH |
 | `tool-provider` | Tools | HIGH |
+| `tool-approval` | Tools | HIGH |
 | `embed-generate-cache` | Embeddings & Search | HIGH |
 | `embed-rerank` | Embeddings & Search | MEDIUM |
 | `media-images` | Media Generation | MEDIUM |

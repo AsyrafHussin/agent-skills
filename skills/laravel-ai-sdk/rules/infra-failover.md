@@ -9,7 +9,7 @@ tags: failover, provider, resilience, fallback
 
 **Impact: MEDIUM (Automatic fallback when AI providers fail)**
 
-Pass an array of providers to automatically failover when a service is down or rate-limited. Works with agents, images, and all other AI SDK features.
+Pass an array of providers (optionally with a model per provider) to fail over automatically when a provider is rate-limited, overloaded, out of credits, or unreachable. Works with agents, images, and the other AI SDK features. Failover is not a general retry: ordinary errors such as a bad request or validation error are thrown, not failed over.
 
 ## Bad Example
 
@@ -47,6 +47,34 @@ $response = (new SalesCoach)->prompt(
 ```
 
 ```php
+// Pick the model for each provider in the chain — key by the Lab enum's value
+// (enum cases cannot be PHP array keys)
+$response = (new SalesCoach)->prompt(
+    'Analyze this sales transcript...',
+    provider: [
+        Lab::Gemini->value => 'gemini-3-flash-preview',
+        Lab::DeepSeek->value => 'deepseek-v4-pro',
+    ],
+);
+```
+
+```php
+// Only FailoverableException types move to the next provider
+use Laravel\Ai\Exceptions\FailoverableException;
+use Laravel\Ai\Exceptions\InsufficientCreditsException;
+
+try {
+    $response = (new SalesCoach)->prompt('Analyze this...', provider: [Lab::OpenAI, Lab::Anthropic]);
+} catch (InsufficientCreditsException $e) {
+    // Every provider in the chain was out of credits or quota
+    report($e);
+} catch (FailoverableException $e) {
+    // Every provider was rate-limited, overloaded, or unreachable
+    report($e);
+}
+```
+
+```php
 // Failover for image generation
 use Laravel\Ai\Image;
 
@@ -81,9 +109,11 @@ $response = (new SalesCoach)->prompt(
 
 ## Why
 
-- **Resilience**: Automatic failover on service interruptions or rate limits
+- **Resilience**: Failover happens only on a `FailoverableException`: `RateLimitedException`, `ProviderOverloadedException`, `InsufficientCreditsException`, or `ProviderConnectionException` (connection failure). Bad requests and validation errors are not failed over
+- **Model per provider**: A plain list uses each provider's default model; an associative array keyed by `Lab::X->value` picks the model for each step of the chain
+- **1.4 change**: OpenAI billing, spend-limit, and quota errors (HTTP 429) now throw `InsufficientCreditsException` instead of `RateLimitedException` and are not retried after `Retry-After`; code that catches `RateLimitedException` for these should catch `InsufficientCreditsException` (catching `FailoverableException` is unaffected)
 - **Zero code changes**: Same agent, same prompt — just pass an array
 - **Per-provider config**: Each fallback can have its own options via `providerOptions()`
 - **Works everywhere**: Agents, images, audio, embeddings — all support failover
 
-Reference: [Laravel AI SDK — Failover](https://laravel.com/docs/13.x/ai-sdk#failover)
+Reference: [Laravel AI SDK — Failover](https://laravel.com/docs/13.x/ai-sdk#failover) · [Upgrade guide — 1.4](https://github.com/laravel/ai/blob/v1.4.2/UPGRADE.md)

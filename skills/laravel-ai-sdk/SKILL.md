@@ -4,14 +4,16 @@ description: Laravel AI SDK for building AI-powered features. Use when creating 
 license: MIT
 metadata:
   author: Laravel Community
-  version: "1.0.0"
+  version: "1.1.0"
   laravelVersion: "13.x"
   phpVersion: "8.3+"
 ---
 
 # Laravel AI SDK
 
-Comprehensive guide for building AI-powered features with the Laravel AI SDK (`laravel/ai`). Contains 17 rules across 7 categories covering agents, tools, media generation, embeddings, vector stores, and testing.
+Comprehensive guide for building AI-powered features with the Laravel AI SDK (`laravel/ai`). Contains 19 rules across 7 categories covering agents, tools, tool approval, media generation, embeddings, vector stores, and testing.
+
+**Version 1.1.0 (November 2026).** Targets `laravel/ai` ^1.0, tested on 1.4 (1.4.2).
 
 ## When to Apply
 
@@ -19,6 +21,8 @@ Reference these guidelines when:
 - Creating AI agents with instructions, tools, and structured output
 - Prompting agents with conversation context
 - Streaming or queueing agent responses
+- Writing step middleware, stopping runs, or tracking token usage and cost
+- Requiring human approval before a tool runs
 - Generating images, audio, or transcriptions
 - Creating and querying vector embeddings
 - Building RAG (retrieval-augmented generation) features
@@ -41,16 +45,18 @@ Reference these guidelines when:
 ### 1. Agents (CRITICAL)
 
 - `agent-create-configure` - Create agents with artisan, PHP attribute configuration
-- `agent-prompting` - Prompt agents, conversation context, RemembersConversations
+- `agent-prompting` - Prompt agents, conversation context, RemembersConversations, ownership check before `continue()`
 - `agent-structured-output` - Structured output with JSON schema
 - `agent-streaming-async` - Streaming, broadcasting, and queueing responses
-- `agent-middleware` - Agent middleware pipeline
+- `agent-middleware` - Step middleware (`PendingStep`), `then()` on `StepResponse`, `Stop::when()` / `Stop::unless()`
+- `agent-caching-usage` - `#[CacheInstructions]` / `#[CacheToolDefinitions]`, `inputTokens` / `outputTokens`, cost per token category
 - `agent-anonymous` - Anonymous agents for quick interactions
 
 ### 2. Tools (HIGH)
 
-- `tool-create` - Create custom tools with schema and handle method
-- `tool-provider` - Provider tools: WebSearch, WebFetch, FileSearch, SimilaritySearch
+- `tool-create` - Create custom tools with schema and `handle(Request $request)`; dependencies via the constructor
+- `tool-provider` - Provider tools: WebSearch, WebFetch, FileSearch, SimilaritySearch, and which providers run them
+- `tool-approval` - Human approval with `Approvable`, `InteractsWithApprovals`, `Decisions`, and a conversation ownership check
 
 ### 3. Embeddings & Search (HIGH)
 
@@ -68,7 +74,7 @@ Reference these guidelines when:
 
 ### 6. Infrastructure (MEDIUM)
 
-- `infra-failover` - Automatic provider failover for resilience
+- `infra-failover` - Failover on `FailoverableException` only, model per provider
 
 ### 7. Testing (HIGH)
 

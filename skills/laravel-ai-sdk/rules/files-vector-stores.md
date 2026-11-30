@@ -107,6 +107,7 @@ public function tools(): iterable
 - **Efficiency**: Store once, reference by ID — no repeated uploads
 - **RAG**: Vector stores + FileSearch enable knowledge-base-powered agents
 - **Metadata filtering**: Filter search results by author, date, department, etc.
-- **Provider support**: OpenAI, Anthropic, Gemini for file storage
+- **Provider support**: File storage via OpenAI, Anthropic, Gemini, Azure, OpenRouter; searching vector stores with `FileSearch` via OpenAI, Azure, Gemini, xAI (laravel/ai 1.4)
+- **Gemini imports block**: Adding a file to a Gemini store waits for the import to finish and throws `AiException` on failure or after five minutes, so add Gemini files from a queued job
 
 Reference: [Laravel AI SDK — Files](https://laravel.com/docs/13.x/ai-sdk#files)

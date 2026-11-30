@@ -1,11 +1,11 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "organization": "Laravel Community",
-  "date": "March 2026",
+  "date": "November 2026",
   "laravelVersion": "13.x",
   "phpVersion": "8.3+",
-  "rulesTotal": 17,
-  "abstract": "Comprehensive Laravel AI SDK guide for AI agents and LLMs. Contains 17 rules across 7 categories covering agent creation and configuration, custom and provider tools, embeddings and vector search, image and audio generation, file and vector store management, and testing with fakes and assertions. All examples use PHP 8.3 syntax and Laravel 13 conventions.",
+  "rulesTotal": 19,
+  "abstract": "Comprehensive Laravel AI SDK guide for AI agents and LLMs. Contains 19 rules across 7 categories covering agent creation and configuration, step middleware, prompt caching and token usage, custom and provider tools, human tool approval, embeddings and vector search, image and audio generation, file and vector store management, and testing with fakes and assertions. Targets laravel/ai ^1.0 (tested on 1.4). All examples use PHP 8.3 syntax and Laravel 13 conventions.",
   "references": [
     "https://laravel.com/docs/13.x/ai-sdk",
     "https://laravel.com/docs/13.x/queries#vector-similarity-clauses",
@@ -22,7 +22,7 @@
       "name": "Tools",
       "prefix": "tool",
       "impact": "HIGH",
-      "description": "Custom tools and provider tools for agents"
+      "description": "Custom tools, provider tools, and human tool approval"
     },
     {
       "name": "Embeddings & Search",
@@ -57,9 +57,12 @@
   ],
   "keyFeatures": [
     "Agent classes with instructions, tools, and structured output",
+    "Step middleware with PendingStep and Stop::when() / Stop::unless()",
+    "Prompt caching attributes and token usage (inputTokens / outputTokens) for cost tracking",
     "Conversation context with RemembersConversations",
     "Streaming responses with SSE and Vercel AI SDK protocol",
     "Custom tools with JSON schema validation",
+    "Human tool approval with Approvable, Decisions, and conversation ownership checks",
     "Provider tools: WebSearch, WebFetch, FileSearch, SimilaritySearch",
     "Image generation with storage and queueing",
     "Audio TTS and speech-to-text transcription",
@@ -68,5 +71,8 @@
     "File and vector store management for RAG",
     "Provider failover for resilience",
     "Comprehensive faking and assertion API for testing"
-  ]
+  ],
+  "packageVersions": {
+    "laravel/ai": "^1.0 (tested on 1.4.2)"
+  }
 }

@@ -37,15 +37,16 @@ namespace App\Ai\Tools;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
+use Stringable;
 
 class RandomNumberGenerator implements Tool
 {
-    public function description(): string
+    public function description(): Stringable|string
     {
         return 'Generate a cryptographically secure random number within a range.';
     }
 
-    public function handle(Request $request): string
+    public function handle(Request $request): Stringable|string
     {
         return (string) random_int($request['min'], $request['max']);
     }
@@ -62,6 +63,7 @@ class RandomNumberGenerator implements Tool
 
 ```php
 // Register tools on an agent
+use App\Ai\Tools\GetWeather;
 use App\Ai\Tools\RandomNumberGenerator;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\HasTools;
@@ -80,18 +82,21 @@ class SalesCoach implements Agent, HasTools
     {
         return [
             new RandomNumberGenerator,
+            app(GetWeather::class), // resolved by the container so its constructor dependencies are injected
         ];
     }
 }
 ```
 
 ```php
-// Tool with dependency injection — constructor and handle method
+// Tool with dependencies — inject them through the constructor only
 namespace App\Ai\Tools;
 
 use App\Repositories\WeatherRepository;
+use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
+use Stringable;
 
 class GetWeather implements Tool
 {
@@ -99,14 +104,16 @@ class GetWeather implements Tool
         private readonly WeatherRepository $weather,
     ) {}
 
-    public function description(): string
+    public function description(): Stringable|string
     {
         return 'Get current weather for a location.';
     }
 
-    public function handle(Request $request, WeatherRepository $weather): string
+    // The Tool contract is handle(Request $request): Stringable|string; an extra
+    // parameter here would be an incompatible signature (fatal error)
+    public function handle(Request $request): Stringable|string
     {
-        return $weather->getForecastFor($request['location']);
+        return $this->weather->getForecastFor($request['location']);
     }
 
     public function schema(JsonSchema $schema): array
@@ -120,11 +127,24 @@ class GetWeather implements Tool
 }
 ```
 
+```php
+// Validate arguments inside handle(); failures go back to the model as the tool result
+public function handle(Request $request): Stringable|string
+{
+    $validated = $request->validate([
+        'location' => 'required|string|max:100',
+    ]);
+
+    return $this->weather->getForecastFor($validated['location']);
+}
+```
+
 ## Why
 
 - **Structured**: JSON schema defines exact inputs the model can send
 - **Testable**: Tools are independent classes with clear inputs and outputs
-- **DI support**: Laravel container resolves constructor and handle dependencies
+- **DI support**: Dependencies go in the constructor; build the tool with `app(GetWeather::class)` (or inject it into the agent) so the container resolves them. Unlike Laravel MCP tools, `handle()` takes only the `Request`
+- **Self-correcting**: `$request->validate()` failures and thrown exceptions are returned to the model as the tool result, so it can retry or explain
 - **Composable**: Mix and match tools across different agents
 
 Reference: [Laravel AI SDK — Tools](https://laravel.com/docs/13.x/ai-sdk#tools)

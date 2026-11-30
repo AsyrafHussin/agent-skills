@@ -117,6 +117,7 @@ new SimilaritySearch(using: function (string $query) {
 ## Why
 
 - **Zero setup**: WebSearch and WebFetch are provider-native — no API keys or configuration
+- **Check the provider**: `WebSearch` runs on Anthropic, OpenAI, Azure, Gemini, xAI, Groq, OpenRouter (Groq: GPT-OSS models only, and it ignores `max`, `allow`, `location`); `WebFetch` only on Anthropic, Gemini, OpenRouter; `FileSearch` on OpenAI, Azure, Gemini, xAI (laravel/ai 1.4)
 - **Domain safety**: Restrict web search and fetch to trusted domains
 - **RAG-ready**: FileSearch + SimilaritySearch enable retrieval-augmented generation
 - **Composable**: Combine provider tools with custom tools on the same agent

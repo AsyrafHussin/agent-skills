@@ -38,8 +38,16 @@ test('generates product image', function () {
         return $prompt->contains('sunset') && $prompt->isLandscape();
     });
 
-    Image::assertNotGenerated('Missing prompt');
-    Image::assertNothingGenerated(); // fails — was generated
+    // assertNotGenerated() takes a closure (same for Audio, Transcription, Embeddings)
+    Image::assertNotGenerated(fn (ImagePrompt $prompt) => $prompt->contains('Missing prompt'));
+});
+
+test('skips image generation for drafts', function () {
+    Image::fake();
+
+    // ...code path that must not generate anything
+
+    Image::assertNothingGenerated();
 });
 ```
 
@@ -89,6 +97,8 @@ test('generates welcome audio', function () {
     Audio::assertGenerated(function (AudioPrompt $prompt) {
         return $prompt->contains('Welcome') && $prompt->isFemale();
     });
+
+    Audio::assertNotGenerated(fn (AudioPrompt $prompt) => $prompt->contains('Goodbye'));
 });
 ```
 
@@ -112,7 +122,7 @@ test('transcribes uploaded audio', function () {
 
 - **Fast**: No image/audio generation — tests run in milliseconds
 - **Deterministic**: Controlled fake responses every run
-- **Assertable**: Verify prompts, aspect ratios, voices, and diarization settings
+- **Assertable**: Verify prompts, aspect ratios, voices, and diarization settings; `assertNotGenerated()` / `assertNotQueued()` take a closure, not a string (only agents' `assertNotPrompted()` also accepts a string)
 - **Prevent leaks**: `preventStrayImages()` / `preventStrayAudio()` catch accidental real calls
 
 Reference: [Laravel AI SDK — Testing](https://laravel.com/docs/13.x/ai-sdk#testing)

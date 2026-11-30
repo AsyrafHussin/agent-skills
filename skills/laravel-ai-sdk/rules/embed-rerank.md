@@ -77,6 +77,6 @@ $reranked = $posts->rerank(
 - **Semantic relevance**: Reranking understands meaning, not just keywords
 - **Collection macro**: Works directly on Eloquent collections — `$posts->rerank(...)`
 - **Flexible input**: Single field, multiple fields, or custom closure
-- **Provider support**: Cohere and Jina for reranking
+- **Provider support**: Cohere, Jina, VoyageAI, Bedrock, OpenRouter (provider support table, laravel/ai 1.4)
 
 Reference: [Laravel AI SDK — Reranking](https://laravel.com/docs/13.x/ai-sdk#reranking)

@@ -46,7 +46,7 @@ use Laravel\Ai\Enums\Lab;
 $response = (new SalesCoach)->prompt(
     'Analyze this sales transcript...',
     provider: Lab::Anthropic,
-    model: 'claude-haiku-4-5-20251001',
+    model: 'claude-sonnet-5',
     timeout: 120,
 );
 ```
@@ -113,17 +113,32 @@ class SalesCoach implements Agent, Conversational
 $response = (new SalesCoach)->forUser($user)->prompt('Hello!');
 $conversationId = $response->conversationId;
 
-// Continue an existing conversation
+// Continue an existing conversation — continue() and continueOrStart() do NOT check
+// that $user owns $conversationId, so verify ownership of a client-supplied ID first
+use Laravel\Ai\Contracts\ConversationStore;
+
+$store = app(ConversationStore::class);
+
+abort_unless($store->conversationBelongsTo(
+    $conversationId, $user->getMorphClass(), $user->getKey()
+), 403);
+
 $response = (new SalesCoach)
     ->continue($conversationId, as: $user)
     ->prompt('Tell me more about that.');
+
+// Continue the given conversation, or start a new one when the ID is null
+$response = (new SalesCoach)
+    ->continueOrStart($conversationId, as: $user)
+    ->prompt('Hello!');
 ```
 
 ## Why
 
 - **Stateful conversations**: Users can have multi-turn conversations with agents
 - **Automatic persistence**: `RemembersConversations` stores messages to database
+- **Ownership is yours**: `continue()` / `continueOrStart()` trust the ID they are given; check `conversationBelongsTo()` (or a policy on the `Conversation` model) before continuing an ID from a request, or one user can read and extend another user's conversation
 - **Flexible context**: Implement `messages()` for custom storage (Redis, external API, etc.)
 - **Attachments**: Send documents and images alongside prompts
 
-Reference: [Laravel AI SDK — Prompting](https://laravel.com/docs/13.x/ai-sdk#prompting)
+Reference: [Laravel AI SDK — Prompting](https://laravel.com/docs/13.x/ai-sdk#prompting) · [Inspecting Stored Conversations](https://laravel.com/docs/13.x/ai-sdk#inspecting-stored-conversations)

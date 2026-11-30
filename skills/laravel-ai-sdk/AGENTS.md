@@ -1,21 +1,25 @@
 # Laravel AI SDK - Complete Guide
 
-**Version:** 1.0.0
+**Version:** 1.1.0
 **Laravel Version:** 13.x
 **PHP Version:** 8.3+
 **Organization:** Laravel Community
-**Date:** March 2026
+**Date:** November 2026
+**Targets:** `laravel/ai` ^1.0, tested on 1.4 (1.4.2)
 
 ## Overview
 
-Comprehensive guide for building AI-powered features with the Laravel AI SDK (`laravel/ai`). Contains 17 rules across 7 categories covering agents, tools, media generation, embeddings, files, infrastructure, and testing.
+Comprehensive guide for building AI-powered features with the Laravel AI SDK (`laravel/ai`). Contains 19 rules across 7 categories covering agents, tools, tool approval, media generation, embeddings, files, infrastructure, and testing.
 
 ### Key Features
 
 - Agent classes with instructions, tools, and structured output
-- Conversation context with RemembersConversations
+- Conversation context with RemembersConversations and ownership checks
+- Step middleware with PendingStep and Stop::when() / Stop::unless()
+- Prompt caching attributes and token usage for cost tracking
 - Streaming responses with SSE and Vercel AI SDK protocol
 - Custom tools with JSON schema validation
+- Human tool approval with Approvable and Decisions
 - Provider tools: WebSearch, WebFetch, FileSearch, SimilaritySearch
 - Image generation and audio TTS/STT
 - Vector embeddings with caching and reranking
@@ -28,7 +32,7 @@ Comprehensive guide for building AI-powered features with the Laravel AI SDK (`l
 This guide is organized into 7 categories, prioritized by their impact on AI-powered applications:
 
 1. **Agents** (CRITICAL) — Creating, configuring, and prompting AI agents
-2. **Tools** (HIGH) — Custom tools and provider tools for agents
+2. **Tools** (HIGH) — Custom tools, provider tools, and human tool approval
 3. **Embeddings & Search** (HIGH) — Vector embeddings, similarity search, and reranking
 4. **Media Generation** (MEDIUM) — Image generation, text-to-speech, and transcription
 5. **Files & Storage** (MEDIUM) — File storage with providers and vector stores for RAG
@@ -39,6 +43,7 @@ This guide is organized into 7 categories, prioritized by their impact on AI-pow
 
 - [Laravel AI SDK Documentation](https://laravel.com/docs/13.x/ai-sdk)
 - [Laravel AI SDK Repository](https://github.com/laravel/ai)
+- [Laravel AI SDK Upgrade Guide](https://github.com/laravel/ai/blob/v1.4.2/UPGRADE.md)
 
 ---
 
@@ -106,23 +111,25 @@ class SalesCoach implements Agent
 ```
 
 ```php
-// Configure with PHP attributes — provider, model, limits
+// Configure with PHP attributes — provider, model, steps, tokens, temperature, timeout, top-p
 use Laravel\Ai\Attributes\MaxSteps;
 use Laravel\Ai\Attributes\MaxTokens;
 use Laravel\Ai\Attributes\Model;
 use Laravel\Ai\Attributes\Provider;
 use Laravel\Ai\Attributes\Temperature;
 use Laravel\Ai\Attributes\Timeout;
+use Laravel\Ai\Attributes\TopP;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Enums\Lab;
 use Laravel\Ai\Promptable;
 
 #[Provider(Lab::Anthropic)]
-#[Model('claude-haiku-4-5-20251001')]
+#[Model('claude-sonnet-5')]
 #[MaxSteps(10)]
 #[MaxTokens(4096)]
 #[Temperature(0.7)]
 #[Timeout(120)]
+#[TopP(0.9)]
 class SalesCoach implements Agent
 {
     use Promptable;
@@ -170,7 +177,8 @@ class SalesCoach implements Agent, HasProviderOptions
 
 - **Provider-agnostic**: Switch between OpenAI, Anthropic, Gemini without code changes
 - **Testable**: Agents can be faked in tests — raw API calls cannot
-- **Declarative**: PHP attributes make configuration visible at the class level
+- **Declarative**: PHP attributes (`Provider`, `Model`, `MaxSteps`, `MaxTokens`, `Temperature`, `Timeout`, `TopP`) make configuration visible at the class level
+- **Predictable cost**: The model behind `UseCheapestModel` / `UseSmartestModel` may change between SDK releases; pin it with `#[Model]` when behavior and pricing must stay fixed
 - **Container-resolved**: `make()` injects dependencies automatically
 
 Reference: [Laravel AI SDK — Agents](https://laravel.com/docs/13.x/ai-sdk#agents)
@@ -224,7 +232,7 @@ use Laravel\Ai\Enums\Lab;
 $response = (new SalesCoach)->prompt(
     'Analyze this sales transcript...',
     provider: Lab::Anthropic,
-    model: 'claude-haiku-4-5-20251001',
+    model: 'claude-sonnet-5',
     timeout: 120,
 );
 ```
@@ -291,20 +299,35 @@ class SalesCoach implements Agent, Conversational
 $response = (new SalesCoach)->forUser($user)->prompt('Hello!');
 $conversationId = $response->conversationId;
 
-// Continue an existing conversation
+// Continue an existing conversation — continue() and continueOrStart() do NOT check
+// that $user owns $conversationId, so verify ownership of a client-supplied ID first
+use Laravel\Ai\Contracts\ConversationStore;
+
+$store = app(ConversationStore::class);
+
+abort_unless($store->conversationBelongsTo(
+    $conversationId, $user->getMorphClass(), $user->getKey()
+), 403);
+
 $response = (new SalesCoach)
     ->continue($conversationId, as: $user)
     ->prompt('Tell me more about that.');
+
+// Continue the given conversation, or start a new one when the ID is null
+$response = (new SalesCoach)
+    ->continueOrStart($conversationId, as: $user)
+    ->prompt('Hello!');
 ```
 
 ## Why
 
 - **Stateful conversations**: Users can have multi-turn conversations with agents
 - **Automatic persistence**: `RemembersConversations` stores messages to database
+- **Ownership is yours**: `continue()` / `continueOrStart()` trust the ID they are given; check `conversationBelongsTo()` (or a policy on the `Conversation` model) before continuing an ID from a request, or one user can read and extend another user's conversation
 - **Flexible context**: Implement `messages()` for custom storage (Redis, external API, etc.)
 - **Attachments**: Send documents and images alongside prompts
 
-Reference: [Laravel AI SDK — Prompting](https://laravel.com/docs/13.x/ai-sdk#prompting)
+Reference: [Laravel AI SDK — Prompting](https://laravel.com/docs/13.x/ai-sdk#prompting) · [Inspecting Stored Conversations](https://laravel.com/docs/13.x/ai-sdk#inspecting-stored-conversations)
 
 ---
 
@@ -495,28 +518,42 @@ Reference: [Laravel AI SDK — Streaming](https://laravel.com/docs/13.x/ai-sdk#s
 
 title: Agent Middleware
 impact: MEDIUM
-impactDescription: Intercept and modify prompts before they reach the provider
-tags: agent, middleware, logging, pipeline
+impactDescription: Intercept, change, or stop each generation step before it reaches the provider
+tags: agent, middleware, pending-step, stop, logging, pipeline
 ---
 
 ## Agent Middleware
 
-**Impact: MEDIUM (Intercept and modify prompts before they reach the provider)**
+**Impact: MEDIUM (Intercept, change, or stop each generation step before it reaches the provider)**
 
-Agent middleware intercepts prompts before they are sent to the AI provider. Use middleware for logging, token tracking, prompt modification, or response post-processing.
+Agent middleware wraps each generation step, not the whole run: a run that calls tools twice and then answers takes three steps and invokes each middleware three times. Use it for logging, token budgets, trimming tools or messages, or ending a run early. Since `laravel/ai` 1.0 the `handle()` method receives a `Laravel\Ai\PendingStep`; the older `AgentPrompt` / `AgentResponse` signature no longer works.
 
 ## Bad Example
 
 ```php
-// Logging scattered inside the agent or controller
-class SalesCoach implements Agent
+// Logging scattered inside the agent, and middleware written for the pre-1.0 run-level API
+use Laravel\Ai\Prompts\AgentPrompt;
+use Laravel\Ai\Responses\AgentResponse;
+
+class SupportAgent implements Agent
 {
     use Promptable;
 
     public function instructions(): string
     {
-        Log::info('SalesCoach prompted'); // Logging in wrong place
-        return 'You are a sales coach.';
+        Log::info('SupportAgent prompted'); // Runs whenever instructions are built, not per step
+        return 'You answer support tickets.';
+    }
+}
+
+class LogPrompts
+{
+    // Pre-1.0 signature: middleware no longer receives an AgentPrompt or an AgentResponse
+    public function handle(AgentPrompt $prompt, Closure $next)
+    {
+        return $next($prompt)->then(function (AgentResponse $response) {
+            // ...
+        });
     }
 }
 ```
@@ -529,42 +566,71 @@ class SalesCoach implements Agent
 namespace App\Ai\Middleware;
 
 use Closure;
-use Laravel\Ai\Prompts\AgentPrompt;
-use Laravel\Ai\Responses\AgentResponse;
+use Illuminate\Support\Facades\Log;
+use Laravel\Ai\Gateway\StepResponse;
+use Laravel\Ai\PendingStep;
 
 class LogPrompts
 {
-    public function handle(AgentPrompt $prompt, Closure $next)
+    public function handle(PendingStep $step, Closure $next)
     {
-        Log::info('Prompting agent', ['prompt' => $prompt->prompt]);
+        Log::info('Agent step', [
+            'step' => $step->number,
+            'model' => $step->model,
+            'input_tokens_so_far' => $step->usage->inputTokens,
+        ]);
 
-        return $next($prompt)->then(function (AgentResponse $response) {
-            Log::info('Agent responded', ['text' => $response->text]);
+        // then() runs once the model has answered this step, before its tool calls run
+        return $next($step)->then(function (StepResponse $response) {
+            Log::info('Agent step answered', ['text' => $response->text]);
         });
     }
 }
 ```
 
 ```php
-// Attach middleware to agent via HasMiddleware interface
+// Change the step: each with*() / onlyTools() / withoutTools() call returns a copy
+public function handle(PendingStep $step, Closure $next)
+{
+    if (! $step->isFirstStep()) {
+        $step = $step->withoutTools('SearchKnowledgeBase');
+    }
+
+    return $next($step);
+}
+```
+
+```php
+// Attach middleware via HasMiddleware, and stop runs with the built-in Stop middleware
 use App\Ai\Middleware\LogPrompts;
+use Illuminate\Support\Facades\Cache;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\HasMiddleware;
+use Laravel\Ai\Middleware\Stop;
+use Laravel\Ai\PendingStep;
 use Laravel\Ai\Promptable;
 
-class SalesCoach implements Agent, HasMiddleware
+class SupportAgent implements Agent, HasMiddleware
 {
     use Promptable;
 
+    public function __construct(public int $ticketId) {}
+
     public function instructions(): string
     {
-        return 'You are a sales coach.';
+        return 'You answer support tickets.';
     }
 
     public function middleware(): array
     {
         return [
             new LogPrompts,
+
+            // Stop before the next step when the user pressed "stop"...
+            Stop::when(fn (PendingStep $step) => Cache::has("ticket:{$this->ticketId}:stopped")),
+
+            // ...or once the run has used 50,000 input tokens
+            Stop::unless(fn (PendingStep $step) => $step->usage->inputTokens < 50_000),
         ];
     }
 }
@@ -572,12 +638,129 @@ class SalesCoach implements Agent, HasMiddleware
 
 ## Why
 
-- **Separation of concerns**: Logging, tracking, and modification outside agent logic
-- **Reusable**: Same middleware applied to multiple agents
-- **Pipeline**: Stack multiple middleware for complex requirements
-- **Post-processing**: `then()` on the response for after-prompt logic
+- **Per step**: Middleware sees every model call in a tool loop, with `$step->number`, `isFirstStep()`, `$step->isFinalStep`, the completed `$step->steps`, and their combined `$step->usage`
+- **Valid returns only**: Return `$next($step)`, a `StepResponse` (answer without calling the model, such as a cached reply), or `StepResult::stop()`; anything else throws a `LogicException`
+- **Stop cleanly**: `Stop::when()` / `Stop::unless()` end the run before the next model call; the response keeps the completed steps and usage, and a stopped stream finishes with `cancelled`
+- **Scoped changes**: `withMessages()` changes only what the current step sends; later steps and the stored conversation keep the full history
+- **Reusable**: The same middleware class can be attached to many agents
 
-Reference: [Laravel AI SDK — Middleware](https://laravel.com/docs/13.x/ai-sdk#middleware)
+Reference: [Laravel AI SDK — Middleware](https://laravel.com/docs/13.x/ai-sdk#middleware) · [Upgrade guide — Agent Middleware Wraps Each Generation Step](https://github.com/laravel/ai/blob/v1.4.2/UPGRADE.md)
+
+---
+
+title: Prompt Caching and Token Usage
+impact: MEDIUM
+impactDescription: Cut input cost with cache breakpoints and price each token category correctly
+tags: agent, prompt-caching, usage, tokens, cost, anthropic, bedrock
+---
+
+## Prompt Caching and Token Usage
+
+**Impact: MEDIUM (Cut input cost with cache breakpoints and price each token category correctly)**
+
+Every response carries a `usage` object. Since `laravel/ai` 1.0 the totals are `inputTokens` and `outputTokens` (renamed from `promptTokens` / `completionTokens`), and they include cached and reasoning tokens. OpenAI, Gemini, Groq, DeepSeek, and xAI cache repeated prompt prefixes automatically; the `anthropic` and `bedrock` providers cache only when asked, through the `CacheInstructions` and `CacheToolDefinitions` attributes.
+
+## Bad Example
+
+```php
+// Pre-1.0 property names, and one rate applied to every input token
+$response = (new SupportAgent)->prompt($ticket->body);
+
+$cost = $response->usage->promptTokens * $inputRate      // Property no longer exists
+    + $response->usage->completionTokens * $outputRate;  // Renamed to outputTokens
+
+// Caching instructions that change on every request: a new cache entry is
+// written (and paid for) each time and never read back
+#[CacheInstructions]
+class SupportAgent implements Agent
+{
+    use Promptable;
+
+    public function instructions(): string
+    {
+        return 'You answer support tickets. Today is '.now()->toDateString().'.';
+    }
+}
+```
+
+## Good Example
+
+```php
+// Stable instructions and tools: cache both so each conversation reads the prefix
+use Laravel\Ai\Attributes\CacheInstructions;
+use Laravel\Ai\Attributes\CacheToolDefinitions;
+use Laravel\Ai\Attributes\Provider;
+use Laravel\Ai\Contracts\Agent;
+use Laravel\Ai\Enums\Lab;
+use Laravel\Ai\Promptable;
+
+#[Provider(Lab::Anthropic)]
+#[CacheInstructions]
+#[CacheToolDefinitions]
+class SupportAgent implements Agent
+{
+    use Promptable;
+
+    public function instructions(): string
+    {
+        return 'You answer support tickets for an online store...';
+    }
+}
+
+// Anthropic can keep the prefix for an hour instead of five minutes.
+// An hour on instructions also needs an hour on tool definitions,
+// or an InvalidArgumentException is thrown.
+#[CacheInstructions('1h')]
+#[CacheToolDefinitions('1h')]
+class LongLivedSupportAgent implements Agent
+{
+    use Promptable;
+
+    public function instructions(): string
+    {
+        return 'You answer support tickets for an online store...';
+    }
+}
+
+// Instructions that change per request: cache only the tool definitions
+#[CacheToolDefinitions]
+class DatedSupportAgent implements Agent
+{
+    use Promptable;
+
+    public function instructions(): string
+    {
+        return 'You answer support tickets. Today is '.now()->toDateString().'.';
+    }
+}
+```
+
+```php
+// Price each input category separately; the cache counts are subsets of inputTokens
+$usage = (new SupportAgent)->prompt($ticket->body)->usage;
+
+$usage->inputTokens;            // Total, including cache reads and writes
+$usage->outputTokens;           // Total, including reasoning tokens
+$usage->cacheReadInputTokens;   // null when the provider does not report it
+$usage->cacheWriteInputTokens;
+$usage->reasoningTokens;
+
+$cost = $usage->uncachedInputTokens() * $baseRate
+    + ($usage->cacheReadInputTokens ?? 0) * $cacheReadRate
+    + ($usage->cacheWriteInputTokens ?? 0) * $cacheWriteRate
+    + $usage->outputTokens * $outputRate;
+```
+
+## Why
+
+- **Cheaper repeats**: A cache breakpoint after the instructions and tool definitions lets every conversation read that prefix at the cache rate instead of paying full price again
+- **Safe with failover**: Providers that do not support the attributes ignore them, so an agent can declare them while failing over to other providers
+- **Only cache what repeats**: A prefix that changes on every request writes a new entry each time and is never read; use `CacheToolDefinitions` alone when the instructions embed the date or the user
+- **Correct totals**: `inputTokens` / `outputTokens` replaced `promptTokens` / `completionTokens` in 1.0; stored `usage` rows written before the upgrade keep the old keys, so reports over history must read both
+- **Correct cost**: Cache reads, cache writes, and uncached input are billed at different rates; `uncachedInputTokens()` gives the base-rate share. Breakdown fields are `null`, not `0`, when a provider does not report them
+- **Budgets**: Combine with `Stop::unless(fn (PendingStep $step) => $step->usage->inputTokens < 50_000)` middleware to end a run before it overspends (see `agent-middleware`)
+
+Reference: [Laravel AI SDK — Prompt Caching](https://laravel.com/docs/13.x/ai-sdk#prompt-caching) · [Usage](https://laravel.com/docs/13.x/ai-sdk#usage) · [Upgrade guide — Token Usage Includes All Tokens](https://github.com/laravel/ai/blob/v1.4.2/UPGRADE.md)
 
 ---
 
@@ -697,15 +880,16 @@ namespace App\Ai\Tools;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
+use Stringable;
 
 class RandomNumberGenerator implements Tool
 {
-    public function description(): string
+    public function description(): Stringable|string
     {
         return 'Generate a cryptographically secure random number within a range.';
     }
 
-    public function handle(Request $request): string
+    public function handle(Request $request): Stringable|string
     {
         return (string) random_int($request['min'], $request['max']);
     }
@@ -722,6 +906,7 @@ class RandomNumberGenerator implements Tool
 
 ```php
 // Register tools on an agent
+use App\Ai\Tools\GetWeather;
 use App\Ai\Tools\RandomNumberGenerator;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\HasTools;
@@ -740,18 +925,21 @@ class SalesCoach implements Agent, HasTools
     {
         return [
             new RandomNumberGenerator,
+            app(GetWeather::class), // resolved by the container so its constructor dependencies are injected
         ];
     }
 }
 ```
 
 ```php
-// Tool with dependency injection — constructor and handle method
+// Tool with dependencies — inject them through the constructor only
 namespace App\Ai\Tools;
 
 use App\Repositories\WeatherRepository;
+use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
+use Stringable;
 
 class GetWeather implements Tool
 {
@@ -759,14 +947,16 @@ class GetWeather implements Tool
         private readonly WeatherRepository $weather,
     ) {}
 
-    public function description(): string
+    public function description(): Stringable|string
     {
         return 'Get current weather for a location.';
     }
 
-    public function handle(Request $request, WeatherRepository $weather): string
+    // The Tool contract is handle(Request $request): Stringable|string; an extra
+    // parameter here would be an incompatible signature (fatal error)
+    public function handle(Request $request): Stringable|string
     {
-        return $weather->getForecastFor($request['location']);
+        return $this->weather->getForecastFor($request['location']);
     }
 
     public function schema(JsonSchema $schema): array
@@ -780,11 +970,24 @@ class GetWeather implements Tool
 }
 ```
 
+```php
+// Validate arguments inside handle(); failures go back to the model as the tool result
+public function handle(Request $request): Stringable|string
+{
+    $validated = $request->validate([
+        'location' => 'required|string|max:100',
+    ]);
+
+    return $this->weather->getForecastFor($validated['location']);
+}
+```
+
 ## Why
 
 - **Structured**: JSON schema defines exact inputs the model can send
 - **Testable**: Tools are independent classes with clear inputs and outputs
-- **DI support**: Laravel container resolves constructor and handle dependencies
+- **DI support**: Dependencies go in the constructor; build the tool with `app(GetWeather::class)` (or inject it into the agent) so the container resolves them. Unlike Laravel MCP tools, `handle()` takes only the `Request`
+- **Self-correcting**: `$request->validate()` failures and thrown exceptions are returned to the model as the tool result, so it can retry or explain
 - **Composable**: Mix and match tools across different agents
 
 Reference: [Laravel AI SDK — Tools](https://laravel.com/docs/13.x/ai-sdk#tools)
@@ -909,11 +1112,155 @@ new SimilaritySearch(using: function (string $query) {
 ## Why
 
 - **Zero setup**: WebSearch and WebFetch are provider-native — no API keys or configuration
+- **Check the provider**: `WebSearch` runs on Anthropic, OpenAI, Azure, Gemini, xAI, Groq, OpenRouter (Groq: GPT-OSS models only, and it ignores `max`, `allow`, `location`); `WebFetch` only on Anthropic, Gemini, OpenRouter; `FileSearch` on OpenAI, Azure, Gemini, xAI (laravel/ai 1.4)
 - **Domain safety**: Restrict web search and fetch to trusted domains
 - **RAG-ready**: FileSearch + SimilaritySearch enable retrieval-augmented generation
 - **Composable**: Combine provider tools with custom tools on the same agent
 
 Reference: [Laravel AI SDK — Provider Tools](https://laravel.com/docs/13.x/ai-sdk#provider-tools)
+
+---
+
+title: Human Tool Approval
+impact: HIGH
+impactDescription: Pause the agent before a sensitive tool runs and resume only on a human decision
+tags: tool, approval, approvable, decisions, human-in-the-loop, conversation, authorization
+---
+
+## Human Tool Approval
+
+**Impact: HIGH (Pause the agent before a sensitive tool runs and resume only on a human decision)**
+
+Tools that refund money, delete records, or send messages should not run on the model's word alone. Implement `Approvable` and use `InteractsWithApprovals`: the agent pauses before the call, returns its pending approvals, and resumes when you prompt the same conversation with a `Decisions` instance. The paused turn's history must be available on resume, so use a `Conversational` agent (such as `RemembersConversations`) or pass the history with `withMessages()`; otherwise an `ApprovalNotResumableException` is thrown.
+
+## Bad Example
+
+```php
+// Irreversible tool runs as soon as the model calls it
+class RefundOrder implements Tool
+{
+    public function handle(Request $request): Stringable|string
+    {
+        Order::findOrFail($request['order_id'])->refund(); // No human in the loop
+
+        return 'Refunded.';
+    }
+}
+
+// Resuming from a client-supplied conversation ID with no ownership check:
+// paused turns are matched by conversation and tool call IDs, not by who paused them
+$response = (new SupportAgent)
+    ->continue($request->input('conversation_id'), as: $request->user())
+    ->prompt(Decisions::from($request->input('decisions')));
+```
+
+## Good Example
+
+```php
+namespace App\Ai\Tools;
+
+use App\Models\Order;
+use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Laravel\Ai\Approvals\Approval;
+use Laravel\Ai\Concerns\InteractsWithApprovals;
+use Laravel\Ai\Contracts\Approvable;
+use Laravel\Ai\Contracts\Tool;
+use Laravel\Ai\Tools\Request;
+use Stringable;
+
+class RefundOrder implements Approvable, Tool
+{
+    use InteractsWithApprovals;
+
+    public function description(): Stringable|string
+    {
+        return 'Refund an order in full.';
+    }
+
+    public function handle(Request $request): Stringable|string
+    {
+        Order::findOrFail($request['order_id'])->refund();
+
+        return "Refunded order [{$request['order_id']}].";
+    }
+
+    public function schema(JsonSchema $schema): array
+    {
+        return [
+            'order_id' => $schema->integer()->required(),
+        ];
+    }
+
+    // Optional: decide per call; approvable tools require approval by default
+    protected function needsApproval(Request $request): Approval|bool
+    {
+        return Order::findOrFail($request['order_id'])->total < 1000
+            ? false
+            : Approval::required('Refunds of 1,000 or more need a supervisor.');
+    }
+}
+```
+
+```php
+// Override per agent
+public function tools(): iterable
+{
+    return [
+        (new SendTicketReply)->withoutApproval(),
+        (new RefundOrder)->requireApproval('Refund review required.'),
+    ];
+}
+```
+
+```php
+// First turn: the run pauses and returns the pending calls
+$response = (new SupportAgent)
+    ->forUser($user)
+    ->prompt('Refund order 1234, the parcel never arrived.');
+
+if ($response->hasPendingApprovals()) {
+    foreach ($response->pendingApprovals as $approval) {
+        // $approval->id, $approval->tool, $approval->arguments, $approval->reason
+    }
+}
+```
+
+```php
+// Resume: check ownership, then send one decision per pending tool call ID
+use Laravel\Ai\Approvals\Decision;
+use Laravel\Ai\Approvals\Decisions;
+use Laravel\Ai\Contracts\ConversationStore;
+
+abort_unless(app(ConversationStore::class)->conversationBelongsTo(
+    $conversationId, $user->getMorphClass(), $user->getKey()
+), 403);
+
+$response = (new SupportAgent)
+    ->continue($conversationId, as: $user)
+    ->prompt(
+        Decisions::from([
+            'call_abc' => Decision::approve(),
+        ])->rejectRemaining('Not approved by the supervisor.'),
+    );
+```
+
+```php
+// After a page reload, list the pending calls without resuming the run
+foreach (app(ConversationStore::class)->pendingApprovalsFor($conversationId) as $approval) {
+    // $approval->id, $approval->tool, $approval->arguments, $approval->reason
+}
+```
+
+## Why
+
+- **Human in the loop**: The tool does not run until a person approves it; `Decision::edit([...])` can also change its arguments first
+- **Authorize the resume**: Paused turns are matched by conversation and pending tool call IDs, not by participant, so verify `conversationBelongsTo()` (or a policy on the `Conversation` model) before continuing an ID from the request (the included database store implements it; a custom store needs the `VerifiesConversationOwnership` contract)
+- **Every call needs a decision**: Unknown, missing, or already-resolved tool call IDs throw `ApprovalMismatchException`; use `approveRemaining()` / `rejectRemaining()` for the rest
+- **Reject with or without a result**: `Decision::reject('reason')` returns the reason to the model so it can keep answering; a rejection without a result stops the run
+- **Do not resubmit**: An approved tool's result is stored before the model continues; if generation then fails, continue with a normal text prompt instead of sending the same decisions again
+- **Works everywhere**: `prompt`, `stream`, `queue`, and the broadcast methods all support approval (`tool_approval_request` stream event, `ToolApprovalRequested` event for queued runs)
+
+Reference: [Laravel AI SDK — Human Tool Approval](https://laravel.com/docs/13.x/ai-sdk#human-tool-approval)
 
 ---
 
@@ -996,11 +1343,14 @@ $embeddings = Str::of('Napa Valley has great wine.')->toEmbeddings(cache: 3600);
 ```
 
 ```php
-// Enable global caching in config/ai.php
+// Enable global caching in config/ai.php (cached for 30 days)
 'caching' => [
     'embeddings' => [
         'cache' => true,
         'store' => env('CACHE_STORE', 'database'),
+        // true (default): one cache key per input, so a later batch reuses inputs it has
+        // seen even when the set or order changes; false: one key for the whole batch
+        'individually' => true,
     ],
 ],
 ```
@@ -1024,9 +1374,9 @@ $results = Document::query()
 ## Why
 
 - **Simple API**: `Str::of(...)->toEmbeddings()` — one line to generate
-- **Caching**: Avoid paying for identical embedding requests
+- **Caching**: Avoid paying for identical embedding requests; the key covers provider, model, dimensions, and input, and per-input keys (`individually`) let overlapping batches hit the cache
 - **Batch support**: Generate multiple embeddings in a single API call
-- **Provider-agnostic**: OpenAI, Gemini, Azure, Cohere, Mistral, Jina, VoyageAI
+- **Provider-agnostic**: OpenAI, OpenAI Compatible, Gemini, Azure, Bedrock, Cohere, Mistral, Jina, VoyageAI, Ollama, OpenRouter (provider support table, laravel/ai 1.4)
 
 Reference: [Laravel AI SDK — Embeddings](https://laravel.com/docs/13.x/ai-sdk#embeddings)
 
@@ -1110,7 +1460,7 @@ $reranked = $posts->rerank(
 - **Semantic relevance**: Reranking understands meaning, not just keywords
 - **Collection macro**: Works directly on Eloquent collections — `$posts->rerank(...)`
 - **Flexible input**: Single field, multiple fields, or custom closure
-- **Provider support**: Cohere and Jina for reranking
+- **Provider support**: Cohere, Jina, VoyageAI, Bedrock, OpenRouter (provider support table, laravel/ai 1.4)
 
 Reference: [Laravel AI SDK — Reranking](https://laravel.com/docs/13.x/ai-sdk#reranking)
 
@@ -1199,7 +1549,7 @@ Image::of('A donut sitting on the kitchen counter')
 - **Fluent API**: Chain aspect ratio, quality, and timeout in one expression
 - **Storage built-in**: `store()` and `storeAs()` save to your configured disk
 - **Queueable**: Offload generation to background workers
-- **Provider support**: OpenAI, Gemini, xAI
+- **Provider support**: OpenAI, Gemini, xAI, Azure, Bedrock, OpenRouter (provider support table, laravel/ai 1.4)
 
 Reference: [Laravel AI SDK — Images](https://laravel.com/docs/13.x/ai-sdk#images)
 
@@ -1302,7 +1652,7 @@ Transcription::fromStorage('audio.mp3')
 - **Multiple sources**: Generate from text, transcribe from path, storage, or upload
 - **Diarization**: Speaker-segmented transcripts for meetings and interviews
 - **Queueable**: Offload long audio processing to background workers
-- **Provider support**: TTS via OpenAI, ElevenLabs. STT via OpenAI, ElevenLabs, Mistral
+- **Provider support**: TTS via OpenAI, ElevenLabs, Gemini, Mistral, OpenRouter. STT via OpenAI, OpenAI Compatible, ElevenLabs, Groq, Mistral, Gemini, OpenRouter (provider support table, laravel/ai 1.4)
 
 Reference: [Laravel AI SDK — Audio](https://laravel.com/docs/13.x/ai-sdk#audio)
 
@@ -1416,7 +1766,8 @@ public function tools(): iterable
 - **Efficiency**: Store once, reference by ID — no repeated uploads
 - **RAG**: Vector stores + FileSearch enable knowledge-base-powered agents
 - **Metadata filtering**: Filter search results by author, date, department, etc.
-- **Provider support**: OpenAI, Anthropic, Gemini for file storage
+- **Provider support**: File storage via OpenAI, Anthropic, Gemini, Azure, OpenRouter; searching vector stores with `FileSearch` via OpenAI, Azure, Gemini, xAI (laravel/ai 1.4)
+- **Gemini imports block**: Adding a file to a Gemini store waits for the import to finish and throws `AiException` on failure or after five minutes, so add Gemini files from a queued job
 
 Reference: [Laravel AI SDK — Files](https://laravel.com/docs/13.x/ai-sdk#files)
 
@@ -1432,7 +1783,7 @@ tags: failover, provider, resilience, fallback
 
 **Impact: MEDIUM (Automatic fallback when AI providers fail)**
 
-Pass an array of providers to automatically failover when a service is down or rate-limited. Works with agents, images, and all other AI SDK features.
+Pass an array of providers (optionally with a model per provider) to fail over automatically when a provider is rate-limited, overloaded, out of credits, or unreachable. Works with agents, images, and the other AI SDK features. Failover is not a general retry: ordinary errors such as a bad request or validation error are thrown, not failed over.
 
 ## Bad Example
 
@@ -1470,6 +1821,34 @@ $response = (new SalesCoach)->prompt(
 ```
 
 ```php
+// Pick the model for each provider in the chain — key by the Lab enum's value
+// (enum cases cannot be PHP array keys)
+$response = (new SalesCoach)->prompt(
+    'Analyze this sales transcript...',
+    provider: [
+        Lab::Gemini->value => 'gemini-3-flash-preview',
+        Lab::DeepSeek->value => 'deepseek-v4-pro',
+    ],
+);
+```
+
+```php
+// Only FailoverableException types move to the next provider
+use Laravel\Ai\Exceptions\FailoverableException;
+use Laravel\Ai\Exceptions\InsufficientCreditsException;
+
+try {
+    $response = (new SalesCoach)->prompt('Analyze this...', provider: [Lab::OpenAI, Lab::Anthropic]);
+} catch (InsufficientCreditsException $e) {
+    // Every provider in the chain was out of credits or quota
+    report($e);
+} catch (FailoverableException $e) {
+    // Every provider was rate-limited, overloaded, or unreachable
+    report($e);
+}
+```
+
+```php
 // Failover for image generation
 use Laravel\Ai\Image;
 
@@ -1504,12 +1883,14 @@ $response = (new SalesCoach)->prompt(
 
 ## Why
 
-- **Resilience**: Automatic failover on service interruptions or rate limits
+- **Resilience**: Failover happens only on a `FailoverableException`: `RateLimitedException`, `ProviderOverloadedException`, `InsufficientCreditsException`, or `ProviderConnectionException` (connection failure). Bad requests and validation errors are not failed over
+- **Model per provider**: A plain list uses each provider's default model; an associative array keyed by `Lab::X->value` picks the model for each step of the chain
+- **1.4 change**: OpenAI billing, spend-limit, and quota errors (HTTP 429) now throw `InsufficientCreditsException` instead of `RateLimitedException` and are not retried after `Retry-After`; code that catches `RateLimitedException` for these should catch `InsufficientCreditsException` (catching `FailoverableException` is unaffected)
 - **Zero code changes**: Same agent, same prompt — just pass an array
 - **Per-provider config**: Each fallback can have its own options via `providerOptions()`
 - **Works everywhere**: Agents, images, audio, embeddings — all support failover
 
-Reference: [Laravel AI SDK — Failover](https://laravel.com/docs/13.x/ai-sdk#failover)
+Reference: [Laravel AI SDK — Failover](https://laravel.com/docs/13.x/ai-sdk#failover) · [Upgrade guide — 1.4](https://github.com/laravel/ai/blob/v1.4.2/UPGRADE.md)
 
 ---
 
@@ -1675,8 +2056,16 @@ test('generates product image', function () {
         return $prompt->contains('sunset') && $prompt->isLandscape();
     });
 
-    Image::assertNotGenerated('Missing prompt');
-    Image::assertNothingGenerated(); // fails — was generated
+    // assertNotGenerated() takes a closure (same for Audio, Transcription, Embeddings)
+    Image::assertNotGenerated(fn (ImagePrompt $prompt) => $prompt->contains('Missing prompt'));
+});
+
+test('skips image generation for drafts', function () {
+    Image::fake();
+
+    // ...code path that must not generate anything
+
+    Image::assertNothingGenerated();
 });
 ```
 
@@ -1726,6 +2115,8 @@ test('generates welcome audio', function () {
     Audio::assertGenerated(function (AudioPrompt $prompt) {
         return $prompt->contains('Welcome') && $prompt->isFemale();
     });
+
+    Audio::assertNotGenerated(fn (AudioPrompt $prompt) => $prompt->contains('Goodbye'));
 });
 ```
 
@@ -1749,7 +2140,7 @@ test('transcribes uploaded audio', function () {
 
 - **Fast**: No image/audio generation — tests run in milliseconds
 - **Deterministic**: Controlled fake responses every run
-- **Assertable**: Verify prompts, aspect ratios, voices, and diarization settings
+- **Assertable**: Verify prompts, aspect ratios, voices, and diarization settings; `assertNotGenerated()` / `assertNotQueued()` take a closure, not a string (only agents' `assertNotPrompted()` also accepts a string)
 - **Prevent leaks**: `preventStrayImages()` / `preventStrayAudio()` catch accidental real calls
 
 Reference: [Laravel AI SDK — Testing](https://laravel.com/docs/13.x/ai-sdk#testing)

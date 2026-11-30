@@ -78,11 +78,14 @@ $embeddings = Str::of('Napa Valley has great wine.')->toEmbeddings(cache: 3600);
 ```
 
 ```php
-// Enable global caching in config/ai.php
+// Enable global caching in config/ai.php (cached for 30 days)
 'caching' => [
     'embeddings' => [
         'cache' => true,
         'store' => env('CACHE_STORE', 'database'),
+        // true (default): one cache key per input, so a later batch reuses inputs it has
+        // seen even when the set or order changes; false: one key for the whole batch
+        'individually' => true,
     ],
 ],
 ```
@@ -106,8 +109,8 @@ $results = Document::query()
 ## Why
 
 - **Simple API**: `Str::of(...)->toEmbeddings()` — one line to generate
-- **Caching**: Avoid paying for identical embedding requests
+- **Caching**: Avoid paying for identical embedding requests; the key covers provider, model, dimensions, and input, and per-input keys (`individually`) let overlapping batches hit the cache
 - **Batch support**: Generate multiple embeddings in a single API call
-- **Provider-agnostic**: OpenAI, Gemini, Azure, Cohere, Mistral, Jina, VoyageAI
+- **Provider-agnostic**: OpenAI, OpenAI Compatible, Gemini, Azure, Bedrock, Cohere, Mistral, Jina, VoyageAI, Ollama, OpenRouter (provider support table, laravel/ai 1.4)
 
 Reference: [Laravel AI SDK — Embeddings](https://laravel.com/docs/13.x/ai-sdk#embeddings)

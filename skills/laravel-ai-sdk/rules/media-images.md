@@ -82,6 +82,6 @@ Image::of('A donut sitting on the kitchen counter')
 - **Fluent API**: Chain aspect ratio, quality, and timeout in one expression
 - **Storage built-in**: `store()` and `storeAs()` save to your configured disk
 - **Queueable**: Offload generation to background workers
-- **Provider support**: OpenAI, Gemini, xAI
+- **Provider support**: OpenAI, Gemini, xAI, Azure, Bedrock, OpenRouter (provider support table, laravel/ai 1.4)
 
 Reference: [Laravel AI SDK — Images](https://laravel.com/docs/13.x/ai-sdk#images)

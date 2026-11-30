@@ -63,23 +63,25 @@ class SalesCoach implements Agent
 ```
 
 ```php
-// Configure with PHP attributes — provider, model, limits
+// Configure with PHP attributes — provider, model, steps, tokens, temperature, timeout, top-p
 use Laravel\Ai\Attributes\MaxSteps;
 use Laravel\Ai\Attributes\MaxTokens;
 use Laravel\Ai\Attributes\Model;
 use Laravel\Ai\Attributes\Provider;
 use Laravel\Ai\Attributes\Temperature;
 use Laravel\Ai\Attributes\Timeout;
+use Laravel\Ai\Attributes\TopP;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Enums\Lab;
 use Laravel\Ai\Promptable;
 
 #[Provider(Lab::Anthropic)]
-#[Model('claude-haiku-4-5-20251001')]
+#[Model('claude-sonnet-5')]
 #[MaxSteps(10)]
 #[MaxTokens(4096)]
 #[Temperature(0.7)]
 #[Timeout(120)]
+#[TopP(0.9)]
 class SalesCoach implements Agent
 {
     use Promptable;
@@ -127,7 +129,8 @@ class SalesCoach implements Agent, HasProviderOptions
 
 - **Provider-agnostic**: Switch between OpenAI, Anthropic, Gemini without code changes
 - **Testable**: Agents can be faked in tests — raw API calls cannot
-- **Declarative**: PHP attributes make configuration visible at the class level
+- **Declarative**: PHP attributes (`Provider`, `Model`, `MaxSteps`, `MaxTokens`, `Temperature`, `Timeout`, `TopP`) make configuration visible at the class level
+- **Predictable cost**: The model behind `UseCheapestModel` / `UseSmartestModel` may change between SDK releases; pin it with `#[Model]` when behavior and pricing must stay fixed
 - **Container-resolved**: `make()` injects dependencies automatically
 
 Reference: [Laravel AI SDK — Agents](https://laravel.com/docs/13.x/ai-sdk#agents)
