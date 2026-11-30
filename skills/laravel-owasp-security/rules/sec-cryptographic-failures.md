@@ -2,7 +2,7 @@
 title: Prevent Cryptographic Failures
 impact: CRITICAL
 impactDescription: Prevents plaintext credential storage and sensitive data exposure
-tags: security, cryptography, hashing, encryption, owasp-a02
+tags: security, cryptography, hashing, encryption, owasp-a04
 ---
 
 ## Prevent Cryptographic Failures
@@ -13,7 +13,7 @@ tags: security, cryptography, hashing, encryption, owasp-a02
 
 - **Risk**: Plaintext or weakly hashed passwords are trivially cracked on any data breach. Unencrypted API keys in the database are exposed to any SQL dump
 - **Impact**: Full account takeover, payment gateway compromise, third-party service abuse
-- **OWASP**: A02:2021 — covers all forms of weak, missing, or misapplied cryptography
+- **OWASP**: A04:2025 — Cryptographic Failures; covers all forms of weak, missing, or misapplied cryptography
 
 ## Incorrect
 
@@ -46,7 +46,7 @@ $hashedPassword = sha1($request->password);
 <?php
 
 // ❌ API secret stored as plaintext in the database
-Setting::set('toyyibpay_secret_key', $request->secret_key);  // Plaintext in DB
+Setting::set('payment_gateway_secret_key', $request->secret_key);  // Plaintext in DB
 // Now any SQL dump or DB read exposes the secret key
 ```
 
@@ -107,10 +107,10 @@ class Setting extends Model
 }
 
 // ✅ Or use Crypt facade manually
-Setting::set('toyyibpay_secret_key', Crypt::encryptString($request->secret_key));
+Setting::set('payment_gateway_secret_key', Crypt::encryptString($request->secret_key));
 
 // Decrypt on read
-$secretKey = Crypt::decryptString(Setting::get('toyyibpay_secret_key'));
+$secretKey = Crypt::decryptString(Setting::get('payment_gateway_secret_key'));
 ```
 
 ### Use Signed URLs for Sensitive One-Time Actions
@@ -148,10 +148,10 @@ class SettingsController extends Controller
 {
     public function index(): Response
     {
-        $secretKey = Crypt::decryptString(Setting::get('toyyibpay_secret_key', ''));
+        $secretKey = Crypt::decryptString(Setting::get('payment_gateway_secret_key', ''));
 
         return Inertia::render('admin/settings/index', [
-            'toyyibpay' => [
+            'payment_gateway' => [
                 'secret_key_set'    => $secretKey !== '',
                 'secret_key_masked' => $secretKey !== ''
                     ? substr($secretKey, 0, 4) . str_repeat('*', 12)
@@ -172,4 +172,4 @@ class SettingsController extends Controller
 | `URL::signedRoute()` | Password reset, email verify links |
 | `URL::temporarySignedRoute()` | Time-limited one-time links |
 
-Reference: [Laravel Encryption](https://laravel.com/docs/13.x/encryption) | [OWASP A02:2021](https://owasp.org/Top10/A02_2021-Cryptographic_Failures/)
+Reference: [Laravel Encryption](https://laravel.com/docs/13.x/encryption) | [OWASP A04:2025](https://top10.owasp.org/2025/A04_2025-Cryptographic_Failures/)

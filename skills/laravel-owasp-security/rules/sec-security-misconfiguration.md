@@ -2,7 +2,7 @@
 title: Prevent Security Misconfiguration
 impact: HIGH
 impactDescription: Prevents information disclosure, header-based attacks, and environment exposure
-tags: security, misconfiguration, headers, cors, env, csp, owasp-a05
+tags: security, misconfiguration, headers, cors, env, csp, owasp-a02
 ---
 
 ## Prevent Security Misconfiguration
@@ -13,7 +13,7 @@ tags: security, misconfiguration, headers, cors, env, csp, owasp-a05
 
 - **Risk**: Misconfigured environments expose stack traces, skip security headers, or allow any origin to call your API
 - **Impact**: Attacker reads full stack traces (file paths, DB credentials hinted), clickjacks the app, or calls authenticated API endpoints from any domain
-- **OWASP**: A05:2021 — Security Misconfiguration
+- **OWASP**: A02:2025 — Security Misconfiguration (includes active debug code, verbose errors, missing security headers, permissive cross-domain policy, and cookies without `HttpOnly`/`Secure`)
 
 ## Incorrect — Debug Mode in Production
 
@@ -171,4 +171,4 @@ return [
 | `allowed_origins: ['https://...']` | CORS — never use `*` for authenticated routes |
 | CDN handles HSTS, X-Frame, X-Content-Type | Avoid duplicate headers when behind Cloudflare |
 
-Reference: [OWASP Secure Headers](https://owasp.org/www-project-secure-headers/) | [MDN Content-Security-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP)
+Reference: [OWASP A02:2025](https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/) | [OWASP Secure Headers](https://owasp.org/www-project-secure-headers/) | [MDN Content-Security-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP)

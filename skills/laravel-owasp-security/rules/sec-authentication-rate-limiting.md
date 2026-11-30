@@ -13,7 +13,7 @@ tags: security, authentication, rate-limiting, throttle, session, owasp-a07
 
 - **Risk**: Without rate limiting, attackers can attempt thousands of passwords per minute. Without session regeneration, session fixation allows an attacker to set a victim's session ID before login and hijack it after
 - **Impact**: Account takeover, credential stuffing at scale, session hijacking
-- **OWASP**: A07:2021 — Identification and Authentication Failures
+- **OWASP**: A07:2025 — Authentication Failures (renamed from Identification and Authentication Failures)
 
 ## Incorrect — No Rate Limiting
 
@@ -91,7 +91,7 @@ Route::post('registrations/{registration}/payment', [PaymentController::class, '
     ->name('student.payments.store');
 
 // ✅ Throttle on webhook callbacks
-Route::post('webhooks/toyyibpay', [ToyyibPayController::class, 'callback'])
+Route::post('webhooks/payments', [PaymentGatewayController::class, 'callback'])
     ->middleware('throttle:60,1');
 ```
 
@@ -215,4 +215,4 @@ return [
 | `session()->invalidate()` | Always call on logout |
 | `SESSION_LIFETIME=30` | Reduce idle session window |
 
-Reference: [Laravel Authentication](https://laravel.com/docs/13.x/authentication) | [Laravel Rate Limiting](https://laravel.com/docs/13.x/rate-limiting)
+Reference: [Laravel Authentication](https://laravel.com/docs/13.x/authentication) | [Laravel Rate Limiting](https://laravel.com/docs/13.x/rate-limiting) | [OWASP A07:2025](https://top10.owasp.org/2025/A07_2025-Authentication_Failures/)

@@ -2,7 +2,7 @@
 title: Prevent SQL Injection and Mass Assignment
 impact: CRITICAL
 impactDescription: Prevents database compromise and unauthorized field manipulation
-tags: security, sql-injection, mass-assignment, eloquent, owasp-a03
+tags: security, sql-injection, mass-assignment, eloquent, owasp-a05, owasp-a08
 ---
 
 ## Prevent SQL Injection and Mass Assignment
@@ -14,7 +14,7 @@ tags: security, sql-injection, mass-assignment, eloquent, owasp-a03
 - **Risk (SQL Injection)**: Attackers read, modify, or delete any data in the database, or execute OS commands, by injecting SQL into raw queries
 - **Risk (Mass Assignment)**: Attackers set fields they should not have access to — `is_admin`, `role`, `user_id` — by sending extra POST parameters
 - **Impact**: Full database exfiltration, privilege escalation, unauthorized data modification
-- **OWASP**: A03:2021 — Injection
+- **OWASP**: A05:2025 — Injection (SQL injection, CWE-89). Mass assignment (CWE-915) is mapped to A08:2025 Software or Data Integrity Failures
 
 ## Incorrect — SQL Injection
 
@@ -204,4 +204,4 @@ class NewPasswordController extends Controller
 | `$request->validated()` | Mass operations in controllers |
 | Set `user_id` explicitly | Ownership fields — never in fillable |
 
-Reference: [OWASP Laravel Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Laravel_Cheat_Sheet.html) | [Laravel Eloquent Mass Assignment](https://laravel.com/docs/13.x/eloquent#mass-assignment)
+Reference: [OWASP Laravel Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Laravel_Cheat_Sheet.html) | [Laravel Eloquent Mass Assignment](https://laravel.com/docs/13.x/eloquent#mass-assignment) | [OWASP A05:2025](https://top10.owasp.org/2025/A05_2025-Injection/)

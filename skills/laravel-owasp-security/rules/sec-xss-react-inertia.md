@@ -2,7 +2,7 @@
 title: Prevent XSS in React and Inertia.js
 impact: HIGH
 impactDescription: Prevents script injection that executes in users' browsers
-tags: security, xss, react, inertia, dompurify, owasp-a03
+tags: security, xss, react, inertia, dompurify, owasp-a05
 ---
 
 ## Prevent XSS in React and Inertia.js
@@ -13,7 +13,7 @@ tags: security, xss, react, inertia, dompurify, owasp-a03
 
 - **Risk**: Attackers inject `<script>` tags or event handlers into user-rendered HTML that execute in the browser of every user who views the infected content
 - **Impact**: Session hijacking, credential theft, malicious redirects, defacement
-- **OWASP**: A03:2021 — applies to React even though React auto-escapes JSX expressions
+- **OWASP**: A05:2025 — Injection (XSS, CWE-79); applies to React even though React auto-escapes JSX expressions
 
 React auto-escapes `{variable}` expressions. However, `dangerouslySetInnerHTML` bypasses this entirely. Any teacher-entered, admin-entered, or user-generated rich text rendered with `dangerouslySetInnerHTML` without sanitization is a stored XSS vulnerability.
 

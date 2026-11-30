@@ -1,8 +1,8 @@
 # Laravel OWASP Security — Full Compiled Reference
 
-OWASP Top 10 security audit checklist and secure coding reference for Laravel 13 + React/Inertia.js applications.
+OWASP Top 10:2025 security audit checklist and secure coding reference for Laravel 13 + React/Inertia.js applications.
 
-**Version:** 1.0.3 | **Laravel:** 13.x | **PHP:** 8.3+ | **Author:** AsyrafHussin
+**Version:** 1.1.0 | **Updated:** November 2026 | **OWASP:** Top 10:2025 | **Laravel:** 13.x | **PHP:** 8.3+ | **Author:** AsyrafHussin
 
 ---
 
@@ -33,9 +33,9 @@ State at the top of report:
 
 ---
 
-## Section 1: Broken Access Control (A01:2021) — CRITICAL
+## Section 1: Broken Access Control (A01:2025) — CRITICAL
 
-The most common critical vulnerability. Attackers access other users' records, perform admin actions, or escalate privileges by manipulating IDs or bypassing role checks.
+The most common critical vulnerability. Attackers access other users' records, perform admin actions, or escalate privileges by manipulating IDs or bypassing role checks. In the Top 10:2025, SSRF (CWE-918) is rolled into this category, and CSRF (CWE-352) and open redirect (CWE-601) are mapped here too.
 
 ### Checklist
 
@@ -44,6 +44,20 @@ The most common critical vulnerability. Attackers access other users' records, p
 - [ ] No direct object reference without ownership check
 - [ ] Gates and Policies used to authorize resource access
 - [ ] Frontend role checks are mirrored server-side — never rely on React UI checks alone
+
+**CSRF (CWE-352):**
+- [ ] `VerifyCsrfToken` active in web group
+- [ ] Only external webhook routes excluded
+- [ ] `@csrf` in all Blade forms
+- [ ] Inertia `X-XSRF-TOKEN` not disabled
+
+**SSRF (CWE-918):**
+- [ ] No `Http::get($request->input('url'))` with unvalidated URLs
+- [ ] User-supplied URLs validated against allowlist or scheme check
+- [ ] Internal network addresses blocked from user-supplied URLs
+
+**Open Redirect (CWE-601):**
+- [ ] No `redirect($request->input('url'))` with unvalidated URLs
 
 ### Incorrect
 
@@ -72,9 +86,99 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
 $this->authorize('view', $payment);
 ```
 
+### CSRF
+
+```php
+// ✅ Only exclude external webhooks
+$middleware->validateCsrfTokens(except: ['/webhooks/payments']);
+```
+
+```tsx
+// ✅ Inertia handles CSRF automatically (v3 built-in client sends X-XSRF-TOKEN)
+router.post('/profile', data);
+const { post } = useForm(data);
+post('/profile');
+```
+
+### SSRF
+
+```php
+// ❌ SSRF vulnerability
+Http::get($request->input('url'));
+
+// ✅ Allowlist-validated
+$allowedHosts = ['api.payments.example.com', 'sandbox.payments.example.com'];
+$host = parse_url($url, PHP_URL_HOST);
+abort_unless(in_array($host, $allowedHosts), 422, 'Invalid URL.');
+Http::get($url);
+```
+
 ---
 
-## Section 2: Cryptographic Failures (A02:2021) — CRITICAL
+## Section 2: Security Misconfiguration (A02:2025) — HIGH
+
+Misconfigured environments expose stack traces and leave browser protections disabled. Cookies without `HttpOnly` or `Secure` (CWE-1004, CWE-614) are mapped here in 2025.
+
+### Checklist
+
+- [ ] `APP_DEBUG=false` in production
+- [ ] `.env` in `.gitignore` and never committed
+- [ ] Database uses a restricted user — not root/admin
+- [ ] `APP_KEY` set and unique per environment
+- [ ] CORS `allowed_origins` not `['*']` for authenticated routes
+- [ ] Security headers middleware active (CSP, X-Frame-Options, HSTS, etc.)
+
+**Cookies:**
+- [ ] `http_only = true` in `config/session.php`
+- [ ] `same_site = lax` or `strict`
+- [ ] `secure = null` or `true` (HTTPS only)
+- [ ] `EncryptCookies` middleware active
+
+### Correct
+
+```php
+// .env (production)
+APP_ENV=production
+APP_DEBUG=false
+DB_USERNAME=app_user  // Not root
+
+// config/cors.php
+'allowed_origins' => ['https://yourdomain.com'],
+
+// SecurityHeaders middleware — CSP with nonce
+$nonce = Vite::useCspNonce();
+$response->headers->set('Content-Security-Policy', implode('; ', [
+    "default-src 'self'",
+    "script-src 'self' 'nonce-{$nonce}'",
+    "style-src 'self' 'unsafe-inline' https://fonts.bunny.net",
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+]));
+```
+
+---
+
+## Section 3: Software Supply Chain Failures (A03:2025) — MEDIUM
+
+Expands the 2021 Vulnerable & Outdated Components category to the whole chain: dependencies, build systems, and distribution.
+
+### Checklist
+
+- [ ] `composer audit` passes with no known CVEs
+- [ ] `npm audit` passes with no known CVEs
+- [ ] Laravel framework on supported version
+- [ ] Lock files committed so transitive dependencies are pinned and audited
+- [ ] Packages only from official registries (Packagist, npm)
+- [ ] CI/CD secrets and deploy keys scoped, not readable by untrusted pull requests
+
+```bash
+composer audit
+npm audit
+```
+
+---
+
+## Section 4: Cryptographic Failures (A04:2025) — CRITICAL
 
 Weak or missing cryptography exposes passwords, API keys, and sensitive data on any breach.
 
@@ -96,7 +200,7 @@ User::create(['password' => $request->password]);
 $hash = md5($request->password);
 
 // ❌ API key in plaintext DB column
-Setting::set('toyyibpay_secret_key', $request->secret_key);
+Setting::set('payment_gateway_secret_key', $request->secret_key);
 ```
 
 ### Correct
@@ -116,9 +220,9 @@ Route::get('/email/verify/{id}/{hash}', [VerifyEmailController::class, '__invoke
 
 ---
 
-## Section 3: Injection (A03:2021) — CRITICAL
+## Section 5: Injection (A05:2025) — CRITICAL
 
-SQL injection allows database exfiltration. Mass assignment allows setting fields like `is_admin`. XSS (also A03) allows script execution via user-supplied content.
+SQL injection allows database exfiltration. XSS (CWE-79, also A05) allows script execution via user-supplied content. Mass assignment (CWE-915) is mapped to A08:2025 in the Top 10:2025; its checks stay here with the other input-handling checks and are repeated in Section 8.
 
 ### Checklist
 
@@ -187,7 +291,7 @@ const safeUrl = url.startsWith('https://') || url.startsWith('http://') ? url : 
 
 ---
 
-## Section 4: Insecure Design (A04:2021) — HIGH
+## Section 6: Insecure Design (A06:2025) — HIGH
 
 Missing server-side business logic controls allow clients to manipulate prices, bypass payments, or perform unauthorized bulk operations.
 
@@ -197,7 +301,7 @@ Missing server-side business logic controls allow clients to manipulate prices, 
 - [ ] Sensitive operations require secondary confirmation (e.g. password re-entry for account deletion)
 - [ ] No mass action endpoints without per-item authorization check
 - [ ] Admin-only features isolated behind separate middleware — not just hidden in the UI
-- [ ] Payment amounts and enrollment states calculated server-side, not passed as form inputs
+- [ ] Payment amounts and order states calculated server-side, not passed as form inputs
 
 ### Incorrect
 
@@ -225,61 +329,9 @@ Route::middleware(['auth', 'role:admin'])
 
 ---
 
-## Section 5: Security Misconfiguration (A05:2021) — HIGH
+## Section 7: Authentication Failures (A07:2025) — HIGH
 
-Misconfigured environments expose stack traces and leave browser protections disabled.
-
-### Checklist
-
-- [ ] `APP_DEBUG=false` in production
-- [ ] `.env` in `.gitignore` and never committed
-- [ ] Database uses a restricted user — not root/admin
-- [ ] `APP_KEY` set and unique per environment
-- [ ] CORS `allowed_origins` not `['*']` for authenticated routes
-- [ ] Security headers middleware active (CSP, X-Frame-Options, HSTS, etc.)
-
-### Correct
-
-```php
-// .env (production)
-APP_ENV=production
-APP_DEBUG=false
-DB_USERNAME=app_user  // Not root
-
-// config/cors.php
-'allowed_origins' => ['https://yourdomain.com'],
-
-// SecurityHeaders middleware — CSP with nonce
-$nonce = Vite::useCspNonce();
-$response->headers->set('Content-Security-Policy', implode('; ', [
-    "default-src 'self'",
-    "script-src 'self' 'nonce-{$nonce}'",
-    "style-src 'self' 'unsafe-inline' https://fonts.bunny.net",
-    "object-src 'none'",
-    "frame-ancestors 'none'",
-]));
-```
-
----
-
-## Section 6: Vulnerable & Outdated Components (A06:2021) — MEDIUM
-
-### Checklist
-
-- [ ] `composer audit` passes with no known CVEs
-- [ ] `npm audit` passes with no known CVEs
-- [ ] Laravel framework on supported version
-
-```bash
-composer audit
-npm audit
-```
-
----
-
-## Section 7: Identification & Authentication Failures (A07:2021) — HIGH
-
-Brute force and session fixation are prevented by throttling and session regeneration. Cookie misconfiguration allows session theft.
+Brute force and session fixation are prevented by throttling and session regeneration. Cookie flags (`HttpOnly`, `Secure`) are checked in Section 2.
 
 ### Checklist
 
@@ -291,12 +343,9 @@ Brute force and session fixation are prevented by throttling and session regener
 - [ ] `session()->invalidate()` called on logout
 - [ ] `SESSION_LIFETIME` set to 30 minutes or less
 
-**Cookie & Session:**
-- [ ] `http_only = true` in `config/session.php`
-- [ ] `same_site = lax` or `strict`
-- [ ] `secure = null` or `true` (HTTPS only)
+**Session:**
 - [ ] `lifetime = 30` (not 120)
-- [ ] `EncryptCookies` middleware active
+- [ ] `domain = null` unless subdomains are needed
 
 ### Correct
 
@@ -325,66 +374,77 @@ public function throttleKey(): string
 
 ---
 
-## Section 8: Software & Data Integrity Failures (A08:2021) — HIGH
+## Section 8: Software or Data Integrity Failures (A08:2025) — HIGH
 
-CSRF allows attackers to forge state-changing requests. Unsafe deserialization allows remote code execution.
+Unsafe deserialization allows remote code execution. Mass assignment (CWE-915) lets attackers set fields like `is_admin`. Scripts loaded without an integrity check can be swapped.
 
 ### Checklist
 
-**CSRF:**
-- [ ] `VerifyCsrfToken` active in web group
-- [ ] Only external webhook routes excluded
-- [ ] `@csrf` in all Blade forms
-- [ ] Inertia `X-XSRF-TOKEN` not disabled
+**Mass Assignment (CWE-915):**
+- [ ] No `$request->all()` in `create()`, `fill()`, `update()`
+- [ ] No `forceFill()` with unvalidated input
+- [ ] Models define `$fillable` explicitly
+- [ ] Controllers use `$request->validated()`
 
-**Deserialization:**
+**Deserialization & Untrusted Code:**
 - [ ] No `unserialize($request->input(...))`
 - [ ] No `eval($request->input(...))`
 - [ ] No `extract($request->all())`
-
-### Correct
-
-```php
-// ✅ Only exclude external webhooks
-$middleware->validateCsrfTokens(except: ['/webhooks/toyyibpay']);
-```
-
-```tsx
-// ✅ Inertia handles CSRF automatically
-router.post('/profile', data);
-const { post } = useForm(data);
-post('/profile');
-```
+- [ ] External CDN scripts use Subresource Integrity
+- [ ] Webhooks verified by signature
 
 ---
 
-## Section 9: Security Logging & Monitoring Failures (A09:2021) — MEDIUM
+## Section 9: Security Logging and Alerting Failures (A09:2025) — MEDIUM
 
 ### Checklist
 
 - [ ] Failed login attempts logged
 - [ ] Payment failures and exceptions logged
 - [ ] No raw passwords or secrets in log entries
-- [ ] Monitoring in place (Telescope, Sentry, or similar)
+- [ ] Monitoring in place (Telescope, Sentry, or similar) and it alerts someone
 
 ---
 
-## Section 10: Server-Side Request Forgery — SSRF (A10:2021) — HIGH
+## Section 10: Mishandling of Exceptional Conditions (A10:2025) — HIGH
+
+New in 2025. The application fails to prevent, detect, or respond to errors and unusual conditions: it leaks details in error messages, fails open, or leaves half-finished work behind.
 
 ### Checklist
 
-- [ ] No `Http::get($request->input('url'))` with unvalidated URLs
-- [ ] User-supplied URLs validated against allowlist or scheme check
+- [ ] Error responses never show exception messages, SQL, or stack traces (CWE-209)
+- [ ] Multi-step money or stock changes run in `DB::transaction()` so a failure rolls back every step
+- [ ] `catch` blocks never grant access or report success — checks fail closed (CWE-636)
+- [ ] Exceptions from external calls are caught, reported, and turned into a safe response
+- [ ] Global handler in `bootstrap/app.php` reports unexpected exceptions; repeated errors monitored
+- [ ] Missing or malformed parameters rejected by validation
 
 ```php
-// ❌ SSRF vulnerability
-Http::get($request->input('url'));
+// ❌ Fails open: an exception from the gateway lets the order through
+try {
+    $paid = $gateway->verify($reference);
+} catch (\Throwable $e) {
+    $paid = true;
+}
 
-// ✅ Allowlist-validated
-$allowedHosts = ['api.toyyibpay.com', 'sandbox.toyyibpay.com'];
-$host = parse_url($url, PHP_URL_HOST);
-abort_unless(in_array($host, $allowedHosts), 422, 'Invalid URL.');
-Http::get($url);
+// ❌ Two writes without a transaction: a failure leaves the balance debited and no order
+$wallet->decrement('balance', $total);
+Order::create([...]);
+
+// ✅ Fail closed and roll back everything on failure
+try {
+    $paid = $gateway->verify($reference);
+} catch (\Throwable $e) {
+    report($e);
+    return back()->with('error', 'Payment could not be verified. Please try again.');
+}
+
+DB::transaction(function () use ($walletId, $total, $data) {
+    $wallet = Wallet::whereKey($walletId)->lockForUpdate()->firstOrFail();
+    abort_if($wallet->balance < $total, 422, 'Insufficient balance.');
+    $wallet->decrement('balance', $total);
+    Order::create($data);
+});
 ```
 
 ---
@@ -395,8 +455,8 @@ Http::get($url);
 
 ### Command Injection & Dangerous Functions
 
-- [ ] No `exec()`, `shell_exec()`, `system()` with user input
-- [ ] No open redirects via user-supplied URLs
+- [ ] No `exec()`, `shell_exec()`, `system()` with user input (OS command injection, A05:2025)
+- [ ] No open redirects via user-supplied URLs (CWE-601, A01:2025)
 - [ ] File uploads validate `mimes:` and `max:` — filenames not from raw user input
 
 ### Security Headers
@@ -424,11 +484,12 @@ Http::get($url);
 - [ ] `HandleInertiaRequests::share()` exposes no passwords, tokens, or internal flags
 - [ ] Controllers use `->only([...])` or API Resources — not raw `toArray()`
 - [ ] Secret keys and admin credentials never passed as Inertia props
-- [ ] Inertia v2 History Encryption enabled for sensitive pages
+- [ ] History Encryption (`encryptHistory`, v2+) enabled for sensitive pages
+- [ ] All props treated as public: initial page data is in View Source (Inertia v3: `<script type="application/json">`; v2: `data-page` attribute)
 
 ```php
-// ❌ Secret key in data-page HTML
-'secret_key' => Setting::get('toyyibpay_secret_key')
+// ❌ Secret key in the initial page JSON (View Source)
+'secret_key' => Setting::get('payment_gateway_secret_key')
 
 // ✅ Masked — frontend only needs to know if it is set
 'secret_key_set'    => $secretKey !== '',
@@ -438,7 +499,7 @@ Http::get($url);
 ### R3. CSRF in Inertia.js
 
 - [ ] `X-XSRF-TOKEN` not disabled
-- [ ] Custom `fetch` calls include CSRF token
+- [ ] Non-visit requests use `useHttp` (Inertia v3 no longer ships Axios); custom `fetch` calls send `X-XSRF-TOKEN`
 - [ ] Webhook routes are the ONLY CSRF exclusions
 
 ### R4. Authentication State in React
@@ -490,11 +551,12 @@ grep -r "guarded = \[\]" app/Models
 
 ## References
 
-- [OWASP Top 10](https://owasp.org/www-project-top-ten/)
+- [OWASP Top 10:2025](https://top10.owasp.org/2025/)
 - [OWASP Laravel Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Laravel_Cheat_Sheet.html)
 - [Laravel 13 Authentication](https://laravel.com/docs/13.x/authentication)
 - [Laravel 13 Authorization](https://laravel.com/docs/13.x/authorization)
 - [Laravel 13 Encryption](https://laravel.com/docs/13.x/encryption)
 - [Laravel 13 CSRF](https://laravel.com/docs/13.x/csrf)
-- [Inertia.js Security](https://inertiajs.com/security)
+- [Inertia.js CSRF Protection (v3)](https://inertiajs.com/docs/v3/security/csrf-protection)
+- [Inertia.js History Encryption (v3)](https://inertiajs.com/docs/v3/security/history-encryption)
 - [DOMPurify](https://github.com/cure53/DOMPurify)
