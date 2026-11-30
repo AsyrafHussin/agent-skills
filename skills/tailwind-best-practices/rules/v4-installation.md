@@ -7,7 +7,9 @@ category: V4 & Migration
 
 ## Why It Matters
 
-Tailwind CSS v4 ships as a dedicated Vite plugin (`@tailwindcss/vite`) or PostCSS plugin (`@tailwindcss/postcss`). The old `tailwindcss` + `postcss` + `autoprefixer` setup no longer applies. Configuration moves entirely out of JavaScript and into CSS via `@import "tailwindcss"`.
+Tailwind CSS v4 ships as a dedicated Vite plugin (`@tailwindcss/vite`), PostCSS plugin (`@tailwindcss/postcss`), CLI (`@tailwindcss/cli`) or, from v4.2, webpack loader (`@tailwindcss/webpack`). The old `tailwindcss` + `postcss` + `autoprefixer` setup no longer applies: imports and vendor prefixing are handled for you. Configuration moves into CSS via `@import "tailwindcss"`; a JS config file is no longer detected automatically (load a legacy one with `@config` only while migrating).
+
+v4 targets Safari 16.4+, Chrome 111+ and Firefox 128+. If you must support older browsers, stay on v3.4.
 
 ## Incorrect
 
@@ -57,7 +59,7 @@ export default defineConfig({
 @import "tailwindcss";
 ```
 
-### With PostCSS (Laravel Mix, Webpack, etc.)
+### With PostCSS (Laravel Mix and other PostCSS setups)
 
 ```bash
 npm install tailwindcss @tailwindcss/postcss
@@ -77,28 +79,48 @@ module.exports = {
 @import "tailwindcss";
 ```
 
-### Limiting scan scope with @source
+### Controlling what gets scanned with @source
 
-By default, v4 auto-detects your template files. Override with `@source` if needed:
+v4 scans the project automatically, starting from the current working directory. It skips files in `.gitignore`, `node_modules`, binary files, CSS files and lock files. `@source` **adds** to that detection; it does not limit it. Paths are relative to the stylesheet.
 
 ```css
 @import "tailwindcss";
 
-/* Only scan specific paths */
-@source "./resources/js/**/*.{ts,tsx}";
-@source "./resources/views/**/*.blade.php";
+/* Add a path that auto-detection skips (e.g. a UI package in node_modules) */
+@source "../node_modules/@my-org/ui-lib";
 
-/* Exclude paths from scanning */
-@source not "./resources/js/legacy/**";
+/* Exclude a path from scanning */
+@source not "../src/components/legacy";
+```
+
+To restrict scanning, change the base path or turn auto-detection off:
+
+```css
+/* Scan from ../src instead of the working directory */
+@import "tailwindcss" source("../src");
+```
+
+```css
+/* No auto-detection: only the paths you list are scanned */
+@import "tailwindcss" source(none);
+@source "../admin";
+@source "../shared";
+```
+
+To safelist classes that appear in no source file (v4.1+), use `@source inline()` (brace expansion is supported); `@source not inline()` blocks a class even if it is found:
+
+```css
+@source inline("{hover:,}bg-red-{50,{100..900..100},950}");
+@source not inline("container");
 ```
 
 ### Importing without emitting CSS with @reference
 
-Use `@reference` when you need access to theme values or `@apply` in a secondary CSS file without duplicating Tailwind's output:
+Use `@reference` when you need access to theme values or `@apply` in a separately bundled stylesheet (Vue/Svelte `<style>` blocks, CSS modules) without duplicating Tailwind's output. Reference your main stylesheet so your own `@theme` values, utilities and variants are available; `@reference "tailwindcss"` only gives the defaults:
 
 ```css
 /* components/card.css — not the main entry point */
-@reference "tailwindcss";
+@reference "../app.css";
 
 .card {
   @apply rounded-lg bg-white shadow-sm dark:bg-gray-800;
@@ -112,6 +134,7 @@ Use `@reference` when you need access to theme values or `@apply` in a secondary
 | React + Vite | `@tailwindcss/vite` | `npm i tailwindcss @tailwindcss/vite` |
 | Laravel + Vite | `@tailwindcss/vite` | `npm i tailwindcss @tailwindcss/vite` |
 | PostCSS-based | `@tailwindcss/postcss` | `npm i tailwindcss @tailwindcss/postcss` |
+| webpack (v4.2+) | `@tailwindcss/webpack` | `npm i tailwindcss @tailwindcss/webpack` |
 | CLI only | `@tailwindcss/cli` | `npm i tailwindcss @tailwindcss/cli` |
 
-Reference: https://tailwindcss.com/docs/installation
+Reference: https://tailwindcss.com/docs/installation, https://tailwindcss.com/docs/detecting-classes-in-source-files

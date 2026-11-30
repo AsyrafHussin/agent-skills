@@ -113,7 +113,7 @@ Tailwind is mobile-first by default. Unprefixed utilities apply to all screen si
 ```tsx
 // Stack on mobile, side-by-side on larger screens
 <div className="flex flex-col lg:flex-row gap-8">
-  <aside className="w-full lg:w-64 lg:flex-shrink-0">
+  <aside className="w-full lg:w-64 lg:shrink-0">
     Sidebar
   </aside>
   <main className="flex-1">

@@ -1,8 +1,8 @@
 {
   "name": "Tailwind CSS Best Practices",
-  "version": "1.0.0",
-  "tailwindVersion": "3.4+ / 4.0+",
-  "description": "Comprehensive patterns and best practices for Tailwind CSS v3.4+ and v4, covering responsive design, dark mode, component patterns, and configuration.",
+  "version": "2.0.0",
+  "tailwindVersion": "4.0+ (tested 4.3); 3.4 legacy",
+  "description": "Comprehensive patterns and best practices for Tailwind CSS v4 (tested on 4.3), with v3.4 as legacy and a full v3-to-v4 migration path, covering responsive design, dark mode, component patterns, configuration, and v4.1-4.3 utilities.",
   "framework": "Tailwind CSS",
   "license": "MIT",
   "author": {
@@ -36,7 +36,7 @@
       "id": "dark-mode",
       "name": "Dark Mode",
       "priority": "CRITICAL",
-      "description": "Dark mode implementation and theming",
+      "description": "Dark mode implementation and theming (v4 default: prefers-color-scheme; class toggle via @custom-variant)",
       "ruleCount": 6
     },
     {
@@ -48,38 +48,17 @@
     },
     {
       "id": "configuration",
-      "name": "Custom Configuration",
+      "name": "Custom Configuration (v3 legacy)",
       "priority": "HIGH",
-      "description": "Theme extension and configuration",
+      "description": "Theme extension via tailwind.config.js, with v4 @theme equivalents",
       "ruleCount": 6
-    },
-    {
-      "id": "spacing-typography",
-      "name": "Spacing & Typography",
-      "priority": "MEDIUM",
-      "description": "Spacing and typography systems",
-      "ruleCount": 0
-    },
-    {
-      "id": "animation",
-      "name": "Animation",
-      "priority": "MEDIUM",
-      "description": "Animations and transitions",
-      "ruleCount": 0
-    },
-    {
-      "id": "performance",
-      "name": "Performance",
-      "priority": "LOW",
-      "description": "Build and runtime optimization",
-      "ruleCount": 0
     },
     {
       "id": "v4-migration",
       "name": "V4 & Migration",
       "priority": "HIGH",
-      "description": "Tailwind CSS v4 setup, configuration, custom utilities, and v3-to-v4 migration",
-      "ruleCount": 4
+      "description": "Tailwind CSS v4 setup, configuration, custom utilities, v3-to-v4 migration, and v4.1-4.3 built-in utilities",
+      "ruleCount": 5
     }
   ],
   "references": [
@@ -90,8 +69,20 @@
       "description": "Official Tailwind CSS documentation"
     },
     {
-      "title": "Utility-First Fundamentals",
-      "url": "https://tailwindcss.com/docs/utility-first",
+      "title": "Tailwind CSS v4.1",
+      "url": "https://tailwindcss.com/blog/tailwindcss-v4-1",
+      "type": "release",
+      "description": "Text shadows, masks, pointer variants, @source inline()"
+    },
+    {
+      "title": "Tailwind CSS v4.3",
+      "url": "https://tailwindcss.com/blog/tailwindcss-v4-3",
+      "type": "release",
+      "description": "Scrollbars, @container-size, zoom, tab-size, compound @variant; also covers v4.2 (palettes, logical utilities, webpack)"
+    },
+    {
+      "title": "Styling with Utility Classes",
+      "url": "https://tailwindcss.com/docs/styling-with-utility-classes",
       "type": "concept",
       "description": "Understanding the utility-first approach"
     },
@@ -105,13 +96,13 @@
       "title": "Dark Mode",
       "url": "https://tailwindcss.com/docs/dark-mode",
       "type": "guide",
-      "description": "Implementing dark mode with class or media strategies"
+      "description": "Dark mode with prefers-color-scheme (v4 default) or a class/data-attribute toggle"
     },
     {
-      "title": "Reusing Styles",
-      "url": "https://tailwindcss.com/docs/reusing-styles",
+      "title": "Managing Duplication",
+      "url": "https://tailwindcss.com/docs/styling-with-utility-classes#managing-duplication",
       "type": "guide",
-      "description": "Extracting components and using @apply"
+      "description": "Reusing styles with components, loops and @apply"
     },
     {
       "title": "Adding Custom Styles",
@@ -120,28 +111,16 @@
       "description": "Extending Tailwind with custom utilities and components"
     },
     {
-      "title": "Configuration",
-      "url": "https://tailwindcss.com/docs/configuration",
-      "type": "guide",
-      "description": "Customizing Tailwind configuration"
-    },
-    {
-      "title": "Theme Configuration",
+      "title": "Theme Variables",
       "url": "https://tailwindcss.com/docs/theme",
       "type": "guide",
-      "description": "Customizing the default theme"
+      "description": "Customizing the design tokens with @theme"
     },
     {
       "title": "Colors",
-      "url": "https://tailwindcss.com/docs/customizing-colors",
+      "url": "https://tailwindcss.com/docs/colors",
       "type": "reference",
       "description": "Default color palette and customization"
-    },
-    {
-      "title": "Spacing",
-      "url": "https://tailwindcss.com/docs/customizing-spacing",
-      "type": "reference",
-      "description": "Default spacing scale and customization"
     },
     {
       "title": "Typography",
@@ -151,7 +130,7 @@
     },
     {
       "title": "Container Queries",
-      "url": "https://tailwindcss.com/docs/hover-focus-and-other-states#container-queries",
+      "url": "https://tailwindcss.com/docs/responsive-design#container-queries",
       "type": "feature",
       "description": "Using container queries for component-scoped responsive design"
     },
@@ -165,25 +144,19 @@
       "title": "Functions & Directives",
       "url": "https://tailwindcss.com/docs/functions-and-directives",
       "type": "reference",
-      "description": "@apply, @layer, theme() and other directives"
+      "description": "@theme, @source, @utility, @variant, @custom-variant, @apply, @reference, @config, @plugin, theme()"
     },
     {
-      "title": "Content Configuration",
-      "url": "https://tailwindcss.com/docs/content-configuration",
+      "title": "Detecting Classes in Source Files",
+      "url": "https://tailwindcss.com/docs/detecting-classes-in-source-files",
       "type": "optimization",
-      "description": "Configuring content sources for tree-shaking"
+      "description": "Automatic source detection, @source, source(), @source inline()"
     },
     {
-      "title": "Optimizing for Production",
-      "url": "https://tailwindcss.com/docs/optimizing-for-production",
-      "type": "optimization",
-      "description": "Minifying CSS and removing unused styles"
-    },
-    {
-      "title": "Using with Preprocessors",
-      "url": "https://tailwindcss.com/docs/using-with-preprocessors",
+      "title": "Compatibility",
+      "url": "https://tailwindcss.com/docs/compatibility",
       "type": "integration",
-      "description": "Using Tailwind with Sass, Less, or Stylus"
+      "description": "Browser support and preprocessors (Sass/Less/Stylus are not supported in v4)"
     },
     {
       "title": "Editor Setup",
@@ -198,10 +171,10 @@
       "description": "Official v3 to v4 migration guide"
     },
     {
-      "title": "Tailwind UI",
-      "url": "https://tailwindui.com",
+      "title": "Tailwind Plus",
+      "url": "https://tailwindcss.com/plus",
       "type": "resource",
-      "description": "Official component library and templates"
+      "description": "Official component library and templates (formerly Tailwind UI)"
     },
     {
       "title": "Headless UI",
@@ -272,9 +245,7 @@
     ],
     "plugins": [
       "@tailwindcss/typography",
-      "@tailwindcss/forms",
-      "@tailwindcss/aspect-ratio",
-      "@tailwindcss/container-queries"
+      "@tailwindcss/forms"
     ]
   },
   "tags": [
@@ -289,14 +260,15 @@
     "ui",
     "styling"
   ],
-  "lastUpdated": "2026-03-07",
-  "rulesTotal": 29,
+  "lastUpdated": "November 2026",
+  "rulesTotal": 30,
   "keyFeatures": [
-    "Mobile-first responsive design with breakpoint system",
-    "Dark mode with class and media strategies",
+    "Tailwind CSS v4 first (tested on 4.3), v3.4 kept as legacy",
+    "Mobile-first responsive design with breakpoint system and container queries",
+    "Dark mode: v4 prefers-color-scheme default, class/data-attribute toggle via @custom-variant",
     "Component patterns using cn() / clsx for conditional classes",
-    "Custom theme configuration via tailwind.config.js (v3) and @theme (v4)",
-    "Container queries for component-scoped responsive design",
-    "Covers both Tailwind CSS v3.4+ and v4.0+"
+    "Theme configuration via @theme (v4) and tailwind.config.js (v3 legacy)",
+    "Complete v3-to-v4 migration: renames, removals, changed defaults, syntax changes",
+    "Built-in utilities from v4.1-4.3: text shadows, masks, pointer variants, logical properties, scrollbars"
   ]
 }

@@ -31,8 +31,8 @@ Use semantic color naming and CSS custom properties for maintainable dark mode c
 ## Good Example
 
 ```html
-<!-- Semantic color tokens via CSS variables -->
-<div class="bg-[--color-surface] text-[--color-text]">
+<!-- Semantic color tokens via CSS variables (v4 shorthand; v3 used bg-[--color-surface]) -->
+<div class="bg-(--color-surface) text-(--color-foreground)">
   Consistent theming
 </div>
 
@@ -163,8 +163,11 @@ module.exports = {
   --color-background: hsl(0 0% 100%);
   --color-foreground: hsl(222 47% 11%);
   --color-surface: hsl(210 40% 98%);
+  --color-surface-elevated: hsl(0 0% 100%);
   --color-muted: hsl(210 40% 96%);
+  --color-muted-foreground: hsl(215 16% 47%);
   --color-primary: hsl(221 83% 53%);
+  --color-primary-foreground: hsl(210 40% 98%);
   --color-border: hsl(214 32% 91%);
 }
 
@@ -173,13 +176,16 @@ module.exports = {
   --color-background: hsl(222 47% 4%);
   --color-foreground: hsl(210 40% 98%);
   --color-surface: hsl(222 47% 7%);
+  --color-surface-elevated: hsl(222 47% 11%);
   --color-muted: hsl(217 33% 17%);
+  --color-muted-foreground: hsl(215 20% 65%);
   --color-primary: hsl(217 91% 60%);
+  --color-primary-foreground: hsl(222 47% 11%);
   --color-border: hsl(217 33% 17%);
 }
 ```
 
-The v4 approach uses `@theme` to register CSS variables as utility classes, so `bg-background`, `text-foreground`, etc. work automatically without configuring `tailwind.config.js`.
+The v4 approach uses `@theme` to register CSS variables as utility classes, so `bg-background`, `text-foreground`, etc. work automatically without configuring `tailwind.config.js`. The `.dark` block swaps the variables directly, so it works without a `dark:` override; if you also use `dark:` utilities with a class toggle, add `@custom-variant dark (&:where(.dark, .dark *));`.
 
 ## Usage
 

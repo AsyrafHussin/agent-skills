@@ -94,7 +94,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         className={cn(
           // Base styles
           'inline-flex items-center justify-center rounded-md font-medium',
-          'transition-colors focus-visible:outline-none focus-visible:ring-2',
+          'transition-colors focus-visible:outline-hidden focus-visible:ring-2',
           'disabled:pointer-events-none disabled:opacity-50',
 
           // Variants
@@ -170,7 +170,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
           className={cn(
             'flex h-10 w-full rounded-md border bg-white px-3 py-2 text-sm',
             'placeholder:text-gray-400',
-            'focus:outline-none focus:ring-2 focus:ring-offset-2',
+            'focus:outline-hidden focus:ring-2 focus:ring-offset-2',
             'disabled:cursor-not-allowed disabled:opacity-50',
             error
               ? 'border-red-500 focus:ring-red-500'

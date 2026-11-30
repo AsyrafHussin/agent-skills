@@ -66,7 +66,7 @@ Create flexible, consistent card components for displaying grouped content with 
   overflow-hidden
   transition-all duration-200
   hover:shadow-md hover:border-gray-300 dark:hover:border-gray-600
-  focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2
+  focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:ring-offset-2
 ">
   <div class="aspect-[3/2]">
     <img class="w-full h-full object-cover" src="image.jpg" alt="">
@@ -92,7 +92,7 @@ Create flexible, consistent card components for displaying grouped content with 
   border border-gray-200 dark:border-gray-700
   overflow-hidden
 ">
-  <div class="sm:w-48 sm:flex-shrink-0">
+  <div class="sm:w-48 sm:shrink-0">
     <img class="w-full h-48 sm:h-full object-cover" src="image.jpg" alt="">
   </div>
   <div class="p-6 flex flex-col justify-between">

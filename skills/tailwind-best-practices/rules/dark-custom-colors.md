@@ -216,7 +216,7 @@ In v4, define color scales directly in CSS:
 }
 ```
 
-The same pairing guidelines apply — use lighter shades (50-100) for dark backgrounds and darker shades (700-900) for dark text, with `dark:` variants.
+The same pairing guidelines apply: light mode uses 50-100 backgrounds and 700-900 text; dark mode uses 900-950 backgrounds and 200-400 text, set with `dark:` variants.
 
 ## Generating Color Palettes
 

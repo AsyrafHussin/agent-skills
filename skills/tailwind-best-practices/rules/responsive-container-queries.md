@@ -53,8 +53,8 @@ Use container queries to create components that respond to their parent containe
   </div>
 </div>
 
-<!-- Inline size container (width only) -->
-<div class="@container/main inline-size">
+<!-- @container is an inline-size container (width only) -->
+<div class="@container/main">
   <article class="@sm/main:columns-2 @lg/main:columns-3">
     Multi-column text
   </article>
@@ -144,5 +144,10 @@ v4 also adds range variants for container queries:
 <!-- Range: between two sizes (v4 only) -->
 <div class="@container">
   <div class="@min-sm:@max-lg:grid-cols-2">2 cols between sm and lg</div>
+</div>
+
+<!-- Size container (v4.3+): also exposes height, so cqb/cqh units work -->
+<div class="@container-size h-96">
+  <div class="h-[50cqb]">Half the container's height</div>
 </div>
 ```

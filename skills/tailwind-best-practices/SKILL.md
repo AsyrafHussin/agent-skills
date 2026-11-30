@@ -1,22 +1,23 @@
 ---
 name: tailwind-best-practices
-description: Tailwind CSS patterns and conventions. Use when writing responsive designs, implementing dark mode, creating reusable component styles, configuring Tailwind, or migrating from v3 to v4. Triggers on tasks involving Tailwind classes, responsive design, dark mode, CSS styling, or "migrate to Tailwind v4".
+description: Tailwind CSS patterns and conventions, v4 first with v3.4 legacy and migration. Use when writing responsive designs, implementing dark mode, creating reusable component styles, configuring Tailwind, or migrating from v3 to v4. Triggers on tasks involving Tailwind classes, responsive design, dark mode, CSS styling, or "migrate to Tailwind v4".
 license: MIT
 metadata:
   author: agent-skills
-  version: "1.0.0"
-  tailwindVersion: "3.4+ / 4.0+"
+  version: "2.0.0"
+  tailwindVersion: "4.0+ (tested 4.3); 3.4 legacy"
 ---
 
 # Tailwind CSS Best Practices
 
-Comprehensive patterns for building consistent, maintainable interfaces with Tailwind CSS v3.4+ and v4. Contains 29 rules covering responsive design, dark mode, component patterns, configuration, and v4 migration.
+Comprehensive patterns for building consistent, maintainable interfaces with Tailwind CSS v4, with v3.4 kept as legacy and a full v3 → v4 migration path. Contains 30 rules covering responsive design, dark mode, component patterns, configuration, v4 setup and migration, and the utilities added in v4.1–4.3.
 
 ## Metadata
 
-- **Version:** 1.0.0
-- **Framework:** Tailwind CSS v3.4+ / v4.0+
-- **Rule Count:** 29 rules across 8 categories
+- **Version:** 2.0.0
+- **Framework:** Tailwind CSS v4.0+ (tested on 4.3); v3.4 legacy
+- **Rule Count:** 30 rules across 5 categories
+- **Last Updated:** November 2026
 - **License:** MIT
 - **Documentation:** [tailwindcss.com/docs](https://tailwindcss.com/docs)
 
@@ -26,23 +27,28 @@ Comprehensive patterns for building consistent, maintainable interfaces with Tai
 
 Check `package.json` for the installed version:
 ```json
-{ "tailwindcss": "^3.x" }  // → v3 rules apply
-{ "tailwindcss": "^4.x" }  // → v4 rules apply
+{ "tailwindcss": "^4.x" }  // → v4 rules apply (default)
+{ "tailwindcss": "^3.x" }  // → v3 legacy rules apply
 ```
+
+For minor-version features (4.1 text shadows, 4.2 logical utilities, 4.3 scrollbars), check the exact version with `npm ls tailwindcss`.
 
 Also check for these signals:
 
 | Signal | Version |
 |--------|---------|
-| `tailwind.config.js` exists | v3 |
 | `@import "tailwindcss"` in CSS | v4 |
-| `@tailwindcss/vite` in dependencies | v4 |
-| `@tailwindcss/postcss` in dependencies | v4 |
+| `@tailwindcss/vite`, `@tailwindcss/postcss`, `@tailwindcss/cli` or `@tailwindcss/webpack` in dependencies | v4 |
 | `@theme {}` block in CSS | v4 |
+| `@tailwind base;` directives in CSS | v3 |
+| `tailwind.config.js` exists and no `@config` in CSS | v3 |
+| `tailwind.config.js` exists and CSS has `@config "..."` | v4 loading a legacy config (mid-migration) |
 
-**If v3**: Apply `resp-`, `dark-`, `comp-`, `config-` rules. Note that v4 is available.
-**If v4**: Apply `v4-` rules. `tailwind.config.js` patterns do NOT apply — use `@theme {}` instead.
-**If migrating v3 → v4**: Follow `v4-migration` rules directly.
+A `tailwind.config.js` on its own does not prove v3: v4 ignores it unless the CSS loads it with `@config`.
+
+**If v4** (default): Apply `v4-` rules plus `resp-`/`responsive-`, `dark-`, `comp-`/`component-` rules. Use `@theme {}`, not `tailwind.config.js`.
+**If v3**: Apply `resp-`/`responsive-`, `dark-`, `comp-`/`component-`, `config-` rules and the v3 (legacy) sections. Mention that v4 is available.
+**If migrating v3 → v4**: Follow `v4-migration` directly.
 
 ## When to Apply
 
@@ -50,82 +56,66 @@ Reference these guidelines when:
 - Writing responsive layouts
 - Implementing dark mode
 - Creating reusable component styles
-- Configuring Tailwind (v3 or v4)
+- Configuring Tailwind (v4 `@theme`, or v3 config)
 - Migrating a project from v3 to v4
 - Setting up a new project with v4
 
 ## Rule Categories by Priority
 
-| Priority | Category | Impact | Prefix | Version |
-|----------|----------|--------|--------|---------|
-| 1 | Responsive Design | CRITICAL | `resp-` | v3 / v4 |
-| 2 | Dark Mode | CRITICAL | `dark-` | v3 / v4 |
-| 3 | Component Patterns | HIGH | `comp-` | v3 / v4 |
-| 4 | Custom Configuration | HIGH | `config-` | v3 |
-| 5 | V4 & Migration | HIGH | `v4-` | v4 only |
-| 6 | Spacing & Typography | MEDIUM | `space-` | v3 / v4 |
-| 7 | Animation | MEDIUM | `anim-` | v3 / v4 |
-| 8 | Performance | LOW | `perf-` | v3 / v4 |
+| Priority | Category | Impact | Prefix | Rules | Version |
+|----------|----------|--------|--------|-------|---------|
+| 1 | Responsive Design | CRITICAL | `resp-`, `responsive-` | 6 | v4 / v3 |
+| 2 | Dark Mode | CRITICAL | `dark-` | 6 | v4 / v3 |
+| 3 | Component Patterns | HIGH | `comp-`, `component-` | 7 | v4 / v3 |
+| 4 | Custom Configuration | HIGH | `config-` | 6 | v3 legacy (v4 equivalents included) |
+| 5 | V4 & Migration | HIGH | `v4-` | 5 | v4 |
 
 ## Quick Reference
 
 ### 1. Responsive Design (CRITICAL)
 
 - `resp-mobile-first` - Mobile-first approach
-- `resp-breakpoints` - Use breakpoints correctly
-- `resp-container` - Container patterns
-- `resp-grid-flex` - Grid vs Flexbox decisions
-- `resp-hidden-shown` - Conditional display
+- `responsive-breakpoint-order` - Order breakpoints smallest to largest
+- `responsive-container-queries` - Container queries (`@container`, `@min-*`/`@max-*`, `@container-size`)
+- `responsive-fluid-typography` - Fluid type with `clamp()` and `--text-*` theme values
+- `responsive-aspect-ratio` - Aspect ratio utilities
+- `responsive-grid-system` - Responsive grid layouts
 
 ### 2. Dark Mode (CRITICAL)
 
-- `dark-setup` - Configure dark mode
-- `dark-classes` - Apply dark mode classes
-- `dark-toggle` - Implement dark mode toggle
-- `dark-system-preference` - Respect system preference
-- `dark-colors` - Design for both modes
+- `dark-setup` - Configure dark mode (v4 default is `prefers-color-scheme`)
+- `dark-class-strategy` - Manual toggle with `@custom-variant dark` / `darkMode: 'class'`
+- `dark-media-strategy` - Follow the system preference
+- `dark-color-scheme` - Semantic color tokens for both themes
+- `dark-custom-colors` - Custom palettes and pairing
+- `dark-transitions` - Smooth theme transitions
 
 ### 3. Component Patterns (HIGH)
 
-- `comp-clsx-cn` - Conditional classes utility
-- `comp-variants` - Component variants pattern
-- `comp-slots` - Slot-based components
-- `comp-composition` - Composing utilities
+- `comp-clsx-cn` - Conditional classes with clsx + tailwind-merge
+- `component-btn-variants` - Button variants
+- `component-card-patterns` - Card patterns
+- `component-form-elements` - Form elements
+- `component-modals` - Modals and dialogs
+- `component-navigation` - Navigation
+- `component-tables` - Tables
 
-### 4. Custom Configuration — v3 only (HIGH)
+### 4. Custom Configuration — v3 legacy (HIGH)
 
-- `config-extend` - Extend vs override theme
-- `config-colors` - Custom color palette
-- `config-fonts` - Custom fonts
-- `config-screens` - Custom breakpoints
-- `config-plugins` - Using plugins
+- `config-extend-theme` - Extend vs override theme
+- `config-custom-colors` - Custom color palette
+- `config-custom-fonts` - Custom fonts
+- `config-custom-spacing` - Custom spacing
+- `config-plugins` - Using plugins (`@plugin` in v4)
+- `config-presets` - Sharing configuration (a theme CSS file in v4)
 
 ### 5. V4 & Migration (HIGH)
 
-- `v4-installation` - Install v4 with Vite or PostCSS, `@source`, `@reference`
-- `v4-theme-configuration` - Replace `tailwind.config.js` with `@theme {}` in CSS
-- `v4-custom-utilities` - `@utility`, `@custom-variant`, `@variant`, `@plugin`
-- `v4-migration` - Step-by-step v3 → v4 migration with renamed utilities, `starting:`, `forced-colors:`
-
-### 6. Spacing & Typography (MEDIUM)
-
-- `space-consistent` - Consistent spacing scale
-- `space-margins` - Margin patterns
-- `space-padding` - Padding patterns
-- `typo-scale` - Typography scale
-- `typo-line-height` - Line height
-
-### 7. Animation (MEDIUM)
-
-- `anim-transitions` - Transition utilities
-- `anim-keyframes` - Custom keyframes
-- `anim-reduced-motion` - Respect motion preferences
-
-### 8. Performance (LOW)
-
-- `perf-purge` - Content configuration
-- `perf-jit` - JIT mode benefits
-- `perf-arbitrary` - Arbitrary values usage
+- `v4-installation` - Install v4 with Vite, PostCSS, CLI or webpack; `@source`, `source()`, `@reference`
+- `v4-theme-configuration` - `@theme {}` in CSS; `@theme inline`; sharing a theme; `@config` as a bridge
+- `v4-custom-utilities` - `@utility`, `@custom-variant`, `@variant`, `@plugin`, `@layer components`
+- `v4-migration` - Step-by-step v3 → v4: renames, removals, changed defaults, syntax changes
+- `v4-new-utilities` - Built-ins from v4.1–4.3: text shadows, masks, pointer variants, logical properties, scrollbars
 
 ## Essential Patterns
 
@@ -153,15 +143,18 @@ Reference these guidelines when:
 
 ### Dark Mode Implementation
 
-**v3 — `tailwind.config.js`:**
-```js
-module.exports = { darkMode: 'class' }
-```
-
 **v4 — CSS only, no config file:**
 ```css
 @import "tailwindcss";
-/* dark mode is class-based by default in v4 — no config needed */
+
+/* Default: dark: follows prefers-color-scheme (the OS setting).
+   For a manual toggle with a .dark class, override the variant: */
+@custom-variant dark (&:where(.dark, .dark *));
+```
+
+**v3 (legacy) — `tailwind.config.js`:**
+```js
+module.exports = { darkMode: 'class' }
 ```
 
 **Component — identical in both versions:**
@@ -171,6 +164,7 @@ module.exports = { darkMode: 'class' }
   <p className="text-gray-600 dark:text-gray-400">Description</p>
 </div>
 
+// Needs the @custom-variant line above (v4) or darkMode: 'class' (v3)
 function toggleDarkMode() {
   document.documentElement.classList.toggle('dark')
 }
@@ -201,15 +195,15 @@ function Button({ variant = 'primary', size = 'md', className, children }: Butto
       className={cn(
         // Base styles
         'inline-flex items-center justify-center rounded-md font-medium transition-colors',
-        'focus:outline-none focus:ring-2 focus:ring-offset-2',
+        'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2',
 
         // Variants
         {
-          'bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500':
+          'bg-blue-600 text-white hover:bg-blue-700 focus-visible:ring-blue-500':
             variant === 'primary',
-          'bg-gray-100 text-gray-900 hover:bg-gray-200 focus:ring-gray-500':
+          'bg-gray-100 text-gray-900 hover:bg-gray-200 focus-visible:ring-gray-500':
             variant === 'secondary',
-          'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500':
+          'bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-500':
             variant === 'danger',
         },
 
@@ -230,9 +224,23 @@ function Button({ variant = 'primary', size = 'md', className, children }: Butto
 }
 ```
 
-### Theme Configuration — v3 vs v4
+### Theme Configuration — v4 vs v3
 
-**v3 — `tailwind.config.js`:**
+**v4 — `app.css` only, no JS config:**
+```css
+@import "tailwindcss";
+@plugin "@tailwindcss/forms";
+
+@theme {
+  --color-primary-500: #0ea5e9;
+  --color-primary-600: #0284c7;
+  --font-sans: Inter, sans-serif;
+  --spacing-header: 4rem;      /* numeric values like p-18 need no config */
+  --breakpoint-3xl: 1920px;
+}
+```
+
+**v3 (legacy) — `tailwind.config.js`:**
 ```js
 /** @type {import('tailwindcss').Config} */
 module.exports = {
@@ -246,19 +254,6 @@ module.exports = {
     },
   },
   plugins: [require('@tailwindcss/forms')],
-}
-```
-
-**v4 — `app.css` only, no JS config:**
-```css
-@import "tailwindcss";
-
-@theme {
-  --color-primary-500: #0ea5e9;
-  --color-primary-600: #0284c7;
-  --font-sans: Inter, sans-serif;
-  --spacing-18: 4.5rem;
-  --breakpoint-3xl: 1920px;
 }
 ```
 
@@ -303,12 +298,13 @@ module.exports = {
       type="email"
       id="email"
       className="
-        mt-1 block w-full rounded-md
+        mt-1 block w-full rounded-md border
         border-gray-300 dark:border-gray-600
         bg-white dark:bg-gray-800
         text-gray-900 dark:text-white
-        shadow-sm
+        shadow-xs
         focus:border-blue-500 focus:ring-blue-500
+        user-invalid:border-red-500
         disabled:bg-gray-100 disabled:cursor-not-allowed
       "
     />
@@ -320,10 +316,11 @@ module.exports = {
       w-full flex justify-center
       py-2 px-4
       border border-transparent rounded-md
-      shadow-sm text-sm font-medium
+      shadow-xs text-sm font-medium
       text-white bg-blue-600
       hover:bg-blue-700
-      focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500
+      cursor-pointer
+      focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500
       disabled:opacity-50 disabled:cursor-not-allowed
     "
   >
@@ -331,6 +328,8 @@ module.exports = {
   </button>
 </form>
 ```
+
+v4 notes: `shadow-xs` is v3's `shadow-sm`; buttons default to `cursor: default`, so add `cursor-pointer` where you want it; `user-invalid:` (v4.1+) shows errors only after the user interacts.
 
 ### Animations with Reduced Motion
 
@@ -340,7 +339,7 @@ module.exports = {
   transition-transform duration-300
   hover:scale-105
   motion-reduce:transition-none
-  motion-reduce:hover:transform-none
+  motion-reduce:hover:scale-none
 ">
   Card content
 </div>
@@ -351,8 +350,20 @@ module.exports = {
 </div>
 ```
 
+```css
+/* v4 — app.css */
+@theme {
+  --animate-fade-in: fade-in 0.3s ease-out;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+```
+
 ```js
-// tailwind.config.js
+// v3 (legacy) — tailwind.config.js
 module.exports = {
   theme: {
     extend: {
@@ -374,19 +385,23 @@ module.exports = {
 
 Always run Step 1 (version detection) first, then read the relevant rule files:
 
-**v3 projects:**
+**v4 projects (default):**
 ```
-rules/config-extend-theme.md
+rules/v4-installation.md
+rules/v4-theme-configuration.md
+rules/v4-custom-utilities.md
+rules/v4-new-utilities.md
 rules/dark-setup.md
 rules/comp-clsx-cn.md
 rules/resp-mobile-first.md
 ```
 
-**v4 projects:**
+**v3 projects (legacy):**
 ```
-rules/v4-installation.md
-rules/v4-theme-configuration.md
-rules/v4-custom-utilities.md
+rules/config-extend-theme.md
+rules/dark-setup.md
+rules/comp-clsx-cn.md
+rules/resp-mobile-first.md
 ```
 
 **Migrating v3 → v4:**
@@ -397,10 +412,13 @@ rules/v4-migration.md
 ## References
 
 - [Tailwind CSS Documentation](https://tailwindcss.com/docs) - Official documentation
+- [Upgrade Guide](https://tailwindcss.com/docs/upgrade-guide) - v3 → v4 changes
 - [Responsive Design Guide](https://tailwindcss.com/docs/responsive-design) - Mobile-first patterns
 - [Dark Mode Guide](https://tailwindcss.com/docs/dark-mode) - Theme implementation
-- [Configuration Guide](https://tailwindcss.com/docs/configuration) - Customization
-- [Tailwind UI](https://tailwindui.com) - Official component library
+- [Theme Variables](https://tailwindcss.com/docs/theme) - `@theme` customization
+- [Detecting Classes in Source Files](https://tailwindcss.com/docs/detecting-classes-in-source-files) - `@source` and scanning
+- [Functions & Directives](https://tailwindcss.com/docs/functions-and-directives) - `@utility`, `@variant`, `@reference`, `@config`, `@plugin`
+- [Tailwind Plus](https://tailwindcss.com/plus) - Official component library (formerly Tailwind UI)
 - [Headless UI](https://headlessui.com) - Accessible components
 - [Heroicons](https://heroicons.com) - Icon library
 

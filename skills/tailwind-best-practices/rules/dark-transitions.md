@@ -64,8 +64,8 @@ Add smooth transitions when switching between light and dark modes for a polishe
     --theme-transition: 200ms;
   }
 </style>
-<div class="transition-colors duration-[--theme-transition] bg-white dark:bg-gray-900">
-  Consistent timing via CSS variable
+<div class="transition-colors duration-(--theme-transition) bg-white dark:bg-gray-900">
+  Consistent timing via CSS variable (v4 shorthand; v3 used duration-[--theme-transition])
 </div>
 ```
 

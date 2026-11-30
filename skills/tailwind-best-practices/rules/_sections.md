@@ -11,51 +11,39 @@
 
 ## Section Overview
 
+Examples are written for Tailwind CSS v4 unless marked v3 (legacy).
+
 ### Responsive Design (CRITICAL)
-Rules for mobile-first responsive design patterns. These are fundamental to creating adaptive layouts that work across all device sizes. Includes breakpoint usage, container queries (plugin in v3, built-in in v4 with `@min-*`/`@max-*` range variants), fluid typography, and responsive grid systems.
+Rules for mobile-first responsive design patterns. These are fundamental to creating adaptive layouts that work across all device sizes. Includes breakpoint usage, container queries (built in from v4 with `@min-*`/`@max-*` range variants and, from v4.3, `@container-size`; a plugin in v3), fluid typography, and responsive grid systems.
 
 **Focus:** Mobile-first approach, breakpoint ordering, fluid scaling
 **Impact:** User experience on all devices, accessibility, performance
+**Rules:** `resp-mobile-first`, `responsive-breakpoint-order`, `responsive-container-queries`, `responsive-fluid-typography`, `responsive-aspect-ratio`, `responsive-grid-system`
 
 ### Dark Mode (CRITICAL)
-Rules for implementing dark mode support. Modern applications must support both light and dark themes seamlessly. Covers setup strategies (v3: `tailwind.config.js`, v4: class-based by default or `@custom-variant`), color schemes, transitions, and custom color palettes for dual-theme support. v4 adds `@variant dark {}` for nesting in custom CSS.
+Rules for implementing dark mode support. In v4 the `dark:` variant follows `prefers-color-scheme` by default; a manual toggle needs `@custom-variant dark (&:where(.dark, .dark *));` (or a data-attribute selector). v3 uses `darkMode` in `tailwind.config.js`. Covers setup strategies, color schemes, transitions, custom color palettes for dual-theme support, and `@variant dark {}` for nesting in custom CSS.
 
 **Focus:** Theme strategies, color management, smooth transitions
 **Impact:** User preference support, reduced eye strain, modern UX
+**Rules:** `dark-setup`, `dark-class-strategy`, `dark-media-strategy`, `dark-color-scheme`, `dark-custom-colors`, `dark-transitions`
 
 ### Component Patterns (HIGH)
 Rules for building reusable, consistent components. Essential patterns for buttons, forms, cards, tables, modals, and navigation. Includes conditional class handling with clsx/cn utility for clean, maintainable component code.
 
 **Focus:** Reusable patterns, consistent styling, component composition
 **Impact:** Code maintainability, design consistency, development speed
+**Rules:** `comp-clsx-cn`, `component-btn-variants`, `component-card-patterns`, `component-form-elements`, `component-modals`, `component-navigation`, `component-tables`
 
-### Custom Configuration — v3 only (HIGH)
-Rules for extending Tailwind's v3 theme via `tailwind.config.js`. Covers extending vs overriding, custom colors with proper scales, font families with fallbacks, custom spacing values, plugin usage, and preset sharing across projects. **For v4 projects, use `@theme {}` instead — see V4 & Migration.**
+### Custom Configuration — v3 legacy (HIGH)
+Rules for extending Tailwind's v3 theme via `tailwind.config.js`. Covers extending vs overriding, custom colors with proper scales, font families with fallbacks, custom spacing values, plugin usage, and preset sharing across projects. Each rule ends with its v4 equivalent (`@theme`, `@plugin`, a shared theme CSS file). **For v4 projects, start with V4 & Migration.**
 
 **Focus:** Theme extension, design system integration, configuration patterns
 **Impact:** Design system alignment, team consistency, flexibility
+**Rules:** `config-extend-theme`, `config-custom-colors`, `config-custom-fonts`, `config-custom-spacing`, `config-plugins`, `config-presets`
 
 ### V4 & Migration (HIGH)
-Rules for Tailwind CSS v4 — a CSS-first rewrite that replaces `tailwind.config.js` with `@theme {}` in CSS. Covers installation with the Vite/PostCSS plugin, theme configuration with `@theme`, custom utilities with `@utility` and `@custom-variant`, the `@variant` directive for nesting, `@reference` for non-emitting imports, `@source` for scan control, and the full step-by-step migration path from v3 to v4. Includes new v4 features: `starting:` variant, `forced-colors:` variant, `color-mix()` opacity, container query ranges (`@min-*`/`@max-*`), and `transition-discrete`.
+Rules for Tailwind CSS v4 — a CSS-first rewrite that replaces `tailwind.config.js` with `@theme {}` in CSS (a legacy JS config can still be loaded with `@config`, and JS plugins with `@plugin`). Covers installation with the Vite/PostCSS/CLI/webpack integrations, theme configuration with `@theme`, custom utilities with `@utility` and `@custom-variant`, the `@variant` directive for nesting, `@reference` for non-emitting imports, `@source` for adding, excluding and safelisting sources, the full v3 → v4 migration path (renames, removals, changed defaults), and the utilities added in v4.1–4.3 (text shadows, masks, pointer variants, logical properties, scrollbars and more).
 
 **Focus:** CSS-first configuration, v4 setup, v3→v4 migration path, new CSS features
 **Impact:** Modern tooling, zero-JS config, access to new v4 features
-**Rules:** `v4-installation`, `v4-theme-configuration`, `v4-custom-utilities`, `v4-migration`
-
-### Spacing & Typography (MEDIUM)
-Rules for consistent spacing and typography systems. Includes spacing scale usage, margin/padding patterns, typography hierarchy, line height management, and responsive text sizing.
-
-**Focus:** Vertical rhythm, typography scale, consistent spacing
-**Impact:** Visual consistency, readability, design system cohesion
-
-### Animation (MEDIUM)
-Rules for adding animations and transitions. Covers transition utilities, custom keyframes, motion preferences (respecting reduced motion), and performance considerations for animations.
-
-**Focus:** Smooth transitions, custom animations, accessibility
-**Impact:** User experience, polish, accessibility compliance
-
-### Performance (LOW)
-Rules for optimizing build output and runtime performance. Includes content configuration for purging unused styles, JIT mode benefits, and proper usage of arbitrary values.
-
-**Focus:** Bundle size, build time, runtime performance
-**Impact:** Load time, user experience, production optimization
+**Rules:** `v4-installation`, `v4-theme-configuration`, `v4-custom-utilities`, `v4-migration`, `v4-new-utilities`

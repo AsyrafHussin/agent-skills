@@ -9,6 +9,8 @@ category: Custom Configuration
 
 Configure custom font families with proper fallbacks and font feature settings.
 
+> **v3 (legacy) rule.** The `tailwind.config.js` examples are for v3. For v4, see the v4 section at the end and `v4-theme-configuration`.
+
 ## Bad Example
 
 ```js
@@ -305,3 +307,18 @@ module.exports = {
   </pre>
 </main>
 ```
+
+## v4: Fonts in @theme
+
+```css
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Satoshi", ui-sans-serif, system-ui, sans-serif;
+  /* Optional feature settings for font-display */
+  --font-display--font-feature-settings: "cv02", "cv03";
+}
+```
+
+`font-display` then sets both `font-family` and `font-feature-settings`.

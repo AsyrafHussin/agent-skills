@@ -38,8 +38,8 @@ Use fluid typography that scales smoothly between breakpoints rather than jumpin
   Smoothly scaling heading
 </h1>
 
-<!-- Tailwind v4 fluid type scale -->
-<h1 class="text-4xl/fluid">
+<!-- Tailwind v4: a fluid size defined once in @theme (see below) -->
+<h1 class="text-fluid-xl">
   Fluid heading
 </h1>
 
@@ -102,6 +102,23 @@ clamp(minimum, preferred, maximum)
 ```
 
 ## Configuration Extension
+
+### v4 — `@theme` in CSS
+
+```css
+@import "tailwindcss";
+
+@theme {
+  --text-fluid-sm: clamp(0.875rem, 1.5vw, 1rem);
+  --text-fluid-base: clamp(1rem, 2vw, 1.25rem);
+  --text-fluid-lg: clamp(1.25rem, 3vw, 1.875rem);
+  --text-fluid-xl: clamp(1.5rem, 4vw, 2.5rem);
+  --text-fluid-2xl: clamp(2rem, 5vw, 3.5rem);
+  --text-fluid-3xl: clamp(2.5rem, 6vw, 4.5rem);
+}
+```
+
+### v3 (legacy) — `tailwind.config.js`
 
 ```js
 // tailwind.config.js

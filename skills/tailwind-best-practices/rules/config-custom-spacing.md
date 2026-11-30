@@ -9,6 +9,8 @@ category: Custom Configuration
 
 Extend Tailwind's spacing scale with custom values for consistent layouts.
 
+> **v3 (legacy) rule.** The `tailwind.config.js` examples are for v3. For v4, see the v4 section at the end and `v4-theme-configuration`.
+
 ## Bad Example
 
 ```js
@@ -226,3 +228,16 @@ Custom spacing values automatically get negative variants:
 3. **Document custom values**: Add comments explaining usage
 4. **Avoid too many custom values**: Extend only when needed
 5. **Consider responsiveness**: Some values may need responsive variants
+
+## v4: Spacing in @theme
+
+v4 derives every numeric spacing utility from one `--spacing` base, so `p-18`, `mt-13` or `w-23` work with no config. Add theme variables only for named values:
+
+```css
+@import "tailwindcss";
+
+@theme {
+  --spacing-header: 4rem;   /* h-header, pt-header, ... */
+  --spacing-sidebar: 16rem; /* w-sidebar, -translate-x-sidebar, ... */
+}
+```

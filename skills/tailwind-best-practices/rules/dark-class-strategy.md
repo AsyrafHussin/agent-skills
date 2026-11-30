@@ -9,6 +9,8 @@ category: Dark Mode
 
 Use the class-based dark mode strategy for manual control over theme switching in your application.
 
+In v4 this is not the default: `dark:` follows `prefers-color-scheme` until you add `@custom-variant dark (&:where(.dark, .dark *));` to your CSS. Without that line, toggling the `.dark` class changes nothing.
+
 ## Bad Example
 
 ```html
@@ -37,9 +39,14 @@ Use the class-based dark mode strategy for manual control over theme switching i
 
 ## Good Example
 
+```css
+/* app.css (v4) — switch dark: from the OS setting to the .dark class */
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+```
+
 ```html
-<!-- Configure dark mode in tailwind.config.js -->
-<!-- darkMode: 'class' -->
+<!-- v3 (legacy) instead: darkMode: 'class' in tailwind.config.js -->
 
 <!-- Add dark class to html or body -->
 <html class="dark">
@@ -87,6 +94,15 @@ Use the class-based dark mode strategy for manual control over theme switching i
 5. **JavaScript integration**: Easy to connect with React state, Vue refs, or any framework.
 
 ## Configuration
+
+### v4
+
+```css
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+```
+
+### v3 (legacy)
 
 ```js
 // tailwind.config.js
@@ -146,19 +162,13 @@ export const useTheme = () => useContext(ThemeContext);
 </script>
 ```
 
-## v4: No Config Needed
+## v4: Data Attribute Instead of a Class
 
-In Tailwind v4, class-based dark mode is the default. No `tailwind.config.js` required:
+In Tailwind v4 the default `dark:` variant uses `prefers-color-scheme`, so a manual toggle always needs a `@custom-variant dark` override. To toggle with a data attribute instead of the `.dark` class:
 
 ```css
 @import "tailwindcss";
-/* dark: variant works out of the box with .dark class */
-```
-
-To use a custom selector (e.g., `data-theme`):
-
-```css
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 ```
 
 ```html
@@ -167,4 +177,4 @@ To use a custom selector (e.g., `data-theme`):
 </html>
 ```
 
-The toggle logic and React implementation remain the same in both v3 and v4.
+The toggle logic and React implementation are the same in v3 and v4; only the one-line setup differs (swap `classList` for `dataset.theme` when using the data attribute).

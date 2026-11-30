@@ -2,7 +2,7 @@
 id: rule-id-kebab-case
 title: Rule Title
 priority: CRITICAL | HIGH | MEDIUM | LOW
-category: Responsive Design | Dark Mode | Component Patterns | Custom Configuration | Spacing & Typography | Animation | Performance
+category: Responsive Design | Dark Mode | Component Patterns | Custom Configuration | V4 & Migration
 ---
 
 # Rule Title
@@ -113,7 +113,7 @@ function AdvancedExample() {
 
       // Interactive states
       'hover:bg-gray-50 dark:hover:bg-gray-800',
-      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
+      'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500',
 
       // Transitions
       'transition-colors duration-200'
@@ -128,9 +128,9 @@ function AdvancedExample() {
 ```html
 <!-- Using @theme directive for custom properties -->
 <div class="
-  bg-[--color-background]
-  text-[--color-foreground]
-  border-[--color-border]
+  bg-(--color-background)
+  text-(--color-foreground)
+  border-(--color-border)
 ">
   Dynamic theme support
 </div>
@@ -141,8 +141,11 @@ function AdvancedExample() {
   --color-background: oklch(100% 0 0);
   --color-foreground: oklch(0% 0 0);
   --color-border: oklch(90% 0 0);
+}
 
-  @media (prefers-color-scheme: dark) {
+/* @theme must stay top-level: put dark overrides outside it */
+@media (prefers-color-scheme: dark) {
+  :root {
     --color-background: oklch(20% 0 0);
     --color-foreground: oklch(100% 0 0);
     --color-border: oklch(30% 0 0);
@@ -182,12 +185,12 @@ Highlight any Tailwind v4 specific improvements:
 - New `@theme` directive for CSS variables
 - Improved color spaces (oklch)
 - Container queries with `@container`
-- New logical properties
+- Logical property utilities (v4.2+: `mbs-*`, `inset-s-*`)
 - Simplified configuration
 
 ## Performance Tips
 
 - Avoid unnecessary arbitrary values
 - Use standard utilities when possible
-- Leverage JIT mode for custom values
+- Keep class names complete in source (no string concatenation) so detection finds them
 - Consider bundle size impact

@@ -44,7 +44,7 @@ Create accessible, consistent form components with proper states, labels, and va
       bg-white dark:bg-gray-800
       text-gray-900 dark:text-white
       placeholder-gray-400 dark:placeholder-gray-500
-      focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent
+      focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:border-transparent
       disabled:bg-gray-100 dark:disabled:bg-gray-900 disabled:cursor-not-allowed
       transition-colors duration-150
     "
@@ -66,7 +66,7 @@ Create accessible, consistent form components with proper states, labels, and va
       border border-red-500 dark:border-red-400
       bg-white dark:bg-gray-800
       text-gray-900 dark:text-white
-      focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent
+      focus:outline-hidden focus:ring-2 focus:ring-red-500 focus:border-transparent
     "
     aria-invalid="true"
     aria-describedby="email-error"
@@ -89,7 +89,7 @@ Create accessible, consistent form components with proper states, labels, and va
       border border-gray-300 dark:border-gray-600
       bg-white dark:bg-gray-800
       text-gray-900 dark:text-white
-      focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent
+      focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:border-transparent
       appearance-none
       bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHZpZXdCb3g9IjAgMCAyMCAyMCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJNNSA3LjVMMTAgMTIuNUwxNSA3LjUiIHN0cm9rZT0iIzZCNzI4MCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg==')]
       bg-no-repeat bg-[right_0.75rem_center]
@@ -116,7 +116,7 @@ Create accessible, consistent form components with proper states, labels, and va
       bg-white dark:bg-gray-800
       text-gray-900 dark:text-white
       placeholder-gray-400 dark:placeholder-gray-500
-      focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent
+      focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:border-transparent
       resize-none
     "
     placeholder="Your message..."

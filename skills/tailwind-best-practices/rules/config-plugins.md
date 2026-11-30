@@ -9,6 +9,8 @@ category: Custom Configuration
 
 Use and create plugins to extend Tailwind with custom utilities, components, and variants.
 
+> **v3 (legacy) rule.** The `tailwind.config.js` examples below are for v3. In v4, load plugins with `@plugin` in CSS (JS plugins still work there) and write project utilities with `@utility`; see the v4 section at the end and `v4-custom-utilities`.
+
 ## Bad Example
 
 ```js
@@ -47,7 +49,7 @@ module.exports = {
     require('@tailwindcss/aspect-ratio'),
     require('@tailwindcss/container-queries'),
 
-    // Custom plugin for text shadows
+    // Custom plugin for text shadows (v3 only: v4.1+ has text-shadow-* built in)
     plugin(function({ addUtilities, theme, e }) {
       const textShadows = {
         '.text-shadow-sm': {
@@ -279,20 +281,23 @@ module.exports = {
 
 ## v4: Plugins Move to CSS
 
-In Tailwind v4, plugins use `@plugin` in CSS instead of `require()` in config:
+In Tailwind v4, plugins use `@plugin` in CSS instead of `require()` in config. Plugins written with the JS plugin API (including your own) still load this way:
 
 ```css
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 @plugin "@tailwindcss/forms";
+@plugin "./plugins/buttons.js";
 ```
 
-Custom utilities and variants use CSS directives instead of the JS plugin API:
+Several things these examples build by hand are core utilities in v4: `text-shadow-*` (4.1, e.g. `text-shadow-lg`, `text-shadow-sky-300`), `scrollbar-none`/`scrollbar-thin` (4.3) and `aspect-*`. Drop the custom plugin when you move to v4.
+
+New custom utilities and variants use CSS directives instead of the JS plugin API:
 
 ```css
 /* Custom utility — replaces addUtilities() */
-@utility scrollbar-hide {
-  scrollbar-width: none;
+@utility content-auto {
+  content-visibility: auto;
 }
 
 /* Custom variant — replaces addVariant() */
@@ -336,7 +341,7 @@ module.exports = {
   <p>This content is beautifully styled.</p>
 </article>
 
-<!-- Using custom text-shadow utility -->
+<!-- Using the text-shadow utility (custom plugin in v3, built in from v4.1) -->
 <h1 class="text-4xl font-bold text-shadow-lg">
   Shadowed Heading
 </h1>

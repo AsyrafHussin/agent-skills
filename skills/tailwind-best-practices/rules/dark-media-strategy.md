@@ -35,8 +35,8 @@ Use the media-based dark mode strategy to automatically follow the user's system
 ## Good Example
 
 ```html
-<!-- Configure dark mode in tailwind.config.js -->
-<!-- darkMode: 'media' (this is the default) -->
+<!-- v4: no setup, dark: follows prefers-color-scheme by default -->
+<!-- v3 (legacy): darkMode: 'media' (also the default) -->
 
 <!-- Components automatically respond to system preference -->
 <div class="bg-white dark:bg-gray-900 text-gray-900 dark:text-white">
@@ -74,11 +74,20 @@ Use the media-based dark mode strategy to automatically follow the user's system
 
 4. **Simpler implementation**: No theme state management or localStorage needed.
 
-5. **Default behavior**: This is Tailwind's default dark mode strategy.
+5. **Default behavior**: This is Tailwind's default dark mode strategy in both v4 and v3.
 
 ## Configuration
 
-### v3
+### v4
+
+Nothing to configure. The default `dark` variant is the media strategy:
+
+```css
+@import "tailwindcss";
+/* dark: compiles to @media (prefers-color-scheme: dark) */
+```
+
+### v3 (legacy)
 
 ```js
 // tailwind.config.js
@@ -88,25 +97,14 @@ module.exports = {
 }
 ```
 
-### v4
-
-In v4, dark mode defaults to class-based. To use media (system preference) strategy:
-
-```css
-@import "tailwindcss";
-
-/* Override the default dark variant to use system preference */
-@custom-variant dark (@media (prefers-color-scheme: dark));
-```
-
 ## Generated CSS
 
-When you use `dark:bg-gray-900`, Tailwind generates:
+When you use `dark:bg-gray-900`, Tailwind v4 generates:
 
 ```css
 @media (prefers-color-scheme: dark) {
   .dark\:bg-gray-900 {
-    background-color: rgb(17 24 39);
+    background-color: var(--color-gray-900);
   }
 }
 ```
@@ -127,10 +125,15 @@ When you use `dark:bg-gray-900`, Tailwind generates:
 
 ## Combining Both Approaches
 
-You can start with media strategy and add optional override:
+You can start with media strategy and add optional override. The override needs the class strategy:
+
+```css
+/* v4 */
+@custom-variant dark (&:where(.dark, .dark *));
+```
 
 ```js
-// tailwind.config.js
+// v3 (legacy): tailwind.config.js
 module.exports = {
   darkMode: 'class', // Use class for control
 }

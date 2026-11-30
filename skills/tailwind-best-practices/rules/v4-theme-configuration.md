@@ -7,12 +7,12 @@ category: V4 & Migration
 
 ## Why It Matters
 
-In Tailwind v4, `tailwind.config.js` is gone. All theme customisation happens in CSS using the `@theme` directive. Values defined in `@theme` become both CSS custom properties and Tailwind utility classes automatically — no JavaScript configuration required.
+In Tailwind v4, theme customisation happens in CSS using the `@theme` directive. Values defined in `@theme` become both CSS custom properties and Tailwind utility classes automatically — no JavaScript configuration required. A legacy `tailwind.config.js` is no longer detected; it only loads if you add `@config "./tailwind.config.js";`, and its `corePlugins`, `safelist` and `separator` options are not supported. Use it as a migration bridge, not for new code.
 
 ## Incorrect
 
 ```js
-// ❌ tailwind.config.js does not exist in v4
+// ❌ tailwind.config.js is not read in v4 (unless loaded with @config)
 module.exports = {
   theme: {
     extend: {
@@ -80,8 +80,33 @@ module.exports = {
 <!-- Generated utility class -->
 <div class="bg-brand-500 font-display shadow-soft">
 
-<!-- Or reference the CSS variable directly -->
-<div class="bg-[var(--color-brand-500)]">
+<!-- Or reference the CSS variable directly (v4 shorthand for bg-[var(--color-brand-500)]) -->
+<div class="bg-(--color-brand-500)">
+```
+
+### Variables that point at other variables: @theme inline
+
+```css
+@theme inline {
+  /* the utility uses var(--font-inter) itself, not var(--font-sans) */
+  --font-sans: var(--font-inter);
+}
+```
+
+### Share a theme across projects
+
+```css
+/* packages/brand/theme.css */
+@theme {
+  --color-brand-500: #3b82f6;
+  --font-display: "Satoshi", sans-serif;
+}
+```
+
+```css
+/* app.css in each project */
+@import "tailwindcss";
+@import "../brand/theme.css";
 ```
 
 ### Reference theme variables in custom CSS
@@ -91,6 +116,11 @@ module.exports = {
   color: var(--color-brand-500);
   font-family: var(--font-display);
   padding: var(--spacing-18);
+}
+
+/* theme() still works for media queries, with the variable name (v3 dot notation is deprecated) */
+@media (width >= theme(--breakpoint-xl)) {
+  .my-component { padding: --spacing(8); }
 }
 ```
 
@@ -104,5 +134,6 @@ module.exports = {
 | `spacing['18']` | `--spacing-18` |
 | `boxShadow.soft` | `--shadow-soft` |
 | `keyframes` + `animation` | `--animate-*` + `@keyframes` inside `@theme` |
+| `presets: [require('...')]` | `@import` a shared CSS file that holds an `@theme` block |
 
 Reference: https://tailwindcss.com/docs/theme

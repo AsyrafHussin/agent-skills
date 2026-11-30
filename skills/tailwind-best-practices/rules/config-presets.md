@@ -9,6 +9,8 @@ category: Custom Configuration
 
 Use presets to share common Tailwind configurations across multiple projects or team members.
 
+> **v3 (legacy) rule.** The `tailwind.config.js` examples are for v3. For v4, see the v4 section at the end and `v4-theme-configuration`.
+
 ## Bad Example
 
 ```js
@@ -309,3 +311,23 @@ describe('Tailwind Preset', () => {
   })
 })
 ```
+
+## v4: Share a CSS Theme File
+
+In v4 a preset becomes a CSS file with an `@theme` block (it can be published as a package) that each project imports:
+
+```css
+/* packages/brand/theme.css */
+@theme {
+  --color-brand-500: #3b82f6;
+  --font-display: "Satoshi", sans-serif;
+}
+```
+
+```css
+/* app.css */
+@import "tailwindcss";
+@import "../brand/theme.css";
+```
+
+Start the shared file with `--*: initial;` to replace the default theme entirely instead of extending it.

@@ -9,6 +9,8 @@ category: Custom Configuration
 
 Use the `extend` key in your Tailwind config to add custom values while preserving defaults.
 
+> **v3 (legacy) rule.** The `tailwind.config.js` examples are for v3. For v4, see the v4 section at the end and `v4-theme-configuration`.
+
 ## Bad Example
 
 ```js
@@ -254,11 +256,16 @@ In Tailwind v4, `tailwind.config.js` is replaced by `@theme {}` in CSS. The `@th
   --color-brand-500: #3b82f6;
   --font-sans: "Inter", sans-serif;
   --spacing-18: 4.5rem;
+}
+```
 
-  /* To override ALL values in a namespace: */
+To override ALL values in a namespace, reset it first. Anything in that namespace defined before the reset is removed too:
+
+```css
+@theme {
   --color-*: initial;
   --color-white: #fff;
-  --color-brand: #3b82f6;
+  --color-brand-500: #3b82f6;
 }
 ```
 

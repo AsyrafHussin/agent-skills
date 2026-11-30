@@ -5,9 +5,11 @@ This skill provides comprehensive Tailwind CSS patterns and best practices for A
 ## Skill Overview
 
 **Name:** tailwind-best-practices
-**Version:** 1.0.0
-**Framework:** Tailwind CSS v3.4+ / v4.0+
-**Rule Count:** 29 rules across 8 categories
+**Version:** 2.0.0
+**Framework:** Tailwind CSS v4.0+ (tested on 4.3); v3.4 legacy
+**Rule Count:** 30 rules across 5 categories
+
+Examples are written for v4 unless marked v3 (legacy). Detect the installed version first (see `SKILL.md`, Step 1).
 **License:** MIT
 
 ## When to Use This Skill
@@ -17,10 +19,9 @@ Activate this skill when:
 - Implementing responsive designs with breakpoints
 - Adding dark mode support to applications
 - Creating reusable component patterns
-- Configuring Tailwind theme customization (v3 config or v4 @theme)
+- Configuring Tailwind theme customization (v4 @theme, or v3 config)
 - Migrating from Tailwind v3 to v4
 - Building forms, buttons, cards, tables, navigation
-- Optimizing Tailwind for production
 - Questions about Tailwind utilities and patterns
 
 ## Rule Categories
@@ -54,13 +55,20 @@ Mobile-first responsive patterns are fundamental to every Tailwind project.
 Modern applications require seamless light/dark theme support.
 
 **Key Concepts:**
-- Class strategy (`darkMode: 'class'`) for manual toggle
-- Media strategy (`darkMode: 'media'`) for system preference
+- v4 default: `dark:` follows `prefers-color-scheme` (no setup)
+- Manual toggle in v4: `@custom-variant dark (&:where(.dark, .dark *));` (or a `[data-theme=dark]` selector)
+- v3 (legacy): `darkMode: 'class'` or `darkMode: 'media'` (default)
 - Semantic color naming for maintainable themes
 - Custom color palettes with full scales (50-950)
 - Smooth transitions between themes
 
 **Common Patterns:**
+```css
+/* v4: only needed for a manual .dark toggle */
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+```
+
 ```html
 <!-- Dark mode aware component -->
 <div class="
@@ -93,7 +101,7 @@ function Button({ variant = 'primary', size = 'md', className, children }) {
   return (
     <button className={cn(
       'inline-flex items-center justify-center rounded-lg font-medium transition-colors',
-      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+      'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2',
       {
         'bg-blue-600 text-white hover:bg-blue-700': variant === 'primary',
         'bg-gray-100 text-gray-900 hover:bg-gray-200': variant === 'secondary',
@@ -113,8 +121,8 @@ function Button({ variant = 'primary', size = 'md', className, children }) {
 
 **Rules:** `comp-clsx-cn`, `component-btn-variants`, `component-card-patterns`, `component-form-elements`, `component-modals`, `component-navigation`, `component-tables`
 
-### 4. Custom Configuration — v3 (HIGH - 6 rules)
-Extending Tailwind's v3 theme via `tailwind.config.js`. For v4, use `@theme {}` instead.
+### 4. Custom Configuration — v3 legacy (HIGH - 6 rules)
+Extending Tailwind's v3 theme via `tailwind.config.js`. For v4, use `@theme {}` instead; each rule ends with its v4 equivalent.
 
 **Key Concepts:**
 - Always `extend` theme, don't override (preserves defaults)
@@ -158,17 +166,19 @@ module.exports = {
 
 **Rules:** `config-extend-theme`, `config-custom-colors`, `config-custom-fonts`, `config-custom-spacing`, `config-plugins`, `config-presets`
 
-### 5. V4 & Migration (HIGH - 4 rules)
-Tailwind CSS v4 setup, configuration, and migration from v3.
+### 5. V4 & Migration (HIGH - 5 rules)
+Tailwind CSS v4 setup, configuration, migration from v3, and the utilities added in v4.1–4.3.
 
 **Key Concepts:**
 - CSS-first architecture: `@import "tailwindcss"` replaces `@tailwind` directives
-- `@theme {}` replaces `tailwind.config.js` for design tokens
-- `@utility` and `@custom-variant` replace JS plugin API
-- `@variant` for nesting variants in custom CSS
-- `@reference` for importing without emitting CSS
-- `@source` / `@source not` for scan control
-- New features: `starting:`, `forced-colors:`, `color-mix()`, `transition-discrete`
+- `@theme {}` replaces `tailwind.config.js` for design tokens; a JS config is not auto-detected (load a legacy one with `@config`; `corePlugins`, `safelist`, `separator` unsupported)
+- `@utility` and `@custom-variant` for project code; existing JS plugins still load with `@plugin`
+- `@layer components` still works for plain component classes; `@layer utilities` no longer registers utilities
+- `@variant` for nesting variants in custom CSS (compound/stacked from v4.3)
+- `@reference "../app.css"` for `@apply` in separate stylesheets without emitting CSS
+- Automatic source detection (skips `.gitignore`, `node_modules`); `@source` adds paths, `@source not` excludes, `source("../src")` sets the base, `source(none)` disables detection, `@source inline()` safelists
+- Migration: renamed scales (`shadow-sm`→`shadow-xs`, `rounded`→`rounded-sm`, `outline-none`→`outline-hidden`, `ring`→`ring-3`…), removed `*-opacity-*`, `border`/`ring` default to `currentColor`, `hover:` only on hover devices, `*:first:` stacking order, `flex!` important, `tw:` prefix, `bg-(--var)`; needs Safari 16.4+, Chrome 111+, Firefox 128+
+- New in 4.1–4.3: `text-shadow-*`, `mask-*`, `wrap-break-word`, `pointer-coarse:`, `user-invalid:`, logical `mbs-*`/`inset-s-*`, `scrollbar-*`, `@container-size`, `zoom-*`, `tab-*`
 - Container queries and aspect-ratio built into core (no plugins)
 
 **Common Patterns:**
@@ -180,48 +190,14 @@ Tailwind CSS v4 setup, configuration, and migration from v3.
   --font-sans: "Inter", sans-serif;
 }
 
-@utility scrollbar-hide {
-  scrollbar-width: none;
+@utility content-auto {
+  content-visibility: auto;
 }
 
 @custom-variant hocus (&:hover, &:focus);
 ```
 
-**Rules:** `v4-installation`, `v4-theme-configuration`, `v4-custom-utilities`, `v4-migration`
-
-### 6. Spacing & Typography (MEDIUM - 0 rules)
-Consistent spacing and typography systems.
-
-**Key Concepts:**
-- Use Tailwind's spacing scale (0-96)
-- Custom spacing only when needed
-- Typography scale with line heights
-- Responsive text sizing
-- Vertical rhythm
-
-**Future Rules:** To be added based on common patterns
-
-### 7. Animation (MEDIUM - 0 rules)
-Smooth transitions and animations.
-
-**Key Concepts:**
-- Transition utilities for state changes
-- Custom keyframe animations
-- Respect `prefers-reduced-motion`
-- Performance considerations
-
-**Future Rules:** To be added based on common patterns
-
-### 8. Performance (LOW - 0 rules)
-Build and runtime optimization.
-
-**Key Concepts:**
-- Content configuration for tree-shaking
-- JIT mode benefits
-- Arbitrary value usage
-- Bundle size optimization
-
-**Future Rules:** To be added based on common patterns
+**Rules:** `v4-installation`, `v4-theme-configuration`, `v4-custom-utilities`, `v4-migration`, `v4-new-utilities`
 
 ## Tailwind CSS v4 Quick Reference
 
@@ -231,6 +207,9 @@ When working with Tailwind v4, be aware of these key differences from v3:
 ```css
 /* Single import replaces @tailwind directives */
 @import "tailwindcss";
+
+/* Manual dark mode toggle (default dark: is prefers-color-scheme) */
+@custom-variant dark (&:where(.dark, .dark *));
 ```
 
 ### Configuration
@@ -245,8 +224,8 @@ When working with Tailwind v4, be aware of these key differences from v3:
 
 ### Custom Code
 ```css
-/* @utility replaces addUtilities() and @layer components */
-@utility scrollbar-hide { scrollbar-width: none; }
+/* @utility replaces addUtilities() and @layer utilities */
+@utility content-auto { content-visibility: auto; }
 
 /* @custom-variant replaces addVariant() */
 @custom-variant hocus (&:hover, &:focus);
@@ -257,11 +236,15 @@ When working with Tailwind v4, be aware of these key differences from v3:
   @variant dark { background: #1e293b; }
 }
 
-/* @plugin replaces require() in config */
+/* @plugin replaces require() in config (JS plugins still work) */
 @plugin "@tailwindcss/forms";
 
 /* @reference for @apply without emitting CSS */
-@reference "tailwindcss";
+@reference "../app.css";
+
+/* Scan control */
+@source "../node_modules/@my-org/ui";
+@source inline("{hover:,}bg-red-{100..900..100}");
 ```
 
 ### New Variants and Features
@@ -279,6 +262,11 @@ When working with Tailwind v4, be aware of these key differences from v3:
 
 <!-- Dynamic values — no config needed -->
 <div class="grid-cols-15 px-17">
+
+<!-- v4.1–4.3 built-ins (see v4-new-utilities) -->
+<h1 class="text-shadow-lg/20 wrap-break-word">
+<div class="overflow-auto scrollbar-thin scrollbar-gutter-stable">
+<button class="p-2 pointer-coarse:p-4">
 ```
 
 ### Plugins No Longer Needed
@@ -391,7 +379,7 @@ When working with Tailwind v4, be aware of these key differences from v3:
 <!-- Hover, focus, active -->
 <button class="
   hover:bg-blue-700
-  focus:outline-none focus:ring-2 focus:ring-blue-500
+  focus:outline-hidden focus:ring-2 focus:ring-blue-500
   active:bg-blue-800
 ">
 ```
@@ -474,7 +462,8 @@ theme: { extend: { colors: { brand: {...} } } }
 
 - **Documentation:** https://tailwindcss.com/docs
 - **Playground:** https://play.tailwindcss.com
-- **Component Library:** https://tailwindui.com
+- **Upgrade Guide:** https://tailwindcss.com/docs/upgrade-guide
+- **Component Library:** https://tailwindcss.com/plus (Tailwind Plus, formerly Tailwind UI)
 - **Icons:** https://heroicons.com
 - **Tools:** IntelliSense, Prettier Plugin, tailwind-merge
 
@@ -492,13 +481,12 @@ When this skill is applied correctly, you should see:
 - ✅ Seamless dark mode transitions
 - ✅ Reusable, maintainable components
 - ✅ Accessible, keyboard-navigable interfaces
-- ✅ Fast build times and small bundle sizes
 - ✅ Clean, readable class names
 - ✅ No conflicting utilities
 - ✅ Type-safe component APIs
 
 ---
 
-**Last Updated:** 2026-03-07
-**Skill Version:** 1.0.0
+**Last Updated:** November 2026
+**Skill Version:** 2.0.0
 **Maintainer:** Agent Skills Contributors

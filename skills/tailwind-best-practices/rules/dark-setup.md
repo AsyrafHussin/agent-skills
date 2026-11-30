@@ -13,15 +13,31 @@ Dark mode is expected in modern applications. Tailwind provides first-class dark
 
 ## Configuration Options
 
-| Mode | v3 | v4 | Use Case |
-|------|----|----|----------|
-| Class-based | `darkMode: 'class'` in config | Default, no config needed | Manual toggle, user preference |
-| Media (system) | `darkMode: 'media'` in config | `@variant dark (&:where(.dark, .dark *));` override | Simple, automatic |
-| Custom selector | `darkMode: ['selector', '...']` | `@custom-variant dark (...)` | Advanced custom logic |
+| Mode | v4 (default) | v3 (legacy) | Use Case |
+|------|--------------|-------------|----------|
+| Media (system) | Default, no config needed (`prefers-color-scheme`) | `darkMode: 'media'` (default) | Simple, automatic |
+| Class toggle | `@custom-variant dark (&:where(.dark, .dark *));` | `darkMode: 'class'` | Manual toggle, user preference |
+| Custom selector | `@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));` | `darkMode: ['selector', '...']` | Data attribute or other logic |
+
+In v4 the `dark:` variant follows the operating system (`prefers-color-scheme`) until you override it. A `.dark` class on `<html>` does nothing on its own.
 
 ## Configuration
 
-### v3 — `tailwind.config.js`
+### v4 — CSS only, no config file
+
+```css
+@import "tailwindcss";
+
+/* Default: dark: follows the OS setting, no code needed */
+
+/* Manual toggle with a .dark class (needed for the toggle below): */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Or a data attribute instead of a class: */
+/* @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *)); */
+```
+
+### v3 (legacy) — `tailwind.config.js`
 
 ```js
 // tailwind.config.js
@@ -48,21 +64,6 @@ module.exports = {
 }
 ```
 
-### v4 — CSS only, no config file
-
-```css
-@import "tailwindcss";
-
-/* Dark mode is class-based by default in v4 — no config needed */
-/* The dark: variant works out of the box */
-
-/* To use a custom selector instead of .dark class: */
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
-
-/* To use media (system preference) strategy: */
-/* @custom-variant dark (@media (prefers-color-scheme: dark)); */
-```
-
 ## Basic Usage
 
 ```tsx
@@ -85,6 +86,8 @@ module.exports = {
 ```
 
 ## Dark Mode Toggle (Class Strategy)
+
+The toggle needs the class strategy: `@custom-variant dark (&:where(.dark, .dark *));` in v4, or `darkMode: 'class'` in v3.
 
 ```tsx
 // hooks/useDarkMode.ts
@@ -232,7 +235,7 @@ function ThemeSelector() {
 
 ## v4: Using @variant in Custom CSS
 
-In v4, nest dark mode inside custom CSS with `@variant`:
+In v4, nest dark mode inside custom CSS with `@variant`. It follows whatever `dark` means in your stylesheet (media by default, the class once overridden):
 
 ```css
 .card {

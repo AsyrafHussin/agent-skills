@@ -9,6 +9,8 @@ category: Custom Configuration
 
 Define a consistent color system with proper scales and semantic naming.
 
+> **v3 (legacy) rule.** The `tailwind.config.js` examples are for v3. For v4, see the v4 section at the end and `v4-theme-configuration`.
+
 ## Bad Example
 
 ```js
@@ -250,3 +252,18 @@ module.exports = {
 <div class="text-brand-600/75">75% opacity text</div>
 <div class="border-brand-200/30">30% opacity border</div>
 ```
+
+## v4: Colors in @theme
+
+```css
+@import "tailwindcss";
+
+@theme {
+  /* Each --color-* variable generates bg-*, text-*, border-*, ring-* etc. */
+  --color-brand-50: #eff6ff;
+  --color-brand-500: #3b82f6;
+  --color-brand-950: #172554;
+}
+```
+
+Opacity modifiers (`bg-brand-500/50`) work with any colour format, because v4 mixes them with `color-mix()`; no `<alpha-value>` placeholder is needed.

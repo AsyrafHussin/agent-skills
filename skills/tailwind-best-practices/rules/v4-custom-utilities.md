@@ -7,12 +7,14 @@ category: V4 & Migration
 
 ## Why It Matters
 
-Tailwind v4 replaces JavaScript plugins with CSS-native directives: `@utility` for custom utility classes and `@custom-variant` for custom variants. No `plugin()` API, no JavaScript — everything lives in your CSS file.
+Tailwind v4 adds CSS-native directives for project code: `@utility` for custom utility classes and `@custom-variant` for custom variants. Write new project utilities and variants in CSS. JS plugins (official or your own `plugin()` code) still work through `@plugin`, which is a compatibility directive for existing plugins.
+
+Before writing a custom utility, check it is not built in: v4 ships `text-balance`, `text-pretty`, `text-shadow-*` (4.1), `mask-*` (4.1), `wrap-break-word` (4.1), `scrollbar-none`/`scrollbar-thin` (4.3), `tab-*` (4.3) and more. See `v4-new-utilities`.
 
 ## Incorrect
 
 ```js
-// ❌ v3 plugin API — does not work in v4
+// ❌ v3 config file — not read in v4 (no auto-detection); new project code should not use it
 const plugin = require('tailwindcss/plugin')
 
 module.exports = {
@@ -34,26 +36,24 @@ module.exports = {
 ```css
 @import "tailwindcss";
 
-/* Simple custom utility */
-@utility scrollbar-hide {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
+/* Simple custom utility (not built in) */
+@utility content-auto {
+  content-visibility: auto;
 }
 
-/* Utility with variant support */
-@utility text-balance {
-  text-wrap: balance;
+/* Functional utility: tabx-2, tabx-8, and bare tabx = 4 (--default needs v4.3+) */
+@utility tabx-* {
+  tab-size: --value(integer, --default(4));
 }
 ```
 
 ```html
-<!-- Use like any built-in utility -->
-<div class="scrollbar-hide overflow-y-auto">
-<p class="text-balance">
+<!-- Use like any built-in utility, variants included -->
+<section class="lg:content-auto">
+<pre class="tabx-2">
+
+<!-- Hiding a scrollbar is built in from v4.3: no custom utility needed -->
+<div class="scrollbar-none overflow-y-auto">
 ```
 
 ### Custom variants with @custom-variant
@@ -70,8 +70,7 @@ module.exports = {
 /* Dark mode scoped to a class (if you need custom selector) */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* RTL support */
-@custom-variant rtl ([dir="rtl"] &);
+/* rtl:, ltr:, aria-*, data-* and many more are built in — don't redefine them */
 ```
 
 ```html
@@ -82,7 +81,7 @@ module.exports = {
 <nav class="sidebar-open:translate-x-0 -translate-x-full">
 ```
 
-### Using official plugins in v4
+### Using plugins in v4 (`@plugin`)
 
 ```bash
 npm install @tailwindcss/typography @tailwindcss/forms
@@ -93,6 +92,9 @@ npm install @tailwindcss/typography @tailwindcss/forms
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 @plugin "@tailwindcss/forms";
+
+/* A local JS plugin written with the v3 plugin() API also loads */
+@plugin "./plugins/my-plugin.js";
 ```
 
 ### Nesting variants in custom CSS with @variant
@@ -116,15 +118,23 @@ Use `@variant` to apply Tailwind variants inside custom CSS blocks:
   @variant focus {
     outline: 2px solid var(--color-blue-500);
   }
+
+  /* v4.3+: compound (either) and stacked (both) variants */
+  @variant hover, focus-visible {
+    background: #f1f5f9;
+  }
+  @variant dark:hover {
+    background: #334155;
+  }
 }
 ```
 
-### Replacing @layer components with @utility
+### @layer components or @utility
 
-In v3, custom component classes used `@layer components`. In v4, use `@utility` instead — it sorts based on property count so utilities can override it:
+`@layer components` is still valid in v4 for plain component classes (`.card`, `.btn`): it emits normal CSS in the components layer, so utilities override it. What changed is that classes inside `@layer utilities`/`@layer components` are no longer registered as Tailwind utilities, so they do not get variants (`hover:btn`, `lg:btn`) and are always emitted. Use `@utility` when you need that utility behaviour; it sorts by property count so other utilities can still override it:
 
 ```css
-/* ❌ v3 */
+/* Plain CSS class: fine in v3 and v4, no variants */
 @layer components {
   .btn {
     border-radius: 0.5rem;
@@ -133,7 +143,7 @@ In v3, custom component classes used `@layer components`. In v4, use `@utility` 
   }
 }
 
-/* ✅ v4 */
+/* Registered utility: works with variants (lg:btn), only emitted when used */
 @utility btn {
   border-radius: 0.5rem;
   padding: 0.5rem 1rem;
@@ -146,8 +156,8 @@ In v3, custom component classes used `@layer components`. In v4, use `@utility` 
 Use `@reference` to access theme values and utilities for `@apply` without duplicating Tailwind's output. Useful in CSS files that are not your main entry point:
 
 ```css
-/* components/card.css */
-@reference "tailwindcss";
+/* components/card.css — reference your main CSS so custom theme values resolve */
+@reference "../app.css";
 
 .card {
   @apply rounded-lg bg-white shadow-sm p-6;
@@ -160,10 +170,12 @@ Use `@reference` to access theme values and utilities for `@apply` without dupli
 |--------------------|--------------------|
 | `addUtilities({ '.foo': {...} })` | `@utility foo { ... }` |
 | `addVariant('bar', '...')` | `@custom-variant bar (...)` |
-| `@layer components { .foo {...} }` | `@utility foo { ... }` |
+| `@layer utilities { .foo {...} }` | `@utility foo { ... }` |
+| `@layer components { .foo {...} }` | Keep as plain CSS, or `@utility foo` if it needs variants |
 | Nesting variants in JS | `@variant dark { @variant hover { ... } }` |
 | `require('@tailwindcss/forms')` | `@plugin "@tailwindcss/forms"` |
 | `require('@tailwindcss/typography')` | `@plugin "@tailwindcss/typography"` |
-| `@import` for `@apply` access | `@reference "tailwindcss"` (no CSS output) |
+| `require('./my-plugin')` | `@plugin "./my-plugin.js"` (JS plugin API still works) |
+| `@import` for `@apply` access | `@reference "../app.css"` (no CSS output) |
 
 Reference: https://tailwindcss.com/docs/adding-custom-styles
