@@ -9,6 +9,8 @@ keywords: [ziggy, routes, routing, laravel, named-routes, type-safety]
 
 Use Ziggy to share Laravel named routes with your React frontend, enabling type-safe route generation with parameters.
 
+> **Ziggy or Wayfinder:** Laravel's React starter kit uses [Wayfinder](https://github.com/laravel/wayfinder) for type-safe routing, which generates route definitions at build time. Follow whichever one the project already uses; do not add Ziggy to a Wayfinder project. Inertia's `<Form>` component accepts a Wayfinder object as its `action` and reads the method and URL from it.
+
 ## Bad Example
 
 ```tsx
@@ -259,3 +261,5 @@ Using Ziggy for route generation provides:
 5. **Active Route Detection**: Easy highlighting of current navigation items
 6. **Query Parameters**: Clean syntax for adding query strings
 7. **IDE Support**: Autocomplete for route names and parameters
+
+Reference: [Ziggy](https://github.com/tighten/ziggy) | [Laravel Starter Kits](https://laravel.com/docs/13.x/starter-kits) | [Inertia Forms: Wayfinder](https://inertiajs.com/docs/v3/the-basics/forms)

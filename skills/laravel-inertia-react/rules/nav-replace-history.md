@@ -50,7 +50,8 @@ export default function ProductSearch({ products, filters }) {
 // resources/js/Pages/Products/Index.tsx
 import { router, Link } from '@inertiajs/react';
 import { useState, useCallback } from 'react';
-import debounce from 'lodash/debounce';
+// Inertia v3 does not ship lodash: install it yourself (npm install lodash-es)
+import { debounce } from 'lodash-es';
 
 interface ProductsIndexProps {
   products: PaginatedData<Product>;

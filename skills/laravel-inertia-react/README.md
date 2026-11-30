@@ -4,33 +4,30 @@ Patterns for building modern monolithic applications with Laravel, Inertia.js, a
 
 ## Overview
 
-This skill provides guidance for:
+27 rules across 5 categories, written for Inertia v3 (Laravel 11+, React 19+). This skill provides guidance for:
 - Page component structure and typing
-- Form handling with useForm
-- Navigation and partial reloads
+- Form handling with useForm and the `<Form>` component
+- Navigation, partial reloads, deferred props and `useHttp` requests
 - Shared data and authentication
 - Persistent layouts
 - File uploads
 
 ## Categories
 
-### 1. Page Components (Critical)
-Structure, typing, and best practices for Inertia pages.
+### 1. Page Components (Critical, 7 rules)
+Structure, typing, head, partial reloads and deferred props.
 
-### 2. Forms & Validation (Critical)
-useForm hook, error handling, and form state management.
+### 2. Forms & Validation (Critical, 9 rules)
+useForm, the `<Form>` component, errors, file uploads and form state.
 
-### 3. Navigation & Links (High)
-Link component, preserve state, and partial reloads.
+### 3. Navigation (High, 6 rules)
+Link component, router, preserve state, history and `useHttp`.
 
-### 4. Shared Data (High)
-Authentication, flash messages, and global props.
+### 4. Shared Data (High, 4 rules)
+Authentication, flash messages, routes and global props.
 
-### 5. Layouts (Medium)
-Persistent layouts for better UX and performance.
-
-### 6. File Uploads (Medium)
-Handling file uploads with progress tracking.
+### 5. Layouts (Medium, 1 rule)
+Persistent, nested and default layouts, layout props.
 
 ## Quick Start
 
@@ -73,4 +70,9 @@ This skill triggers automatically when:
 ## References
 
 - [Inertia.js Documentation](https://inertiajs.com/)
+- [Inertia.js v3 Upgrade Guide](https://inertiajs.com/docs/v3/getting-started/upgrade-guide)
 - [Laravel Documentation](https://laravel.com/docs)
+
+---
+
+**Version**: 1.1.0 | **Last Updated**: November 2026

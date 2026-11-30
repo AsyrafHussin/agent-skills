@@ -107,36 +107,38 @@ export default function Dashboard({
   );
 }
 
-// Laravel Controller with lazy props for optimization
-// app/Http/Controllers/DashboardController.php
-/*
-use Inertia\Inertia;
-
-public function index()
-{
-    return Inertia::render('Dashboard', [
-        'stats' => fn () => $this->getStats(),
-        'notifications' => fn () => auth()->user()->unreadNotifications,
-        'recentActivity' => Inertia::lazy(fn () => $this->getRecentActivity()),
-    ]);
-}
-*/
-
-// Polling with partial reloads
-import { useEffect } from 'react';
+// Polling with partial reloads: usePoll stops by itself when the page unmounts
+import { usePoll } from '@inertiajs/react';
 
 function NotificationBell({ count }: { count: number }) {
-  useEffect(() => {
-    const interval = setInterval(() => {
-      router.reload({ only: ['notificationCount'] });
-    }, 30000); // Refresh every 30 seconds
-
-    return () => clearInterval(interval);
-  }, []);
+  usePoll(30000, { only: ['notificationCount'] }); // Refresh every 30 seconds
 
   return <span className="badge">{count}</span>;
 }
 ```
+
+### Laravel Controller
+
+```php
+// app/Http/Controllers/DashboardController.php
+use Inertia\Inertia;
+use Inertia\Response;
+
+public function index(): Response
+{
+    return Inertia::render('Dashboard', [
+        // Closure: evaluated only when the prop is included in the response
+        'stats' => fn () => $this->getStats(),
+        'notifications' => fn () => auth()->user()->unreadNotifications,
+        // Optional: never sent unless a partial reload asks for it with `only`
+        'recentActivity' => Inertia::optional(fn () => $this->getRecentActivity()),
+        // Deferred: sent in a second request right after the first render
+        'charts' => Inertia::defer(fn () => $this->getCharts()),
+    ]);
+}
+```
+
+`Inertia::lazy()` and `LazyProp` were removed in Inertia v3. Use `Inertia::optional()` for props loaded only on request, or `Inertia::defer()` for props loaded right after the first render (see `page-deferred-props`).
 
 ## Why
 
@@ -147,4 +149,6 @@ Partial reloads are essential for building efficient Inertia applications:
 3. **Server Load**: Laravel only evaluates the requested props when using closures
 4. **UX Continuity**: Other parts of the page remain stable during updates
 5. **Real-time Features**: Enable efficient polling without full page refreshes
-6. **Lazy Loading**: Combine with Inertia::lazy() for on-demand data loading
+6. **On-Demand Loading**: Combine with `Inertia::optional()` or `Inertia::defer()` for data loaded only when needed
+
+Reference: [Partial Reloads (v3)](https://inertiajs.com/docs/v3/data-props/partial-reloads) | [Polling (v3)](https://inertiajs.com/docs/v3/data-props/polling)

@@ -1,10 +1,10 @@
 {
   "name": "laravel-inertia-react",
   "displayName": "Laravel + Inertia.js + React",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "phpVersion": "8.3+",
   "laravelVersion": "13.x",
-  "description": "Comprehensive patterns for building modern monolithic applications with Laravel, Inertia.js, and React. Covers page components, forms, navigation, shared data, and persistent layouts.",
+  "description": "Comprehensive patterns for building modern monolithic applications with Laravel, Inertia.js v3, and React. Covers page components, deferred props, forms (useForm and the Form component), navigation and useHttp requests, shared data, and persistent layouts.",
   "author": "Asyraf Hussin",
   "license": "MIT",
   "keywords": [
@@ -18,7 +18,10 @@
     "forms",
     "validation",
     "routing",
-    "ziggy"
+    "ziggy",
+    "wayfinder",
+    "deferred-props",
+    "usehttp"
   ],
   "categories": [
     "page-components",
@@ -29,15 +32,32 @@
     "advanced-patterns"
   ],
   "priority": {
-    "critical": ["page-components", "forms", "navigation", "shared-data", "layouts"],
-    "high": ["navigation", "shared-data"],
-    "medium": ["layouts", "advanced-patterns"]
+    "critical": [
+      "page-components",
+      "forms",
+      "navigation",
+      "shared-data",
+      "layouts"
+    ],
+    "high": [
+      "navigation",
+      "shared-data"
+    ],
+    "medium": [
+      "layouts",
+      "advanced-patterns"
+    ]
   },
   "references": [
     {
       "name": "Inertia.js Documentation",
       "url": "https://inertiajs.com/",
       "description": "Official Inertia.js documentation covering React adapter, routing, forms, and more"
+    },
+    {
+      "name": "Inertia.js v3 Upgrade Guide",
+      "url": "https://inertiajs.com/docs/v3/getting-started/upgrade-guide",
+      "description": "Breaking changes and removed APIs when moving from Inertia v2 to v3"
     },
     {
       "name": "Laravel Documentation",
@@ -53,15 +73,21 @@
       "name": "Ziggy Documentation",
       "url": "https://github.com/tighten/ziggy",
       "description": "Use Laravel named routes in JavaScript with type safety"
+    },
+    {
+      "name": "Laravel Wayfinder",
+      "url": "https://github.com/laravel/wayfinder",
+      "description": "Type-safe routes generated at build time, used by Laravel's starter kits"
     }
   ],
   "dependencies": {
     "php": ">=8.3",
-    "laravel": ">=12.0",
-    "inertiajs/inertia-laravel": ">=2.0",
-    "@inertiajs/react": ">=2.0",
+    "laravel": ">=11.0",
+    "inertiajs/inertia-laravel": ">=3.0",
+    "@inertiajs/react": ">=3.0",
     "react": ">=19.0",
-    "typescript": ">=5.0"
+    "vite": ">=8.0",
+    "typescript": ">=6.0"
   },
   "sections": {
     "page-components": {
@@ -74,7 +100,8 @@
         "page-head-management",
         "page-default-layout",
         "page-scroll-preservation",
-        "page-partial-reloads"
+        "page-partial-reloads",
+        "page-deferred-props"
       ]
     },
     "forms": {
@@ -84,6 +111,7 @@
       "rules": [
         "form-useform-basic",
         "form-useform-hook",
+        "form-component",
         "form-validation-errors",
         "form-file-uploads",
         "form-progress-indicator",
@@ -101,7 +129,8 @@
         "nav-programmatic",
         "nav-external-links",
         "nav-preserve-state",
-        "nav-replace-history"
+        "nav-replace-history",
+        "nav-usehttp-requests"
       ]
     },
     "shared-data": {
@@ -134,5 +163,6 @@
     "routing",
     "authentication"
   ],
-  "updatedAt": "2026-01-17"
+  "updatedAt": "November 2026",
+  "rulesTotal": 27
 }

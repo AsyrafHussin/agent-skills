@@ -4,7 +4,7 @@ This document provides guidance for AI agents on how to effectively use the Lara
 
 ## Overview
 
-This skill provides comprehensive patterns for building modern monolithic applications with Laravel backend, Inertia.js adapter, and React frontend. It covers 24 rules across 6 key categories.
+This skill provides comprehensive patterns for building modern monolithic applications with Laravel backend, Inertia.js adapter, and React frontend. It covers 27 rules across 5 categories, written for Inertia v3.
 
 ## When to Apply This Skill
 
@@ -22,7 +22,7 @@ Apply this skill when:
 ## Skill Categories
 
 ### 1. Page Components (CRITICAL)
-**Priority**: CRITICAL | **Rules**: 6
+**Priority**: CRITICAL | **Rules**: 7
 
 Core patterns for structuring Inertia page components:
 - Component structure with TypeScript interfaces
@@ -30,15 +30,17 @@ Core patterns for structuring Inertia page components:
 - Head management for SEO and meta tags
 - Layout assignment using the layout property
 - Scroll preservation during navigation
-- Partial reloads for performance
+- Partial reloads for performance, `usePoll` for polling
+- Deferred props with `Inertia::defer()` and `<Deferred>`
 
 **When to reference**: Creating new pages, typing props, managing document head, or optimizing page loads.
 
 ### 2. Forms & Validation (CRITICAL)
-**Priority**: CRITICAL | **Rules**: 8
+**Priority**: CRITICAL | **Rules**: 9
 
 Complete form handling with Inertia's useForm hook:
 - Basic useForm setup and methods
+- The `<Form>` component for simple forms
 - Displaying Laravel validation errors
 - File uploads with progress tracking
 - Form state management (dirty, processing, errors)
@@ -48,7 +50,7 @@ Complete form handling with Inertia's useForm hook:
 **When to reference**: Building forms, handling validation, file uploads, or managing form state.
 
 ### 3. Navigation (CRITICAL-HIGH)
-**Priority**: CRITICAL to HIGH | **Rules**: 5
+**Priority**: CRITICAL to HIGH | **Rules**: 6
 
 SPA-like navigation without full page reloads:
 - Link component for internal navigation
@@ -56,6 +58,7 @@ SPA-like navigation without full page reloads:
 - External links and download handling
 - State preservation during navigation
 - History management with replace option
+- `useHttp` for JSON requests that are not page visits
 
 **When to reference**: Implementing navigation, links, routing, or programmatic page transitions.
 
@@ -65,7 +68,7 @@ SPA-like navigation without full page reloads:
 Global props shared across all pages:
 - Authentication user data
 - Flash messages from Laravel
-- Ziggy routes for type-safe routing
+- Ziggy routes for type-safe routing (Laravel's starter kits use Wayfinder)
 - App configuration and feature flags
 
 **When to reference**: Accessing user data, displaying flash messages, using Laravel routes in JS, or sharing global config.
@@ -75,7 +78,9 @@ Global props shared across all pages:
 
 Persistent layout implementation:
 - Layout property pattern
-- Nested layouts
+- Nested layouts (array form)
+- Default layout with `createInertiaApp({ layout })`
+- Layout props (tuple and `setLayoutProps`)
 - State preservation across navigation
 - Performance benefits
 
@@ -209,20 +214,24 @@ Assign layouts using the layout property:
 
 ```tsx
 Dashboard.layout = (page) => <AppLayout>{page}</AppLayout>;
+
+// v3: arrow-function layout components must be wrapped in an array
+Dashboard.layout = [AppLayout];
 ```
 
 ## Best Practices for AI Agents
 
 1. **Always Type Props**: Use TypeScript interfaces extending PageProps
-2. **Use route() Helper**: Never hardcode URLs, always use Ziggy's route() function
+2. **Use Named Routes**: Never hardcode URLs; use Ziggy's `route()` or Wayfinder, whichever the project uses
 3. **Handle Errors**: Display validation errors inline with proper UX
 4. **Preserve State**: Use preserveState for filters and preserveScroll for pagination
-5. **Lazy Load**: Use Inertia::lazy() for expensive props on Laravel side
+5. **Load on Demand**: Use `Inertia::optional()` or `Inertia::defer()` for expensive props (`Inertia::lazy()` was removed in v3)
 6. **Flash Messages**: Set up flash message handling in layouts
 7. **File Uploads**: Use progress tracking for file uploads
 8. **External Links**: Use regular <a> tags, not Link component
 9. **Dirty Tracking**: Warn users about unsaved changes
 10. **Replace History**: Use replace: true for filters and search
+11. **Non-Visit Requests**: Use `useHttp`, not Axios (Inertia v3 no longer ships it)
 
 ## Rule File Structure
 
@@ -262,24 +271,30 @@ Explanation
 | Access current user | shared-auth-user |
 | Use Laravel routes | shared-ziggy-routes |
 | Create layout | layout-persistent |
-| Partial reload | page-partial-reloads |
+| Partial reload / polling | page-partial-reloads |
+| Load slow props after render | page-deferred-props |
+| Simple form without state | form-component |
+| JSON request, no page visit | nav-usehttp-requests |
 | Preserve scroll | page-scroll-preservation |
 
 ## Tech Stack Requirements
 
-- **PHP**: >= 8.1
-- **Laravel**: >= 10.0
-- **inertiajs/inertia-laravel**: >= 0.6
-- **@inertiajs/react**: >= 1.0
-- **React**: >= 18.0
-- **TypeScript**: >= 5.0
+- **PHP**: >= 8.3
+- **Laravel**: >= 11.0 (13.x)
+- **inertiajs/inertia-laravel**: >= 3.0
+- **@inertiajs/react**: >= 3.0
+- **React**: >= 19.0
+- **Vite**: 8
+- **TypeScript**: >= 6.0
 
 ## Official Documentation
 
 - [Inertia.js](https://inertiajs.com/) - Core concepts and API
 - [Laravel](https://laravel.com/docs) - Backend framework
 - [React](https://react.dev/) - Frontend library
+- [Inertia.js v3 Upgrade Guide](https://inertiajs.com/docs/v3/getting-started/upgrade-guide) - Breaking changes from v2
 - [Ziggy](https://github.com/tighten/ziggy) - Laravel routes in JavaScript
+- [Wayfinder](https://github.com/laravel/wayfinder) - Type-safe routes used by Laravel's starter kits
 
 ## Support
 
@@ -290,6 +305,6 @@ For issues or questions about this skill:
 
 ---
 
-**Version**: 1.0.0
-**Last Updated**: 2026-01-17
+**Version**: 1.1.0
+**Last Updated**: November 2026
 **Maintainer**: Asyraf Hussin

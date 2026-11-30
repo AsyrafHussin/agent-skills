@@ -4,14 +4,14 @@ description: Laravel + Inertia.js + React integration patterns. Use when buildin
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.0.2"
+  version: "1.1.0"
   laravelVersion: "13.x"
   phpVersion: "8.3+"
 ---
 
 # Laravel + Inertia.js + React
 
-Comprehensive patterns for building modern monolithic applications with Laravel, Inertia.js, and React. Contains 30+ rules for seamless full-stack development.
+Comprehensive patterns for building modern monolithic applications with Laravel, Inertia.js, and React. Contains 27 rules across 5 categories, written for Inertia v3.
 
 ## When to Apply
 
@@ -24,67 +24,75 @@ Reference these guidelines when:
 
 ## Rule Categories by Priority
 
-| Priority | Category | Impact | Prefix |
-|----------|----------|--------|--------|
-| 1 | Page Components | CRITICAL | `page-` |
-| 2 | Forms & Validation | CRITICAL | `form-` |
-| 3 | Navigation & Links | HIGH | `nav-` |
-| 4 | Shared Data | HIGH | `shared-` |
-| 5 | Layouts | MEDIUM | `layout-` |
-| 6 | File Uploads | MEDIUM | `upload-` |
-| 7 | Advanced Patterns | LOW | `advanced-` |
+| Priority | Category | Impact | Prefix | Rules |
+|----------|----------|--------|--------|-------|
+| 1 | Page Components | CRITICAL | `page-` | 7 |
+| 2 | Forms & Validation | CRITICAL | `form-` | 9 |
+| 3 | Navigation | HIGH | `nav-` | 6 |
+| 4 | Shared Data | HIGH | `shared-` | 4 |
+| 5 | Layouts | MEDIUM | `layout-` | 1 |
 
 ## Quick Reference
 
 ### 1. Page Components (CRITICAL)
 
-- `page-props-typing` - Type page props from Laravel
 - `page-component-structure` - Standard page component pattern
+- `page-props-typing` - Type page props from Laravel
 - `page-head-management` - Title and meta tags with Head
 - `page-default-layout` - Assign layouts to pages
+- `page-scroll-preservation` - Keep scroll position across visits
+- `page-partial-reloads` - Reload only the props that changed, `usePoll`
+- `page-deferred-props` - `Inertia::defer()` with `<Deferred>`
 
 ### 2. Forms & Validation (CRITICAL)
 
 - `form-useform-basic` - Basic useForm usage
+- `form-useform-hook` - useForm methods and state
+- `form-component` - `<Form>` component for simple forms
 - `form-validation-errors` - Display Laravel validation errors
-- `form-processing-state` - Handle form submission state
-- `form-reset-preserve` - Reset vs preserve form data
-- `form-nested-data` - Handle nested form data
-- `form-transform` - Transform data before submit
+- `form-file-uploads` - File uploads with useForm
+- `form-progress-indicator` - Upload and submit progress
+- `form-transform-data` - Transform data before submit
+- `form-reset-handling` - Reset fields and errors
+- `form-dirty-tracking` - Track and warn on unsaved changes
 
-### 3. Navigation & Links (HIGH)
+### 3. Navigation (HIGH)
 
 - `nav-link-component` - Use Link for navigation
+- `nav-programmatic` - Navigate with the router
+- `nav-external-links` - External links and downloads
 - `nav-preserve-state` - Preserve scroll and state
-- `nav-partial-reloads` - Reload only what changed
 - `nav-replace-history` - Replace vs push history
+- `nav-usehttp-requests` - `useHttp` for JSON requests that are not page visits
 
 ### 4. Shared Data (HIGH)
 
 - `shared-auth-user` - Access authenticated user
 - `shared-flash-messages` - Handle flash messages
-- `shared-global-props` - Access global props
-- `shared-typescript` - Type shared data
+- `shared-ziggy-routes` - Named routes in JavaScript (Ziggy, or Wayfinder in starter-kit apps)
+- `shared-app-config` - App configuration and feature flags
 
 ### 5. Layouts (MEDIUM)
 
-- `layout-persistent` - Persistent layouts pattern
-- `layout-nested` - Nested layouts
-- `layout-default` - Default layout assignment
-- `layout-conditional` - Conditional layouts
+- `layout-persistent` - Persistent, nested and default layouts, layout props
 
-### 6. File Uploads (MEDIUM)
+## Inertia v3 Notes
 
-- `upload-basic` - Basic file upload
-- `upload-progress` - Upload progress tracking
-- `upload-multiple` - Multiple file uploads
+Check these when a project moves from Inertia v2 to v3 (see the [v3 upgrade guide](https://inertiajs.com/docs/v3/getting-started/upgrade-guide)):
 
-### 7. Advanced Patterns (LOW)
-
-- `advanced-polling` - Real-time polling
-- `advanced-prefetch` - Prefetch pages
-- `advanced-modal-pages` - Modal as pages
-- `advanced-infinite-scroll` - Infinite scrolling
+- Requires PHP 8.2+, Laravel 11+ and React 19.
+- Axios is no longer shipped or required; Inertia has its own HTTP client. Use `useHttp` for non-visit requests. `qs` and `lodash-es` are no longer bundled: install them yourself if the app imports them.
+- `Inertia::lazy()` and `LazyProp` are removed: use `Inertia::optional()`.
+- `router.cancel()` is now `router.cancelAll()`.
+- The `invalid` event is now `httpException` and `exception` is now `networkError`.
+- `hideProgress()` / `revealProgress()` are removed: use `progress.hide()` / `progress.reveal()` from `@inertiajs/react`.
+- The `inertia` attribute on head elements is now `data-inertia`.
+- The initial page data is always in a `<script type="application/json">` element; the `data-page` attribute on the root `div` is gone. Delete the `future` block from `createInertiaApp`.
+- Arrow-function components assigned to `.layout` must be wrapped in an array: `Page.layout = [Layout]`.
+- `<Deferred>` keeps existing content during partial reloads; use its `reloading` slot prop.
+- `useForm` `processing` and `progress` reset only in `onFinish`.
+- Packages are ESM-only and target ES2022.
+- Republish the config and clear views: `php artisan vendor:publish --provider="Inertia\\ServiceProvider" --force` then `php artisan view:clear`.
 
 ## Essential Patterns
 
@@ -294,7 +302,8 @@ export default function Dashboard() {
   return <h1>Dashboard</h1>
 }
 
-// Assign persistent layout
+// Assign persistent layout (or set a default for all pages with
+// createInertiaApp({ layout: () => AppLayout }) - see layout-persistent)
 Dashboard.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>
 ```
 
@@ -444,9 +453,9 @@ laravel-inertia-react/
 └── rules/
     ├── _sections.md         # Rule categories and priorities
     ├── _template.md         # Template for new rules
-    ├── page-*.md            # Page component patterns (6 rules)
-    ├── form-*.md            # Form handling patterns (8 rules)
-    ├── nav-*.md             # Navigation patterns (5 rules)
+    ├── page-*.md            # Page component patterns (7 rules)
+    ├── form-*.md            # Form handling patterns (9 rules)
+    ├── nav-*.md             # Navigation patterns (6 rules)
     ├── shared-*.md          # Shared data patterns (4 rules)
     └── layout-*.md          # Layout patterns (1 rule)
 ```
@@ -456,7 +465,9 @@ laravel-inertia-react/
 - [Inertia.js Documentation](https://inertiajs.com/) - Official Inertia.js docs
 - [Laravel Documentation](https://laravel.com/docs) - Laravel framework docs
 - [React Documentation](https://react.dev/) - Official React docs
+- [Inertia.js v3 Upgrade Guide](https://inertiajs.com/docs/v3/getting-started/upgrade-guide) - Breaking changes from v2
 - [Ziggy](https://github.com/tighten/ziggy) - Laravel route helper for JavaScript
+- [Wayfinder](https://github.com/laravel/wayfinder) - Type-safe routes used by Laravel's starter kits
 
 ## License
 
@@ -464,8 +475,8 @@ MIT License. This skill is provided as-is for educational and development purpos
 
 ## Metadata
 
-- **Version**: 1.0.1
-- **Last Updated**: 2026-01-17
+- **Version**: 1.1.0
+- **Last Updated**: November 2026
 - **Maintainer**: Asyraf Hussin
-- **Rule Count**: 24 rules across 6 categories
-- **Tech Stack**: Laravel 10+, Inertia.js 1.0+, React 18+, TypeScript 5+
+- **Rule Count**: 27 rules across 5 categories
+- **Tech Stack**: Laravel 11+ (13.x), Inertia.js 3.x, React 19+, Vite 8, TypeScript 6+

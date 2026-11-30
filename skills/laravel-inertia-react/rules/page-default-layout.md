@@ -90,6 +90,18 @@ Dashboard.layout = (page) => <AuthenticatedLayout children={page} />;
 export default Dashboard;
 ```
 
+### App-Wide Default Layout (v3)
+
+Set one default for every page with the `layout` option on `createInertiaApp`; a page's own `.layout` still wins. If a layout is an arrow-function component, assign it as `[Layout]`, because Inertia v3 treats a bare arrow function as a render function (see `layout-persistent`).
+
+```tsx
+// resources/js/app.tsx
+createInertiaApp({
+  layout: () => AuthenticatedLayout,
+  // ...
+});
+```
+
 ## Why
 
 Using the static layout property pattern is important because:
@@ -100,3 +112,5 @@ Using the static layout property pattern is important because:
 4. **Cleaner Components**: Page components focus on their content, not layout wrapping
 5. **Consistency**: All pages follow the same pattern, making the codebase predictable
 6. **Flexibility**: Easy to switch layouts or use conditional layouts per page
+
+Reference: [Inertia.js Layouts (v3)](https://inertiajs.com/docs/v3/the-basics/layouts)
