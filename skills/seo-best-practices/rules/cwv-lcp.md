@@ -1,15 +1,15 @@
 ---
 title: Largest Contentful Paint Optimization
 impact: CRITICAL
-impactDescription: "Must be under 2.5s (Google ranking signal)"
+impactDescription: "Must be under 2.5s (Core Web Vital)"
 tags: core-web-vitals, lcp, performance
 ---
 
 ## Largest Contentful Paint Optimization
 
-**Impact: CRITICAL (Must be under 2.5s (Google ranking signal))**
+**Impact: CRITICAL (Must be under 2.5s (Core Web Vital))**
 
-LCP measures how long it takes for the largest visible element (usually a hero image or heading) to render. Google uses LCP as a direct ranking signal, and pages exceeding 2.5s risk lower search positions and higher bounce rates.
+LCP measures how long it takes for the largest visible element (usually a hero image or heading) to render. LCP is one of the Core Web Vitals, which Google says are used by its ranking systems; Google recommends good Core Web Vitals "for success with Search", though good scores alone do not guarantee top rankings. Slow LCP also raises bounce rates.
 
 ## Incorrect
 

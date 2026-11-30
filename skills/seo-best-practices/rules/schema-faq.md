@@ -1,20 +1,35 @@
 ---
 title: FAQ Page Schema Markup
-impact: HIGH
-impactDescription: "Enables expandable FAQ accordion in Google search results"
-tags: faq, schema-org, structured-data, rich-results
+impact: LOW
+impactDescription: "Informational: Google no longer shows FAQ rich results (since 7 May 2026)"
+tags: faq, schema-org, structured-data, deprecated
 ---
 
 ## FAQ Page Schema Markup
 
-**Impact: HIGH (Enables expandable FAQ accordion in Google search results)**
+**Impact: LOW (Informational: Google no longer shows FAQ rich results (since 7 May 2026))**
 
-FAQPage structured data tells Google your page contains a list of questions and answers, enabling expandable FAQ rich results directly in search. While Google restricted FAQ rich results to well-known authoritative sites in August 2023, the markup still helps search engines understand your content structure and can improve visibility for eligible domains.
+Google deprecated the FAQ rich result. It stopped appearing in Google Search on 7 May 2026, and Google removed its FAQ structured data documentation on 15 June 2026. `FAQPage` is still valid Schema.org vocabulary, so existing markup does no harm and other consumers may still read it. Do not add it expecting an expandable FAQ result in Google, and do not report missing FAQ markup as an SEO failure.
 
 ## Incorrect
 
 ```html
-<!-- ❌ FAQ content with no structured data — Google shows a plain snippet -->
+<!-- ❌ FAQPage markup added only to win an FAQ rich result, for questions the page does not show -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why is our framework the best choice?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Marketing copy that appears nowhere on the page." }
+    }
+  ]
+}
+</script>
+
+<!-- The visible content is different from the markup -->
 <div class="faq-section">
   <h2>Frequently Asked Questions</h2>
 
@@ -36,15 +51,14 @@ FAQPage structured data tells Google your page contains a list of questions and 
 ```
 
 **Problems:**
-- No structured data means Google cannot generate FAQ rich results for this page
-- Search engines must guess which content is a question and which is an answer
-- The page misses the opportunity for expanded SERP real estate with accordion dropdowns
-- Competitors with FAQ schema will occupy more visual space in the same search results
+- Google no longer shows FAQ rich results, so markup added for that reason has no payoff in Google Search
+- The marked-up question is not visible on the page, which goes against Google's structured data guidelines ("Don't mark up content that is not visible to readers of the page")
+- An audit that flags "missing FAQ schema" as a FAIL sends work to a feature that no longer exists
 
 ## Correct
 
 ```html
-<!-- ✅ FAQPage schema with mainEntity array of Question/acceptedAnswer pairs -->
+<!-- ✅ If you keep FAQPage markup: it describes exactly the questions and answers shown on the page -->
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -174,11 +188,11 @@ export default function FaqPage({ faqs, title, description }: FaqPageProps) {
 ```
 
 **Benefits:**
-- FAQPage schema makes the page eligible for expandable FAQ rich results on eligible sites
-- Structured Q&A pairs help Google understand content even when rich results are not displayed
+- Visible questions and answers help readers whether or not any search feature uses them
+- Markup that matches the visible content stays within Google's structured data guidelines
+- Existing `FAQPage` markup can stay: it is valid Schema.org and is not an error, it just no longer produces a Google rich result
 - The `acceptedAnswer.text` uses `strip_tags` to provide clean plaintext for the schema while the visible HTML can use rich formatting
-- Visible FAQ content uses `<details>`/`<summary>` elements for native accordion behavior, matching the schema content
 
-> **Note:** Since the August 2023 update, Google only shows FAQ rich results for well-known, authoritative government and health websites. However, FAQPage markup still helps Google understand your content structure and may influence how snippets are generated. The markup remains valid and recommended by Google's documentation.
+> **History:** In September 2023 Google limited FAQ rich results to well-known, authoritative government and health websites. On 8 May 2026 it added a deprecation notice (no longer shown from 7 May 2026), and on 15 June 2026 it removed the FAQ documentation. In audits, treat FAQ markup as informational (N/A), never as PASS/FAIL for Google rich results.
 
-Reference: [Google Search Central - FAQ Structured Data](https://developers.google.com/search/docs/appearance/structured-data/faqpage)
+Reference: [Google Search Central - Documentation updates (FAQ rich result removed)](https://developers.google.com/search/updates) · [Schema.org FAQPage](https://schema.org/FAQPage)

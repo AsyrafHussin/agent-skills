@@ -1,15 +1,15 @@
 ---
 title: Interaction to Next Paint Optimization
 impact: CRITICAL
-impactDescription: "Must be under 200ms (replaced FID in March 2024)"
+impactDescription: "Must be 200ms or less at p75 (replaced FID in March 2024)"
 tags: core-web-vitals, inp, interactivity
 ---
 
 ## Interaction to Next Paint Optimization
 
-**Impact: CRITICAL (Must be under 200ms (replaced FID in March 2024))**
+**Impact: CRITICAL (Must be 200ms or less at p75 (replaced FID in March 2024))**
 
-INP measures the latency of every click, tap, and keyboard interaction throughout a page visit, reporting the worst interaction. Since March 2024, INP replaced First Input Delay as a Core Web Vital ranking signal, making responsive interactions essential for SEO.
+INP observes the latency of every click, tap, and keyboard interaction during a page visit and reports the longest one, ignoring one highest interaction for every 50 interactions (so on most pages it is the worst interaction). Measured at the 75th percentile of page loads in the field, split by mobile and desktop: **good** is 200 ms or less, **needs improvement** is over 200 ms up to 500 ms, **poor** is over 500 ms. In March 2024 INP replaced First Input Delay as a Core Web Vital; Google says Core Web Vitals are used by its ranking systems.
 
 ## Incorrect
 
@@ -131,4 +131,4 @@ async function processInChunks<T>(
 - `requestIdleCallback` defers analytics and URL updates until the browser is idle
 - Chunked processing with yielding prevents any single task from blocking the main thread beyond 50ms
 
-Reference: [Optimize Interaction to Next Paint](https://web.dev/articles/optimize-inp)
+Reference: [Interaction to Next Paint (INP)](https://web.dev/articles/inp) · [Optimize Interaction to Next Paint](https://web.dev/articles/optimize-inp)

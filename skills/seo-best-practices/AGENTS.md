@@ -1,13 +1,13 @@
 # SEO Best Practices - Complete Reference
 
-**Version:** 1.2.0
+**Version:** 1.3.0
 **Organization:** Agent Skills Contributors
-**Date:** March 2026
+**Date:** November 2026
 **License:** MIT
 
 ## Abstract
 
-Comprehensive SEO patterns for web applications built with React and Laravel. Contains 31 rules across 8 categories covering Core Web Vitals, technical SEO, on-page optimization, structured data, performance, social sharing, React/SPA SEO, and mobile-first indexing. Supports SEO audit mode with PASS/FAIL checklist output. Each rule includes incorrect and correct code examples with practical HTML, React (Inertia.js), and Laravel implementations.
+Comprehensive SEO patterns for web applications built with React and Laravel. Contains 32 rules across 8 categories covering Core Web Vitals, technical SEO, on-page optimization, structured data, performance, social sharing, React/SPA SEO, and mobile-first indexing. Supports SEO audit mode with PASS/FAIL checklist output. Each rule includes incorrect and correct code examples with practical HTML, React (Inertia.js), and Laravel implementations.
 
 ## How to Audit
 
@@ -51,7 +51,7 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 ## 1. Core Web Vitals (cwv)
 
 **Impact:** CRITICAL
-**Description:** Google uses Core Web Vitals (LCP, INP, CLS) as ranking signals. Pages that fail these thresholds rank lower and provide poor user experience. Optimizing CWV is the highest-impact technical SEO work.
+**Description:** Core Web Vitals (LCP, INP, CLS) measure loading, responsiveness, and visual stability. Google says they are used by its ranking systems and recommends good scores for success with Search, though good scores alone do not guarantee top rankings. Pages that fail these thresholds also give a poor user experience.
 
 ## 2. Technical SEO (tech)
 
@@ -66,7 +66,7 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 ## 4. Structured Data (schema)
 
 **Impact:** HIGH
-**Description:** JSON-LD markup using Schema.org vocabulary that enables rich results in search (star ratings, FAQ accordions, breadcrumb trails, product prices). Structured data does not directly boost rankings but significantly improves click-through rates.
+**Description:** JSON-LD markup using Schema.org vocabulary that enables rich results in search (review stars, desktop breadcrumb trails, product prices). Structured data does not directly boost rankings but significantly improves click-through rates.
 
 ## 5. Performance SEO (perf)
 
@@ -93,9 +93,9 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 
 ## Largest Contentful Paint Optimization
 
-**Impact: CRITICAL (Must be under 2.5s (Google ranking signal))**
+**Impact: CRITICAL (Must be under 2.5s (Core Web Vital))**
 
-LCP measures how long it takes for the largest visible element (usually a hero image or heading) to render. Google uses LCP as a direct ranking signal, and pages exceeding 2.5s risk lower search positions and higher bounce rates.
+LCP measures how long it takes for the largest visible element (usually a hero image or heading) to render. LCP is one of the Core Web Vitals, which Google says are used by its ranking systems; Google recommends good Core Web Vitals "for success with Search", though good scores alone do not guarantee top rankings. Slow LCP also raises bounce rates.
 
 ## Incorrect
 
@@ -184,9 +184,9 @@ Reference: [Optimize Largest Contentful Paint](https://web.dev/articles/optimize
 
 ## Interaction to Next Paint Optimization
 
-**Impact: CRITICAL (Must be under 200ms (replaced FID in March 2024))**
+**Impact: CRITICAL (Must be 200ms or less at p75 (replaced FID in March 2024))**
 
-INP measures the latency of every click, tap, and keyboard interaction throughout a page visit, reporting the worst interaction. Since March 2024, INP replaced First Input Delay as a Core Web Vital ranking signal, making responsive interactions essential for SEO.
+INP observes the latency of every click, tap, and keyboard interaction during a page visit and reports the longest one, ignoring one highest interaction for every 50 interactions (so on most pages it is the worst interaction). Measured at the 75th percentile of page loads in the field, split by mobile and desktop: **good** is 200 ms or less, **needs improvement** is over 200 ms up to 500 ms, **poor** is over 500 ms. In March 2024 INP replaced First Input Delay as a Core Web Vital; Google says Core Web Vitals are used by its ranking systems.
 
 ## Incorrect
 
@@ -308,16 +308,16 @@ async function processInChunks<T>(
 - `requestIdleCallback` defers analytics and URL updates until the browser is idle
 - Chunked processing with yielding prevents any single task from blocking the main thread beyond 50ms
 
-Reference: [Optimize Interaction to Next Paint](https://web.dev/articles/optimize-inp)
+Reference: [Interaction to Next Paint (INP)](https://web.dev/articles/inp) · [Optimize Interaction to Next Paint](https://web.dev/articles/optimize-inp)
 
 
 ---
 
 ## Cumulative Layout Shift Prevention
 
-**Impact: CRITICAL (Must be under 0.1 (Google ranking signal))**
+**Impact: CRITICAL (Must be under 0.1 (Core Web Vital))**
 
-CLS measures unexpected visual shifts during a page's lifecycle. A CLS score above 0.1 harms both user experience and search rankings, as Google treats it as a Core Web Vital ranking signal. Most layout shifts come from images without dimensions, late-loading fonts, and dynamically injected content.
+CLS measures unexpected visual shifts during a page's lifecycle. A CLS score above 0.1 harms user experience, and CLS is one of the Core Web Vitals, which Google says are used by its ranking systems (good scores alone do not guarantee rankings). Most layout shifts come from images without dimensions, late-loading fonts, and dynamically injected content.
 
 ## Incorrect
 
@@ -1576,9 +1576,9 @@ Reference: [Google Search Central - Image SEO](https://developers.google.com/sea
 
 ## JSON-LD Structured Data Basics
 
-**Impact: HIGH (Enables rich results in search (stars, prices, FAQs))**
+**Impact: HIGH (Enables rich results in search (stars, prices, breadcrumbs))**
 
-JSON-LD is Google's recommended format for structured data. It separates markup from HTML, is easier to maintain than Microdata or RDFa, and enables rich result features like star ratings, FAQ dropdowns, and sitelinks search boxes.
+JSON-LD is Google's recommended format for structured data. It separates markup from HTML, is easier to maintain than Microdata or RDFa, and enables rich result features like review stars, product prices, and breadcrumbs. Google has retired several rich results over time (sitelinks search box in November 2024, FAQ in May 2026), so check the [Search Gallery](https://developers.google.com/search/docs/appearance/structured-data/search-gallery) for what is still supported.
 
 ## Incorrect
 
@@ -1648,12 +1648,8 @@ JSON-LD is Google's recommended format for structured data. It separates markup 
   "@context": "https://schema.org",
   "@type": "WebSite",
   "name": "Acme Corp",
-  "url": "https://acme.com",
-  "potentialAction": {
-    "@type": "SearchAction",
-    "target": "https://acme.com/search?q={search_term_string}",
-    "query-input": "required name=search_term_string"
-  }
+  "alternateName": "Acme",
+  "url": "https://acme.com/"
 }
 </script>
 ```
@@ -1694,12 +1690,8 @@ function HomePage() {
         data={{
           '@type': 'WebSite',
           name: 'Acme Corp',
-          url: 'https://acme.com',
-          potentialAction: {
-            '@type': 'SearchAction',
-            target: 'https://acme.com/search?q={search_term_string}',
-            'query-input': 'required name=search_term_string',
-          },
+          alternateName: 'Acme',
+          url: 'https://acme.com/',
         }}
       />
       <main>{/* Page content */}</main>
@@ -1732,10 +1724,10 @@ $organization = [
 **Benefits:**
 - JSON-LD is decoupled from HTML, making it easy to add, update, and debug
 - Organization schema enables knowledge panel features in search results
-- WebSite schema with SearchAction enables the sitelinks search box in SERPs
+- WebSite schema on the home page tells Google your preferred site name (`name`, `alternateName`). Do not add `SearchAction` for a sitelinks search box: Google removed that feature in November 2024
 - Validated structured data is eligible for rich results, increasing click-through rates
 
-Reference: [Google Search Central - Structured Data](https://developers.google.com/search/docs/appearance/structured-data/intro-structured-data)
+Reference: [Google Search Central - Structured Data](https://developers.google.com/search/docs/appearance/structured-data/intro-structured-data) · [Site names](https://developers.google.com/search/docs/appearance/site-names)
 
 
 ---
@@ -2128,9 +2120,9 @@ Reference: [Google Search Central - Product Structured Data](https://developers.
 
 ## BreadcrumbList Navigation Markup
 
-**Impact: HIGH (Shows navigation path in SERPs (Home > Category > Page))**
+**Impact: HIGH (Shows navigation path in desktop SERPs (Home > Category > Page))**
 
-Breadcrumb structured data displays the page's navigation path directly in search results, replacing the raw URL. This helps users understand site hierarchy before clicking and improves click-through rates.
+Breadcrumb structured data displays the page's navigation path in search results, replacing the raw URL. Since January 2025 Google shows breadcrumbs only in desktop search results, not on mobile, because they get truncated on small screens. The markup still helps desktop searchers understand the site hierarchy before clicking.
 
 ## Incorrect
 
@@ -2328,7 +2320,7 @@ $breadcrumbSchema = [
 ```
 
 **Benefits:**
-- Breadcrumb rich results replace raw URLs in SERPs, improving readability and click-through rates
+- Breadcrumb rich results replace raw URLs in desktop SERPs, improving readability (Google does not show them on mobile)
 - `position` property ensures correct ordering regardless of DOM structure
 - Last item without `item` URL correctly represents the current page
 - Schema matches visible breadcrumbs, satisfying Google's consistency requirements
@@ -2650,14 +2642,29 @@ Reference: [Google Search Central - Structured Data General Guidelines](https://
 
 ## FAQ Page Schema Markup
 
-**Impact: HIGH (Enables expandable FAQ accordion in Google search results)**
+**Impact: LOW (Informational: Google no longer shows FAQ rich results (since 7 May 2026))**
 
-FAQPage structured data tells Google your page contains a list of questions and answers, enabling expandable FAQ rich results directly in search. While Google restricted FAQ rich results to well-known authoritative sites in August 2023, the markup still helps search engines understand your content structure and can improve visibility for eligible domains.
+Google deprecated the FAQ rich result. It stopped appearing in Google Search on 7 May 2026, and Google removed its FAQ structured data documentation on 15 June 2026. `FAQPage` is still valid Schema.org vocabulary, so existing markup does no harm and other consumers may still read it. Do not add it expecting an expandable FAQ result in Google, and do not report missing FAQ markup as an SEO failure.
 
 ## Incorrect
 
 ```html
-<!-- ❌ FAQ content with no structured data — Google shows a plain snippet -->
+<!-- ❌ FAQPage markup added only to win an FAQ rich result, for questions the page does not show -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why is our framework the best choice?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Marketing copy that appears nowhere on the page." }
+    }
+  ]
+}
+</script>
+
+<!-- The visible content is different from the markup -->
 <div class="faq-section">
   <h2>Frequently Asked Questions</h2>
 
@@ -2679,15 +2686,14 @@ FAQPage structured data tells Google your page contains a list of questions and 
 ```
 
 **Problems:**
-- No structured data means Google cannot generate FAQ rich results for this page
-- Search engines must guess which content is a question and which is an answer
-- The page misses the opportunity for expanded SERP real estate with accordion dropdowns
-- Competitors with FAQ schema will occupy more visual space in the same search results
+- Google no longer shows FAQ rich results, so markup added for that reason has no payoff in Google Search
+- The marked-up question is not visible on the page, which goes against Google's structured data guidelines ("Don't mark up content that is not visible to readers of the page")
+- An audit that flags "missing FAQ schema" as a FAIL sends work to a feature that no longer exists
 
 ## Correct
 
 ```html
-<!-- ✅ FAQPage schema with mainEntity array of Question/acceptedAnswer pairs -->
+<!-- ✅ If you keep FAQPage markup: it describes exactly the questions and answers shown on the page -->
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -2817,14 +2823,14 @@ export default function FaqPage({ faqs, title, description }: FaqPageProps) {
 ```
 
 **Benefits:**
-- FAQPage schema makes the page eligible for expandable FAQ rich results on eligible sites
-- Structured Q&A pairs help Google understand content even when rich results are not displayed
+- Visible questions and answers help readers whether or not any search feature uses them
+- Markup that matches the visible content stays within Google's structured data guidelines
+- Existing `FAQPage` markup can stay: it is valid Schema.org and is not an error, it just no longer produces a Google rich result
 - The `acceptedAnswer.text` uses `strip_tags` to provide clean plaintext for the schema while the visible HTML can use rich formatting
-- Visible FAQ content uses `<details>`/`<summary>` elements for native accordion behavior, matching the schema content
 
-> **Note:** Since the August 2023 update, Google only shows FAQ rich results for well-known, authoritative government and health websites. However, FAQPage markup still helps Google understand your content structure and may influence how snippets are generated. The markup remains valid and recommended by Google's documentation.
+> **History:** In September 2023 Google limited FAQ rich results to well-known, authoritative government and health websites. On 8 May 2026 it added a deprecation notice (no longer shown from 7 May 2026), and on 15 June 2026 it removed the FAQ documentation. In audits, treat FAQ markup as informational (N/A), never as PASS/FAIL for Google rich results.
 
-Reference: [Google Search Central - FAQ Structured Data](https://developers.google.com/search/docs/appearance/structured-data/faqpage)
+Reference: [Google Search Central - Documentation updates (FAQ rich result removed)](https://developers.google.com/search/updates) · [Schema.org FAQPage](https://schema.org/FAQPage)
 
 
 ---
@@ -3053,6 +3059,93 @@ export function SchemaScript({ schema }: SchemaScriptProps) {
 
 Reference: [Google Rich Results Test](https://search.google.com/test/rich-results)
 
+
+---
+
+## Retired Google Rich Results
+
+**Impact: MEDIUM (Stops work and audit findings on rich results Google no longer shows)**
+
+Google has removed several rich result features from Search and deleted their documentation. Markup for them is still valid Schema.org and does no harm, but it no longer produces anything in Google Search. Do not add it for that reason, and do not report it as missing in an audit. Check the Search Gallery before promising any rich result.
+
+## Incorrect
+
+```html
+<!-- ❌ Adding markup for features Google no longer shows -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "Acme Corp",
+  "url": "https://acme.com/",
+  "potentialAction": {
+    "@type": "SearchAction",
+    "target": "https://acme.com/search?q={search_term_string}",
+    "query-input": "required name=search_term_string"
+  }
+}
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to reset your password",
+  "step": [{ "@type": "HowToStep", "text": "Open Settings and choose Security." }]
+}
+</script>
+```
+
+```
+❌ Audit output
+FAIL  pages/help.blade.php:1  Missing FAQPage schema: add it to get FAQ rich results
+FAIL  layouts/app.blade.php:12  Missing SearchAction: add it to get a sitelinks search box
+```
+
+**Problems:**
+- The sitelinks search box was removed in November 2024, so `SearchAction` does nothing for it
+- HowTo rich results were removed in September 2023 on both desktop and mobile
+- The audit sends developers to build features Google no longer shows, and promises results that cannot happen
+
+## Correct
+
+Retired or narrowed Google Search features (from the Search Central documentation updates log):
+
+| Feature | Status in Google Search | Date |
+|---------|------------------------|------|
+| How-to (`HowTo`) | Removed on desktop and mobile; docs removed | September 2023 |
+| Sitelinks search box (`WebSite` + `SearchAction`) | No longer available; docs removed | November 2024 |
+| Breadcrumbs (`BreadcrumbList`) | Still supported, but shown on desktop only, not mobile | January 2025 |
+| Course info, estimated salary, learning video, special announcement, vehicle listing | No longer shown; docs removed | September 2025 |
+| Dataset (`Dataset`) | Used only by Dataset Search, not Google Search results | November 2025 |
+| Practice problem | No longer shown; docs removed | January 2026 |
+| FAQ (`FAQPage`) | No longer shown from 7 May 2026; docs removed | June 2026 |
+
+```
+✅ Audit output
+N/A  pages/help.blade.php  FAQPage markup present: valid Schema.org, but Google no longer shows FAQ rich results
+PASS layouts/app.blade.php:12  WebSite schema with name and url on the home page (site name)
+```
+
+```html
+<!-- ✅ Keep WebSite schema for the site name; no SearchAction -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "Acme Corp",
+  "alternateName": "Acme",
+  "url": "https://acme.com/"
+}
+</script>
+```
+
+**Benefits:**
+- Structured data work goes to features Google still supports (check the Search Gallery first)
+- Audits stop reporting false failures for retired features
+- Existing valid markup can stay in place; removing it is optional cleanup, not an SEO fix
+
+Reference: [Google Search Central - Documentation updates](https://developers.google.com/search/updates) · [Search Gallery](https://developers.google.com/search/docs/appearance/structured-data/search-gallery)
 
 ---
 
@@ -4301,9 +4394,9 @@ Reference: [Mobile-first indexing best practices](https://developers.google.com/
 
 ## Mobile UX Requirements for SEO
 
-**Impact: MEDIUM (Google penalizes poor mobile UX)**
+**Impact: MEDIUM (Poor mobile UX can hurt search performance)**
 
-Google evaluates mobile user experience as part of its page experience signals. Pages with tiny tap targets, text requiring pinch-to-zoom, or intrusive interstitials may be demoted in mobile search results. Meeting these UX thresholds improves both rankings and real user engagement.
+Google says its core ranking systems seek to reward content that gives a good page experience. Tiny tap targets and text that needs pinch-to-zoom make pages hard to use, and Google says intrusive dialogs and interstitials "may lead to poor search performance". Google retired the Mobile-Friendly Test and the Search Console Mobile Usability report in December 2023; check mobile pages with Lighthouse and on real devices instead.
 
 ## Incorrect
 
@@ -4356,8 +4449,8 @@ Google evaluates mobile user experience as part of its page experience signals. 
 
 **Problems:**
 - Nav links with 4px padding create tap targets far below the 48x48px minimum, causing accidental taps on adjacent links
-- 11px font size forces users to pinch-to-zoom to read content, which Google flags as a mobile usability issue
-- Full-screen popup on page load is classified as an intrusive interstitial and triggers a ranking penalty
+- 11px font size forces users to pinch-to-zoom to read content
+- Full-screen popup on page load is an intrusive interstitial, which Google says may lead to poor search performance
 - The close button at 12px with 2px padding is nearly impossible to tap on mobile
 
 ## Correct
@@ -4460,13 +4553,13 @@ document.addEventListener("DOMContentLoaded", () => {
 ```
 
 **Benefits:**
-- 48x48px minimum tap targets with 4px spacing between them prevent accidental taps and pass Google's mobile usability audit
+- 48x48px minimum tap targets with 4px spacing between them prevent accidental taps and pass Lighthouse's accessibility `target-size` audit
 - 16px base font size ensures text is readable without zooming on all mobile devices
-- A small bottom banner shown after user engagement is not classified as an intrusive interstitial by Google
+- A small bottom banner shown after user engagement does not cover the main content the way an intrusive interstitial does
 - `aria-label` on the close button ensures screen readers can identify its purpose
 - Dismissal state is persisted so returning users are not shown the banner again
 
-Reference: [Mobile usability report](https://support.google.com/webmasters/answer/9063469)
+Reference: [Interstitials and dialogs](https://developers.google.com/search/docs/appearance/avoid-intrusive-interstitials) · [Lighthouse](https://developer.chrome.com/docs/lighthouse/overview)
 
 
 ---

@@ -8,7 +8,7 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 ## 1. Core Web Vitals (cwv)
 
 **Impact:** CRITICAL
-**Description:** Google uses Core Web Vitals (LCP, INP, CLS) as ranking signals. Pages that fail these thresholds rank lower and provide poor user experience. Optimizing CWV is the highest-impact technical SEO work.
+**Description:** Core Web Vitals (LCP, INP, CLS) measure loading, responsiveness, and visual stability. Google says they are used by its ranking systems and recommends good scores for success with Search, though good scores alone do not guarantee top rankings. Pages that fail these thresholds also give a poor user experience.
 
 ## 2. Technical SEO (tech)
 
@@ -23,7 +23,7 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 ## 4. Structured Data (schema)
 
 **Impact:** HIGH
-**Description:** JSON-LD markup using Schema.org vocabulary that enables rich results in search (star ratings, FAQ accordions, breadcrumb trails, product prices). Structured data does not directly boost rankings but significantly improves click-through rates.
+**Description:** JSON-LD markup using Schema.org vocabulary that enables rich results in search (review stars, desktop breadcrumb trails, product prices). Structured data does not directly boost rankings but significantly improves click-through rates.
 
 ## 5. Performance SEO (perf)
 

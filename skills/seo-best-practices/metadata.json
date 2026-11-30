@@ -1,6 +1,6 @@
 {
   "name": "SEO Best Practices",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Comprehensive SEO patterns for web applications built with React and Laravel. Covers Core Web Vitals, technical SEO, structured data, performance, social sharing, and mobile-first indexing. Supports SEO audit mode with PASS/FAIL checklist output.",
   "framework": "Framework-agnostic (React, Laravel examples)",
   "license": "MIT",
@@ -34,7 +34,7 @@
       "id": "core-web-vitals",
       "name": "Core Web Vitals",
       "priority": "CRITICAL",
-      "description": "LCP, INP, and CLS optimization for search ranking",
+      "description": "LCP, INP, and CLS optimization (Core Web Vitals are used by Google ranking systems)",
       "ruleCount": 3
     },
     {
@@ -55,8 +55,8 @@
       "id": "structured-data",
       "name": "Structured Data",
       "priority": "HIGH",
-      "description": "JSON-LD Schema.org markup for rich results",
-      "ruleCount": 7
+      "description": "JSON-LD Schema.org markup for rich results, and which Google rich results are retired",
+      "ruleCount": 8
     },
     {
       "id": "performance-seo",
@@ -141,6 +141,6 @@
     "accessibility",
     "audit"
   ],
-  "lastUpdated": "2026-03-26",
-  "rulesTotal": 31
+  "lastUpdated": "2026-11-30",
+  "rulesTotal": 32
 }

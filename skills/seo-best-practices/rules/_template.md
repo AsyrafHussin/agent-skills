@@ -1,6 +1,6 @@
 ---
 title: Rule Title Here
-impact: CRITICAL|HIGH|MEDIUM
+impact: CRITICAL|HIGH|MEDIUM|LOW
 impactDescription: "Specific impact metric or standard"
 tags: tag1, tag2, tag3
 ---

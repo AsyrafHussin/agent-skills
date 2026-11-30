@@ -1,15 +1,15 @@
 ---
 title: Mobile UX Requirements for SEO
 impact: MEDIUM
-impactDescription: "Google penalizes poor mobile UX"
+impactDescription: "Poor mobile UX can hurt search performance"
 tags: mobile-ux, tap-targets, font-size, interstitials
 ---
 
 ## Mobile UX Requirements for SEO
 
-**Impact: MEDIUM (Google penalizes poor mobile UX)**
+**Impact: MEDIUM (Poor mobile UX can hurt search performance)**
 
-Google evaluates mobile user experience as part of its page experience signals. Pages with tiny tap targets, text requiring pinch-to-zoom, or intrusive interstitials may be demoted in mobile search results. Meeting these UX thresholds improves both rankings and real user engagement.
+Google says its core ranking systems seek to reward content that gives a good page experience. Tiny tap targets and text that needs pinch-to-zoom make pages hard to use, and Google says intrusive dialogs and interstitials "may lead to poor search performance". Google retired the Mobile-Friendly Test and the Search Console Mobile Usability report in December 2023; check mobile pages with Lighthouse and on real devices instead.
 
 ## Incorrect
 
@@ -62,8 +62,8 @@ Google evaluates mobile user experience as part of its page experience signals. 
 
 **Problems:**
 - Nav links with 4px padding create tap targets far below the 48x48px minimum, causing accidental taps on adjacent links
-- 11px font size forces users to pinch-to-zoom to read content, which Google flags as a mobile usability issue
-- Full-screen popup on page load is classified as an intrusive interstitial and triggers a ranking penalty
+- 11px font size forces users to pinch-to-zoom to read content
+- Full-screen popup on page load is an intrusive interstitial, which Google says may lead to poor search performance
 - The close button at 12px with 2px padding is nearly impossible to tap on mobile
 
 ## Correct
@@ -166,10 +166,10 @@ document.addEventListener("DOMContentLoaded", () => {
 ```
 
 **Benefits:**
-- 48x48px minimum tap targets with 4px spacing between them prevent accidental taps and pass Google's mobile usability audit
+- 48x48px minimum tap targets with 4px spacing between them prevent accidental taps and pass Lighthouse's accessibility `target-size` audit
 - 16px base font size ensures text is readable without zooming on all mobile devices
-- A small bottom banner shown after user engagement is not classified as an intrusive interstitial by Google
+- A small bottom banner shown after user engagement does not cover the main content the way an intrusive interstitial does
 - `aria-label` on the close button ensures screen readers can identify its purpose
 - Dismissal state is persisted so returning users are not shown the banner again
 
-Reference: [Mobile usability report](https://support.google.com/webmasters/answer/9063469)
+Reference: [Interstitials and dialogs](https://developers.google.com/search/docs/appearance/avoid-intrusive-interstitials) · [Lighthouse](https://developer.chrome.com/docs/lighthouse/overview)

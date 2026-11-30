@@ -1,15 +1,15 @@
 ---
 title: JSON-LD Structured Data Basics
 impact: HIGH
-impactDescription: "Enables rich results in search (stars, prices, FAQs)"
+impactDescription: "Enables rich results in search (stars, prices, breadcrumbs)"
 tags: json-ld, schema-org, structured-data, rich-results
 ---
 
 ## JSON-LD Structured Data Basics
 
-**Impact: HIGH (Enables rich results in search (stars, prices, FAQs))**
+**Impact: HIGH (Enables rich results in search (stars, prices, breadcrumbs))**
 
-JSON-LD is Google's recommended format for structured data. It separates markup from HTML, is easier to maintain than Microdata or RDFa, and enables rich result features like star ratings, FAQ dropdowns, and sitelinks search boxes.
+JSON-LD is Google's recommended format for structured data. It separates markup from HTML, is easier to maintain than Microdata or RDFa, and enables rich result features like review stars, product prices, and breadcrumbs. Google has retired several rich results over time (sitelinks search box in November 2024, FAQ in May 2026), so check the [Search Gallery](https://developers.google.com/search/docs/appearance/structured-data/search-gallery) for what is still supported.
 
 ## Incorrect
 
@@ -79,12 +79,8 @@ JSON-LD is Google's recommended format for structured data. It separates markup 
   "@context": "https://schema.org",
   "@type": "WebSite",
   "name": "Acme Corp",
-  "url": "https://acme.com",
-  "potentialAction": {
-    "@type": "SearchAction",
-    "target": "https://acme.com/search?q={search_term_string}",
-    "query-input": "required name=search_term_string"
-  }
+  "alternateName": "Acme",
+  "url": "https://acme.com/"
 }
 </script>
 ```
@@ -125,12 +121,8 @@ function HomePage() {
         data={{
           '@type': 'WebSite',
           name: 'Acme Corp',
-          url: 'https://acme.com',
-          potentialAction: {
-            '@type': 'SearchAction',
-            target: 'https://acme.com/search?q={search_term_string}',
-            'query-input': 'required name=search_term_string',
-          },
+          alternateName: 'Acme',
+          url: 'https://acme.com/',
         }}
       />
       <main>{/* Page content */}</main>
@@ -163,7 +155,7 @@ $organization = [
 **Benefits:**
 - JSON-LD is decoupled from HTML, making it easy to add, update, and debug
 - Organization schema enables knowledge panel features in search results
-- WebSite schema with SearchAction enables the sitelinks search box in SERPs
+- WebSite schema on the home page tells Google your preferred site name (`name`, `alternateName`). Do not add `SearchAction` for a sitelinks search box: Google removed that feature in November 2024
 - Validated structured data is eligible for rich results, increasing click-through rates
 
-Reference: [Google Search Central - Structured Data](https://developers.google.com/search/docs/appearance/structured-data/intro-structured-data)
+Reference: [Google Search Central - Structured Data](https://developers.google.com/search/docs/appearance/structured-data/intro-structured-data) · [Site names](https://developers.google.com/search/docs/appearance/site-names)

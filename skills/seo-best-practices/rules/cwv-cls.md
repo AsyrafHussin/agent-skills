@@ -1,15 +1,15 @@
 ---
 title: Cumulative Layout Shift Prevention
 impact: CRITICAL
-impactDescription: "Must be under 0.1 (Google ranking signal)"
+impactDescription: "Must be under 0.1 (Core Web Vital)"
 tags: core-web-vitals, cls, layout-shift
 ---
 
 ## Cumulative Layout Shift Prevention
 
-**Impact: CRITICAL (Must be under 0.1 (Google ranking signal))**
+**Impact: CRITICAL (Must be under 0.1 (Core Web Vital))**
 
-CLS measures unexpected visual shifts during a page's lifecycle. A CLS score above 0.1 harms both user experience and search rankings, as Google treats it as a Core Web Vital ranking signal. Most layout shifts come from images without dimensions, late-loading fonts, and dynamically injected content.
+CLS measures unexpected visual shifts during a page's lifecycle. A CLS score above 0.1 harms user experience, and CLS is one of the Core Web Vitals, which Google says are used by its ranking systems (good scores alone do not guarantee rankings). Most layout shifts come from images without dimensions, late-loading fonts, and dynamically injected content.
 
 ## Incorrect
 

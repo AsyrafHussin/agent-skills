@@ -1,15 +1,15 @@
 ---
 title: BreadcrumbList Navigation Markup
 impact: HIGH
-impactDescription: "Shows navigation path in SERPs (Home > Category > Page)"
+impactDescription: "Shows navigation path in desktop SERPs (Home > Category > Page)"
 tags: breadcrumb, navigation, structured-data
 ---
 
 ## BreadcrumbList Navigation Markup
 
-**Impact: HIGH (Shows navigation path in SERPs (Home > Category > Page))**
+**Impact: HIGH (Shows navigation path in desktop SERPs (Home > Category > Page))**
 
-Breadcrumb structured data displays the page's navigation path directly in search results, replacing the raw URL. This helps users understand site hierarchy before clicking and improves click-through rates.
+Breadcrumb structured data displays the page's navigation path in search results, replacing the raw URL. Since January 2025 Google shows breadcrumbs only in desktop search results, not on mobile, because they get truncated on small screens. The markup still helps desktop searchers understand the site hierarchy before clicking.
 
 ## Incorrect
 
@@ -207,7 +207,7 @@ $breadcrumbSchema = [
 ```
 
 **Benefits:**
-- Breadcrumb rich results replace raw URLs in SERPs, improving readability and click-through rates
+- Breadcrumb rich results replace raw URLs in desktop SERPs, improving readability (Google does not show them on mobile)
 - `position` property ensures correct ordering regardless of DOM structure
 - Last item without `item` URL correctly represents the current page
 - Schema matches visible breadcrumbs, satisfying Google's consistency requirements

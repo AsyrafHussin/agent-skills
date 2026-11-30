@@ -2,7 +2,7 @@
 
 Comprehensive SEO patterns for web applications built with React and Laravel. Supports both coding reference and SEO audit mode with PASS/FAIL output.
 
-**Version:** 1.2.0
+**Version:** 1.3.0
 
 ## Overview
 
@@ -14,7 +14,7 @@ Comprehensive SEO patterns for web applications built with React and Laravel. Su
 - React/SPA SEO (rendering strategies, dynamic meta tags)
 - Performance optimization (images, fonts, lazy loading)
 - Mobile-first indexing compliance
-- 31 rules across 8 categories
+- 32 rules across 8 categories
 
 ## Categories
 
@@ -28,7 +28,7 @@ Meta tags, canonical URLs, robots.txt, XML sitemaps, and URL structure.
 Heading hierarchy, semantic HTML, internal linking, and image alt text.
 
 ### 4. Structured Data (HIGH)
-JSON-LD markup for Article, Product, BreadcrumbList, and other Schema.org types.
+JSON-LD markup for Article, Product, BreadcrumbList, and other Schema.org types, plus which Google rich results are retired (FAQ, HowTo, sitelinks search box).
 
 ### 5. Performance SEO (HIGH)
 WebP/AVIF image formats, lazy loading, font loading, and resource hints.

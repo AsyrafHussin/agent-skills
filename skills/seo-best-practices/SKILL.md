@@ -4,18 +4,18 @@ description: SEO patterns, conventions, and audit for web applications. Use when
 license: MIT
 metadata:
   author: agent-skills
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # SEO Best Practices
 
-Comprehensive SEO patterns for web applications built with React and Laravel. Contains 31 rules across 8 categories covering Core Web Vitals, technical SEO, structured data, performance, social sharing, and mobile-first indexing. Supports both **coding reference** and **audit mode**.
+Comprehensive SEO patterns for web applications built with React and Laravel. Contains 32 rules across 8 categories covering Core Web Vitals, technical SEO, structured data, performance, social sharing, and mobile-first indexing. Supports both **coding reference** and **audit mode**.
 
 ## Metadata
 
-- **Version:** 1.2.0
+- **Version:** 1.3.0
 - **Scope:** Laravel Blade and Laravel + Inertia.js + React
-- **Rule Count:** 31 rules across 8 categories
+- **Rule Count:** 32 rules across 8 categories
 - **License:** MIT
 
 ## How to Audit
@@ -40,7 +40,7 @@ Work through every item below. For each, output:
 
 #### Core Web Vitals
 - [ ] Hero/above-the-fold images use `fetchpriority="high"` and are preloaded (LCP < 2.5s)
-- [ ] No long-running JavaScript tasks blocking interaction (INP < 200ms)
+- [ ] No long-running JavaScript tasks blocking interaction (INP ≤ 200ms at the 75th percentile)
 - [ ] All images and embeds have explicit `width`/`height` attributes (CLS < 0.1)
 - [ ] No dynamically injected content that shifts layout without reserved space
 
@@ -60,10 +60,11 @@ Work through every item below. For each, output:
 - [ ] Semantic HTML used (`<article>`, `<section>`, `<nav>`, `<main>`)
 
 #### Structured Data
-- [ ] JSON-LD structured data present on key pages (Article, Product, FAQ, BreadcrumbList)
+- [ ] JSON-LD structured data present on key pages (Article, Product, BreadcrumbList)
 - [ ] JSON-LD uses `@graph` when combining multiple schema types
 - [ ] Structured data validates with Google Rich Results Test (no errors)
-- [ ] Organization/WebSite schema present on homepage
+- [ ] Organization/WebSite schema present on homepage (WebSite `name` and `url` for the site name; no `SearchAction`)
+- [ ] No markup added for retired rich results (FAQ, HowTo, sitelinks search box); existing FAQPage markup is N/A, not FAIL
 
 #### Performance SEO
 - [ ] Images use modern formats (WebP/AVIF) with fallbacks
@@ -145,7 +146,7 @@ Check `package.json` and project structure:
 ### 1. Core Web Vitals (CRITICAL)
 
 - `cwv-lcp` - Largest Contentful Paint optimization (<2.5s)
-- `cwv-inp` - Interaction to Next Paint optimization (<200ms)
+- `cwv-inp` - Interaction to Next Paint optimization (≤200ms at p75)
 - `cwv-cls` - Cumulative Layout Shift prevention (<0.1)
 
 ### 2. Technical SEO (CRITICAL)
@@ -170,8 +171,9 @@ Check `package.json` and project structure:
 - `schema-product` - Product schema for e-commerce
 - `schema-breadcrumb` - BreadcrumbList navigation markup
 - `schema-graph` - Combining multiple schema types with @graph
-- `schema-faq` - FAQ page schema markup
+- `schema-faq` - FAQ page schema markup (informational: Google no longer shows FAQ rich results)
 - `schema-validation` - Structured data validation and monitoring
+- `schema-deprecated-types` - Retired Google rich results (FAQ, HowTo, sitelinks search box, and others)
 
 ### 5. Performance SEO (HIGH)
 
@@ -283,7 +285,7 @@ function BlogPost({ post }: { post: Post }) {
 
 ```
 LCP  < 2.5s   Preload hero image, use fetchpriority="high"
-INP  < 200ms  Break long tasks, yield to main thread
+INP  ≤ 200ms  Break long tasks, yield to main thread (p75 of page loads)
 CLS  < 0.1    Set width/height on images, reserve space for dynamic content
 ```
 
