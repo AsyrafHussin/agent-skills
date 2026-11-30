@@ -14,7 +14,7 @@ Understand when to use rebase versus merge to maintain a clean and useful git hi
 
 ```bash
 # Merging main into feature branch repeatedly
-git checkout feature/login
+git switch feature/login
 git merge main  # Creates merge commit
 # more work
 git merge main  # Another merge commit
@@ -23,7 +23,7 @@ git merge main  # Yet another merge commit
 # History now has 10 merge commits
 
 # Rebasing shared branches
-git checkout main
+git switch main
 git rebase feature/experimental
 # Rewrites main history, breaks everyone's local copies
 
@@ -40,7 +40,7 @@ git push --force  # Overwrites colleagues' work
 
 ```bash
 # Rebase feature branch onto main (preferred for updating)
-git checkout feature/login
+git switch feature/login
 git fetch origin main
 git rebase origin/main
 # Clean, linear history within the feature branch
@@ -50,18 +50,18 @@ git rebase -i HEAD~5
 # Squash WIP commits, reorder, improve messages
 
 # Merge for bringing feature into main (via PR)
-git checkout main
+git switch main
 gh pr merge --squash  # Squash merge is recommended
 
 # Rebase workflow for feature branches
-git checkout feature/dashboard
+git switch feature/dashboard
 git fetch origin
 git rebase origin/main
 # Resolve any conflicts
 git push --force-with-lease  # Safe force push for YOUR branch
 
 # Use merge for shared long-lived branches (if using GitFlow)
-git checkout develop
+git switch develop
 git merge --no-ff release/v1.0
 # Preserves release branch history
 ```
@@ -105,3 +105,20 @@ git push --force-with-lease
 # Dangerous force push (avoid)
 git push --force
 ```
+
+Stacked branches (one branch built on another): rebase the top branch with `--update-refs` (Git 2.38+) so every branch in the stack that points into the rebased range moves with it. Without it, each lower branch has to be rebased by hand.
+
+```bash
+# feature/api-base <- feature/api-endpoints <- feature/api-docs
+git switch feature/api-docs
+git rebase --update-refs origin/main
+# feature/api-base and feature/api-endpoints are updated too
+git push --force-with-lease origin feature/api-base feature/api-endpoints feature/api-docs
+
+# Make it the default
+git config --global rebase.updateRefs true
+```
+
+Branches checked out in another worktree are not updated this way.
+
+Reference: [git-rebase --update-refs](https://git-scm.com/docs/git-rebase#Documentation/git-rebase.txt---update-refs)

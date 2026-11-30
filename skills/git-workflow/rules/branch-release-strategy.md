@@ -14,12 +14,12 @@ Use a consistent branching strategy for releases that fits your deployment model
 
 ```bash
 # No release strategy - deploying random commits
-git checkout main
+git switch main
 git tag v1.2.3  # Tagged without preparation
 git push --tags
 
 # Mixing release and feature work
-git checkout release/v2.0
+git switch release/v2.0
 git commit -m "feat: add new feature"  # Features in release branch!
 git commit -m "fix: hotfix for release"
 
@@ -34,7 +34,7 @@ git log main  # Which commit is in production?
 # Nobody knows
 
 # Release branches that never merge back
-git checkout release/v1.0
+git switch release/v1.0
 git commit -m "fix: production hotfix"
 # Hotfix never merged to main, gets lost
 ```
@@ -43,36 +43,36 @@ git commit -m "fix: production hotfix"
 
 ```bash
 # Trunk-Based Development (recommended for CI/CD)
-git checkout main
+git switch main
 # All development happens on main
 # Deploy from main with feature flags
 git tag -a v1.2.3 -m "Release version 1.2.3"
 git push origin v1.2.3
 
 # GitFlow for scheduled releases
-git checkout -b release/v2.0.0 develop
+git switch -c release/v2.0.0 develop
 # Only bug fixes in release branch
 git commit -m "fix: correct date format in reports"
 # When ready:
-git checkout main
+git switch main
 git merge --no-ff release/v2.0.0
 git tag -a v2.0.0 -m "Release version 2.0.0"
-git checkout develop
+git switch develop
 git merge --no-ff release/v2.0.0
 git branch -d release/v2.0.0
 
 # Hotfix workflow
-git checkout -b hotfix/v2.0.1 main
+git switch -c hotfix/v2.0.1 main
 git commit -m "fix: critical security patch"
-git checkout main
+git switch main
 git merge --no-ff hotfix/v2.0.1
 git tag -a v2.0.1 -m "Hotfix release 2.0.1"
-git checkout develop
+git switch develop
 git merge --no-ff hotfix/v2.0.1
 git branch -d hotfix/v2.0.1
 
 # Release with changelog
-git checkout main
+git switch main
 git tag -a v1.5.0 -m "Release version 1.5.0
 
 Features:

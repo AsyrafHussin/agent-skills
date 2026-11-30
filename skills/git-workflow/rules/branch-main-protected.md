@@ -14,7 +14,7 @@ The main branch should be protected from direct pushes and require pull requests
 
 ```bash
 # Pushing directly to main
-git checkout main
+git switch main
 git commit -m "quick fix"
 git push origin main
 
@@ -25,12 +25,12 @@ git push --force origin main
 git push origin main --no-verify
 
 # Merging locally and pushing
-git checkout main
+git switch main
 git merge feature/something
 git push origin main
 
 # Resetting main to different state
-git checkout main
+git switch main
 git reset --hard HEAD~5
 git push --force origin main
 ```
@@ -39,7 +39,7 @@ git push --force origin main
 
 ```bash
 # All changes through pull requests
-git checkout -b fix/login-issue
+git switch -c fix/login-issue
 git commit -m "fix: resolve login timeout"
 git push -u origin fix/login-issue
 gh pr create --base main
@@ -52,7 +52,7 @@ gh pr status
 gh pr merge --squash
 
 # For hotfixes, still use PR (just expedited)
-git checkout -b hotfix/security-patch
+git switch -c hotfix/security-patch
 git commit -m "fix: patch XSS vulnerability"
 git push -u origin hotfix/security-patch
 gh pr create --base main --label "urgent"

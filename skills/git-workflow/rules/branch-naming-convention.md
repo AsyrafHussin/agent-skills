@@ -14,47 +14,47 @@ Use consistent, descriptive branch names that indicate the type and purpose of t
 
 ```bash
 # Vague or meaningless names
-git checkout -b fix
-git checkout -b update
-git checkout -b johns-branch
-git checkout -b test123
+git switch -c fix
+git switch -c update
+git switch -c johns-branch
+git switch -c test123
 
 # Inconsistent formats
-git checkout -b Feature_Login
-git checkout -b fix-auth
-git checkout -b ISSUE-456
-git checkout -b add_new_stuff
+git switch -c Feature_Login
+git switch -c fix-auth
+git switch -c ISSUE-456
+git switch -c add_new_stuff
 
 # Too long or including unnecessary info
-git checkout -b feature/add-the-new-user-authentication-system-with-oauth-and-jwt-support-for-the-mobile-app
+git switch -c feature/add-the-new-user-authentication-system-with-oauth-and-jwt-support-for-the-mobile-app
 
 # Spaces or special characters
-git checkout -b "my feature"
-git checkout -b feature@login
+git switch -c "my feature"
+git switch -c feature@login
 ```
 
 ## Good Example
 
 ```bash
 # Type prefix with descriptive slug
-git checkout -b feature/user-authentication
-git checkout -b fix/login-timeout
-git checkout -b hotfix/security-patch
-git checkout -b refactor/database-layer
+git switch -c feature/user-authentication
+git switch -c fix/login-timeout
+git switch -c hotfix/security-patch
+git switch -c refactor/database-layer
 
 # Include ticket/issue number
-git checkout -b feature/AUTH-123-oauth-integration
-git checkout -b fix/BUG-456-null-pointer
-git checkout -b feature/GH-789-dark-mode
+git switch -c feature/AUTH-123-oauth-integration
+git switch -c fix/BUG-456-null-pointer
+git switch -c feature/GH-789-dark-mode
 
 # Short but descriptive
-git checkout -b docs/api-reference
-git checkout -b test/payment-integration
-git checkout -b chore/upgrade-dependencies
+git switch -c docs/api-reference
+git switch -c test/payment-integration
+git switch -c chore/upgrade-dependencies
 
 # Release and environment branches
-git checkout -b release/v2.1.0
-git checkout -b hotfix/v2.0.1
+git switch -c release/v2.1.0
+git switch -c hotfix/v2.0.1
 ```
 
 ## Why

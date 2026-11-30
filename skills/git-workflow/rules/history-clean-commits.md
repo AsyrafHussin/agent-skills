@@ -37,7 +37,7 @@ git log --oneline feature/auth
 
 ```bash
 # Interactive rebase to clean up before PR
-git checkout feature/auth
+git switch feature/auth
 git rebase -i main
 
 # In the editor:

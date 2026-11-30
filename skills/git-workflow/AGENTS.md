@@ -1,6 +1,6 @@
 # Git Workflow - Agent Guidelines
 
-**Version:** 1.2.0 | **Author:** AsyrafHussin
+**Version:** 1.3.0 | **Author:** AsyrafHussin
 
 Git best practices, commit conventions, branching strategies, and pull request workflows.
 
@@ -72,6 +72,7 @@ Example:
 - Release tags follow semantic versioning (`v1.2.3`)
 - No WIP/fixup commits in main branch history
 - `git worktree` used for parallel branch work instead of stashing
+- Stacked branches rebased with `git rebase --update-refs` (Git 2.38+)
 
 ### 5. Collaboration (MEDIUM)
 

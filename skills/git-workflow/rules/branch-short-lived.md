@@ -19,16 +19,16 @@ git log --oneline feature/big-rewrite
 # 200+ commits, massive diff from main
 
 # Stale branch that diverged significantly
-git checkout feature/old-feature
+git switch feature/old-feature
 git diff main --stat
 # 150 files changed, 10000 insertions, 5000 deletions
 
 # "Development" branch that never merges
-git checkout develop
+git switch develop
 # Perpetually behind main, used as dumping ground
 
 # Long-running feature with no intermediate merges
-git checkout -b feature/new-architecture
+git switch -c feature/new-architecture
 # 6 months later, impossible to merge
 ```
 
@@ -36,26 +36,26 @@ git checkout -b feature/new-architecture
 
 ```bash
 # Feature branch lives for days, not weeks
-git checkout -b feature/add-search
+git switch -c feature/add-search
 # Day 1: implement basic search
 # Day 2: add tests, create PR
 # Day 3: address review, merge
 
 # Break large features into smaller branches
-git checkout -b feature/search-api
+git switch -c feature/search-api
 # Merge after API is done
-git checkout -b feature/search-ui
+git switch -c feature/search-ui
 # Merge after UI is done
-git checkout -b feature/search-integration
+git switch -c feature/search-integration
 # Merge after integration is done
 
 # Use feature flags for incomplete features
-git checkout -b feature/new-checkout
+git switch -c feature/new-checkout
 git commit -m "feat: add new checkout (behind feature flag)"
 # Can merge to main even though feature isn't complete
 
 # Regular rebasing keeps branch fresh
-git checkout feature/user-profile
+git switch feature/user-profile
 git fetch origin main
 git rebase origin/main
 # Conflicts are small and manageable

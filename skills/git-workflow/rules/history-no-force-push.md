@@ -14,13 +14,13 @@ Never force push to shared branches like main or develop, as it rewrites history
 
 ```bash
 # Force pushing to main
-git checkout main
+git switch main
 git reset --hard HEAD~3
 git push --force origin main
 # Everyone's local main is now broken
 
 # Force pushing to shared feature branch
-git checkout feature/shared-work
+git switch feature/shared-work
 git rebase main
 git push --force origin feature/shared-work
 # Colleagues' work may be lost
@@ -42,13 +42,13 @@ git push --force
 
 ```bash
 # Use --force-with-lease for personal branches
-git checkout feature/my-branch
+git switch feature/my-branch
 git rebase main
 git push --force-with-lease origin feature/my-branch
 # Fails safely if someone else pushed
 
 # Revert instead of force push on shared branches
-git checkout main
+git switch main
 git revert abc123
 git push origin main
 # History preserved, change undone

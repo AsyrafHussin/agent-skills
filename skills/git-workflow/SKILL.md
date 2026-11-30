@@ -4,7 +4,7 @@ description: Git best practices, branching strategies, commit conventions, and P
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # Git Workflow
@@ -176,9 +176,9 @@ hotfix/*      # Production hotfixes
 release/*     # Release preparation
 
 # Workflow
-git checkout main
+git switch main
 git pull origin main
-git checkout -b feature/user-profile
+git switch -c feature/user-profile   # older: git checkout -b
 
 # Work on feature...
 git add .
@@ -284,14 +284,14 @@ PR #1: Add entire user authentication system
 
 ```bash
 # ✅ Rebase for feature branches (clean history)
-git checkout feature/my-feature
+git switch feature/my-feature
 git fetch origin
 git rebase origin/main
 # Resolve any conflicts
 git push --force-with-lease  # Only your branch!
 
 # ✅ Merge for integrating to main (preserve context)
-git checkout main
+git switch main
 git merge --no-ff feature/my-feature
 # Creates merge commit, preserves branch history
 
@@ -419,8 +419,8 @@ git diff HEAD~1
 git reset --soft HEAD~1
 
 # Discard local changes
-git checkout -- file.ts
-git restore file.ts  # Git 2.23+
+git restore file.ts            # Git 2.23+ (older: git checkout -- file.ts)
+git restore --staged file.ts   # Unstage, keep the changes
 
 # Stash changes
 git stash
@@ -538,13 +538,13 @@ Closes #issue-number
 
 ## Metadata
 
-**Skill Version:** 1.2.0
-**Last Updated:** 2026-03-08
+**Skill Version:** 1.3.0
+**Last Updated:** 2026-11-30
 **Total Rules:** 31
 **Categories:** 5 (Commit Messages, Branching Strategy, Pull Requests, History Management, Collaboration)
 
 **Compatible With:**
-- Git 2.0+
+- Git 2.23+ (`git switch` / `git restore`; `git checkout` is the older equivalent); current release Git 2.56
 - GitHub, GitLab, Bitbucket, Azure DevOps
 
 **Recommended Tools:**

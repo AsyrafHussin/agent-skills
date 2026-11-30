@@ -22,7 +22,7 @@ git branch -a
 # ... 200 more stale branches
 
 # Keeping "just in case"
-git checkout -b feature/backup-of-merged-branch
+git switch -c feature/backup-of-merged-branch
 # The history is already in main!
 
 # Never cleaning up remotes
@@ -30,7 +30,7 @@ git fetch
 # Fetching hundreds of stale remote branches
 
 # Reusing merged branch names
-git checkout feature/login  # old merged branch
+git switch feature/login  # old merged branch
 git commit -m "new changes"
 # Confusing history, unclear what belongs to which PR
 ```
@@ -39,7 +39,7 @@ git commit -m "new changes"
 
 ```bash
 # Delete local branch after merge
-git checkout main
+git switch main
 git pull origin main
 git branch -d feature/user-auth
 # -d is safe, won't delete unmerged branches
@@ -48,13 +48,13 @@ git branch -d feature/user-auth
 git push origin --delete feature/user-auth
 
 # Combined cleanup after merge
-git checkout main
+git switch main
 git pull origin main
 git branch -d feature/user-auth
 git push origin --delete feature/user-auth
 
 # Clean up all merged local branches
-git checkout main
+git switch main
 git branch --merged | grep -v "main\|master" | xargs git branch -d
 
 # Clean up stale remote tracking branches
@@ -66,7 +66,7 @@ git remote prune origin
 # Settings > General > Automatically delete head branches
 
 # Periodic cleanup script
-git checkout main
+git switch main
 git pull --prune
 git branch --merged | grep -v "main\|master\|develop" | xargs git branch -d
 # Note: xargs -r (skip if empty) is Linux/GNU only — omit on macOS

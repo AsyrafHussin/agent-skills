@@ -26,7 +26,7 @@ git diff main --name-only
 # CI time: 45 minutes for a 1-line docs update
 
 # Flat branch names with no package context
-git checkout -b fix-button
+git switch -c fix-button
 # Which package? Which app?
 ```
 
@@ -34,9 +34,9 @@ git checkout -b fix-button
 
 ```bash
 # Scope branches to the package being changed
-git checkout -b feat/web-auth-login
-git checkout -b fix/api-user-validation
-git checkout -b chore/shared-utils-cleanup
+git switch -c feat/web-auth-login
+git switch -c fix/api-user-validation
+git switch -c chore/shared-utils-cleanup
 
 # Keep PRs scoped to one package when possible
 git diff main --name-only

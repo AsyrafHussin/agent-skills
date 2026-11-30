@@ -15,19 +15,19 @@ Use `git worktree` to work on multiple branches simultaneously without stashing 
 ```bash
 # Interrupt current work to switch branches
 git stash
-git checkout main
+git switch main
 git pull
-git checkout -b hotfix/critical-bug
+git switch -c hotfix/critical-bug
 # fix the bug...
 git commit -m "fix: resolve critical auth bug"
-git checkout feature/dashboard
+git switch feature/dashboard
 git stash pop
 # Hope the stash applies cleanly
 
 # Clone the repo again just to work on another branch
 git clone https://github.com/org/repo.git repo-hotfix
 cd repo-hotfix
-git checkout -b hotfix/payment-bug
+git switch -c hotfix/payment-bug
 # Now maintaining two full clones with duplicated node_modules
 ```
 

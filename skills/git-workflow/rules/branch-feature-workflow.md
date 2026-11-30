@@ -14,23 +14,23 @@ Develop new features in dedicated branches, keeping main stable and deployable a
 
 ```bash
 # Working directly on main
-git checkout main
+git switch main
 # make changes directly
 git commit -m "add new feature"
 git push origin main
 
 # Creating feature branch from outdated main
-git checkout -b feature/new-widget
+git switch -c feature/new-widget
 # (main has moved ahead by 50 commits)
 # Now merge conflicts are inevitable
 
 # Long-running feature branch without sync
-git checkout -b feature/big-refactor
+git switch -c feature/big-refactor
 # work for 3 months without rebasing
 # massive merge conflicts when done
 
 # Multiple features in one branch
-git checkout -b my-work
+git switch -c my-work
 git commit -m "add feature A"
 git commit -m "add feature B"
 git commit -m "fix bug C"
@@ -40,9 +40,9 @@ git commit -m "fix bug C"
 
 ```bash
 # Start from updated main
-git checkout main
+git switch main
 git pull origin main
-git checkout -b feature/user-dashboard
+git switch -c feature/user-dashboard
 
 # Make focused commits
 git commit -m "feat: add dashboard layout component"
@@ -62,7 +62,7 @@ git push -u origin feature/user-dashboard
 gh pr create --base main --head feature/user-dashboard
 
 # After PR merged, clean up
-git checkout main
+git switch main
 git pull origin main
 git branch -d feature/user-dashboard
 git push origin --delete feature/user-dashboard
