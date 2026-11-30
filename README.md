@@ -47,7 +47,7 @@ cp -r agent-skills/skills/* .claude/skills/
 cp -r agent-skills/skills/laravel-best-practices .claude/skills/
 ```
 
-Each skill contains `SKILL.md`, `AGENTS.md`, `rules/`, and `metadata.json`.
+Each skill contains `SKILL.md`, `AGENTS.md`, `README.md`, `metadata.json` and `rules/` (some also ship `scripts/`).
 
 ### Managing skills
 
@@ -60,7 +60,7 @@ npx skills update            # Update all skills to latest
 
 ### Using with Laravel Boost
 
-[Laravel Boost](https://laravel.com/docs/boost) ships two skills with the same names as skills in this repo: `laravel-best-practices` and `testing-best-practices`. Both tools install a skill into a folder named after it (for Claude Code, `.claude/skills/<name>/`), so whichever runs last, `npx skills add` / `update` or `php artisan boost:install` / `boost:update`, overwrites the other. The other 23 skills here do not clash.
+[Laravel Boost](https://laravel.com/docs/boost) ships two skills with the same names as skills in this repo: `laravel-best-practices` and `testing-best-practices`. Both tools write the skill to the same folder (for Claude Code, `.claude/skills/<name>/`), so the last one to install or update wins. The other 23 skills here do not clash.
 
 Pick one of these (each was tested with Laravel 13 and Boost 2.10):
 
@@ -71,7 +71,7 @@ npx skills add AsyrafHussin/agent-skills --skill laravel-best-practices --rename
 npx skills add AsyrafHussin/agent-skills --skill testing-best-practices --rename ts-testing-best-practices
 ```
 
-**2. Use ours instead of Boost's.** Follow this order: if ours is installed before the first `boost:update` after excluding, that update deletes it (Boost removes the skills it stops tracking).
+**2. Use ours instead of Boost's.** Run `boost:update` once after excluding, before installing ours: that update deletes the excluded folders, including our copy if it is already there.
 
 ```bash
 php artisan vendor:publish --tag=boost-config   # config/boost.php is not published by default
@@ -102,7 +102,9 @@ php artisan boost:update
 
 ## Available Skills
 
-### [laravel-best-practices](skills/laravel-best-practices)
+### Laravel & PHP
+
+#### [laravel-best-practices](skills/laravel-best-practices)
 
 Laravel 13 conventions and architecture. Contains 32 rules across 7 categories, including controller attributes, Eloquent model attributes, JSON:API resources and vector search.
 
@@ -116,21 +118,217 @@ Using Laravel Boost? See [Using with Laravel Boost](#using-with-laravel-boost): 
 
 ---
 
-### [technical-debt](skills/technical-debt)
+#### [php-best-practices](skills/php-best-practices)
 
-Technical debt audit and prioritization for **PHP/Laravel (MySQL) and Node/TypeScript/React**. Contains 42 rules across 10 categories. Produces a ranked debt ledger (effort × impact, P0–P3) and supports audit mode with PASS/FAIL/N/A output.
+Modern PHP 8.0–8.6 patterns, type system, PSR standards, and SOLID principles. Contains 57 rules across 7 categories, each annotated with its minimum PHP version, so advice matches the project's `composer.json`. Covers PHP 8.6: partial function application (`str_replace(' ', '-', ?)`), readonly property defaults, `clamp()`, `Time\Duration`, stream errors as exceptions, the new secure session defaults, and a table of 8.6 deprecations to flag in reviews.
 
-**Example:** `Audit technical debt in this project` or `What should we refactor first?`
+**Example:** `Review my PHP class for SOLID principles` · `What should change when we move this project to PHP 8.6?`
 
 ```bash
-npx skills add AsyrafHussin/agent-skills --skill technical-debt
+npx skills add AsyrafHussin/agent-skills --skill php-best-practices
 ```
 
 ---
 
-### [code-slop](skills/code-slop)
+#### [laravel-inertia-react](skills/laravel-inertia-react)
 
-Code-quality enforcement for **PHP/Laravel and TypeScript/React** — catches the sloppy patterns that pass every metric but degrade the codebase: narration comments, generic names, premature interfaces, defensive overdose, mock-everything tests. Most devs use AI now, so these patterns are common; this skill is how you keep code clean regardless of who (or what) wrote it. 24 rules across 6 categories. Verdicts: CLEAN / SUSPICIOUS / INFLATED / CRITICAL.
+Laravel 13 + Inertia.js 3 + React 19 full-stack patterns. Contains 27 rules across 5 categories covering page components, deferred props, the `<Form>` component and `useForm`, `useHttp`, navigation, shared data, and layouts, with an Inertia v3 upgrade notes section.
+
+**Example:** `How do I share data from Laravel to a React component with Inertia?`
+
+```bash
+npx skills add AsyrafHussin/agent-skills --skill laravel-inertia-react
+```
+
+---
+
+#### [laravel-owasp-security](skills/laravel-owasp-security)
+
+OWASP Top 10:2025 security audit and secure coding guide for Laravel + React/Inertia.js. Contains 12 rules, including Inertia data exposure and CSRF with Inertia 3. Audit mode reports real vulnerabilities, not a checklist: each finding states who can do what, is proved with a Pest test, and is marked Confirmed, Needs validation or Hardening. In a blind test on an app with planted flaws, it found all three and raised no false alarms.
+
+**Example:** `Run OWASP security audit on my Laravel app`
+
+```bash
+npx skills add AsyrafHussin/agent-skills --skill laravel-owasp-security
+```
+
+---
+
+#### [laravel-database-optimization](skills/laravel-database-optimization)
+
+Laravel 13 database optimization. Contains 33 rules across 9 categories covering N+1 prevention, indexing strategies, Eloquent performance, Redis caching, cursor pagination, transactions, zero-downtime migrations, naming conventions, and query debugging.
+
+**Example:** `Optimize the database queries in this controller`
+
+```bash
+npx skills add AsyrafHussin/agent-skills --skill laravel-database-optimization
+```
+
+---
+
+#### [laravel-testing](skills/laravel-testing)
+
+Laravel 13 testing with Pest 4 (PHP 8.3) or Pest 5 (PHP 8.4+), and PHPUnit 12 or 13. Contains 24 rules across 6 categories covering HTTP feature tests, model factories, database assertions, facade faking (Mail, Queue, Notification, Event, Storage, AI SDK), authentication testing, and test organisation patterns. Detects Pest or PHPUnit automatically from `composer.json`.
+
+**Example:** `Write feature tests for this Laravel controller`
+
+```bash
+npx skills add AsyrafHussin/agent-skills --skill laravel-testing
+```
+
+---
+
+#### [laravel-queues](skills/laravel-queues)
+
+Production-grade queue patterns for **Laravel 13 (MySQL + Redis)**. 22 rules across 6 categories: driver choice (database/redis/sqs), job design (`ShouldQueue`, `#[WithoutRelations]`, idempotency, `#[DebounceFor]`), retry & failure (`#[Tries]`, `#[Backoff]`, `#[FailOnTimeout]`, `#[RetryFor]`, `FailOnException`, `failed()`), worker scaling and Supervisor config, `Bus::batch` vs `Bus::chain`, and when to adopt Horizon.
+
+**Example:** `Audit our queue setup` or `Review this job class`
+
+```bash
+npx skills add AsyrafHussin/agent-skills --skill laravel-queues
+```
+
+---
+
+#### [laravel-ai-sdk](skills/laravel-ai-sdk)
+
+Laravel AI SDK (`laravel/ai` 1.x) for building AI-powered features. Contains 19 rules across 7 categories covering agents, step middleware, tools with human approval, prompt caching and usage, structured output, streaming, images, audio, embeddings, vector stores, failover, and testing with fakes.
+
+**Example:** `Create an AI agent that analyzes sales transcripts`
+
+```bash
+npx skills add AsyrafHussin/agent-skills --skill laravel-ai-sdk
+```
+
+---
+
+#### [laravel-mcp](skills/laravel-mcp)
+
+Laravel MCP server development (`laravel/mcp` 1.x, MCP revision 2026-07-28). Contains 8 rules across 5 categories covering server creation, tools with schemas, tool catalogs and progress, prompts, resources, authentication (OAuth/Sanctum), and testing.
+
+**Example:** `Create an MCP tool that exposes weather data to AI clients`
+
+```bash
+npx skills add AsyrafHussin/agent-skills --skill laravel-mcp
+```
+
+---
+
+### React & Frontend
+
+#### [typescript-react-patterns](skills/typescript-react-patterns)
+
+Type-safe React 19 with TypeScript (5.x to 7). Contains 36 rules across 7 categories covering component typing (`ref` as a prop), hooks (`useActionState`, `useOptimistic`, `useEffectEvent`), event handling, refs, generics, context, utility types, and a TypeScript 7 tsconfig.
+
+**Example:** `How do I properly type this React component with TypeScript?`
+
+```bash
+npx skills add AsyrafHussin/agent-skills --skill typescript-react-patterns
+```
+
+---
+
+#### [react-vite-best-practices](skills/react-vite-best-practices)
+
+React + Vite 8 performance optimization (Rolldown, Oxc, `@vitejs/plugin-react` 6). Contains 24 rules across 6 categories covering build config (`rolldownOptions`, `codeSplitting` groups, Oxc minification, tree shaking), code splitting (React.lazy, Suspense), asset handling, environment config, React Compiler setup, and bundle analysis.
+
+**Example:** `Optimize the Vite build and bundle size for this React app`
+
+```bash
+npx skills add AsyrafHussin/agent-skills --skill react-vite-best-practices
+```
+
+---
+
+#### [state-management](skills/state-management)
+
+Server state with TanStack Query v5 and client state with Zustand v5. Contains 27 rules across 5 categories covering queries, `queryOptions` and `skipToken`, Suspense, mutations, optimistic updates, caching, and Zustand stores.
+
+**Example:** `How do I manage server state with React Query?`
+
+```bash
+npx skills add AsyrafHussin/agent-skills --skill state-management
+```
+
+---
+
+#### [tailwind-best-practices](skills/tailwind-best-practices)
+
+Tailwind CSS v4 best practices (tested on 4.3), with v3.4 as legacy. Contains 30 rules across 5 categories covering responsive design, dark mode (media by default, class via `@custom-variant`), component patterns, configuration, v4.1–4.3 utilities, and v3-to-v4 migration.
+
+**Example:** `Review my Tailwind classes for best practices`
+
+```bash
+npx skills add AsyrafHussin/agent-skills --skill tailwind-best-practices
+```
+
+---
+
+#### [web-design-guidelines](skills/web-design-guidelines)
+
+WCAG 2.2 accessibility, semantic HTML, keyboard navigation, forms, and performance. Contains 24 rules across 4 categories, including the criteria new in WCAG 2.2. Supports accessibility audit mode with PASS/FAIL checklist output.
+
+**Example:** `Run accessibility audit on this project` or `Review this component for accessibility`
+
+```bash
+npx skills add AsyrafHussin/agent-skills --skill web-design-guidelines
+```
+
+---
+
+### Testing
+
+#### [testing-best-practices](skills/testing-best-practices)
+
+Unit, integration, and E2E testing with TypeScript and Vitest 5 (MSW 3, Testing Library). Contains 36 rules across 7 categories covering test structure (AAA), isolation, fake timers, user-facing queries, assertions, test data factories, mocking, coverage strategy, and test performance (`test.projects`, `maxWorkers`).
+
+**Example:** `Write Vitest tests for this TypeScript module`
+
+```bash
+npx skills add AsyrafHussin/agent-skills --skill testing-best-practices
+```
+
+Using Laravel Boost? See [Using with Laravel Boost](#using-with-laravel-boost): Boost ships a skill with the same name.
+
+---
+
+#### [e2e-playwright-testing](skills/e2e-playwright-testing)
+
+End-to-end browser testing with Playwright 1.65+ (Node 22+). Contains 10 rules across 6 categories covering locator strategies, authentication reuse (storageState per role), React form gotchas (ISO values for date inputs, sr-only checkboxes), web-first assertions, aria snapshots, flaky-test tooling, and reliability. Includes stack detection for React/Inertia/Vue projects.
+
+**Example:** `Write E2E tests for this login flow` or `Set up Playwright for this project`
+
+```bash
+npx skills add AsyrafHussin/agent-skills --skill e2e-playwright-testing
+```
+
+---
+
+#### [test-slop](skills/test-slop)
+
+Audit and safely prune a bloated **Laravel** test suite (Pest or PHPUnit), especially one grown by AI agents: copy-pasted tests, status-only checks, circular expectations, change-detectors, silent skips, slow setup. Every removal is gated on mutation testing — the tests that remain must still kill every mutant the removed test killed — and work goes one folder at a time. Ships a scanner, a slowest-tests report and a Pest / Infection mutation gate. 34 rules across 9 categories. Verdicts: KEEP / MERGE / STRENGTHEN / DELETE.
+
+**`test-slop` vs `code-slop` vs `laravel-testing` — which to pick?**
+
+| Use `test-slop` when… | Use `code-slop` when… | Use `laravel-testing` when… |
+|---|---|---|
+| The suite already exists and nobody trusts it | Reviewing code (and its tests) for AI patterns | Writing new tests |
+| Question: "Which tests can go, and how do we prove it?" | Question: "Is this clean code?" | Question: "How do I test this?" |
+| Output: ledger + gated, per-folder changes | Output: diff verdicts | Output: tests written the Laravel way |
+
+**Example:** `Audit the test suite for slop` or `Clean up tests/Feature/Orders without losing coverage`
+
+```bash
+npx skills add AsyrafHussin/agent-skills --skill test-slop
+```
+
+---
+
+### Code Quality
+
+#### [code-slop](skills/code-slop)
+
+Code-quality enforcement for **PHP/Laravel and TypeScript/React** — catches the sloppy patterns that pass every metric but degrade the codebase: narration comments, generic names, premature interfaces, defensive overdose, mock-everything tests. 24 rules across 6 categories. Verdicts: CLEAN / SUSPICIOUS / INFLATED / CRITICAL.
 
 **`code-slop` vs `technical-debt` — which to pick?**
 
@@ -151,147 +349,19 @@ npx skills add AsyrafHussin/agent-skills --skill code-slop
 
 ---
 
-### [test-slop](skills/test-slop)
+#### [technical-debt](skills/technical-debt)
 
-Audit and safely prune a bloated **Laravel** test suite (Pest or PHPUnit), especially one grown by AI agents: copy-pasted tests, status-only checks, circular expectations, change-detectors, silent skips, slow setup. Every removal is gated on mutation testing — the tests that remain must still kill every mutant the removed test killed — and work goes one folder at a time. Ships a scanner, a slowest-tests report and a Pest / Infection mutation gate. 34 rules across 9 categories. Verdicts: KEEP / MERGE / STRENGTHEN / DELETE.
+Technical debt audit and prioritization for **PHP/Laravel (MySQL) and Node/TypeScript/React**. Contains 42 rules across 10 categories. Produces a ranked debt ledger (effort × impact, P0–P3) and supports audit mode with PASS/FAIL/N/A output.
 
-**`test-slop` vs `code-slop` vs `laravel-testing` — which to pick?**
-
-| Use `test-slop` when… | Use `code-slop` when… | Use `laravel-testing` when… |
-|---|---|---|
-| The suite already exists and nobody trusts it | Reviewing code (and its tests) for AI patterns | Writing new tests |
-| Question: "Which tests can go, and how do we prove it?" | Question: "Is this clean code?" | Question: "How do I test this?" |
-| Output: ledger + gated, per-folder changes | Output: diff verdicts | Output: tests written the Laravel way |
-
-**Example:** `Audit the test suite for slop` or `Clean up tests/Feature/Orders without losing coverage`
+**Example:** `Audit technical debt in this project` or `What should we refactor first?`
 
 ```bash
-npx skills add AsyrafHussin/agent-skills --skill test-slop
+npx skills add AsyrafHussin/agent-skills --skill technical-debt
 ```
 
 ---
 
-### [project-docs](skills/project-docs)
-
-Documentation lifecycle for **PHP/Laravel and Node/TypeScript/React**. Contains 25 rules across 6 categories (structure, naming, essential files, quality, cleanup, lifecycle). Supports bootstrap, audit, and reference modes — including AI-slop detection in both file names (PLAN.md, IMPLEMENTATION-SUMMARY.md) and content (filler phrases, generic praise, closing sign-offs).
-
-**Example:** `Set up docs for this project` or `Audit the markdown files in this repo`
-
-```bash
-npx skills add AsyrafHussin/agent-skills --skill project-docs
-```
-
----
-
-### [laravel-inertia-react](skills/laravel-inertia-react)
-
-Laravel 13 + Inertia.js 3 + React 19 full-stack patterns. Contains 27 rules across 5 categories covering page components, deferred props, the `<Form>` component and `useForm`, `useHttp`, navigation, shared data, and layouts, with an Inertia v3 upgrade notes section.
-
-**Example:** `How do I share data from Laravel to a React component with Inertia?`
-
-```bash
-npx skills add AsyrafHussin/agent-skills --skill laravel-inertia-react
-```
-
----
-
-### [laravel-testing](skills/laravel-testing)
-
-Laravel 13 testing with Pest 4 (PHP 8.3) or Pest 5 (PHP 8.4+), and PHPUnit 12 or 13. Contains 24 rules across 6 categories covering HTTP feature tests, model factories, database assertions, facade faking (Mail, Queue, Notification, Event, Storage, AI SDK), authentication testing, and test organisation patterns. Detects Pest or PHPUnit automatically from `composer.json`.
-
-**Example:** `Write feature tests for this Laravel controller`
-
-```bash
-npx skills add AsyrafHussin/agent-skills --skill laravel-testing
-```
-
----
-
-### [laravel-owasp-security](skills/laravel-owasp-security)
-
-OWASP Top 10:2025 security audit and secure coding guidelines for Laravel + React/Inertia.js. Contains 12 rules, including Inertia data exposure and CSRF with Inertia 3. Audit mode reports only findings that pass a gate (actor, input, control, boundary, result) and are proved with a Pest test, as Confirmed (with severity), Needs validation or Hardening, instead of a PASS/FAIL checklist. Piloted blind on a test app with planted flaws: all three found, no false positives.
-
-**Example:** `Run OWASP security audit on my Laravel app`
-
-```bash
-npx skills add AsyrafHussin/agent-skills --skill laravel-owasp-security
-```
-
----
-
-### [php-best-practices](skills/php-best-practices)
-
-Modern PHP 8.0–8.6 patterns, type system, PSR standards, and SOLID principles. Contains 57 rules across 7 categories, each annotated with its minimum PHP version, so advice matches the project's `composer.json`. Covers PHP 8.6: partial function application (`str_replace(' ', '-', ?)`), readonly property defaults, `clamp()`, `Time\Duration`, stream errors as exceptions, the new secure session defaults, and a table of 8.6 deprecations to flag in reviews.
-
-**Example:** `Review my PHP class for SOLID principles` · `What should change when we move this project to PHP 8.6?`
-
-```bash
-npx skills add AsyrafHussin/agent-skills --skill php-best-practices
-```
-
----
-
-### [react-vite-best-practices](skills/react-vite-best-practices)
-
-React + Vite 8 performance optimization (Rolldown, Oxc, `@vitejs/plugin-react` 6). Contains 24 rules across 6 categories covering build config (`rolldownOptions`, `codeSplitting` groups, Oxc minification, tree shaking), code splitting (React.lazy, Suspense), asset handling, environment config, React Compiler setup, and bundle analysis.
-
-**Example:** `Review this React component for performance issues`
-
-```bash
-npx skills add AsyrafHussin/agent-skills --skill react-vite-best-practices
-```
-
----
-
-### [typescript-react-patterns](skills/typescript-react-patterns)
-
-Type-safe React 19 with TypeScript (5.x to 7). Contains 36 rules across 7 categories covering component typing (`ref` as a prop), hooks (`useActionState`, `useOptimistic`, `useEffectEvent`), event handling, refs, generics, context, utility types, and a TypeScript 7 tsconfig.
-
-**Example:** `How do I properly type this React component with TypeScript?`
-
-```bash
-npx skills add AsyrafHussin/agent-skills --skill typescript-react-patterns
-```
-
----
-
-### [state-management](skills/state-management)
-
-Server state with TanStack Query v5 and client state with Zustand v5. Contains 27 rules across 5 categories covering queries, `queryOptions` and `skipToken`, Suspense, mutations, optimistic updates, caching, and Zustand stores.
-
-**Example:** `How do I manage server state with React Query?`
-
-```bash
-npx skills add AsyrafHussin/agent-skills --skill state-management
-```
-
----
-
-### [tailwind-best-practices](skills/tailwind-best-practices)
-
-Tailwind CSS v4 best practices (tested on 4.3), with v3.4 as legacy. Contains 30 rules across 5 categories covering responsive design, dark mode (media by default, class via `@custom-variant`), component patterns, configuration, v4.1–4.3 utilities, and v3-to-v4 migration.
-
-**Example:** `Review my Tailwind classes for best practices`
-
-```bash
-npx skills add AsyrafHussin/agent-skills --skill tailwind-best-practices
-```
-
----
-
-### [web-design-guidelines](skills/web-design-guidelines)
-
-WCAG 2.2 accessibility, semantic HTML, keyboard navigation, forms, and performance. Contains 24 rules across 4 categories, including the criteria new in WCAG 2.2. Supports accessibility audit mode with PASS/FAIL checklist output.
-
-**Example:** `Run accessibility audit on this project` or `Review this component for accessibility`
-
-```bash
-npx skills add AsyrafHussin/agent-skills --skill web-design-guidelines
-```
-
----
-
-### [clean-code-principles](skills/clean-code-principles)
+#### [clean-code-principles](skills/clean-code-principles)
 
 Language-agnostic SOLID, DRY, KISS principles and the repository pattern. Contains 23 rules for maintainable software.
 
@@ -303,7 +373,9 @@ npx skills add AsyrafHussin/agent-skills --skill clean-code-principles
 
 ---
 
-### [api-design-patterns](skills/api-design-patterns)
+### API, SEO & Workflow
+
+#### [api-design-patterns](skills/api-design-patterns)
 
 RESTful API design patterns. Contains 38 rules across 7 categories covering resource design, error handling, security, pagination, versioning, response format, and OpenAPI documentation.
 
@@ -315,57 +387,7 @@ npx skills add AsyrafHussin/agent-skills --skill api-design-patterns
 
 ---
 
-### [git-workflow](skills/git-workflow)
-
-Git workflow conventions for commits, branching, pull requests, and history management. Contains 31 rules covering conventional commits, git hooks, workflow strategies (GitHub Flow, GitFlow, Trunk-Based), monorepo workflows, git worktree, and .gitignore best practices.
-
-**Example:** `Review my git workflow and suggest improvements`
-
-```bash
-npx skills add AsyrafHussin/agent-skills --skill git-workflow
-```
-
----
-
-### [prd-writing](skills/prd-writing)
-
-Step-by-step workflow for writing Product Requirements Documents. 6-step process: assess project state, ask clarifying questions (with lettered options), draft using 12-section template, review, revise, and save. Contains 25 rules across 7 categories as supporting knowledge.
-
-**Example:** `Write a PRD for this feature`
-
-```bash
-npx skills add AsyrafHussin/agent-skills --skill prd-writing
-```
-
----
-
-### [testing-best-practices](skills/testing-best-practices)
-
-Unit, integration, and E2E testing with TypeScript and Vitest 5 (MSW 3, Testing Library). Contains 36 rules across 7 categories covering test structure (AAA), isolation, fake timers, user-facing queries, assertions, test data factories, mocking, coverage strategy, and test performance (`test.projects`, `maxWorkers`).
-
-**Example:** `Write tests for this Laravel service class`
-
-```bash
-npx skills add AsyrafHussin/agent-skills --skill testing-best-practices
-```
-
-Using Laravel Boost? See [Using with Laravel Boost](#using-with-laravel-boost): Boost ships a skill with the same name.
-
----
-
-### [e2e-playwright-testing](skills/e2e-playwright-testing)
-
-End-to-end browser testing with Playwright 1.65+ (Node 22+). Contains 10 rules across 6 categories covering locator strategies, authentication reuse (storageState per role), React form gotchas (ISO values for date inputs, sr-only checkboxes), web-first assertions, aria snapshots, flaky-test tooling, and reliability. Includes stack detection for React/Inertia/Vue projects.
-
-**Example:** `Write E2E tests for this login flow` or `Set up Playwright for this project`
-
-```bash
-npx skills add AsyrafHussin/agent-skills --skill e2e-playwright-testing
-```
-
----
-
-### [seo-best-practices](skills/seo-best-practices)
+#### [seo-best-practices](skills/seo-best-practices)
 
 SEO patterns for Laravel Blade and Laravel + Inertia.js + React. Contains 32 rules across 8 categories covering Core Web Vitals, meta tags, structured data (JSON-LD) including which rich results Google has retired, Open Graph, performance, and mobile-first indexing. Supports SEO audit mode with PASS/FAIL checklist output. Auto-detects project type.
 
@@ -377,50 +399,38 @@ npx skills add AsyrafHussin/agent-skills --skill seo-best-practices
 
 ---
 
-### [laravel-database-optimization](skills/laravel-database-optimization)
+#### [git-workflow](skills/git-workflow)
 
-Laravel 13 database optimization. Contains 33 rules across 9 categories covering N+1 prevention, indexing strategies, Eloquent performance, Redis caching, cursor pagination, transactions, zero-downtime migrations, naming conventions, and query debugging.
+Git workflow conventions for commits, branching, pull requests, and history management. Contains 31 rules covering conventional commits, git hooks, workflow strategies (GitHub Flow, GitFlow, Trunk-Based), monorepo workflows, git worktree, and .gitignore best practices.
 
-**Example:** `Optimize the database queries in this controller`
+**Example:** `Review my git workflow and suggest improvements`
 
 ```bash
-npx skills add AsyrafHussin/agent-skills --skill laravel-database-optimization
+npx skills add AsyrafHussin/agent-skills --skill git-workflow
 ```
 
 ---
 
-### [laravel-queues](skills/laravel-queues)
+#### [project-docs](skills/project-docs)
 
-Production-grade queue patterns for **Laravel 13 (MySQL + Redis)**. 22 rules across 6 categories: driver choice (database/redis/sqs), job design (`ShouldQueue`, `#[WithoutRelations]`, idempotency, `#[DebounceFor]`), retry & failure (`#[Tries]`, `#[Backoff]`, `#[FailOnTimeout]`, `#[RetryFor]`, `FailOnException`, `failed()`), worker scaling and Supervisor config, `Bus::batch` vs `Bus::chain`, and when to adopt Horizon.
+Documentation lifecycle for **PHP/Laravel and Node/TypeScript/React**. Contains 25 rules across 6 categories (structure, naming, essential files, quality, cleanup, lifecycle). Supports bootstrap, audit, and reference modes — including AI-slop detection in both file names (PLAN.md, IMPLEMENTATION-SUMMARY.md) and content (filler phrases, generic praise, closing sign-offs).
 
-**Example:** `Audit our queue setup` or `Review this job class`
+**Example:** `Set up docs for this project` or `Audit the markdown files in this repo`
 
 ```bash
-npx skills add AsyrafHussin/agent-skills --skill laravel-queues
+npx skills add AsyrafHussin/agent-skills --skill project-docs
 ```
 
 ---
 
-### [laravel-ai-sdk](skills/laravel-ai-sdk)
+#### [prd-writing](skills/prd-writing)
 
-Laravel AI SDK (`laravel/ai` 1.x) for building AI-powered features. Contains 19 rules across 7 categories covering agents, step middleware, tools with human approval, prompt caching and usage, structured output, streaming, images, audio, embeddings, vector stores, failover, and testing with fakes.
+Step-by-step workflow for writing Product Requirements Documents. 6-step process: assess project state, ask clarifying questions (with lettered options), draft using 12-section template, review, revise, and save. Contains 25 rules across 7 categories as supporting knowledge.
 
-**Example:** `Create an AI agent that analyzes sales transcripts`
-
-```bash
-npx skills add AsyrafHussin/agent-skills --skill laravel-ai-sdk
-```
-
----
-
-### [laravel-mcp](skills/laravel-mcp)
-
-Laravel MCP server development (`laravel/mcp` 1.x, MCP revision 2026-07-28). Contains 8 rules across 5 categories covering server creation, tools with schemas, tool catalogs and progress, prompts, resources, authentication (OAuth/Sanctum), and testing.
-
-**Example:** `Create an MCP tool that exposes weather data to AI clients`
+**Example:** `Write a PRD for this feature`
 
 ```bash
-npx skills add AsyrafHussin/agent-skills --skill laravel-mcp
+npx skills add AsyrafHussin/agent-skills --skill prd-writing
 ```
 
 ---
