@@ -29,7 +29,7 @@ php -d memory_limit=4G vendor/bin/pest --parallel
 vendor/bin/pest --dirty
 
 # ✅ CI: time-balanced shards across 4 machines
-vendor/bin/pest --parallel --update-shards        # once, writes shards.json from timings (recent Pest 4 releases)
+vendor/bin/pest --parallel --update-shards        # once, writes shards.json from timings (Pest 4.x and 5; commit tests/.pest/shards.json)
 vendor/bin/pest --parallel --shard=1/4            # on machine 1, and so on
 ```
 

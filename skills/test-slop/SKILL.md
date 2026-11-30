@@ -4,7 +4,7 @@ description: Audit and safely prune a bloated Laravel test suite (Pest or PHPUni
 license: MIT
 metadata:
   author: agent-skills
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # Test Slop: Audit and Prune a Laravel Test Suite
@@ -13,8 +13,8 @@ Cleans a test suite without losing protection. Contains 34 rules across 9 catego
 
 ## Metadata
 
-- **Version:** 1.0.0
-- **Scope:** Laravel 10+ with Pest 3/4 or PHPUnit 10–12; frontend tests (Vitest / Jest / Playwright) in Inertia or Livewire apps are scanned too
+- **Version:** 1.0.1
+- **Scope:** Laravel 10+ with Pest 3–5 or PHPUnit 10–13; frontend tests (Vitest / Jest / Playwright) in Inertia or Livewire apps are scanned too
 - **Rule Count:** 34 rules across 9 categories
 - **Scripts:** `$TEST_SLOP/scripts/scan.py`, `$TEST_SLOP/scripts/slowest.py` (Python 3.9+, standard library only), `$TEST_SLOP/scripts/mutate-gate.sh` (bash)
 - **License:** MIT

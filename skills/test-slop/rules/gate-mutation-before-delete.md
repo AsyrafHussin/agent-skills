@@ -53,8 +53,9 @@ covers(App\Services\WalletLedger::class);   // or mutates(...): same for mutatio
 # TypeScript: Stryker on the file the tests cover
 npx stryker run --mutate "src/lib/money.ts"
 # Plain PHPUnit (no Pest): Infection, one source file, tests picked by namespace
-vendor/bin/infection run --filter=app/Services/WalletLedger.php \
-  --test-framework-options='--filter=^Tests\\Feature\\Wallet\\' --threads=max --logger-summary-json=summary.json
+# (Infection 0.33.1+ unescapes these options once: four backslashes here, two before 0.33.1)
+php -d auto_prepend_file= vendor/bin/infection run --filter=app/Services/WalletLedger.php \
+  --test-framework-options='--filter=^Tests\\\\Feature\\\\Wallet\\\\' --threads=max --logger-summary-json=summary.json
 # scripts/mutate-gate.sh picks Pest or Infection itself and writes the Infection config for you
 ```
 
@@ -78,12 +79,12 @@ Measured on a two-test class with Infection, before and after deleting one test:
 
 ## Practical notes
 
-- Runs are serial. Pest's `--mutate --parallel` given a test path ran no mutations in the version tested (4.5); the gate then stops with "No complete mutation report" rather than passing. A controller with several hundred mutants takes several minutes, so start with the class the flagged test is about.
+- Runs are serial, and the gate refuses `--parallel`. Parallel mutation runs gave nothing comparable in the versions tested: Pest 4.5 ran no mutations, and Pest 5.3 either lost the coverage driver in its workers or reported every mutant tested with no per-mutant lines (and a different score from the serial run). A controller with several hundred mutants takes several minutes, so start with the class the flagged test is about.
 - In audit mode, prove a DELETE without editing a file: `mutate-gate.sh check '<Class>' <paths> -- --exclude-filter='<test name>'` runs the same tests minus that one.
 
 - Both tools need Xdebug 3 or PCOV. If `php -m` shows neither, pass the extension with `-d zend_extension=… -d xdebug.mode=coverage` (`TEST_SLOP_PHP_FLAGS`); the script also finds the Xdebug that Laravel Herd bundles on macOS.
 - Pest: `--class` alone limits the mutants; adding `--everything` turns the limit off.
-- Infection: `--test-framework-options` takes PHPUnit *options*, not paths (a path is turned into `--tests/Unit`), so tests are chosen with PHPUnit's `--filter` on their namespace. Its own message says it runs the suite in random order first and refuses to start if that fails: that is a real order dependency to fix (`dead-flaky`).
+- Infection: `--test-framework-options` takes PHPUnit *options*, not paths, so tests are chosen with PHPUnit's `--filter` on their namespace. From 0.33.1 those options are parsed as console input, which removes one level of backslashes, so write each namespace backslash twice more than before (the gate does this for you). From 0.35 Infection refuses to run while `auto_prepend_file` is set (Laravel Herd sets one); run it as `php -d auto_prepend_file= vendor/bin/infection`. Its own message says it runs the suite in random order first and refuses to start if that fails: that is a real order dependency to fix (`dead-flaky`).
 - Surviving mutants are not all bugs: some are equivalent (the change cannot alter behaviour). The gate compares before/after, so equivalent mutants cancel out.
 - A survivor is not yet a gap. Laravel's global middleware hides some: `TrimStrings` and `ConvertEmptyStringsToNull` already clean the input, so removing a `trim()` in a controller changes nothing a request can see. Write the test that should kill it, then re-run the check: if `killed` did not rise, the mutant is equivalent; drop the new test and mark the survivor equivalent in the ledger.
 - Pick the classes that matter (money, ledger, auth, state machines); a mutation baseline of the whole app is not the goal.

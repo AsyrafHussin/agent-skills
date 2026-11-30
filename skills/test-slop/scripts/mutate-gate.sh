@@ -43,6 +43,9 @@ while (( $# )); do
   paths+=("$1"); shift
 done
 (( ${#paths[@]} )) || { echo "Give at least one test path."; exit 2; }
+for o in ${extra[@]+"${extra[@]}"}; do
+  [[ "$o" == --parallel* || "$o" == -p ]] && { echo "Do not pass $o: parallel mutation runs report no per-mutant result, so there is nothing to compare. Run serially."; exit 2; }
+done
 
 [[ -f vendor/autoload.php ]] || { echo "Run from the project root (vendor/autoload.php not found)."; exit 2; }
 for p in "${paths[@]}"; do [[ -e "$p" ]] || { echo "Test path not found: $p"; exit 2; }; done
@@ -101,7 +104,9 @@ if [[ "$engine" == "pest" ]]; then
   score=$(grep -oE 'Score:[[:space:]]+[0-9.]+%' <<< "$out" | tail -1 | grep -oE '[0-9.]+' || true)
   [[ -n "$score" && "$total" -gt 0 ]] || { echo "No complete mutation report in the output. The last lines were:"; tail -20 <<< "$out"; exit 2; }
   (( killed + survived + uncovered == total )) || { echo "Report incomplete: $killed + $survived + $uncovered is not $total mutants."; exit 2; }
-  source_id=$(grep -oE 'RUN[[:space:]]+[^"[:space:]]+\.php' <<< "$out" | sed -E 's/^RUN[[:space:]]+//' | sort -u | hash_files)
+  runs=$(grep -oE 'RUN[[:space:]]+[^"[:space:]]+\.php' <<< "$out" | sed -E 's/^RUN[[:space:]]+//' | sort -u || true)
+  [[ -n "$runs" ]] || { echo "Pest printed no per-file RUN lines, so the mutated files are unknown. The last lines were:"; tail -20 <<< "$out"; exit 2; }
+  source_id=$(hash_files <<< "$runs")
   { grep -oE '(UNTESTED|UNCOVERED)[[:space:]]+[^"[:space:]]+[[:space:]]+>[[:space:]]+Line[[:space:]]+[0-9]+:[[:space:]]+[A-Za-z0-9_]+[[:space:]]+-[[:space:]]+ID:[[:space:]]+[0-9a-f]+' <<< "$out" \
     | sed -E 's/^(UNTESTED|UNCOVERED)[[:space:]]+//; s/[[:space:]]+/ /g' || true; } | sort -u > "$survivors"
   parsed=$(grep -c . "$survivors" || true)
@@ -124,8 +129,12 @@ else
       "phpUnit" => ["configDir" => $argv[2], "customPath" => $argv[2] . "/vendor/bin/phpunit"],
       "tmpDir" => $argv[3] . "/tmp", "logs" => ["json" => $argv[4]]], JSON_UNESCAPED_SLASHES), "\n";' \
     "$file" "$root" "$work" "$log" > "$cfg"
-  # --filter limits the mutated source file (Infection 0.32+; newer releases also take the path as an argument).
-  out=$(php vendor/bin/infection run --configuration="$cfg" --filter="$file" --test-framework-options="--filter=^(${filter})${extra[*]:+ ${extra[*]}}" \
+  # Infection 0.33.1+ parses --test-framework-options as console input, which unescapes backslashes once more.
+  iv=$(php -d auto_prepend_file= vendor/bin/infection --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true)
+  if [[ -n "$iv" ]] && php -r 'exit(version_compare($argv[1], "0.33.1", ">=") ? 0 : 1);' "$iv"; then filter=${filter//\\/\\\\}; fi
+  # --filter limits the mutated source file (Infection 0.32+; deprecated from 0.34 but still honoured).
+  # auto_prepend_file is cleared: Infection 0.35+ refuses to run with one set (Laravel Herd sets one).
+  out=$(php -d auto_prepend_file= vendor/bin/infection run --configuration="$cfg" --filter="$file" --test-framework-options="--filter=^(${filter})${extra[*]:+ ${extra[*]}}" \
     --initial-tests-php-options="${driver[*]:-}" --with-uncovered --threads=max --no-progress --no-interaction 2>&1 || true)
   if grep -q "must be in a passing state" <<< "$out"; then
     echo "The tests themselves fail (Infection runs them in random order, as its message says): fix them before gating."; exit 2

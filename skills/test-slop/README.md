@@ -2,7 +2,7 @@
 
 Audit and safely prune a bloated **Laravel** test suite (Pest or PHPUnit), especially one grown by AI agents. Finds copy-pasted tests, status-only checks, circular expectations, change-detectors, silent skips and slow setup, and removes a test only when mutation testing proves nothing it caught is lost.
 
-**Version:** 1.0.0
+**Version:** 1.0.1
 
 ## Overview
 
@@ -10,7 +10,7 @@ Audit and safely prune a bloated **Laravel** test suite (Pest or PHPUnit), espec
 - Every DELETE climbs an evidence ladder: flag → reason → holder → mutation gate → green
 - The mutation gate compares **which mutants survive** (by ID, on the same run), never the score: deleting a test can raise the score
 - Protected areas (money, permissions, migrations, external contracts, real-bug regressions) are never deleted, only merged or strengthened
-- Stack: Laravel 10+, Pest 3/4 or PHPUnit 10–12; frontend tests (Vitest / Jest / Playwright) in Inertia or Livewire apps are scanned too
+- Stack: Laravel 10+, Pest 3–5 or PHPUnit 10–13; frontend tests (Vitest / Jest / Playwright) in Inertia or Livewire apps are scanned too
 - 34 rules across 9 categories, 3 bundled scripts
 
 ## What it catches that coverage misses
