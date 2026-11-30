@@ -20,7 +20,7 @@ npx eslint . --rule 'no-unreachable: error'
 
 # PHP
 vendor/bin/phpstan analyse --level=9  # detects unreachable code and unused private elements
-#   For broader dead-code detection, add: tomasvotruba/unused-public, or use Rector's DeadCodeSetList
+#   For broader dead-code detection, add: tomasvotruba/unused-public, or Rector's dead-code set: `RectorConfig::configure()->withPreparedSets(deadCode: true)` in rector.php
 
 # Commented-out code (one --include per extension; grep doesn't expand braces)
 grep -rEn '^\s*//.*[;{}]$' --include='*.php' --include='*.ts' --include='*.tsx' --include='*.js' .

@@ -1,6 +1,6 @@
 {
   "name": "Technical Debt",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Technical debt inventory, prioritization, and audit framework for PHP/Laravel (MySQL) and Node/TypeScript/React projects. Produces a ranked debt ledger (effort × impact) covering code, security, design, dependency, test, performance, data, documentation, infrastructure, and process debt. Supports audit mode with PASS/FAIL/N/A output and priority ranking (P0–P3).",
   "framework": "PHP / Laravel (MySQL) + Node / TypeScript / React",
   "license": "MIT",
@@ -126,7 +126,7 @@
     },
     {
       "title": "SonarQube Technical Debt Model",
-      "url": "https://docs.sonarsource.com/sonarqube/latest/user-guide/metric-definitions/",
+      "url": "https://docs.sonarsource.com/sonarqube-server/user-guide/code-metrics/metrics-definition",
       "type": "reference"
     },
     {
@@ -186,6 +186,6 @@
     "code-smells",
     "legacy-code"
   ],
-  "lastUpdated": "2026-05-16",
+  "lastUpdated": "2026-11-30",
   "rulesTotal": 42
 }

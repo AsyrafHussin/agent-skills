@@ -24,7 +24,7 @@ Indicators to check on each direct dependency:
 ```bash
 # Node
 npm view <pkg> time.modified deprecated
-npx npm-check                       # flags deprecated packages
+npm install 2>&1 | grep -i 'deprecated'   # npm prints a warning for each deprecated package
 npx snyk test                       # warns on unmaintained packages
 
 # PHP
@@ -57,10 +57,10 @@ composer audit                      # also reports abandonment
 // ✅ Migrated to maintained alternatives
 {
   "dependencies": {
-    "undici": "^6.0.0",              // replaces `request`
-    "uuid": "^9.0.0",                // replaces `node-uuid`
-    "date-fns": "^3.0.0",            // replaces `moment`
-    "@babel/eslint-parser": "^7.23.0"
+    "undici": "^8.0.0",              // replaces `request`
+    "uuid": "^14.0.0",               // replaces `node-uuid`
+    "date-fns": "^4.0.0",            // replaces `moment`
+    "@babel/eslint-parser": "^8.0.0"
   }
 }
 ```
@@ -80,4 +80,4 @@ composer audit                      # also reports abandonment
 
 **Tip:** When forced to keep an abandoned dep temporarily, lock the version exactly, document why in a comment in the manifest, and create a tracking issue.
 
-Reference: [npm Deprecation Policy](https://docs.npmjs.com/policies/deprecation) · [Packagist Abandoned Packages](https://packagist.org/about#abandoning-a-package)
+Reference: [npm — Deprecating packages](https://docs.npmjs.com/deprecating-and-undeprecating-packages-or-package-versions) · [Packagist Abandoned Packages](https://packagist.org/about#abandoning-a-package)

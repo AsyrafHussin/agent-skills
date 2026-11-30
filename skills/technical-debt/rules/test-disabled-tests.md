@@ -15,10 +15,10 @@ Skipped tests are worse than missing tests because they create a false sense of 
 
 ```bash
 # JavaScript / TypeScript (Jest / Vitest)
-grep -rEn '\\.skip|xdescribe|xit|test\\.todo|describe\\.skip' tests/ src/
+grep -rEn '\.(skip|todo)\(|\bx(describe|it|test)\(' tests/ src/
 
 # Pest / PHPUnit
-grep -rEn 'markTestSkipped|markTestIncomplete|@group\\s+skip|->skip\\(' tests/
+grep -rEn 'markTestSkipped|markTestIncomplete|#\[Group\(.skip|->(skip|todo)\(' tests/   # PHPUnit 12 dropped doc-comment @group; metadata is attributes now
 ```
 
 Cross-reference each hit with:

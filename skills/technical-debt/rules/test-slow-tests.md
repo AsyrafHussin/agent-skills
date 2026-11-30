@@ -16,8 +16,11 @@ A test suite that takes 20 minutes costs every engineer 20 minutes per push. Mul
 ```bash
 # Show slowest tests
 npx jest --verbose                                    # per-test timing in output
-npx jest --reporters=jest-slow-test-reporter          # 3rd-party reporter (recommended)
+npx jest --json --outputFile=jest-results.json        # per-file timings to sort in CI
 npx vitest --reporter=verbose | sort -k4 -rn | head -20
+
+# Pest / Laravel
+php artisan test --profile                            # ten slowest tests (vendor/bin/pest --profile)
 
 # PHPUnit
 vendor/bin/phpunit --log-junit=junit.xml
@@ -81,7 +84,7 @@ Parallelize where safe:
 
 ```bash
 # Jest: --maxWorkers=50%
-# Vitest: vitest --pool=threads        (Vitest v1+; `--threads` is deprecated)
+# Vitest: runs files in parallel by default (pool 'forks' since v2); vitest --pool=threads to try threads. `--threads` was removed in v1
 # PHPUnit: vendor/bin/paratest -p 8
 ```
 

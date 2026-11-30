@@ -34,8 +34,8 @@ ssh user@server 'php -v && node -v'
 
 | Runtime | EOL Pattern |
 |---|---|
-| Node.js | Every 6 months; LTS for 30 months |
-| PHP | 2 years active + 2 years security (since 2024) |
+| Node.js | Up to Node 26: a new major every 6 months, even majors become LTS. From Node 27: one major a year, every major becomes LTS. LTS lasts 30 months |
+| PHP | 2 years active + 2 years security (since 2024). PHP has no LTS releases |
 
 Threshold: **flag any version < 6 months from EOL** as P1, **EOL today** as P0.
 
@@ -68,14 +68,14 @@ Threshold: **flag any version < 6 months from EOL** as P1, **EOL today** as P0.
 ## Correct
 
 ```json
-// ✅ package.json — Node 22 LTS
+// ✅ package.json — Node 24 (Maintenance LTS) or 26 (Active LTS)
 {
-  "engines": { "node": ">=22 <23" }
+  "engines": { "node": "^24 || ^26" }
 }
 ```
 
 ```json
-// ✅ composer.json — PHP 8.3 (LTS, supported through 2027-12)
+// ✅ composer.json — PHP 8.3 (security fixes until 2027-12-31; PHP has no LTS, and 8.2 ends 2026-12-31)
 {
   "require": { "php": "^8.3" }
 }
@@ -83,7 +83,7 @@ Threshold: **flag any version < 6 months from EOL** as P1, **EOL today** as P0.
 
 ```
 // ✅ .nvmrc
-22.6.0
+26
 ```
 
 Automate the watch:
@@ -93,8 +93,11 @@ Automate the watch:
 - name: Check runtime EOL
   run: |
     NODE_MAJOR=$(node --version | sed 's/v\([0-9]*\).*/\1/')
-    EOL_NODE=20    # update annually
-    test $NODE_MAJOR -ge $EOL_NODE || { echo "Node $NODE_MAJOR is EOL"; exit 1; }
+    LAST_EOL_NODE=20    # newest major past EOL (Node 20 ended 2026-04-30); raise it when the next one ends
+    test "$NODE_MAJOR" -gt "$LAST_EOL_NODE" || { echo "Node $NODE_MAJOR is EOL"; exit 1; }
+    # Odd majors up to 25 were never LTS and are EOL; from Node 27 every major becomes LTS
+    # Node 22 still passes, but its EOL is 2027-04-30: under 6 months away, so log it as P1
+    if [ "$NODE_MAJOR" -lt 27 ] && [ $((NODE_MAJOR % 2)) -eq 1 ]; then echo "Node $NODE_MAJOR is not an LTS line"; exit 1; fi
 ```
 
 **Benefits:**

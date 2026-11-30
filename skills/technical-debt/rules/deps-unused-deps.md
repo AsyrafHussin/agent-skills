@@ -15,7 +15,7 @@ A dependency you don't use is one you still ship, audit, and trust. Each unused 
 
 ```bash
 # Node / TypeScript
-npx depcheck                         # unused + missing deps
+npx knip --dependencies              # unused, unlisted and unresolved deps (depcheck is archived; its README points to knip)
 npx knip                             # also finds unused files and exports
 
 # PHP / Composer
@@ -46,15 +46,20 @@ vendor/bin/composer-unused
 
 ```bash
 # ✅ Remove unused deps
-$ npx depcheck
-Unused dependencies: lodash, axios, moment, node-fetch
+$ npx knip --dependencies
+Unused dependencies (4)
+lodash      package.json
+axios       package.json
+moment      package.json
+node-fetch  package.json
 $ npm uninstall lodash axios moment node-fetch
 $ npm audit            # quieter report
 ```
 
 ```yaml
 # Add to CI to keep it clean
-- run: npx depcheck --ignores="@types/*,eslint-*"
+- run: npx knip --dependencies       # exits 1 when it finds an issue
+# Silence known false positives in knip.json: { "ignoreDependencies": ["some-cli-only-package"] }
 ```
 
 **Benefits:**
@@ -65,10 +70,10 @@ $ npm audit            # quieter report
 ## Remediation Strategy
 
 - **Effort:** S (almost always)
-- **When to pay down:** Immediately on detection. Add a depcheck/composer-unused step to CI to prevent regression.
+- **When to pay down:** Immediately on detection. Add a knip/composer-unused step to CI to prevent regression.
 
 **Watch out for:**
 - **Transitive usage only:** some deps are loaded by tooling (e.g., babel plugins listed in `babel.config.js`). Verify before removing.
-- **Type-only packages:** `@types/*` packages are used by the compiler but invisible to import scanners — configure your tool to ignore them.
+- **Type-only packages:** `@types/*` packages are used by the compiler but invisible to import scanners — check your tool handles them (knip does through its TypeScript plugin) or add them to its ignore list.
 
-Reference: [depcheck](https://github.com/depcheck/depcheck) · [composer-unused](https://github.com/composer-unused/composer-unused)
+Reference: [knip](https://knip.dev) · [composer-unused](https://github.com/composer-unused/composer-unused)

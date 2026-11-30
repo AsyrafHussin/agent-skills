@@ -20,7 +20,7 @@ for i in {1..20}; do npm test -- --silent || echo "Failed run $i"; done
 # Better: track flakiness across CI runs
 # - GitHub Actions: re-run-on-failure stats
 # - CircleCI / Buildkite: built-in flaky-test reports
-# - https://github.com/jonny-improbable/jest-circus-flaky-retry
+# - Retry to surface flakes (never to hide them): jest.retryTimes(3, { logErrorsBeforeRetry: true }) or vitest --retry=3
 
 # Identify suspect tests by name patterns
 grep -rEn 'sleep|setTimeout|Date\.now|Math\.random' tests/

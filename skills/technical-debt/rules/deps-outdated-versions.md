@@ -34,8 +34,8 @@ Threshold: any dependency **more than 2 major versions behind** OR **more than 1
     "react": "^16.8.0",           // current major: 19
     "express": "^4.17.0",         // current major: 5
     "webpack": "^4.46.0",         // current major: 5
-    "jest": "^26.6.3",            // current major: 29
-    "@types/node": "^14.0.0"      // current: 22
+    "jest": "^26.6.3",            // current major: 30
+    "@types/node": "^14.0.0"      // current: 26 (match your Node LTS major)
   }
 }
 ```
@@ -43,7 +43,7 @@ Threshold: any dependency **more than 2 major versions behind** OR **more than 1
 **Problems:**
 - React 16 → 19 means a full upgrade path through legacy mode, automatic batching, new JSX transform, etc.
 - Webpack 4 → 5 requires polyfill changes, ESM handling, persistent caching adoption
-- Jest 26 → 29 changes test environment and ESM behaviour
+- Jest 26 → 30 changes test environment and ESM behaviour
 - Each upgrade *separately* is now too big to fit in one sprint
 
 ## Correct
@@ -55,8 +55,8 @@ Threshold: any dependency **more than 2 major versions behind** OR **more than 1
     "react": "^19.0.0",
     "express": "^5.0.0",
     "webpack": "^5.95.0",
-    "jest": "^29.7.0",
-    "@types/node": "^22.0.0"
+    "jest": "^30.0.0",
+    "@types/node": "^26.0.0"
   }
 }
 ```

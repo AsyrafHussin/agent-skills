@@ -28,7 +28,7 @@ Threshold: **cyclomatic complexity > 10** OR **cognitive complexity > 15** OR **
 ```typescript
 // ❌ Cyclomatic complexity 14 — every branch combination is a separate path
 function calculateDiscount(user: User, order: Order): number {
-  if (user.tier === 'gold') {
+  if (user.tier === 'premium') {
     if (order.total > 1000) {
       if (order.itemCount > 10) {
         if (user.yearsActive > 5) return 0.30;
@@ -60,9 +60,9 @@ function calculateDiscount(user: User, order: Order): number {
 type DiscountRule = { match: (u: User, o: Order) => boolean; rate: number };
 
 const DISCOUNT_RULES: DiscountRule[] = [
-  { match: (u, o) => u.tier === 'gold' && o.total > 1000 && o.itemCount > 10 && u.yearsActive > 5, rate: 0.30 },
-  { match: (u, o) => u.tier === 'gold' && o.total > 1000 && o.itemCount > 10,                       rate: 0.25 },
-  { match: (u, o) => u.tier === 'gold' && o.total > 1000 && o.itemCount > 5,                        rate: 0.20 },
+  { match: (u, o) => u.tier === 'premium' && o.total > 1000 && o.itemCount > 10 && u.yearsActive > 5, rate: 0.30 },
+  { match: (u, o) => u.tier === 'premium' && o.total > 1000 && o.itemCount > 10,                       rate: 0.25 },
+  { match: (u, o) => u.tier === 'premium' && o.total > 1000 && o.itemCount > 5,                        rate: 0.20 },
   // ...
 ];
 

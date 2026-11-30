@@ -2,7 +2,7 @@
 
 Technical debt inventory, prioritization, and audit framework for **PHP/Laravel (MySQL) and Node/TypeScript/React** projects. Produces a ranked debt ledger (effort × impact) so teams know what to pay down first — not just what's broken. Supports both coding reference and audit mode with PASS/FAIL/N/A output.
 
-**Version:** 1.0.0
+**Version:** 1.1.0
 
 ## Overview
 
@@ -67,7 +67,7 @@ Find N+1 queries and missing indexes
 
 - [Martin Fowler — Technical Debt Quadrant](https://martinfowler.com/bliki/TechnicalDebtQuadrant.html)
 - [Ward Cunningham — The Debt Metaphor](https://www.youtube.com/watch?v=pqeJFYwnkjE)
-- [SonarQube — Technical Debt Model](https://docs.sonarsource.com/sonarqube/latest/user-guide/metric-definitions/)
+- [SonarQube — Technical Debt Model](https://docs.sonarsource.com/sonarqube-server/user-guide/code-metrics/metrics-definition)
 - [OWASP Top 10](https://owasp.org/www-project-top-ten/)
 - [Snyk Vulnerability Database](https://security.snyk.io/)
 - [Use the Index, Luke](https://use-the-index-luke.com/)

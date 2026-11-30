@@ -65,8 +65,9 @@ Route::get('/admin/users', [AdminController::class, 'users']);
 ## Correct
 
 ```php
-// ✅ Password hashing via Hash::make (bcrypt by default in Laravel 11+;
-//    argon2id is opt-in via config/hashing.php — preferred for new projects)
+// ✅ Password hashing via Hash::make (bcrypt is Laravel's default driver;
+//    argon2id is opt-in with HASH_DRIVER=argon2id, or publish the full file
+//    with `php artisan config:publish hashing` — preferred for new projects)
 User::create([
     'email' => $request->validated('email'),
     'password' => Hash::make($request->validated('password')),

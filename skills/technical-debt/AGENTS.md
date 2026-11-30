@@ -1,8 +1,8 @@
 # Technical Debt - Complete Reference
 
-**Version:** 1.0.0
+**Version:** 1.1.0
 **Organization:** Agent Skills Contributors
-**Date:** May 2026
+**Date:** November 2026
 **License:** MIT
 
 ## Abstract
@@ -17,7 +17,7 @@ When asked to "audit technical debt", "find tech debt", or "what should we refac
 
 - [Martin Fowler — Technical Debt Quadrant](https://martinfowler.com/bliki/TechnicalDebtQuadrant.html)
 - [Ward Cunningham — The Debt Metaphor](https://www.youtube.com/watch?v=pqeJFYwnkjE)
-- [SonarQube Technical Debt Model](https://docs.sonarsource.com/sonarqube/latest/user-guide/metric-definitions/)
+- [SonarQube Technical Debt Model](https://docs.sonarsource.com/sonarqube-server/user-guide/code-metrics/metrics-definition)
 - [OWASP Top 10](https://owasp.org/www-project-top-ten/)
 - [OWASP Dependency-Check](https://owasp.org/www-project-dependency-check/)
 - [Snyk Vulnerability Database](https://security.snyk.io/)
@@ -206,7 +206,7 @@ Threshold: **cyclomatic complexity > 10** OR **cognitive complexity > 15** OR **
 ```typescript
 // ❌ Cyclomatic complexity 14 — every branch combination is a separate path
 function calculateDiscount(user: User, order: Order): number {
-  if (user.tier === 'gold') {
+  if (user.tier === 'premium') {
     if (order.total > 1000) {
       if (order.itemCount > 10) {
         if (user.yearsActive > 5) return 0.30;
@@ -238,9 +238,9 @@ function calculateDiscount(user: User, order: Order): number {
 type DiscountRule = { match: (u: User, o: Order) => boolean; rate: number };
 
 const DISCOUNT_RULES: DiscountRule[] = [
-  { match: (u, o) => u.tier === 'gold' && o.total > 1000 && o.itemCount > 10 && u.yearsActive > 5, rate: 0.30 },
-  { match: (u, o) => u.tier === 'gold' && o.total > 1000 && o.itemCount > 10,                       rate: 0.25 },
-  { match: (u, o) => u.tier === 'gold' && o.total > 1000 && o.itemCount > 5,                        rate: 0.20 },
+  { match: (u, o) => u.tier === 'premium' && o.total > 1000 && o.itemCount > 10 && u.yearsActive > 5, rate: 0.30 },
+  { match: (u, o) => u.tier === 'premium' && o.total > 1000 && o.itemCount > 10,                       rate: 0.25 },
+  { match: (u, o) => u.tier === 'premium' && o.total > 1000 && o.itemCount > 5,                        rate: 0.20 },
   // ...
 ];
 
@@ -460,7 +460,7 @@ npx eslint . --rule 'no-unreachable: error'
 
 # PHP
 vendor/bin/phpstan analyse --level=9  # detects unreachable code and unused private elements
-#   For broader dead-code detection, add: tomasvotruba/unused-public, or use Rector's DeadCodeSetList
+#   For broader dead-code detection, add: tomasvotruba/unused-public, or Rector's dead-code set: `RectorConfig::configure()->withPreparedSets(deadCode: true)` in rector.php
 
 # Commented-out code (one --include per extension; grep doesn't expand braces)
 grep -rEn '^\s*//.*[;{}]$' --include='*.php' --include='*.ts' --include='*.tsx' --include='*.js' .
@@ -1018,8 +1018,9 @@ Route::get('/admin/users', [AdminController::class, 'users']);
 ## Correct
 
 ```php
-// ✅ Password hashing via Hash::make (bcrypt by default in Laravel 11+;
-//    argon2id is opt-in via config/hashing.php — preferred for new projects)
+// ✅ Password hashing via Hash::make (bcrypt is Laravel's default driver;
+//    argon2id is opt-in with HASH_DRIVER=argon2id, or publish the full file
+//    with `php artisan config:publish hashing` — preferred for new projects)
 User::create([
     'email' => $request->validated('email'),
     'password' => Hash::make($request->validated('password')),
@@ -1414,8 +1415,8 @@ Threshold: any dependency **more than 2 major versions behind** OR **more than 1
     "react": "^16.8.0",           // current major: 19
     "express": "^4.17.0",         // current major: 5
     "webpack": "^4.46.0",         // current major: 5
-    "jest": "^26.6.3",            // current major: 29
-    "@types/node": "^14.0.0"      // current: 22
+    "jest": "^26.6.3",            // current major: 30
+    "@types/node": "^14.0.0"      // current: 26 (match your Node LTS major)
   }
 }
 ```
@@ -1423,7 +1424,7 @@ Threshold: any dependency **more than 2 major versions behind** OR **more than 1
 **Problems:**
 - React 16 → 19 means a full upgrade path through legacy mode, automatic batching, new JSX transform, etc.
 - Webpack 4 → 5 requires polyfill changes, ESM handling, persistent caching adoption
-- Jest 26 → 29 changes test environment and ESM behaviour
+- Jest 26 → 30 changes test environment and ESM behaviour
 - Each upgrade *separately* is now too big to fit in one sprint
 
 ## Correct
@@ -1435,8 +1436,8 @@ Threshold: any dependency **more than 2 major versions behind** OR **more than 1
     "react": "^19.0.0",
     "express": "^5.0.0",
     "webpack": "^5.95.0",
-    "jest": "^29.7.0",
-    "@types/node": "^22.0.0"
+    "jest": "^30.0.0",
+    "@types/node": "^26.0.0"
   }
 }
 ```
@@ -1480,7 +1481,7 @@ Indicators to check on each direct dependency:
 ```bash
 # Node
 npm view <pkg> time.modified deprecated
-npx npm-check                       # flags deprecated packages
+npm install 2>&1 | grep -i 'deprecated'   # npm prints a warning for each deprecated package
 npx snyk test                       # warns on unmaintained packages
 
 # PHP
@@ -1513,10 +1514,10 @@ composer audit                      # also reports abandonment
 // ✅ Migrated to maintained alternatives
 {
   "dependencies": {
-    "undici": "^6.0.0",              // replaces `request`
-    "uuid": "^9.0.0",                // replaces `node-uuid`
-    "date-fns": "^3.0.0",            // replaces `moment`
-    "@babel/eslint-parser": "^7.23.0"
+    "undici": "^8.0.0",              // replaces `request`
+    "uuid": "^14.0.0",               // replaces `node-uuid`
+    "date-fns": "^4.0.0",            // replaces `moment`
+    "@babel/eslint-parser": "^8.0.0"
   }
 }
 ```
@@ -1536,7 +1537,7 @@ composer audit                      # also reports abandonment
 
 **Tip:** When forced to keep an abandoned dep temporarily, lock the version exactly, document why in a comment in the manifest, and create a tracking issue.
 
-Reference: [npm Deprecation Policy](https://docs.npmjs.com/policies/deprecation) · [Packagist Abandoned Packages](https://packagist.org/about#abandoning-a-package)
+Reference: [npm — Deprecating packages](https://docs.npmjs.com/deprecating-and-undeprecating-packages-or-package-versions) · [Packagist Abandoned Packages](https://packagist.org/about#abandoning-a-package)
 
 ---
 
@@ -1627,7 +1628,7 @@ A dependency you don't use is one you still ship, audit, and trust. Each unused 
 
 ```bash
 # Node / TypeScript
-npx depcheck                         # unused + missing deps
+npx knip --dependencies              # unused, unlisted and unresolved deps (depcheck is archived; its README points to knip)
 npx knip                             # also finds unused files and exports
 
 # PHP / Composer
@@ -1658,15 +1659,20 @@ vendor/bin/composer-unused
 
 ```bash
 # ✅ Remove unused deps
-$ npx depcheck
-Unused dependencies: lodash, axios, moment, node-fetch
+$ npx knip --dependencies
+Unused dependencies (4)
+lodash      package.json
+axios       package.json
+moment      package.json
+node-fetch  package.json
 $ npm uninstall lodash axios moment node-fetch
 $ npm audit            # quieter report
 ```
 
 ```yaml
 # Add to CI to keep it clean
-- run: npx depcheck --ignores="@types/*,eslint-*"
+- run: npx knip --dependencies       # exits 1 when it finds an issue
+# Silence known false positives in knip.json: { "ignoreDependencies": ["some-cli-only-package"] }
 ```
 
 **Benefits:**
@@ -1677,13 +1683,13 @@ $ npm audit            # quieter report
 ## Remediation Strategy
 
 - **Effort:** S (almost always)
-- **When to pay down:** Immediately on detection. Add a depcheck/composer-unused step to CI to prevent regression.
+- **When to pay down:** Immediately on detection. Add a knip/composer-unused step to CI to prevent regression.
 
 **Watch out for:**
 - **Transitive usage only:** some deps are loaded by tooling (e.g., babel plugins listed in `babel.config.js`). Verify before removing.
-- **Type-only packages:** `@types/*` packages are used by the compiler but invisible to import scanners — configure your tool to ignore them.
+- **Type-only packages:** `@types/*` packages are used by the compiler but invisible to import scanners — check your tool handles them (knip does through its TypeScript plugin) or add them to its ignore list.
 
-Reference: [depcheck](https://github.com/depcheck/depcheck) · [composer-unused](https://github.com/composer-unused/composer-unused)
+Reference: [knip](https://knip.dev) · [composer-unused](https://github.com/composer-unused/composer-unused)
 
 ---
 
@@ -1790,7 +1796,7 @@ for i in {1..20}; do npm test -- --silent || echo "Failed run $i"; done
 # Better: track flakiness across CI runs
 # - GitHub Actions: re-run-on-failure stats
 # - CircleCI / Buildkite: built-in flaky-test reports
-# - https://github.com/jonny-improbable/jest-circus-flaky-retry
+# - Retry to surface flakes (never to hide them): jest.retryTimes(3, { logErrorsBeforeRetry: true }) or vitest --retry=3
 
 # Identify suspect tests by name patterns
 grep -rEn 'sleep|setTimeout|Date\.now|Math\.random' tests/
@@ -1879,10 +1885,10 @@ Skipped tests are worse than missing tests because they create a false sense of 
 
 ```bash
 # JavaScript / TypeScript (Jest / Vitest)
-grep -rEn '\\.skip|xdescribe|xit|test\\.todo|describe\\.skip' tests/ src/
+grep -rEn '\.(skip|todo)\(|\bx(describe|it|test)\(' tests/ src/
 
 # Pest / PHPUnit
-grep -rEn 'markTestSkipped|markTestIncomplete|@group\\s+skip|->skip\\(' tests/
+grep -rEn 'markTestSkipped|markTestIncomplete|#\[Group\(.skip|->(skip|todo)\(' tests/   # PHPUnit 12 dropped doc-comment @group; metadata is attributes now
 ```
 
 Cross-reference each hit with:
@@ -1962,8 +1968,11 @@ A test suite that takes 20 minutes costs every engineer 20 minutes per push. Mul
 ```bash
 # Show slowest tests
 npx jest --verbose                                    # per-test timing in output
-npx jest --reporters=jest-slow-test-reporter          # 3rd-party reporter (recommended)
+npx jest --json --outputFile=jest-results.json        # per-file timings to sort in CI
 npx vitest --reporter=verbose | sort -k4 -rn | head -20
+
+# Pest / Laravel
+php artisan test --profile                            # ten slowest tests (vendor/bin/pest --profile)
 
 # PHPUnit
 vendor/bin/phpunit --log-junit=junit.xml
@@ -2027,7 +2036,7 @@ Parallelize where safe:
 
 ```bash
 # Jest: --maxWorkers=50%
-# Vitest: vitest --pool=threads        (Vitest v1+; `--threads` is deprecated)
+# Vitest: runs files in parallel by default (pool 'forks' since v2); vitest --pool=threads to try threads. `--threads` was removed in v1
 # PHPUnit: vendor/bin/paratest -p 8
 ```
 
@@ -3044,9 +3053,10 @@ A public API without documentation forces consumers to read source or guess. Onc
 
 ```bash
 # TypeScript: public exports without TSDoc
-# Requires eslint-plugin-jsdoc installed and registered in your eslint config; the
+# Requires eslint-plugin-jsdoc installed and added to eslint.config.js (flat config); the
 # rule below is a config-file rule (not a CLI one-liner override):
-#   { "plugins": ["jsdoc"], "rules": { "jsdoc/require-jsdoc": ["error", {"publicOnly": true}] } }
+#   import jsdoc from 'eslint-plugin-jsdoc';
+#   export default [{ plugins: { jsdoc }, rules: { 'jsdoc/require-jsdoc': ['error', { publicOnly: true }] } }];
 
 # PHP: public methods on public classes without docblocks
 # PHPStan does NOT natively flag missing docblocks — use PHP_CodeSniffer with a
@@ -3145,8 +3155,8 @@ ssh user@server 'php -v && node -v'
 
 | Runtime | EOL Pattern |
 |---|---|
-| Node.js | Every 6 months; LTS for 30 months |
-| PHP | 2 years active + 2 years security (since 2024) |
+| Node.js | Up to Node 26: a new major every 6 months, even majors become LTS. From Node 27: one major a year, every major becomes LTS. LTS lasts 30 months |
+| PHP | 2 years active + 2 years security (since 2024). PHP has no LTS releases |
 
 Threshold: **flag any version < 6 months from EOL** as P1, **EOL today** as P0.
 
@@ -3179,14 +3189,14 @@ Threshold: **flag any version < 6 months from EOL** as P1, **EOL today** as P0.
 ## Correct
 
 ```json
-// ✅ package.json — Node 22 LTS
+// ✅ package.json — Node 24 (Maintenance LTS) or 26 (Active LTS)
 {
-  "engines": { "node": ">=22 <23" }
+  "engines": { "node": "^24 || ^26" }
 }
 ```
 
 ```json
-// ✅ composer.json — PHP 8.3 (LTS, supported through 2027-12)
+// ✅ composer.json — PHP 8.3 (security fixes until 2027-12-31; PHP has no LTS, and 8.2 ends 2026-12-31)
 {
   "require": { "php": "^8.3" }
 }
@@ -3194,7 +3204,7 @@ Threshold: **flag any version < 6 months from EOL** as P1, **EOL today** as P0.
 
 ```
 // ✅ .nvmrc
-22.6.0
+26
 ```
 
 Automate the watch:
@@ -3204,8 +3214,11 @@ Automate the watch:
 - name: Check runtime EOL
   run: |
     NODE_MAJOR=$(node --version | sed 's/v\([0-9]*\).*/\1/')
-    EOL_NODE=20    # update annually
-    test $NODE_MAJOR -ge $EOL_NODE || { echo "Node $NODE_MAJOR is EOL"; exit 1; }
+    LAST_EOL_NODE=20    # newest major past EOL (Node 20 ended 2026-04-30); raise it when the next one ends
+    test "$NODE_MAJOR" -gt "$LAST_EOL_NODE" || { echo "Node $NODE_MAJOR is EOL"; exit 1; }
+    # Odd majors up to 25 were never LTS and are EOL; from Node 27 every major becomes LTS
+    # Node 22 still passes, but its EOL is 2027-04-30: under 6 months away, so log it as P1
+    if [ "$NODE_MAJOR" -lt 27 ] && [ $((NODE_MAJOR % 2)) -eq 1 ]; then echo "Node $NODE_MAJOR is not an LTS line"; exit 1; fi
 ```
 
 **Benefits:**
@@ -3241,8 +3254,9 @@ Every deprecation warning is the framework telling you exactly what will break i
 # Laravel
 php artisan about                           # framework version
 grep -rn '@deprecated' vendor/laravel/      # known deprecated APIs
-# Run tests with deprecation reporting on:
-APP_ENV=testing E_DEPRECATED=on php artisan test
+# Run tests with deprecation details shown (PHPUnit / Pest flag; php artisan test passes it through):
+php artisan test --display-deprecations
+vendor/bin/phpunit --display-deprecations --fail-on-deprecation   # fail CI on any deprecation
 
 # React
 # React DevTools logs deprecations in console
@@ -3270,17 +3284,17 @@ public function failed(Exception $e)        // Laravel 10+ expects ?Throwable
     // ...
 }
 
-// ❌ Deprecated React lifecycle method
-class UserList extends React.Component {
-  componentWillMount() {                    // deprecated since React 16.3
-    this.fetch();
-  }
-}
+// ❌ React APIs removed in React 19
+import { render } from 'react-dom';
+render(<App />, document.getElementById('root'));   // ReactDOM.render: removed in 19
+
+function Button({ label }) { /* ... */ }
+Button.propTypes = { label: PropTypes.string };     // propTypes on function components: ignored in 19
 ```
 
 **Problems:**
 - Next Laravel major: `Input` gone; `failed(Throwable)` enforced — both break at once
-- React 18 strict mode logs warnings; React 19 may remove them entirely
+- React 18 logged deprecation warnings for these; React 19 removed them, so the app breaks on upgrade
 - Deprecation log noise hides genuine warnings
 
 ## Correct
@@ -3296,10 +3310,11 @@ public function failed(?Throwable $e): void
 ```
 
 ```typescript
-// ✅ Hooks or current lifecycle methods
-function UserList() {
-  useEffect(() => { fetch(); }, []);
-}
+// ✅ Current APIs
+import { createRoot } from 'react-dom/client';
+createRoot(document.getElementById('root')).render(<App />);
+
+function Button({ label }: { label: string }) { /* ... */ }   // TypeScript types instead of propTypes
 ```
 
 Add a CI gate:

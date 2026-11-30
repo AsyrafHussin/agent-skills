@@ -17,8 +17,9 @@ Every deprecation warning is the framework telling you exactly what will break i
 # Laravel
 php artisan about                           # framework version
 grep -rn '@deprecated' vendor/laravel/      # known deprecated APIs
-# Run tests with deprecation reporting on:
-APP_ENV=testing E_DEPRECATED=on php artisan test
+# Run tests with deprecation details shown (PHPUnit / Pest flag; php artisan test passes it through):
+php artisan test --display-deprecations
+vendor/bin/phpunit --display-deprecations --fail-on-deprecation   # fail CI on any deprecation
 
 # React
 # React DevTools logs deprecations in console
@@ -46,17 +47,17 @@ public function failed(Exception $e)        // Laravel 10+ expects ?Throwable
     // ...
 }
 
-// ❌ Deprecated React lifecycle method
-class UserList extends React.Component {
-  componentWillMount() {                    // deprecated since React 16.3
-    this.fetch();
-  }
-}
+// ❌ React APIs removed in React 19
+import { render } from 'react-dom';
+render(<App />, document.getElementById('root'));   // ReactDOM.render: removed in 19
+
+function Button({ label }) { /* ... */ }
+Button.propTypes = { label: PropTypes.string };     // propTypes on function components: ignored in 19
 ```
 
 **Problems:**
 - Next Laravel major: `Input` gone; `failed(Throwable)` enforced — both break at once
-- React 18 strict mode logs warnings; React 19 may remove them entirely
+- React 18 logged deprecation warnings for these; React 19 removed them, so the app breaks on upgrade
 - Deprecation log noise hides genuine warnings
 
 ## Correct
@@ -72,10 +73,11 @@ public function failed(?Throwable $e): void
 ```
 
 ```typescript
-// ✅ Hooks or current lifecycle methods
-function UserList() {
-  useEffect(() => { fetch(); }, []);
-}
+// ✅ Current APIs
+import { createRoot } from 'react-dom/client';
+createRoot(document.getElementById('root')).render(<App />);
+
+function Button({ label }: { label: string }) { /* ... */ }   // TypeScript types instead of propTypes
 ```
 
 Add a CI gate:

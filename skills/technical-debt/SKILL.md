@@ -4,7 +4,7 @@ description: Technical debt inventory, prioritization, and audit for PHP/Laravel
 license: MIT
 metadata:
   author: agent-skills
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Technical Debt
@@ -13,7 +13,7 @@ Technical debt audit and prioritization framework for **PHP/Laravel (MySQL) and 
 
 ## Metadata
 
-- **Version:** 1.0.0
+- **Version:** 1.1.0
 - **Scope:** PHP / Laravel (MySQL) + Node / TypeScript / React
 - **Rule Count:** 42 rules across 10 categories
 - **License:** MIT
@@ -280,7 +280,7 @@ vendor/bin/phpmd app text cleancode # mess detector
 # Node / TS
 npm outdated                        # list outdated deps
 npm audit                           # known CVEs
-npx depcheck                        # unused deps
+npx knip --dependencies             # unused deps
 npx tsc --noEmit                    # type errors
 npx eslint . --max-warnings 0       # lint warnings
 
@@ -312,7 +312,7 @@ Each rule file contains:
 
 - [Martin Fowler — Technical Debt Quadrant](https://martinfowler.com/bliki/TechnicalDebtQuadrant.html)
 - [Ward Cunningham — The Debt Metaphor](https://www.youtube.com/watch?v=pqeJFYwnkjE)
-- [SonarQube — Technical Debt Model](https://docs.sonarsource.com/sonarqube/latest/user-guide/metric-definitions/)
+- [SonarQube — Technical Debt Model](https://docs.sonarsource.com/sonarqube-server/user-guide/code-metrics/metrics-definition)
 - [OWASP Dependency-Check](https://owasp.org/www-project-dependency-check/)
 - [Snyk Open Source Vulnerability Database](https://security.snyk.io/)
 
