@@ -50,6 +50,7 @@ $timeout = clamp($requested, min: Duration::fromSeconds(1), max: Duration::fromS
 
 ## Important
 
+- `min` greater than `max` throws `ValueError`, and so does `NAN` as a bound. `NAN` as the value is returned unchanged.
 - Clamping silently corrects input. For user input that is out of range, validation that reports the error is often the better answer; clamp is for values you may safely bound (pagination size, a progress bar, a retry delay).
 - Before 8.6, keep `max($min, min($max, $value))` and name the arguments in a helper.
 

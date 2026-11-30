@@ -1267,7 +1267,7 @@ if (password_verify($inputPassword, $storedHash)) {
 
 **Impact:** HIGH
 
-PHP 8.6 defaults `session.use_strict_mode=1`, `session.cookie_httponly=1` and `session.cookie_samesite=Lax`. Keep them; set them explicitly on older versions. Custom save handlers implement `validateId()` and `create_sid()` (8.6 warns they will be required in 9.0). A cross-site callback (payment or identity provider POST) should be stateless rather than switching the session to `SameSite=None`.
+PHP 8.6 defaults `session.use_strict_mode=1`, `session.cookie_httponly=1` and `session.cookie_samesite=Lax` (`cookie_secure` is unchanged: set it on HTTPS). Keep them; set them explicitly on older versions. Custom save handlers implement `validateId()` and `create_sid()` (8.6 warns they will be required in 9.0). A cross-site POST callback (payment or SAML provider) should be token-based rather than switching the session to `SameSite=None; Secure`.
 
 ---
 

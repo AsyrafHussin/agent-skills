@@ -84,9 +84,10 @@ session_regenerate_id(true); // after login
 
 ## Upgrade checks
 
-- **Cross-site flows**: a payment provider or identity provider that POSTs back to your site no longer gets the session cookie with `Lax`. Make that callback stateless (verify its signature, look the order up by its reference) rather than setting `SameSite=None` for the whole session. If `None` is really needed, it requires `session.cookie_secure=1`.
+- **Cross-site flows**: a payment provider or identity provider (SAML) that POSTs back to your site no longer gets the session cookie with `Lax`. Prefer a token-based callback that does not need the session (verify its signature, look the order up by its reference). If the session is really needed there, set `SameSite=None` with `Secure` for that flow; browsers reject `None` without `Secure`.
+- **`session.cookie_secure` is unchanged** (still `0`). On HTTPS sites set it to `1` yourself.
 - **Custom save handlers**: with strict mode on, a handler must recognise unknown IDs. 8.6 warns for a `SessionHandlerInterface` class without `create_sid()` and `validateId()`: both "will be required in PHP 9.0".
-- **Frameworks**: Laravel and Symfony manage their own session cookies (`http_only`, `same_site` in their config). Check those values; the PHP defaults matter for native `session_start()` code.
+- **Frameworks**: Laravel and Symfony set their own session cookie flags (Laravel `config/session.php`: `http_only`, `same_site`, `secure`; Symfony `framework.session`: `cookie_httponly`, `cookie_samesite`, `cookie_secure`). Check those values; the PHP defaults matter most for code that calls `session_start()` with PHP's own settings.
 
 ## Why
 

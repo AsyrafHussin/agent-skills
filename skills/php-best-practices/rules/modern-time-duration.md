@@ -71,7 +71,7 @@ $total = $connect->add($read);
 
 - `Duration` is a `final readonly` value object built only through factories: `fromSeconds()`, `fromMilliseconds()`, `fromMicroseconds()`, `fromNanoseconds()`, `fromMinutes()`, `fromHours()`, `fromIso8601DurationString()`. `new Duration()` is not allowed.
 - It is an elapsed length (a stopwatch), not a calendar interval. "One month" or "next Monday" is still `DateInterval` / `DateTimeImmutable`.
-- `$d->seconds` is the whole seconds and `$d->nanoseconds` the remainder (250 ms is `0` and `250000000`). Built-in functions such as `usleep()` and cURL options still take integers, so convert once, at that boundary.
+- `$d->seconds` is the whole seconds and `$d->nanoseconds` the remainder (250 ms is `0` and `250000000`). A negative duration (from `negate()`) keeps both numbers positive and sets `$d->negative`. Built-in functions such as `usleep()` and cURL options still take integers, so convert once, at that boundary.
 - Before 8.6, keep integers and put the unit in the name (`$timeoutMs`), or use a small value object of your own.
 
 ## Why

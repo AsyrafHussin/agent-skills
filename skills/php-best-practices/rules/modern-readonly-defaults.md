@@ -57,7 +57,8 @@ final readonly class RetryPolicy
 
 - The default **is** the initialization: the property cannot be written again, not even in the constructor (`Error: Cannot modify readonly property`).
 - So a default is for a value that is fixed for every instance. A value the caller may choose stays a promoted constructor parameter with a default.
-- Works on readonly properties and inside readonly classes. Before 8.6, keep the constructor assignment.
+- Works on readonly properties and inside readonly classes. A default on a promoted constructor parameter is still only a parameter default, and static properties are not affected.
+- Before 8.6 this is a fatal error ("Readonly property … cannot have default value"); keep the constructor assignment.
 
 ## Why
 

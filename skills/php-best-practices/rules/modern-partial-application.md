@@ -59,7 +59,10 @@ $log = sprintf('[%s] %s', ?, ...);
 
 - Arguments that are given are **evaluated when the callable is created**, not when it is called. `str_repeat('a', $i++)` increments `$i` once, at creation.
 - The callable keeps the original parameter names and types (Reflection shows them), so a wrong type fails at the call, as with the function itself.
+- `?` makes that argument required, even where the function has a default: `f(1, ?)` must be called with one argument. Parameters left open by `...` keep their defaults.
 - More placeholders than the function has parameters is an error at creation (`ArgumentCountError`).
+- Constructors are not supported: `new Order(?)` is a compile error ("Cannot create Closure for new expression").
+- Parameter attributes are not copied to the closure, except `#[\SensitiveParameter]` and `#[\NoDiscard]`.
 - `foo(...)` alone is still the 8.1 first-class callable syntax. Placeholders are what is new.
 - Before 8.6, keep the arrow function. Check `composer.json` first.
 

@@ -58,7 +58,8 @@ try {
 
 - Modes are `StreamErrorMode::Error` (the old warnings), `Exception` and `Silent`. `Silent` is the `@` of this API: use it only where failure is expected and handled, and read `stream_last_errors()`.
 - `StreamErrorCode` is an enum (for example `OpenFailed`), so code can branch on the kind of failure instead of parsing the message.
-- One `StreamException` can carry several errors (a wrapper and the layer under it); `getErrors()` returns them all.
+- One operation can report several errors; `getErrors()` returns all of them as `StreamError` objects.
+- The options (`error_mode`, `error_store`, `error_handler`) go on a context you pass to the call. They cannot be set on the default context: `stream_context_set_default()` throws `ValueError`.
 - Before 8.6, keep the `false` check but convert warnings into exceptions with a scoped `set_error_handler()` rather than `@`.
 
 ## Why
