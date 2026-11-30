@@ -123,16 +123,27 @@ NEW_DEBUG=$(git diff --diff-filter=ACM origin/main...HEAD -- 'app/**/*.php' 'src
 test -z "$NEW_DEBUG" || { echo "Debug artifacts in PR:"; echo "$NEW_DEBUG"; exit 1; }
 ```
 
-ESLint rules:
+ESLint rules (`eslint.config.js`, flat config):
 
-```json
-{
-  "rules": {
-    "no-console": ["error", { "allow": ["warn", "error"] }]
-  }
-}
+```js
+import { defineConfig } from 'eslint/config';
+
+export default defineConfig({
+  rules: {
+    'no-console': ['error', { allow: ['warn', 'error'] }],
+  },
+});
 ```
 
-PHPStan + a custom rule can flag `dd`/`dump` similarly. PHP-CS-Fixer has a `no_debug_print` rule.
+PHP-CS-Fixer has no rule for debug calls. In a Pest project, an arch test fails the suite instead:
+
+```php
+// tests/ArchTest.php
+arch('no debug calls')
+    ->expect(['dd', 'dump', 'var_dump', 'print_r'])
+    ->not->toBeUsed();
+
+arch()->preset()->php();   // also bans die, var_dump and similar, plus deprecated PHP functions
+```
 
 Reference: [Laravel Logging docs](https://laravel.com/docs/logging) · [ESLint no-console](https://eslint.org/docs/latest/rules/no-console) · [Pino structured logging](https://github.com/pinojs/pino)

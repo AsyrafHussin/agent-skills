@@ -108,8 +108,9 @@ grep -rEn '^[[:space:]]*//.*' --include='*.php' app/ | head -50
 # Stronger heuristic: comment + next non-blank line share a keyword
 # (run in code review tools or PHPStorm "Comment Density" inspections)
 
-# Easiest enforcement: ESLint capital-comments / no-inline-comments rules combined
-# with a team-level "comments answer WHY only" code-review checklist.
+# No linter rule detects narration: ESLint's `capitalized-comments` only checks the
+# first letter and `no-inline-comments` only bans trailing comments. Enforce it with a
+# team-level "comments answer WHY only" code-review checklist.
 ```
 
 There is no fully automatic linter for this — it requires a reviewer's judgement. The detection pattern is "does the comment translate, or add context?"

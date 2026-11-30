@@ -1,6 +1,6 @@
 {
   "name": "Code Slop Detection",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Taste-level review of code for AI-generated patterns in PHP/Laravel and TypeScript/React projects. Catches code that passes every metric but reads like a tutorial \u2014 not human-written. Complements technical-debt's quantitative metrics with qualitative review.",
   "framework": "PHP / Laravel + Node / TypeScript / React",
   "license": "MIT",
@@ -75,7 +75,7 @@
   ],
   "references": [
     {
-      "title": "arXiv 2510.03029 \u2014 Investigating the Smells of LLM-Generated Code",
+      "title": "arXiv 2510.03029 \u2014 Investigating The Smells of LLM Generated Code",
       "url": "https://arxiv.org/abs/2510.03029",
       "type": "research"
     },
@@ -100,6 +100,6 @@
     "code-taste",
     "human-readable"
   ],
-  "lastUpdated": "2026-05-17",
+  "lastUpdated": "2026-11-30",
   "rulesTotal": 24
 }

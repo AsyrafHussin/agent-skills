@@ -140,14 +140,15 @@ The test: **does the type say it could be null?** If yes, check. If no, trust.
 # (Two-pass: find files with findOrFail, then look for null checks inside them.)
 grep -rl 'findOrFail' --include='*.php' app/ | xargs grep -EnB1 'if\s*\(\s*\$[a-zA-Z_]+\s*===?\s*null\s*\)' 2>/dev/null
 
-# TS: optional chaining on values typed as non-null
-# (best caught via TS strict mode: noUncheckedIndexedAccess + strictNullChecks)
-npx tsc --noEmit --strict
+# TS: optional chaining / null checks on values typed as non-null
+# tsc does not report these; typescript-eslint does (typed linting, strictNullChecks on):
+#   '@typescript-eslint/no-unnecessary-condition': 'error'
+npx eslint . --max-warnings 0
 
-# PHPStan level 8+ catches many "always-false condition" cases
+# PHPStan level 4+ reports always-true / always-false type checks and dead branches
 vendor/bin/phpstan analyse --level=9
 ```
 
-**PHPStan level 9+ (level 10 is max in PHPStan 2.0) and TypeScript strict mode are your best mechanical defenses** — both will flag "condition is always false" or "value is never null". Adopt them and most of these impossible-null checks disappear from new code automatically.
+**PHPStan (level 4 and up; level 10 is max in PHPStan 2.0) and typescript-eslint's `no-unnecessary-condition` are your best mechanical defenses** — both flag "condition is always false" or "value is never null". Adopt them and most of these impossible-null checks disappear from new code automatically.
 
 Reference: [PHPStan rule levels](https://phpstan.org/user-guide/rule-levels) · [TS strict mode](https://www.typescriptlang.org/tsconfig#strict) · Internal: [`defensive-generic-catch`](defensive-generic-catch.md), [`defensive-missing-real`](defensive-missing-real.md)

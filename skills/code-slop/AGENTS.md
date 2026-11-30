@@ -1,8 +1,8 @@
 # Code Slop Detection - Complete Reference
 
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Organization:** Agent Skills Contributors
-**Date:** May 2026
+**Date:** November 2026
 **License:** MIT
 
 ## Abstract
@@ -15,7 +15,7 @@ When asked to "review for AI slop", "audit code-quality taste", or "find AI patt
 
 ## References
 
-- [arXiv 2510.03029 — Investigating the Smells of LLM-Generated Code](https://arxiv.org/abs/2510.03029)
+- [arXiv 2510.03029 — Investigating The Smells of LLM Generated Code](https://arxiv.org/abs/2510.03029)
 - [arXiv 2602.00409 — Are Coding Agents Generating Over-Mocked Tests?](https://arxiv.org/abs/2602.00409)
 - [hardikpandya/stop-slop](https://github.com/hardikpandya/stop-slop)
 - [flamehaven01/AI-SLOP-Detector](https://github.com/flamehaven01/AI-SLOP-Detector)
@@ -174,13 +174,14 @@ grep -rEn '^[[:space:]]*//.*' --include='*.php' app/ | head -50
 # Stronger heuristic: comment + next non-blank line share a keyword
 # (run in code review tools or PHPStorm "Comment Density" inspections)
 
-# Easiest enforcement: ESLint capital-comments / no-inline-comments rules combined
-# with a team-level "comments answer WHY only" code-review checklist.
+# No linter rule detects narration: ESLint's `capitalized-comments` only checks the
+# first letter and `no-inline-comments` only bans trailing comments. Enforce it with a
+# team-level "comments answer WHY only" code-review checklist.
 ```
 
 There is no fully automatic linter for this — it requires a reviewer's judgement. The detection pattern is "does the comment translate, or add context?"
 
-Reference: [Code Complete — Self-Documenting Code](https://www.microsoftpressstore.com/store/code-complete-9780735619678) · Internal: [`comments-empty-docblocks`](comments-empty-docblocks.md)
+Reference: [Code Complete — Self-Documenting Code](https://www.microsoftpressstore.com/store/code-complete-9780735619678) · Internal: [`comments-empty-docblocks`](rules/comments-empty-docblocks.md)
 
 ---
 
@@ -296,18 +297,18 @@ function formatAmountForStripe(amount: number): string { /* ... */ }
 grep -rln '@param\|@return\|@returns' --include='*.php' app/
 grep -rln '@param\|@returns' --include='*.ts' --include='*.tsx' src/
 
-# PHPStan can flag redundant @param when the typed signature is more informative:
-vendor/bin/phpstan analyse --level=9
-# (set `reportAlwaysTrueInLastCondition: true` and use phpstan-deprecation-rules)
+# PHP-CS-Fixer removes them: `no_superfluous_phpdoc_tags` drops @param/@return/@var
+# tags that add nothing to the typed signature; `no_empty_phpdoc` drops empty docblocks.
+vendor/bin/php-cs-fixer fix --dry-run --diff --rules=no_superfluous_phpdoc_tags,no_empty_phpdoc app/
 
-# ESLint rule for TS — flags JSDoc with no additional info:
-# https://github.com/gajus/eslint-plugin-jsdoc → jsdoc/require-jsdoc { contexts: 'never' }
-# Or simpler: turn OFF require-jsdoc and let humans write docblocks only when warranted.
+# ESLint for TS — eslint-plugin-jsdoc's `jsdoc/informative-docs` reports JSDoc that only
+# restates the name it documents. Keep `jsdoc/require-jsdoc` OFF so humans write
+# docblocks only when warranted.
 ```
 
 The most reliable enforcement is a **PR review rule**: "every `@param` / `@return` must add information the signature doesn't already provide. Delete the rest."
 
-Reference: [PHPDoc Tags Reference](https://docs.phpdoc.org/3.0/guide/references/phpdoc/tags/) · [TSDoc](https://tsdoc.org/) · Internal: [`comments-narration`](comments-narration.md)
+Reference: [PHPDoc Tags Reference](https://docs.phpdoc.org/3.0/guide/references/phpdoc/tags/) · [TSDoc](https://tsdoc.org/) · Internal: [`comments-narration`](rules/comments-narration.md)
 
 ---
 
@@ -432,7 +433,7 @@ test -z "$BARE" || { echo "Bare TODO/FIXME found — add (#issue, @owner):"; ech
 
 See also `technical-debt`'s `process-todo-fixme-aging` rule — the broader policy for tracked debt markers.
 
-Reference: Internal: [`comments-narration`](comments-narration.md)
+Reference: Internal: [`comments-narration`](rules/comments-narration.md)
 
 ---
 
@@ -541,7 +542,7 @@ grep -rEn '^\s*\}\s*//.*(end (function|class|if|foreach|for|while|switch))' --in
 
 A single hit is borderline; **three or more in one file is an unmistakable AI fingerprint.**
 
-Reference: [Code Complete — Chapter 32 on Self-Documenting Code](https://www.microsoftpressstore.com/store/code-complete-9780735619678) · Internal: [`comments-narration`](comments-narration.md)
+Reference: [Code Complete — Chapter 32 on Self-Documenting Code](https://www.microsoftpressstore.com/store/code-complete-9780735619678) · Internal: [`comments-narration`](rules/comments-narration.md)
 
 ---
 
@@ -656,7 +657,7 @@ grep -rEn '\b(const|let)\s+(data|result|info|temp|helper|value|item)\b' --includ
 
 There's no fully automatic detector — judgment is required. The signal is **density**: a few are fine, a thicket is a slop fingerprint.
 
-Reference: [Clean Code (Robert C. Martin) — Chapter 2: Meaningful Names](https://www.oreilly.com/library/view/clean-code/9780136083238/) · Internal: [`naming-over-descriptive`](naming-over-descriptive.md)
+Reference: [Clean Code (Robert C. Martin) — Chapter 2: Meaningful Names](https://www.oreilly.com/library/view/clean-code/9780136083238/) · Internal: [`naming-over-descriptive`](rules/naming-over-descriptive.md)
 
 ---
 
@@ -759,7 +760,7 @@ grep -rEnH '\b(theUser|theOrder|theData|theResult|theItem|theCurrent)' \
   --include='*.php' --include='*.ts' --include='*.tsx' app/ src/
 ```
 
-Reference: [Clean Code — Chapter 2](https://www.oreilly.com/library/view/clean-code/9780136083238/) · Internal: [`naming-generic-placeholders`](naming-generic-placeholders.md) (the opposite failure mode)
+Reference: [Clean Code — Chapter 2](https://www.oreilly.com/library/view/clean-code/9780136083238/) · Internal: [`naming-generic-placeholders`](rules/naming-generic-placeholders.md) (the opposite failure mode)
 
 ---
 
@@ -908,7 +909,7 @@ grep -rE 'class\s+[A-Z][a-zA-Z]*' --include='*.php' --include='*.ts' app/ src/ \
 
 A repo with **5+ `*Helper`** or **3+ `*Manager`** classes is almost certainly leaking domain logic into catch-all classes. Refactor by asking "what would I call this if I couldn't use the suffix?"
 
-Reference: [Clean Code — Chapter 2: Meaningful Names](https://www.oreilly.com/library/view/clean-code/9780136083238/) · Internal: [`over-eng-single-method-class`](over-eng-single-method-class.md)
+Reference: [Clean Code — Chapter 2: Meaningful Names](https://www.oreilly.com/library/view/clean-code/9780136083238/) · Internal: [`over-eng-single-method-class`](rules/over-eng-single-method-class.md)
 
 ---
 
@@ -1003,7 +1004,7 @@ grep -rEn '\b(const|let)\s+[a-z][a-zA-Z]*?(Object|Array|List|Map|String|Boolean)
 
 A few hits are fine (especially in test data setups). **Density across multiple files** is the signal — a project with 30+ `*Array` / `*Object` variables almost certainly came from a model.
 
-Reference: [Clean Code — Chapter 2](https://www.oreilly.com/library/view/clean-code/9780136083238/) · [Joel Spolsky — Making Wrong Code Look Wrong](https://www.joelonsoftware.com/2005/05/11/making-wrong-code-look-wrong/) (the "useful Hungarian" original — different from this rule's anti-pattern) · Internal: [`naming-over-descriptive`](naming-over-descriptive.md)
+Reference: [Clean Code — Chapter 2](https://www.oreilly.com/library/view/clean-code/9780136083238/) · [Joel Spolsky — Making Wrong Code Look Wrong](https://www.joelonsoftware.com/2005/05/11/making-wrong-code-look-wrong/) (the "useful Hungarian" original — different from this rule's anti-pattern) · Internal: [`naming-over-descriptive`](rules/naming-over-descriptive.md)
 
 ---
 
@@ -1125,7 +1126,7 @@ grep -rEn '^interface\s+(I[A-Z]|[A-Z][a-zA-Z]+Interface)\b' --include='*.php' ap
 grep -rEn '^export interface I[A-Z]|^interface I[A-Z]' --include='*.ts' --include='*.tsx' src/
 ```
 
-Reference: [Martin Fowler — YAGNI](https://martinfowler.com/bliki/Yagni.html) · [Sandi Metz — The Wrong Abstraction](https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction) · Internal: [`over-eng-useless-wrapper`](over-eng-useless-wrapper.md), [`naming-suffix-abuse`](naming-suffix-abuse.md)
+Reference: [Martin Fowler — YAGNI](https://martinfowler.com/bliki/Yagni.html) · [Sandi Metz — The Wrong Abstraction](https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction) · Internal: [`over-eng-useless-wrapper`](rules/over-eng-useless-wrapper.md), [`naming-suffix-abuse`](rules/naming-suffix-abuse.md)
 
 ---
 
@@ -1281,7 +1282,7 @@ grep -rln 'class\s\+[A-Z]' --include='*.ts' src/ | while read f; do
 done
 ```
 
-Reference: Internal: [`naming-suffix-abuse`](naming-suffix-abuse.md), [`over-eng-useless-wrapper`](over-eng-useless-wrapper.md)
+Reference: Internal: [`naming-suffix-abuse`](rules/naming-suffix-abuse.md), [`over-eng-useless-wrapper`](rules/over-eng-useless-wrapper.md)
 
 ---
 
@@ -1413,7 +1414,7 @@ The cleanest signal: **call-sites**. If a wrapper is called from exactly one pla
 # (rough — use phpstorm 'Find Usages' for accurate results)
 ```
 
-Reference: [Sandi Metz — The Wrong Abstraction](https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction) · [Martin Fowler — Inline Function](https://refactoring.com/catalog/inlineFunction.html) · Internal: [`over-eng-single-method-class`](over-eng-single-method-class.md), [`over-eng-premature-interface`](over-eng-premature-interface.md)
+Reference: [Sandi Metz — The Wrong Abstraction](https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction) · [Martin Fowler — Inline Function](https://refactoring.com/catalog/inlineFunction.html) · Internal: [`over-eng-single-method-class`](rules/over-eng-single-method-class.md), [`over-eng-premature-interface`](rules/over-eng-premature-interface.md)
 
 ---
 
@@ -1659,12 +1660,13 @@ grep -rEnB1 'Log::(error|warning)\(.*\)' --include='*.php' app/Http/ app/Service
 
 # Linter rules
 # ESLint: no-empty (already standard); add @typescript-eslint/no-explicit-any
-# PHPStan level >= 8 flags catch(\Throwable) in some configurations
+# PHPStan has no rule against catch (\Throwable); find them with grep and judge in review:
+#   grep -rEn 'catch\s*\(\s*\\?(Throwable|Exception)\b' --include='*.php' app/
 ```
 
 A small handful of generic catches is fine (e.g., at HTTP boundaries with structured logging). **Density** is the signal — > 5 generic catches in a single service is the AI fingerprint.
 
-Reference: Internal: [`defensive-impossible-null`](defensive-impossible-null.md), [`defensive-missing-real`](defensive-missing-real.md)
+Reference: Internal: [`defensive-impossible-null`](rules/defensive-impossible-null.md), [`defensive-missing-real`](rules/defensive-missing-real.md)
 
 ---
 
@@ -1804,17 +1806,18 @@ The test: **does the type say it could be null?** If yes, check. If no, trust.
 # (Two-pass: find files with findOrFail, then look for null checks inside them.)
 grep -rl 'findOrFail' --include='*.php' app/ | xargs grep -EnB1 'if\s*\(\s*\$[a-zA-Z_]+\s*===?\s*null\s*\)' 2>/dev/null
 
-# TS: optional chaining on values typed as non-null
-# (best caught via TS strict mode: noUncheckedIndexedAccess + strictNullChecks)
-npx tsc --noEmit --strict
+# TS: optional chaining / null checks on values typed as non-null
+# tsc does not report these; typescript-eslint does (typed linting, strictNullChecks on):
+#   '@typescript-eslint/no-unnecessary-condition': 'error'
+npx eslint . --max-warnings 0
 
-# PHPStan level 8+ catches many "always-false condition" cases
+# PHPStan level 4+ reports always-true / always-false type checks and dead branches
 vendor/bin/phpstan analyse --level=9
 ```
 
-**PHPStan level 9+ (level 10 is max in PHPStan 2.0) and TypeScript strict mode are your best mechanical defenses** — both will flag "condition is always false" or "value is never null". Adopt them and most of these impossible-null checks disappear from new code automatically.
+**PHPStan (level 4 and up; level 10 is max in PHPStan 2.0) and typescript-eslint's `no-unnecessary-condition` are your best mechanical defenses** — both flag "condition is always false" or "value is never null". Adopt them and most of these impossible-null checks disappear from new code automatically.
 
-Reference: [PHPStan rule levels](https://phpstan.org/user-guide/rule-levels) · [TS strict mode](https://www.typescriptlang.org/tsconfig#strict) · Internal: [`defensive-generic-catch`](defensive-generic-catch.md), [`defensive-missing-real`](defensive-missing-real.md)
+Reference: [PHPStan rule levels](https://phpstan.org/user-guide/rule-levels) · [TS strict mode](https://www.typescriptlang.org/tsconfig#strict) · Internal: [`defensive-generic-catch`](rules/defensive-generic-catch.md), [`defensive-missing-real`](rules/defensive-missing-real.md)
 
 ---
 
@@ -1964,7 +1967,7 @@ grep -rEn '(Order|Charge|Payment)::create\(' --include='*.php' app/
 
 A repo can pass every other rule in this skill and still ship the wrong defenses. **This rule is the one to take seriously on payment, checkout, and integration code paths.**
 
-Reference: [Stripe — Idempotent Requests](https://docs.stripe.com/api/idempotent_requests) · [Hystrix / Resilience4j circuit breaker patterns](https://github.com/resilience4j/resilience4j) · OX Security study · Internal: [`defensive-generic-catch`](defensive-generic-catch.md)
+Reference: [Stripe — Idempotent Requests](https://docs.stripe.com/api/idempotent_requests) · [Hystrix / Resilience4j circuit breaker patterns](https://github.com/resilience4j/resilience4j) · OX Security study · Internal: [`defensive-generic-catch`](rules/defensive-generic-catch.md)
 
 ---
 
@@ -2103,7 +2106,7 @@ for f in $(find . -name '*Test.php' -o -name '*.test.ts' 2>/dev/null); do
 done
 ```
 
-Reference: [arXiv 2602.00409 — Are Coding Agents Generating Over-Mocked Tests?](https://arxiv.org/abs/2602.00409) · Internal: [`test-mirror-implementation`](test-mirror-implementation.md), [`test-doesnt-throw`](test-doesnt-throw.md)
+Reference: [arXiv 2602.00409 — Are Coding Agents Generating Over-Mocked Tests?](https://arxiv.org/abs/2602.00409) · Internal: [`test-mirror-implementation`](rules/test-mirror-implementation.md), [`test-doesnt-throw`](rules/test-doesnt-throw.md)
 
 ---
 
@@ -2229,7 +2232,7 @@ grep -rEn '\bexpect\(.*\)->not->toThrow\(\)|->assertNotNull\(\$result\)' \
 
 A few weak assertions are fine. A test suite dominated by them is a slop fingerprint.
 
-Reference: [Martin Fowler — Test Pyramid](https://martinfowler.com/articles/practical-test-pyramid.html) · Internal: [`test-mock-everything`](test-mock-everything.md), [`test-mirror-implementation`](test-mirror-implementation.md)
+Reference: [Martin Fowler — Test Pyramid](https://martinfowler.com/articles/practical-test-pyramid.html) · Internal: [`test-mock-everything`](rules/test-mock-everything.md), [`test-mirror-implementation`](rules/test-mirror-implementation.md)
 
 ---
 
@@ -2349,7 +2352,7 @@ comm -12 /tmp/src-constants.txt /tmp/test-constants.txt | head
 
 **Mutation testing is the right answer here.** Add Stryker or Infection to your CI and require a minimum mutation score on PRs touching the unit-test directory.
 
-Reference: [Stryker Mutator](https://stryker-mutator.io/) · [Infection](https://infection.github.io/) · Internal: [`test-mock-everything`](test-mock-everything.md), [`test-doesnt-throw`](test-doesnt-throw.md)
+Reference: [Stryker Mutator](https://stryker-mutator.io/) · [Infection](https://infection.github.io/) · Internal: [`test-mock-everything`](rules/test-mock-everything.md), [`test-doesnt-throw`](rules/test-doesnt-throw.md)
 
 ---
 
@@ -2474,7 +2477,7 @@ for f in $(find . -name '*.test.tsx' -o -name '*.test.ts' 2>/dev/null); do
 done
 ```
 
-Reference: [Kent C. Dodds — Effective Snapshot Testing](https://kentcdodds.com/blog/effective-snapshot-testing) · [Vitest snapshot docs](https://vitest.dev/guide/snapshot) · Internal: [`test-mock-everything`](test-mock-everything.md), [`test-mirror-implementation`](test-mirror-implementation.md)
+Reference: [Kent C. Dodds — Effective Snapshot Testing](https://kentcdodds.com/blog/effective-snapshot-testing) · [Vitest snapshot docs](https://vitest.dev/guide/snapshot) · Internal: [`test-mock-everything`](rules/test-mock-everything.md), [`test-mirror-implementation`](rules/test-mirror-implementation.md)
 
 ---
 
@@ -2552,7 +2555,7 @@ If a PR looks hyper-consistent:
 
 The goal isn't to ban AI assistance — it's to make sure the author owns the code they ship.
 
-Reference: Internal: [`style-no-hack-scars`](style-no-hack-scars.md)
+Reference: Internal: [`style-no-hack-scars`](rules/style-no-hack-scars.md)
 
 ---
 
@@ -2654,29 +2657,35 @@ grep -rEn ': any\b' --include='*.ts' --include='*.tsx' src/ | wc -l
 # Bare @ts-ignore / @ts-expect-error without an explanatory comment
 grep -rEnA1 '@ts-(ignore|expect-error)\s*$' --include='*.ts' --include='*.tsx' src/
 
-# ESLint rules to enforce in tsconfig / .eslintrc:
+# ESLint rules to enforce in eslint.config.js (tsconfig.json never holds lint rules):
 # @typescript-eslint/no-explicit-any: error
 # @typescript-eslint/ban-ts-comment: { ts-ignore: "allow-with-description" }
-# @typescript-eslint/no-unsafe-*: error
+# @typescript-eslint/no-unsafe-*: error   (needs typed linting)
 ```
 
-Add to ESLint config:
+Add to `eslint.config.js` (flat config; ESLint 10 no longer reads `.eslintrc`):
 
-```json
-{
-  "rules": {
-    "@typescript-eslint/no-explicit-any": "error",
-    "@typescript-eslint/ban-ts-comment": [
-      "error",
-      { "ts-ignore": "allow-with-description", "ts-expect-error": "allow-with-description" }
-    ]
-  }
-}
+```js
+import { defineConfig } from 'eslint/config';
+import tseslint from 'typescript-eslint';
+
+export default defineConfig({
+  files: ['**/*.{ts,tsx}'],
+  extends: [tseslint.configs.recommendedTypeChecked],   // includes the no-unsafe-* rules
+  languageOptions: { parserOptions: { projectService: true } },
+  rules: {
+    '@typescript-eslint/no-explicit-any': 'error',
+    '@typescript-eslint/ban-ts-comment': [
+      'error',
+      { 'ts-ignore': 'allow-with-description', 'ts-expect-error': 'allow-with-description' },
+    ],
+  },
+});
 ```
 
 **Bar:** zero `as any` / bare `@ts-ignore` in new code. Existing ones grandfathered but tracked.
 
-Reference: [TypeScript handbook — strict mode](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html) · [typescript-eslint rules](https://typescript-eslint.io/rules/) · [Zod](https://zod.dev/) · Internal: [`defensive-impossible-null`](defensive-impossible-null.md)
+Reference: [TypeScript — strict option](https://www.typescriptlang.org/tsconfig/#strict) · [typescript-eslint rules](https://typescript-eslint.io/rules/) · [Zod](https://zod.dev/) · Internal: [`defensive-impossible-null`](rules/defensive-impossible-null.md)
 
 ---
 
@@ -2785,7 +2794,7 @@ A PR adding > 500 LoC with zero `HACK:` / `XXX:` / `NOTE:` is unusual. Real engi
 
 **Note:** this rule cuts both ways. Don't *add* a `// HACK:` just to look human. Add them when you actually have a hack to mark. The signal is genuine, not performative.
 
-Reference: Internal: [`style-hyper-consistent`](style-hyper-consistent.md)
+Reference: Internal: [`style-hyper-consistent`](rules/style-hyper-consistent.md)
 
 ---
 
@@ -2908,17 +2917,28 @@ NEW_DEBUG=$(git diff --diff-filter=ACM origin/main...HEAD -- 'app/**/*.php' 'src
 test -z "$NEW_DEBUG" || { echo "Debug artifacts in PR:"; echo "$NEW_DEBUG"; exit 1; }
 ```
 
-ESLint rules:
+ESLint rules (`eslint.config.js`, flat config):
 
-```json
-{
-  "rules": {
-    "no-console": ["error", { "allow": ["warn", "error"] }]
-  }
-}
+```js
+import { defineConfig } from 'eslint/config';
+
+export default defineConfig({
+  rules: {
+    'no-console': ['error', { allow: ['warn', 'error'] }],
+  },
+});
 ```
 
-PHPStan + a custom rule can flag `dd`/`dump` similarly. PHP-CS-Fixer has a `no_debug_print` rule.
+PHP-CS-Fixer has no rule for debug calls. In a Pest project, an arch test fails the suite instead:
+
+```php
+// tests/ArchTest.php
+arch('no debug calls')
+    ->expect(['dd', 'dump', 'var_dump', 'print_r'])
+    ->not->toBeUsed();
+
+arch()->preset()->php();   // also bans die, var_dump and similar, plus deprecated PHP functions
+```
 
 Reference: [Laravel Logging docs](https://laravel.com/docs/logging) · [ESLint no-console](https://eslint.org/docs/latest/rules/no-console) · [Pino structured logging](https://github.com/pinojs/pino)
 
@@ -3094,19 +3114,21 @@ grep -rEn '\?\s*true\s*:\s*false\b' --include='*.ts' --include='*.tsx' --include
 grep -rEn ':\s*(string|number|boolean)\s*=\s*("[^"]*"|[0-9]+|true|false)' --include='*.ts' --include='*.tsx' src/
 ```
 
-ESLint rules:
+ESLint rules (`eslint.config.js`, flat config):
 
-```json
-{
-  "rules": {
-    "no-useless-return": "error",
-    "no-useless-catch": "error",
-    "no-unneeded-ternary": "error"
-  }
-}
+```js
+import { defineConfig } from 'eslint/config';
+
+export default defineConfig({
+  rules: {
+    'no-useless-return': 'error',
+    'no-useless-catch': 'error',
+    'no-unneeded-ternary': 'error',
+  },
+});
 ```
 
-Reference: [ESLint — no-useless-catch / ternary / return](https://eslint.org/docs/latest/rules/) · [PHP-CS-Fixer rules](https://cs.symfony.com/) · Internal: [`defensive-generic-catch`](defensive-generic-catch.md)
+Reference: [ESLint — no-useless-catch / ternary / return](https://eslint.org/docs/latest/rules/) · [PHP-CS-Fixer rules](https://cs.symfony.com/) · Internal: [`defensive-generic-catch`](rules/defensive-generic-catch.md)
 
 ---
 

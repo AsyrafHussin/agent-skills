@@ -116,13 +116,13 @@ function formatAmountForStripe(amount: number): string { /* ... */ }
 grep -rln '@param\|@return\|@returns' --include='*.php' app/
 grep -rln '@param\|@returns' --include='*.ts' --include='*.tsx' src/
 
-# PHPStan can flag redundant @param when the typed signature is more informative:
-vendor/bin/phpstan analyse --level=9
-# (set `reportAlwaysTrueInLastCondition: true` and use phpstan-deprecation-rules)
+# PHP-CS-Fixer removes them: `no_superfluous_phpdoc_tags` drops @param/@return/@var
+# tags that add nothing to the typed signature; `no_empty_phpdoc` drops empty docblocks.
+vendor/bin/php-cs-fixer fix --dry-run --diff --rules=no_superfluous_phpdoc_tags,no_empty_phpdoc app/
 
-# ESLint rule for TS — flags JSDoc with no additional info:
-# https://github.com/gajus/eslint-plugin-jsdoc → jsdoc/require-jsdoc { contexts: 'never' }
-# Or simpler: turn OFF require-jsdoc and let humans write docblocks only when warranted.
+# ESLint for TS — eslint-plugin-jsdoc's `jsdoc/informative-docs` reports JSDoc that only
+# restates the name it documents. Keep `jsdoc/require-jsdoc` OFF so humans write
+# docblocks only when warranted.
 ```
 
 The most reliable enforcement is a **PR review rule**: "every `@param` / `@return` must add information the signature doesn't already provide. Delete the rest."

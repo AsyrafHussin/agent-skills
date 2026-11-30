@@ -102,26 +102,32 @@ grep -rEn ': any\b' --include='*.ts' --include='*.tsx' src/ | wc -l
 # Bare @ts-ignore / @ts-expect-error without an explanatory comment
 grep -rEnA1 '@ts-(ignore|expect-error)\s*$' --include='*.ts' --include='*.tsx' src/
 
-# ESLint rules to enforce in tsconfig / .eslintrc:
+# ESLint rules to enforce in eslint.config.js (tsconfig.json never holds lint rules):
 # @typescript-eslint/no-explicit-any: error
 # @typescript-eslint/ban-ts-comment: { ts-ignore: "allow-with-description" }
-# @typescript-eslint/no-unsafe-*: error
+# @typescript-eslint/no-unsafe-*: error   (needs typed linting)
 ```
 
-Add to ESLint config:
+Add to `eslint.config.js` (flat config; ESLint 10 no longer reads `.eslintrc`):
 
-```json
-{
-  "rules": {
-    "@typescript-eslint/no-explicit-any": "error",
-    "@typescript-eslint/ban-ts-comment": [
-      "error",
-      { "ts-ignore": "allow-with-description", "ts-expect-error": "allow-with-description" }
-    ]
-  }
-}
+```js
+import { defineConfig } from 'eslint/config';
+import tseslint from 'typescript-eslint';
+
+export default defineConfig({
+  files: ['**/*.{ts,tsx}'],
+  extends: [tseslint.configs.recommendedTypeChecked],   // includes the no-unsafe-* rules
+  languageOptions: { parserOptions: { projectService: true } },
+  rules: {
+    '@typescript-eslint/no-explicit-any': 'error',
+    '@typescript-eslint/ban-ts-comment': [
+      'error',
+      { 'ts-ignore': 'allow-with-description', 'ts-expect-error': 'allow-with-description' },
+    ],
+  },
+});
 ```
 
 **Bar:** zero `as any` / bare `@ts-ignore` in new code. Existing ones grandfathered but tracked.
 
-Reference: [TypeScript handbook — strict mode](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html) · [typescript-eslint rules](https://typescript-eslint.io/rules/) · [Zod](https://zod.dev/) · Internal: [`defensive-impossible-null`](defensive-impossible-null.md)
+Reference: [TypeScript — strict option](https://www.typescriptlang.org/tsconfig/#strict) · [typescript-eslint rules](https://typescript-eslint.io/rules/) · [Zod](https://zod.dev/) · Internal: [`defensive-impossible-null`](defensive-impossible-null.md)

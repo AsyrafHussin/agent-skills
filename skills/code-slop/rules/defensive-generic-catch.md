@@ -137,7 +137,8 @@ grep -rEnB1 'Log::(error|warning)\(.*\)' --include='*.php' app/Http/ app/Service
 
 # Linter rules
 # ESLint: no-empty (already standard); add @typescript-eslint/no-explicit-any
-# PHPStan level >= 8 flags catch(\Throwable) in some configurations
+# PHPStan has no rule against catch (\Throwable); find them with grep and judge in review:
+#   grep -rEn 'catch\s*\(\s*\\?(Throwable|Exception)\b' --include='*.php' app/
 ```
 
 A small handful of generic catches is fine (e.g., at HTTP boundaries with structured logging). **Density** is the signal — > 5 generic catches in a single service is the AI fingerprint.

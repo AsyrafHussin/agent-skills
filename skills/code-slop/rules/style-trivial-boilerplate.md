@@ -174,16 +174,18 @@ grep -rEn '\?\s*true\s*:\s*false\b' --include='*.ts' --include='*.tsx' --include
 grep -rEn ':\s*(string|number|boolean)\s*=\s*("[^"]*"|[0-9]+|true|false)' --include='*.ts' --include='*.tsx' src/
 ```
 
-ESLint rules:
+ESLint rules (`eslint.config.js`, flat config):
 
-```json
-{
-  "rules": {
-    "no-useless-return": "error",
-    "no-useless-catch": "error",
-    "no-unneeded-ternary": "error"
-  }
-}
+```js
+import { defineConfig } from 'eslint/config';
+
+export default defineConfig({
+  rules: {
+    'no-useless-return': 'error',
+    'no-useless-catch': 'error',
+    'no-unneeded-ternary': 'error',
+  },
+});
 ```
 
 Reference: [ESLint — no-useless-catch / ternary / return](https://eslint.org/docs/latest/rules/) · [PHP-CS-Fixer rules](https://cs.symfony.com/) · Internal: [`defensive-generic-catch`](defensive-generic-catch.md)

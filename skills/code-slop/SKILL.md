@@ -4,7 +4,7 @@ description: Detect AI-generated code patterns ("slop") in PHP/Laravel and TypeS
 license: MIT
 metadata:
   author: agent-skills
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # Code Slop Detection
@@ -13,20 +13,21 @@ Taste-level review of code for AI-generated patterns. Contains 24 rules across 6
 
 ## Metadata
 
-- **Version:** 1.0.0
+- **Version:** 1.0.1
 - **Scope:** PHP / Laravel + TypeScript / React (Node)
 - **Rule Count:** 24 rules across 6 categories
 - **License:** MIT
 
 ## Why this skill exists
 
-Industry data on AI-assisted code (GitClear 2025, cURL bug-bounty shutdown 2025, arXiv 2510.03029):
+Industry data on AI-assisted code (GitClear 2025 code-quality report; arXiv 2510.03029, *Investigating The Smells of LLM Generated Code*):
 
-- **Refactoring collapsed** from 25% to <10% of changes
-- **Copy-paste surged** 8.3% → 12.3%; code duplication rose ~8x
-- **Code-smell rates +42–85%** over human baselines
-- **82% of AI PRs** use generic catch blocks that don't distinguish error types
-- **76% miss timeouts** on external calls
+- **Refactoring collapsed** from 25% to <10% of changes (GitClear)
+- **Copy-paste surged** 8.3% → 12.3%; code duplication rose ~8x (GitClear)
+- **Code-smell rates +42–85%** over professionally written reference solutions, depending on the model (arXiv 2510.03029, Java tasks)
+- **Generic catch blocks** that don't distinguish error types, and **missing timeouts** on external calls, are among the patterns reviewers report most in AI-assisted PRs
+
+Maintainers feel it too: curl ended its bug bounty in January 2026 after a flood of low-quality AI-generated reports.
 
 None of this fails a typical CI lint. It just makes the codebase slowly unmaintainable. This skill is the lens for catching it before it ships.
 
@@ -233,7 +234,7 @@ Each rule file contains:
 ## References
 
 - GitClear — 2025 Code-Quality Trends Report (refactoring collapse, copy-paste surge)
-- [arXiv 2510.03029 — Investigating the Smells of LLM-Generated Code](https://arxiv.org/abs/2510.03029)
+- [arXiv 2510.03029 — Investigating The Smells of LLM Generated Code](https://arxiv.org/abs/2510.03029)
 - Addy Osmani — Comprehension Debt (O'Reilly Radar)
 - Stack Overflow Blog — Eno Reyes Q&A on AI code quality
 
