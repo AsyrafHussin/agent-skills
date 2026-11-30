@@ -19,6 +19,7 @@ Check if the project uses React + Inertia.js:
 State at the top of report:
 - **Detected**: "React + Inertia.js detected — Laravel OWASP checklist AND React/Inertia security checks will both be applied."
 - **Not detected**: "No React/Inertia.js detected — applying Laravel OWASP checklist only."
+- **Server side only** (Inertia package and middleware, no React files): apply R2 and the server part of R3; list the client checks under Coverage as not reviewed.
 
 ### Step 2: Scope
 
@@ -29,7 +30,7 @@ Modes: **guidance** (default; use the relevant sections) or **audit** (only when
 
 ### Step 3: Map Trust Boundaries
 
-Routes and middleware (`php artisan route:list --json`), actors (guest, customer, staff, admin, API token, other tenant), authorization points (policies, gates, Form Request `authorize()`, global scopes), non-form inputs (webhooks, uploads, imports, queued payloads), data leaving the server (Inertia props, API Resources, exports), and controls outside the repository.
+Routes and middleware (`php artisan route:list --json`, including vendor and dev-package routes; dev-only ones are Needs validation on production `APP_ENV` and `--no-dev`), actors (guest, customer, staff, admin, API token, other tenant), authorization points (policies, gates, Form Request `authorize()`, global scopes), non-form inputs (webhooks, uploads, imports, queued payloads), data leaving the server (Inertia props, API Resources, exports), and controls outside the repository.
 
 ### Step 4: Hunt With the Checklist
 
@@ -558,6 +559,10 @@ Reference: [OWASP Top 10:2025](https://top10.owasp.org/2025/) · [OWASP Web Secu
 
 A *needs validation* item is not a low-confidence vulnerability. Never give it a severity, and never round it up to *confirmed* because it "probably" holds.
 
+Two edge cases:
+- **A broken control that fails closed** (for example `$this->authorize()` on a base controller without `AuthorizesRequests`, which returns a 500 for everyone) blocks the attacker too. No boundary is crossed, so it is not Confirmed; record it under Hardening as a defect to fix, with the safe fix.
+- **A confirmed finding whose impact depends on a fact outside the repo** (a leaked token that some other system may accept) is graded on the impact you demonstrated. Name the fact that would raise it, for example "HIGH if any service accepts `api_token`".
+
 ### Severity anchors (confirmed only)
 
 - **Critical** — a guest gains code execution, full database or storage access, or takes over arbitrary accounts (e.g. an unauthenticated route that runs `Artisan::call()` with user input; an `APP_KEY` committed and used for encrypted cookies)
@@ -678,6 +683,7 @@ Reference: [Laravel 13 — Configuration: Environment](https://laravel.com/docs/
 3. **Try to disprove it before reporting.** Look for a global scope, route model binding scoping (`scopeBindings()`), a policy registered elsewhere, middleware in `bootstrap/app.php`, or a Form Request `authorize()`. When a second agent is available, give it the finding and ask it to disprove it.
 4. **Fix at the last trusted decision point.** Put the check where the decision is made (policy, Form Request, scoped query), not in the React page or a wrapper that another route can skip.
 5. **Keep the test.** The failing test turns green with the fix and stays as the regression test.
+6. **Assert the secure behaviour.** The proof test expects what *should* happen (`assertForbidden()`, status stays `pending`), so it fails today and passes after the fix. If it fails for another reason (a 500, a missing route), that is not the proof: find the reason first; it may be a separate defect.
 
 ### Incorrect
 

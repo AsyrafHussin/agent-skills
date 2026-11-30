@@ -25,6 +25,10 @@ tags: security, audit, severity, triage, reporting
 
 A *needs validation* item is not a low-confidence vulnerability. Never give it a severity, and never round it up to *confirmed* because it "probably" holds.
 
+Two edge cases:
+- **A broken control that fails closed** (for example `$this->authorize()` on a base controller without `AuthorizesRequests`, which returns a 500 for everyone) blocks the attacker too. No boundary is crossed, so it is not Confirmed; record it under Hardening as a defect to fix, with the safe fix.
+- **A confirmed finding whose impact depends on a fact outside the repo** (a leaked token that some other system may accept) is graded on the impact you demonstrated. Name the fact that would raise it, for example "HIGH if any service accepts `api_token`".
+
 ## Severity anchors (confirmed only)
 
 - **Critical** — a guest gains code execution, full database or storage access, or takes over arbitrary accounts (e.g. an unauthenticated route that runs `Artisan::call()` with user input; an `APP_KEY` committed and used for encrypted cookies)

@@ -45,10 +45,8 @@ async function deleteAccount() {
 }
 ```
 
-```php
-<?php
-
-// ❌ Traditional Blade form without @csrf
+```blade
+{{-- ❌ Traditional Blade form without @csrf --}}
 <form method="POST" action="/profile">
     <input type="text" name="name">
     <button type="submit">Update</button>
@@ -137,22 +135,35 @@ await fetch('/account', {
 
 declare(strict_types=1);
 
-// ✅ Webhook route excluded from CSRF — but verified by signature
-class PaymentGatewayController extends Controller
+// ✅ Webhook route excluded from CSRF — so it must prove the caller another way
+use App\Models\Order;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class PaymentWebhookController extends Controller
 {
-    public function callback(Request $request): Response
+    public function __invoke(Request $request): JsonResponse
     {
-        // Verify authenticity via payment gateway signature/token
-        // instead of CSRF (which third parties cannot provide)
-        $reference = $request->input('reference');
-        $status    = $request->input('status');
+        // HMAC over the raw body with a secret shared with the provider
+        // (use the provider's documented header and scheme, or its SDK, when it has one)
+        $expected = hash_hmac('sha256', $request->getContent(), config('services.payments.webhook_secret'));
 
-        // Process the verified callback
-        $this->processPayment($reference, $status);
+        abort_unless(hash_equals($expected, (string) $request->header('X-Signature')), 401);
 
-        return response('OK');
+        $order = Order::where('reference', $request->input('reference'))->firstOrFail();
+
+        // Idempotent: a replayed or duplicate event changes nothing
+        if ($request->input('status') === 'succeeded' && $order->status !== 'paid') {
+            $order->update(['status' => 'paid']);
+        }
+
+        return response()->json(['ok' => true]);
     }
 }
+
+// Prefer confirming the payment with the provider's API (amount, currency, order)
+// before fulfilling, and reject events older than a few minutes if the provider
+// signs a timestamp.
 ```
 
 ## Recommended Patterns

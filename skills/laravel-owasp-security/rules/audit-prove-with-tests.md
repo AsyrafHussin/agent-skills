@@ -22,6 +22,7 @@ tags: security, audit, pest, testing, remediation, verification
 3. **Try to disprove it before reporting.** Look for a global scope, route model binding scoping (`scopeBindings()`), a policy registered elsewhere, middleware in `bootstrap/app.php`, or a Form Request `authorize()`. When a second agent is available, give it the finding and ask it to disprove it.
 4. **Fix at the last trusted decision point.** Put the check where the decision is made (policy, Form Request, scoped query), not in the React page or a wrapper that another route can skip.
 5. **Keep the test.** The failing test turns green with the fix and stays as the regression test.
+6. **Assert the secure behaviour.** The proof test expects what *should* happen (`assertForbidden()`, status stays `pending`), so it fails today and passes after the fix. If it fails for another reason (a 500, a missing route), that is not the proof: find the reason first; it may be a separate defect.
 
 ## Incorrect
 

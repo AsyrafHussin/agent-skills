@@ -34,6 +34,8 @@ Check if the project uses React + Inertia.js by looking for:
 **If not detected**, state:
 > "No React/Inertia.js detected — applying Laravel OWASP checklist only."
 
+**If only the server side is present** (`inertiajs/inertia-laravel` and `HandleInertiaRequests`, but no React files), state that, apply the server-side Inertia checks (R2 props, R3 CSRF server part), and list R1, R5 and the client part of R3 under Coverage as not reviewed.
+
 ### Step 2: Determine Scope
 
 - If arguments provided (`$ARGUMENTS`): review only those files or features
@@ -42,7 +44,7 @@ Check if the project uses React + Inertia.js by looking for:
 ### Step 3: Map the Trust Boundaries
 
 Before hunting, list what an attacker can reach and who they can be:
-- Routes and their middleware: `php artisan route:list --json` (guest, `auth`, roles, `signed`, `throttle`)
+- Routes and their middleware: `php artisan route:list --json` (guest, `auth`, roles, `signed`, `throttle`), including vendor and dev-package routes. A route that exists only with `APP_ENV=local` or dev dependencies installed is **Needs validation** (check production `APP_ENV` and `composer install --no-dev`)
 - Guards and actors: guests, customers, staff, admins, API tokens, other tenants
 - Authorization points: policies, gates, Form Request `authorize()`, global scopes, `scopeBindings()`
 - Inputs beyond forms: webhooks, uploads, imports, queued payloads, Inertia partial reloads
@@ -57,7 +59,7 @@ Use the OWASP checklist below as a map of where to look. A failed checklist item
 
 - Pass every candidate through `audit-candidate-gate`: actor, input, control, boundary, result
 - Prove it with a Pest feature test on the test database (`audit-prove-with-tests`). Never test against production, staging data or real accounts
-- Try to disprove it (global scopes, middleware in `bootstrap/app.php`, policies registered elsewhere). When another agent is available, ask it to disprove the finding before reporting it
+- Try to disprove it (global scopes, middleware in `bootstrap/app.php`, policies registered elsewhere). When another agent is available, give it each Confirmed candidate with its file paths and proof test and ask it to break the claim; keep only what survives. This step is recommended, not required; say in the report whether it was done
 - Never reproduce secrets, API keys, tokens or `.env` values from the code in the report
 
 ### Step 6: Report With Verdicts
@@ -265,7 +267,8 @@ Structure the audit report as:
 ## Laravel OWASP Security Audit Report
 
 > React + Inertia.js detected — Laravel OWASP checklist AND React/Inertia security checks will both be applied.
-> Scope: whole codebase at <commit>. Not covered: production configuration (see Needs validation).
+> Scope: whole codebase at <commit> (or "not a git repository"). Not covered: production configuration (see Needs validation).
+> Proof: <N> security tests; the failing ones are the proofs. Independent disproval: done / not done.
 
 ### Confirmed
 1. **HIGH** — Customer reads another customer's order (A01:2025)
@@ -287,7 +290,7 @@ Structure the audit report as:
 
 ### Recommended Commands
 composer audit
-npm audit
+npm audit          (needs package-lock.json; without one, note it under Hardening and list npm under Coverage as not reviewed)
 ```
 
 ---

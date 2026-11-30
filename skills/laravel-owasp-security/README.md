@@ -11,6 +11,7 @@ This skill provides:
 - Auto-detection of React + Inertia.js stack
 - Two modes: guidance (default) and audit (on request)
 - Audit findings that pass a gate (actor, input, control, boundary, result), proved with a Pest test, reported as Confirmed (with severity), Needs validation (no severity) or Hardening; checklist gaps are leads, not findings
+- Audit mode was piloted blind on a Laravel 13 + Inertia 3 test app with known flaws: it found all three planted vulnerabilities and classified the four decoys (hardening, needs validation, safe route) correctly
 - Secure coding reference with incorrect vs. correct PHP/TSX examples
 
 ## Categories
