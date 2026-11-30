@@ -23,7 +23,7 @@ This repository contains comprehensive skills for AI coding agents, optimized fo
 | laravel-database-optimization | 33 | Eloquent queries, indexing, caching, N+1 |
 | laravel-inertia-react | 27 | Inertia 3 + React 19 pages, forms, deferred props |
 | laravel-mcp | 8 | laravel/mcp 1.x servers, tools, prompts, resources |
-| laravel-owasp-security | 8 | OWASP Top 10:2025, secure coding, auth |
+| laravel-owasp-security | 12 | OWASP Top 10:2025, secure coding, gated and test-proved audits |
 | laravel-queues | 22 | Jobs, retries, batches, workers, Horizon |
 | laravel-testing | 24 | Pest 4/5 and PHPUnit 12/13, HTTP tests, factories, faking |
 | php-best-practices | 57 | PHP 8.x (8.0–8.6), PSR, SOLID |

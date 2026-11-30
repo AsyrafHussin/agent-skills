@@ -209,7 +209,7 @@ npx skills add AsyrafHussin/agent-skills --skill laravel-testing
 
 ### [laravel-owasp-security](skills/laravel-owasp-security)
 
-OWASP Top 10:2025 security audit and secure coding guidelines for Laravel + React/Inertia.js. Contains 8 rules, including Inertia data exposure and CSRF with Inertia 3.
+OWASP Top 10:2025 security audit and secure coding guidelines for Laravel + React/Inertia.js. Contains 12 rules, including Inertia data exposure and CSRF with Inertia 3. Audit mode reports only findings that pass a gate (actor, input, control, boundary, result) and are proved with a Pest test, as Confirmed (with severity), Needs validation or Hardening, instead of a PASS/FAIL checklist.
 
 **Example:** `Run OWASP security audit on my Laravel app`
 
