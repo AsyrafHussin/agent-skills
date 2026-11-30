@@ -20,14 +20,11 @@ AI-generated job scaffolding sometimes drops the `implements ShouldQueue` or nam
 
 namespace App\Jobs;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Queue\SerializesModels;
+use Illuminate\Foundation\Queue\Queueable;
 
 class SendWelcomeEmail
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Queueable;   // includes Dispatchable, InteractsWithQueue, SerializesModels
 
     public function __construct(public readonly int $userId) {}
 
@@ -67,15 +64,12 @@ public function register(Request $request)
 
 namespace App\Jobs;
 
-use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Queue\SerializesModels;
+use Illuminate\Foundation\Queue\Queueable;
 
-class SendWelcomeEmail implements ShouldQueue   // ← critical
+class SendWelcomeEmail implements ShouldQueue   // ← critical (php artisan make:job adds it)
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Queueable;
 
     public function __construct(public readonly int $userId) {}
 
@@ -88,7 +82,7 @@ SendWelcomeEmail::dispatch($user->id);
 
 ## Sanity check during a code review
 
-When you see `Dispatchable` + `handle()`, immediately scan for `implements ShouldQueue`. If it's missing, that's the bug.
+When you see `Queueable` (or `Dispatchable`) + `handle()`, immediately scan for `implements ShouldQueue`. If it's missing, that's the bug.
 
 ## The "dispatchSync intentionally" exception
 
@@ -115,9 +109,9 @@ The bug is the *third* option — a class that *looks* like it queues but doesn'
 ## Detection
 
 ```bash
-# Find Dispatchable classes missing ShouldQueue
+# Find Queueable / Dispatchable classes missing ShouldQueue
 for f in app/Jobs/*.php app/Jobs/**/*.php; do
-  if grep -q 'use Dispatchable' "$f" && ! grep -q 'implements ShouldQueue\|implements .* ShouldQueue' "$f"; then
+  if grep -qE 'use (Dispatchable|Queueable)' "$f" && ! grep -q 'implements ShouldQueue\|implements .* ShouldQueue' "$f"; then
     echo "MISSING ShouldQueue: $f"
   fi
 done

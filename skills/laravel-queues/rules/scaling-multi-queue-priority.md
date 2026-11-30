@@ -42,7 +42,7 @@ Or as a class default on the job:
 ```php
 class ChargeOrder implements ShouldQueue
 {
-    use Dispatchable, Queueable;
+    use Queueable;
 
     public function __construct(public readonly int $orderId)
     {
@@ -109,18 +109,24 @@ If using Horizon (Redis only), the same three lanes are configured in `config/ho
             'processes' => 4,
             'timeout' => 60,
         ],
-        'supervisor-default' => [
-            'queue' => ['high', 'default', 'low'],
-            'balance' => 'auto',
+        'supervisor-rest' => [
+            'queue' => ['default', 'low'],
+            'balance' => false,           // strict order: default drains before low
+            'minProcesses' => 2,          // with balance false: total processes
             'maxProcesses' => 12,
-            'minProcesses' => 4,
             'timeout' => 60,
         ],
     ],
 ],
 ```
 
-Horizon's `auto` balancing dynamically allocates processes between queues based on load — useful when load varies. See [`ops-horizon-when`](ops-horizon-when.md) for when adopting Horizon makes sense.
+Pick the balance strategy for what you need:
+
+- `auto` (Horizon's default) scales processes **per queue** by load (`minProcesses` is per queue). It **ignores the queue order** — `['high', 'default', 'low']` under `auto` does not drain `high` first.
+- `false` processes the queues strictly in the listed order, like `queue:work --queue=high,default,low`, and still scales the total between `minProcesses` and `maxProcesses`.
+- `simple` splits a fixed `processes` count evenly across the queues, with no scaling.
+
+For a real priority lane, give `high` its own supervisor (it always has its own workers) or use `balance => false`. See [`ops-horizon-when`](ops-horizon-when.md) for when adopting Horizon makes sense.
 
 ## Detection
 
@@ -137,4 +143,4 @@ ps aux | grep 'queue:work'
 
 If no `--queue=` flag, the worker pulls only `default`. If `onQueue()` calls exist but the worker doesn't list those queues, those jobs never run.
 
-Reference: [Laravel 13 — Queues: Dispatching to a Particular Queue](https://laravel.com/docs/13.x/queues#customizing-the-queue-and-connection) · [Laravel 13 — Horizon: Balancing Strategy](https://laravel.com/docs/13.x/horizon#balancing-strategies)
+Reference: [Laravel 13 — Queues: Dispatching to a Particular Queue](https://laravel.com/docs/13.x/queues#customizing-the-queue-and-connection) · [Laravel 13 — Horizon: Balancing Strategies](https://laravel.com/docs/13.x/horizon#balancing-strategies) · [Laravel 13 — Horizon: Queue Priorities and Auto Balancing](https://laravel.com/docs/13.x/horizon#auto-queue-priorities)

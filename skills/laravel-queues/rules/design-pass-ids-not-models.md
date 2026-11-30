@@ -1,133 +1,155 @@
 ---
-title: Pass IDs to Jobs, Not Eloquent Models
-impact: CRITICAL
-impactDescription: "Serialised models go stale; large payloads inflate the queue; SerializesModels refresh-from-DB has subtle traps"
-tags: design, serialization, models
+title: Models in Job Constructors — Know What SerializesModels Stores
+impact: HIGH
+impactDescription: "Loaded relations come back unconstrained on the worker; deleted rows fail the job; unsaved changes are lost"
+tags: design, serialization, models, without-relations
 ---
 
-## Pass IDs to Jobs, Not Eloquent Models
+## Models in Job Constructors — Know What SerializesModels Stores
 
-**Impact: CRITICAL (Serialised models go stale; large payloads inflate the queue; SerializesModels refresh-from-DB has subtle traps)**
+**Impact: HIGH (Loaded relations come back unconstrained on the worker; deleted rows fail the job; unsaved changes are lost)**
 
-Constructor arguments to a queued job are serialised, written to the queue (Redis/MySQL), then deserialised on the worker. Passing an Eloquent model means:
+Passing an Eloquent model to a queued job is the documented default — the `make:job` stub uses `Illuminate\Foundation\Queue\Queueable`, which already includes `SerializesModels`. The trait does **not** put the model's attributes on the queue. At dispatch it stores a model identifier: the **class, the primary key, the names of the loaded relations, and the connection**. On the worker it re-queries the row (on the write connection) and calls `loadMissing()` with those relation names.
 
-- The entire serialised model (potentially with eager-loaded relations) lives in the queue payload
-- `SerializesModels` trait refreshes the model from the DB on the worker — which sounds good, but means **the model state at dispatch is discarded**; any unsaved changes are lost
-- If the model is deleted between dispatch and execution, the job throws `ModelNotFoundException`
-- For collections, you ship the whole collection through Redis
+What that means in practice:
 
-**The fix is mechanical: pass IDs, refetch in `handle()`.**
+- The worker sees the row **as it is in the database when the job runs** — not a stale copy. Unsaved changes made on the model before dispatch are gone.
+- Every relation that was loaded at dispatch is **reloaded in full** on the worker. Constraints used when eager-loading (`load(['items' => fn ($q) => $q->where(...)])`) are **not** re-applied.
+- If the row is deleted before the job runs, restoration throws `ModelNotFoundException` and the job fails (unless the job uses `#[DeleteWhenMissingModels]`).
+- For a collection of models, the identifier holds the class and the list of keys; relations are **not** restored for models inside a collection.
 
 ## Incorrect
 
 ```php
-// ❌ Pass the whole model — bloated payload, stale state
+// ❌ Relations loaded for the controller leak into the job
 
 class SendOrderConfirmation implements ShouldQueue
 {
-    use Dispatchable, Queueable, SerializesModels;
+    use Queueable;
 
-    public function __construct(public readonly Order $order) {}
+    public function __construct(public Order $order) {}
 
     public function handle(): void
     {
-        // SerializesModels has refreshed $this->order from the DB.
-        // Any unsaved state from the dispatcher is gone.
-        Mail::to($this->order->user)->send(new OrderConfirmation($this->order));
+        Mail::to($this->order->customer)->send(new OrderConfirmation($this->order));
     }
 }
 
-// Dispatch:
-$order = Order::find(1)->load(['items', 'shipments', 'user.addresses']);
+// Dispatch from a controller that had loaded a lot for its own page:
+$order->load(['items', 'shipments', 'customer.addresses', 'auditLogs']);
 SendOrderConfirmation::dispatch($order);
-// → Redis payload contains the order, its items, its shipments, its user, and the user's addresses.
-// → Worker discards all of that and refetches `Order::find(1)` (without the relations).
-// → 30KB payload for no benefit.
+// → The worker re-queries the order AND reloads items, shipments,
+//   customer.addresses and auditLogs in full — work the job never uses.
 ```
 
 ```php
-// ❌ Pass a collection
-class ProcessOrders implements ShouldQueue
-{
-    use Dispatchable, Queueable, SerializesModels;
+// ❌ Relying on a constrained eager load surviving the queue
 
-    public function __construct(public readonly Collection $orders) {}
-    // → Every order in the collection is serialised individually.
-    // → A 1000-order batch dispatches a 1MB+ payload to Redis.
-}
+$invoice->load(['lines' => fn ($q) => $q->where('voided', false)]);
+SendInvoice::dispatch($invoice);
+// → On the worker `lines` is reloaded WITHOUT the where — voided lines appear.
+```
+
+```php
+// ❌ Expecting unsaved changes to reach the worker
+
+$order->status = 'confirmed';          // not saved
+SendOrderConfirmation::dispatch($order);
+// → The worker re-queries the row; status is whatever is in the database.
 ```
 
 ## Correct
 
 ```php
-// ✅ Pass IDs; refetch in handle()
+// ✅ Pass the model, but drop the relations; load what handle() needs
+
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Attributes\WithoutRelations;
 
 class SendOrderConfirmation implements ShouldQueue
 {
-    use Dispatchable, Queueable;
+    use Queueable;
 
-    public function __construct(public readonly int $orderId) {}
+    public function __construct(
+        #[WithoutRelations]
+        public Order $order,
+    ) {}
 
     public function handle(): void
     {
-        $order = Order::with(['user', 'items'])->findOrFail($this->orderId);
-        Mail::to($order->user)->send(new OrderConfirmation($order));
+        $this->order->loadMissing(['customer', 'items']);   // exactly what this job needs
+
+        Mail::to($this->order->customer)->send(new OrderConfirmation($this->order));
     }
 }
 
-// Dispatch:
-SendOrderConfirmation::dispatch($order->id);    // 8-byte payload
+// Save first, then dispatch:
+$order->update(['status' => 'confirmed']);
+SendOrderConfirmation::dispatch($order);
 ```
 
 ```php
-// ✅ Pass array of IDs for collection use cases
-class ProcessOrders implements ShouldQueue
-{
-    use Dispatchable, Queueable;
+// ✅ #[WithoutRelations] on the class covers every model property
 
-    /** @param int[] $orderIds */
-    public function __construct(public readonly array $orderIds) {}
+#[WithoutRelations]
+class RebuildReport implements ShouldQueue
+{
+    use Queueable;
+
+    public function __construct(
+        public Report $report,
+        public Customer $customer,
+    ) {}
+}
+```
+
+```php
+// ✅ Option: pass the ID when you want the job to own the lookup
+//    (e.g. the row may be deleted and that is not an error)
+
+class ExpireQuote implements ShouldQueue
+{
+    use Queueable;
+
+    public function __construct(public int $quoteId) {}
 
     public function handle(): void
     {
-        Order::whereIn('id', $this->orderIds)
-            ->with('user')
-            ->chunkById(100, fn ($chunk) => $chunk->each(fn ($o) => $this->processOne($o)));
+        $quote = Quote::find($this->quoteId);
+
+        if ($quote === null) {
+            return;   // already removed — nothing to do
+        }
+
+        $quote->expire();
     }
 }
 ```
 
 **Why it works:**
-- Payload size is bounded (a list of integers)
-- `handle()` decides exactly what to load (just `user`, not 5 eager-loaded relations)
-- If the row was deleted between dispatch and execution, `findOrFail` throws — caller decides via `failed()` how to handle (often correct behaviour)
-- Idempotency is easier — the ID is the natural key
+- `#[WithoutRelations]` (or `$model->withoutRelations()` in the constructor) keeps the worker from reloading relations it does not use
+- `handle()` loads exactly the relations — and constraints — it needs
+- Saving before dispatching means the database row, which the worker reads, already holds the change
+- Passing an ID is a valid choice when the job should decide what a missing row means; it is not required for payload size, because a model is already stored as a key
 
-## When passing the model IS acceptable
+## Choosing between the options
 
-Two narrow cases:
-
-1. **Tiny, immutable value objects** that don't have an `id` (e.g., a `Money` DTO, a config struct). These serialise cheaply and have no DB state to drift.
-2. **Implicit Route Model Binding** in route definitions — not a queue concern.
-
-If the value has a database id, **pass the id**.
-
-## The `SerializesModels` trait clarified
-
-`SerializesModels` doesn't "serialise" the model in the usual sense. At dispatch time, it stores the model's **class name + primary key**. At handle time, it issues a fresh `find($id)` (i.e., reads the current state from the DB). This is why:
-
-- Stale state from the dispatcher is discarded — a feature for some cases, a footgun for others
-- The model must still exist when the job runs (`ModelNotFoundException` if deleted)
-- You can use `SerializesModels` AND pass the ID — but at that point, just pass the ID directly without the trait, and call `findOrFail` yourself in `handle()`
-
-For new code: pass IDs, drop `SerializesModels` unless there's a specific need.
+| Situation | Use |
+|---|---|
+| Job needs the model and nothing loaded with it | Model + `#[WithoutRelations]` |
+| Job needs specific relations, possibly constrained | Model + `#[WithoutRelations]`, then `loadMissing()` / `load()` in `handle()` |
+| Row may legitimately be gone when the job runs | `#[DeleteWhenMissingModels]` on the class, or pass the ID and `find()` |
+| Many models | Pass a collection (keys only, no relations restored) or an array of IDs and `chunkById()` in `handle()` |
 
 ## Detection
 
 ```bash
-# Find job constructors that accept Eloquent models or collections
-grep -rEnB1 '__construct\(' --include='*.php' app/Jobs/ | \
-  grep -E 'Model|Eloquent|Collection|EloquentBuilder|\\\\App\\\\Models\\\\'
+# Job constructors that accept models (check each dispatch site for loaded relations)
+grep -rEn 'public (readonly )?[A-Z][A-Za-z]+ \$[a-z]+' --include='*.php' app/Jobs/
+
+# Job files that never use WithoutRelations
+grep -rL 'WithoutRelations' --include='*.php' app/Jobs/
 ```
 
-Reference: [Laravel 13 — Queues: Class Structure](https://laravel.com/docs/13.x/queues#class-structure) · [Laravel 13 — Eloquent: Serialization](https://laravel.com/docs/13.x/eloquent-serialization)
+Reference: [Laravel 13 — Queues: Class Structure](https://laravel.com/docs/13.x/queues#class-structure) · [Laravel 13 — Queues: Queued Relationships](https://laravel.com/docs/13.x/queues#handling-relationships) · [Laravel 13 — Queues: Ignoring Missing Models](https://laravel.com/docs/13.x/queues#ignoring-missing-models)

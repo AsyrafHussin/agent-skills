@@ -73,7 +73,7 @@ use Illuminate\Queue\Attributes\UniqueFor;
 #[UniqueFor(3600)]   // lock expires after 1 hour (in case worker dies)
 class UpdateSearchIndex implements ShouldQueue, ShouldBeUnique
 {
-    use Dispatchable, Queueable;
+    use Queueable;
 
     public function __construct(public readonly int $productId) {}
 

@@ -1,14 +1,14 @@
 # Laravel Queues & Jobs
 
-Production-grade queue patterns for **Laravel 13 (MySQL + Redis)**. Covers driver choice, job design, retry/failure, worker scaling, batching/chaining, and testing. 20 rules across 6 categories.
+Production-grade queue patterns for **Laravel 13 (MySQL + Redis)**. Covers driver choice, job design, retry/failure, worker scaling, batching/chaining, and testing. 22 rules across 6 categories. Laravel 13.x (tested 13.43+).
 
-**Version:** 1.0.0
+**Version:** 1.1.0 (November 2026)
 
 ## Overview
 
 - Driver choice: when `database` is enough, when to move to `redis`
-- Job design: `ShouldQueue`, IDs-not-models, idempotency, constructor vs `handle()`
-- Retry & failure: `#[Backoff]`, `#[FailOnTimeout]`, `failed()`, transient vs permanent
+- Job design: `ShouldQueue`, what `SerializesModels` stores (`#[WithoutRelations]`), idempotency, constructor vs `handle()`, `#[DebounceFor]`
+- Retry & failure: `#[Tries]`, `#[Backoff]`, `#[MaxExceptions]`, `#[FailOnTimeout]`, `failed()`, transient vs permanent, `FailOnException` / `dontRetry()` / `Skip` / `Release`
 - Scaling: Supervisor config, multi-queue priority lanes, worker recycling
 - Batching & chaining: `Bus::batch` vs `Bus::chain`, failure handling, chunking
 - Testing & ops: `Queue::fake()`, `Bus::fake()`, scheduling, when to adopt Horizon
@@ -19,10 +19,10 @@ Production-grade queue patterns for **Laravel 13 (MySQL + Redis)**. Covers drive
 Driver choice (database/redis/sqs), `after_commit`, failed-jobs storage.
 
 ### 2. Job Design (CRITICAL)
-`ShouldQueue`, pass IDs not models, idempotency on payment/external-API jobs, constructor vs handle.
+`ShouldQueue`, models in constructors (`#[WithoutRelations]`), idempotency on payment/external-API jobs, constructor vs handle, debounced jobs.
 
 ### 3. Retry & Failure (HIGH)
-Tries + backoff (incl. `#[Backoff]` attribute), `failed()` method, transient vs permanent, `#[FailOnTimeout]`.
+Tries + backoff (`#[Tries]`, `#[Backoff]`, `#[MaxExceptions]`), `failed()` method, transient vs permanent, `#[FailOnTimeout]`, failure-control attributes and middleware.
 
 ### 4. Scaling & Workers (HIGH)
 Supervisor config, multi-queue priority, worker recycling to avoid memory leaks.

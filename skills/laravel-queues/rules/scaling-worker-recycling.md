@@ -9,7 +9,7 @@ tags: scaling, workers, memory-leaks
 
 **Impact: MEDIUM (Long-running PHP processes leak memory; recycling combats drift before it bites)**
 
-PHP wasn't designed for forever-running processes. Workers accumulate memory over time — Eloquent's IdentityMap, container-bound singletons, Carbon objects in static caches, third-party library state. After a few thousand jobs or a few hours, a worker can be using 4× the RAM it started with.
+PHP wasn't designed for forever-running processes. Workers accumulate memory over time — container-bound singletons that collect state, static caches, query logs left enabled, third-party library state. After a few thousand jobs or a few hours, a worker can be using 4× the RAM it started with.
 
 Laravel's queue worker has two flags that solve this **by gracefully exiting and letting Supervisor restart the process**:
 
@@ -21,15 +21,14 @@ The worker finishes its current job, exits, and Supervisor immediately restarts 
 ## The default (without these flags)
 
 ```bash
-# ❌ Worker runs forever — memory grows
+# ❌ Worker runs until it reaches 128MB (the default --memory) — or forever below that
 php artisan queue:work redis
 ```
 
-Symptoms:
-- `htop` shows worker processes at 800MB-1.5GB after a day
-- OOM-killed by the kernel on memory-constrained servers
-- Worker performance degrades — late-life job latency 2-3× higher than fresh-process latency
-- Occasional `Allowed memory size exhausted` in failed jobs
+`--max-jobs` and `--max-time` default to `0` (off). The only built-in brake is `--memory`, **128MB by default**. Symptoms of relying on it alone:
+- Workers sit just under the limit, then restart at unpredictable moments
+- If `--memory` was raised "to stop the restarts", processes grow until the server or the PHP `memory_limit` stops them
+- Occasional `Allowed memory size exhausted` in failed jobs (a single job crossed PHP's `memory_limit`)
 
 ## Correct
 
@@ -48,13 +47,13 @@ When the limit hits, the worker exits cleanly between jobs (it doesn't interrupt
 
 ## Why `--memory` isn't enough
 
-Laravel also has `--memory=128`, which kills the worker if memory usage exceeds 128MB. This works but:
+`--memory` (default `128`, in MB, or a percentage of PHP's `memory_limit` such as `--memory=60%`) makes the worker exit once its memory usage reaches the limit. The check runs **between jobs**, after a job finishes — it never interrupts a running job. That also means:
 
-- It triggers AFTER the leak has grown to the limit (degraded performance period)
-- It can cut a job mid-execution if the job itself spikes memory
-- It depends on accurate memory reporting (sometimes off on container platforms)
+- It triggers only AFTER the leak has grown to the limit
+- It does not protect a single job that needs more than PHP's `memory_limit` — that job dies with `Allowed memory size exhausted`
+- A percentage limit needs a finite `memory_limit` (not `-1`)
 
-`--max-time` and `--max-jobs` are **preventive**; `--memory` is **emergency brake**. Use the preventive flags by default; use `--memory` as a belt-and-braces upper bound.
+`--max-time` and `--max-jobs` are **preventive**; `--memory` is the **upper bound**. Use all of them.
 
 ```bash
 # All three
@@ -74,7 +73,7 @@ These are starting points. Watch your worker memory over time and adjust.
 
 ## What happens during recycle
 
-1. Worker finishes its current job (or exits during the idle sleep if no job)
+1. Worker finishes its current job (limits are checked between jobs, never mid-job)
 2. Worker process exits cleanly (zero exit code)
 3. Supervisor (or systemd) immediately starts a new worker
 4. Cold-start cost: ~200-500ms while the new worker boots Laravel
@@ -84,7 +83,22 @@ For an 8-worker pool with `--max-time=3600`, you get roughly one cold-start ever
 
 ## On Horizon
 
-Horizon manages worker lifecycle differently — workers exit when Horizon decides via the configured `nice` and `tries` settings. The equivalent recycling happens via Horizon's auto-balancer and restart on deploy. You typically don't set `--max-time` on Horizon-managed workers; let Horizon handle it.
+Horizon-managed workers are recycled by the same three limits, set per supervisor in `config/horizon.php` instead of on the command line:
+
+```php
+'environments' => [
+    'production' => [
+        'supervisor-1' => [
+            // ...
+            'memory' => 128,      // MB, default 128
+            'maxJobs' => 1000,    // default 0 = off
+            'maxTime' => 3600,    // seconds, default 0 = off
+        ],
+    ],
+],
+```
+
+Horizon restarts the worker process when a limit is reached. `maxJobs` and `maxTime` are off by default, as with `queue:work`.
 
 ## Detection
 
@@ -99,4 +113,4 @@ ps aux | grep 'queue:work' | awk '{ printf "%s\t%.1f MB\n", $11, $6/1024 }'
 
 If any active worker is using > 500MB, recycling is overdue.
 
-Reference: [Laravel 13 — Queues: Processing a Specified Number of Jobs](https://laravel.com/docs/13.x/queues#the-queue-work-command) · [Laravel 13 — Queues: Resource Considerations](https://laravel.com/docs/13.x/queues#queue-workers-and-deployment)
+Reference: [Laravel 13 — Queues: Processing a Specified Number of Jobs](https://laravel.com/docs/13.x/queues#processing-a-specified-number-of-jobs) · [Laravel 13 — Queues: Resource Considerations](https://laravel.com/docs/13.x/queues#resource-considerations) · [Laravel 13 — Horizon: Other Worker Options](https://laravel.com/docs/13.x/horizon#other-worker-options)

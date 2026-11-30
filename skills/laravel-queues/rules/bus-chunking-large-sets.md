@@ -58,7 +58,7 @@ User::where('subscribed', true)
 // The chunk job processes its slice
 class SendMarketingEmailChunk implements ShouldQueue
 {
-    use Dispatchable, Queueable;
+    use Queueable;
 
     /** @param int[] $userIds */
     public function __construct(public readonly array $userIds) {}
@@ -132,13 +132,14 @@ public function handle(): void
 
 The `whereDoesntHave` filter ensures the email is sent at most once per user per campaign, even if the chunk job retries.
 
-## Don't ship Eloquent collections in the constructor
+## Pass keys for the chunk, query in `handle()`
 
 ```php
-// ❌ Passes a Collection — entire object serialised
+// ⚠️ Works, but the chunk job re-queries every model by key on the worker
+//    (SerializesModels stores the class + keys; relations are not restored for collections)
 new SendMarketingEmailChunk($users);
 
-// ✅ Pass IDs — serialised as int[]
+// ✅ Pass IDs — serialised as int[]; handle() runs one query with exactly the columns and filters it needs
 new SendMarketingEmailChunk(userIds: $users->pluck('id')->all());
 ```
 

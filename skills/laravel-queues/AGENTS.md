@@ -1,13 +1,13 @@
 # Laravel Queues & Jobs - Complete Reference
 
-**Version:** 1.0.0
+**Version:** 1.1.0
 **Organization:** Agent Skills Contributors
-**Date:** May 2026
+**Date:** November 2026
 **License:** MIT
 
 ## Abstract
 
-Production-grade queue patterns for **Laravel 13 (MySQL + Redis)**. Contains 20 rules across 6 categories covering driver choice, job design (idempotency, ShouldQueue, model serialisation), retry and failure handling, worker scaling and Supervisor config, Bus batching and chaining, queue testing, and when to adopt Horizon. Targets the failure modes that pass code review but break under load — silent re-dispatch on retry, models stale on serialisation, missing idempotency on payment jobs, workers leaking memory, and "we forgot ShouldQueue and the request takes 12 seconds in production."
+Production-grade queue patterns for **Laravel 13.x (tested 13.43+) with MySQL + Redis**. Contains 22 rules across 6 categories covering driver choice, job design (idempotency, ShouldQueue, model serialisation), retry and failure handling, worker scaling and Supervisor config, Bus batching and chaining, queue testing, and when to adopt Horizon. Targets the failure modes that pass code review but break under load — silent re-dispatch on retry, models stale on serialisation, missing idempotency on payment jobs, workers leaking memory, and "we forgot ShouldQueue and the request takes 12 seconds in production."
 
 ## How to Audit
 
@@ -238,18 +238,18 @@ When a job has burned all `$tries`, Laravel writes a row to the `failed_jobs` ta
 
 Three things need to be right:
 
-1. **Storage configured** — `failed_jobs` table exists (Laravel scaffolds the migration) or DynamoDB driver is configured for Vapor/serverless
-2. **Retention policy** — `queue:prune-failed` scheduled, OR exported to long-term storage (Sentry, Datadog) and pruned aggressively
+1. **Storage configured** — `failed_jobs` table exists (new apps create it in `0001_01_01_000002_create_jobs_table.php`; older apps run `php artisan make:queue-failed-table`) or DynamoDB driver is configured for Vapor/serverless
+2. **Retention policy** — `queue:prune-failed` scheduled (database and file drivers), OR exported to long-term storage (Sentry, Datadog) and pruned; DynamoDB uses TTL instead
 3. **Alerting** — somebody sees the failures (alert when `failed_jobs` count grows; don't rely on logs alone)
 
 ## Incorrect — common misses
 
 ```php
 // ❌ The failed_jobs table doesn't exist
-// (forgot to run the migration that ships with Laravel)
-// $ php artisan migrate --pretend
-// → no create_failed_jobs_table migration found
-// Result: failed jobs vanish into the error log; no record, no retry.
+// (the default jobs migration was deleted, or the app predates it)
+// $ grep -l "failed_jobs" database/migrations/*.php
+// → nothing
+// Result: recording the failure throws a database error; nothing to inspect or retry.
 
 // ❌ DynamoDB driver configured without the table actually existing
 // config/queue.php:
@@ -270,22 +270,27 @@ Three things need to be right:
 
 ### Storage — database driver (default)
 
+The default driver is `database-uuids` (`QUEUE_FAILED_DRIVER`, see `config/queue.php`). New Laravel apps already create the table in `database/migrations/0001_01_01_000002_create_jobs_table.php`, next to `jobs` and `job_batches`.
+
 ```bash
-# Laravel ships the migration; ensure it ran
+# Table missing? Generate the migration, then run it
+php artisan make:queue-failed-table
 php artisan migrate
 ```
 
-The migration creates:
-```sql
-CREATE TABLE failed_jobs (
-    id bigint unsigned not null auto_increment primary key,
-    uuid varchar(255) unique,
-    connection text not null,
-    queue text not null,
-    payload longtext not null,
-    exception longtext not null,
-    failed_at timestamp not null default current_timestamp
-);
+The table it creates:
+```php
+Schema::create('failed_jobs', function (Blueprint $table) {
+    $table->id();
+    $table->string('uuid')->unique();
+    $table->string('connection');
+    $table->string('queue');
+    $table->longText('payload');
+    $table->longText('exception');
+    $table->timestamp('failed_at')->useCurrent();
+
+    $table->index(['connection', 'queue', 'failed_at']);
+});
 ```
 
 ### Storage — DynamoDB driver (Vapor / serverless)
@@ -314,14 +319,20 @@ aws dynamodb create-table \
 ### Retention — schedule pruning
 
 ```php
-// app/Console/Kernel.php  (Laravel 13: routes/console.php)
-use Illuminate\Console\Scheduling\Schedule;
+// routes/console.php
+use Illuminate\Support\Facades\Schedule;
 
-Schedule::command('queue:prune-failed --hours=720')  // 30 days
+Schedule::command('queue:prune-failed --hours=720')  // 30 days (default without --hours: 24)
     ->daily();
 ```
 
-`queue:prune-failed` works on both database and DynamoDB failed-job stores.
+`queue:prune-failed` works on the `database`, `database-uuids` and `file` failed-job stores. It does **not** support DynamoDB — the command exits with "does not support pruning". On DynamoDB, Laravel writes an `expires_at` attribute (failure time + 7 days) on every record — turn on DynamoDB TTL for that attribute so old records expire:
+
+```bash
+aws dynamodb update-time-to-live \
+  --table-name failed_jobs \
+  --time-to-live-specification "Enabled=true, AttributeName=expires_at"
+```
 
 ### Alerting — surface the failures
 
@@ -331,7 +342,6 @@ A `failed_jobs` row sitting in the table that nobody sees is debt. Wire alerts:
 // app/Providers/AppServiceProvider.php
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\Event;
-use Sentry\Laravel\Integration;
 
 public function boot(): void
 {
@@ -359,8 +369,8 @@ fi
 # Failed-jobs storage configured?
 grep -A5 "'failed'" config/queue.php
 
-# failed_jobs migration present?
-ls database/migrations/*create_failed_jobs*
+# failed_jobs migration present? (default jobs migration or make:queue-failed-table)
+grep -l "failed_jobs" database/migrations/*.php
 
 # Is queue:prune-failed scheduled?
 grep -rE 'queue:prune-failed' app/Console/ routes/console.php 2>/dev/null
@@ -369,7 +379,7 @@ grep -rE 'queue:prune-failed' app/Console/ routes/console.php 2>/dev/null
 php artisan tinker --execute='echo DB::table("failed_jobs")->count();'
 ```
 
-Reference: [Laravel 13 — Queues: Storing Failed Jobs in DynamoDB](https://laravel.com/docs/13.x/queues#storing-failed-jobs-in-dynamodb) · [Laravel 13 — Queues: Cleaning Up After Failed Jobs](https://laravel.com/docs/13.x/queues#cleaning-up-after-failed-jobs)
+Reference: [Laravel 13 — Queues: Dealing With Failed Jobs](https://laravel.com/docs/13.x/queues#dealing-with-failed-jobs) · [Laravel 13 — Queues: Pruning Failed Jobs](https://laravel.com/docs/13.x/queues#pruning-failed-jobs) · [Laravel 13 — Queues: Storing Failed Jobs in DynamoDB](https://laravel.com/docs/13.x/queues#storing-failed-jobs-in-dynamodb) · [Laravel 13 — Queues: Cleaning Up After Failed Jobs](https://laravel.com/docs/13.x/queues#cleaning-up-after-failed-jobs)
 
 ---
 
@@ -389,14 +399,11 @@ AI-generated job scaffolding sometimes drops the `implements ShouldQueue` or nam
 
 namespace App\Jobs;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Queue\SerializesModels;
+use Illuminate\Foundation\Queue\Queueable;
 
 class SendWelcomeEmail
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Queueable;   // includes Dispatchable, InteractsWithQueue, SerializesModels
 
     public function __construct(public readonly int $userId) {}
 
@@ -436,15 +443,12 @@ public function register(Request $request)
 
 namespace App\Jobs;
 
-use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Queue\SerializesModels;
+use Illuminate\Foundation\Queue\Queueable;
 
-class SendWelcomeEmail implements ShouldQueue   // ← critical
+class SendWelcomeEmail implements ShouldQueue   // ← critical (php artisan make:job adds it)
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Queueable;
 
     public function __construct(public readonly int $userId) {}
 
@@ -457,7 +461,7 @@ SendWelcomeEmail::dispatch($user->id);
 
 ## Sanity check during a code review
 
-When you see `Dispatchable` + `handle()`, immediately scan for `implements ShouldQueue`. If it's missing, that's the bug.
+When you see `Queueable` (or `Dispatchable`) + `handle()`, immediately scan for `implements ShouldQueue`. If it's missing, that's the bug.
 
 ## The "dispatchSync intentionally" exception
 
@@ -484,9 +488,9 @@ The bug is the *third* option — a class that *looks* like it queues but doesn'
 ## Detection
 
 ```bash
-# Find Dispatchable classes missing ShouldQueue
+# Find Queueable / Dispatchable classes missing ShouldQueue
 for f in app/Jobs/*.php app/Jobs/**/*.php; do
-  if grep -q 'use Dispatchable' "$f" && ! grep -q 'implements ShouldQueue\|implements .* ShouldQueue' "$f"; then
+  if grep -qE 'use (Dispatchable|Queueable)' "$f" && ! grep -q 'implements ShouldQueue\|implements .* ShouldQueue' "$f"; then
     echo "MISSING ShouldQueue: $f"
   fi
 done
@@ -500,132 +504,154 @@ Reference: [Laravel 13 — Queues: Creating Jobs](https://laravel.com/docs/13.x/
 ---
 
 
-## Pass IDs to Jobs, Not Eloquent Models
+## Models in Job Constructors — Know What SerializesModels Stores
 
-**Impact: CRITICAL (Serialised models go stale; large payloads inflate the queue; SerializesModels refresh-from-DB has subtle traps)**
+**Impact: HIGH (Loaded relations come back unconstrained on the worker; deleted rows fail the job; unsaved changes are lost)**
 
-Constructor arguments to a queued job are serialised, written to the queue (Redis/MySQL), then deserialised on the worker. Passing an Eloquent model means:
+Passing an Eloquent model to a queued job is the documented default — the `make:job` stub uses `Illuminate\Foundation\Queue\Queueable`, which already includes `SerializesModels`. The trait does **not** put the model's attributes on the queue. At dispatch it stores a model identifier: the **class, the primary key, the names of the loaded relations, and the connection**. On the worker it re-queries the row (on the write connection) and calls `loadMissing()` with those relation names.
 
-- The entire serialised model (potentially with eager-loaded relations) lives in the queue payload
-- `SerializesModels` trait refreshes the model from the DB on the worker — which sounds good, but means **the model state at dispatch is discarded**; any unsaved changes are lost
-- If the model is deleted between dispatch and execution, the job throws `ModelNotFoundException`
-- For collections, you ship the whole collection through Redis
+What that means in practice:
 
-**The fix is mechanical: pass IDs, refetch in `handle()`.**
+- The worker sees the row **as it is in the database when the job runs** — not a stale copy. Unsaved changes made on the model before dispatch are gone.
+- Every relation that was loaded at dispatch is **reloaded in full** on the worker. Constraints used when eager-loading (`load(['items' => fn ($q) => $q->where(...)])`) are **not** re-applied.
+- If the row is deleted before the job runs, restoration throws `ModelNotFoundException` and the job fails (unless the job uses `#[DeleteWhenMissingModels]`).
+- For a collection of models, the identifier holds the class and the list of keys; relations are **not** restored for models inside a collection.
 
 ## Incorrect
 
 ```php
-// ❌ Pass the whole model — bloated payload, stale state
+// ❌ Relations loaded for the controller leak into the job
 
 class SendOrderConfirmation implements ShouldQueue
 {
-    use Dispatchable, Queueable, SerializesModels;
+    use Queueable;
 
-    public function __construct(public readonly Order $order) {}
+    public function __construct(public Order $order) {}
 
     public function handle(): void
     {
-        // SerializesModels has refreshed $this->order from the DB.
-        // Any unsaved state from the dispatcher is gone.
-        Mail::to($this->order->user)->send(new OrderConfirmation($this->order));
+        Mail::to($this->order->customer)->send(new OrderConfirmation($this->order));
     }
 }
 
-// Dispatch:
-$order = Order::find(1)->load(['items', 'shipments', 'user.addresses']);
+// Dispatch from a controller that had loaded a lot for its own page:
+$order->load(['items', 'shipments', 'customer.addresses', 'auditLogs']);
 SendOrderConfirmation::dispatch($order);
-// → Redis payload contains the order, its items, its shipments, its user, and the user's addresses.
-// → Worker discards all of that and refetches `Order::find(1)` (without the relations).
-// → 30KB payload for no benefit.
+// → The worker re-queries the order AND reloads items, shipments,
+//   customer.addresses and auditLogs in full — work the job never uses.
 ```
 
 ```php
-// ❌ Pass a collection
-class ProcessOrders implements ShouldQueue
-{
-    use Dispatchable, Queueable, SerializesModels;
+// ❌ Relying on a constrained eager load surviving the queue
 
-    public function __construct(public readonly Collection $orders) {}
-    // → Every order in the collection is serialised individually.
-    // → A 1000-order batch dispatches a 1MB+ payload to Redis.
-}
+$invoice->load(['lines' => fn ($q) => $q->where('voided', false)]);
+SendInvoice::dispatch($invoice);
+// → On the worker `lines` is reloaded WITHOUT the where — voided lines appear.
+```
+
+```php
+// ❌ Expecting unsaved changes to reach the worker
+
+$order->status = 'confirmed';          // not saved
+SendOrderConfirmation::dispatch($order);
+// → The worker re-queries the row; status is whatever is in the database.
 ```
 
 ## Correct
 
 ```php
-// ✅ Pass IDs; refetch in handle()
+// ✅ Pass the model, but drop the relations; load what handle() needs
+
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Attributes\WithoutRelations;
 
 class SendOrderConfirmation implements ShouldQueue
 {
-    use Dispatchable, Queueable;
+    use Queueable;
 
-    public function __construct(public readonly int $orderId) {}
+    public function __construct(
+        #[WithoutRelations]
+        public Order $order,
+    ) {}
 
     public function handle(): void
     {
-        $order = Order::with(['user', 'items'])->findOrFail($this->orderId);
-        Mail::to($order->user)->send(new OrderConfirmation($order));
+        $this->order->loadMissing(['customer', 'items']);   // exactly what this job needs
+
+        Mail::to($this->order->customer)->send(new OrderConfirmation($this->order));
     }
 }
 
-// Dispatch:
-SendOrderConfirmation::dispatch($order->id);    // 8-byte payload
+// Save first, then dispatch:
+$order->update(['status' => 'confirmed']);
+SendOrderConfirmation::dispatch($order);
 ```
 
 ```php
-// ✅ Pass array of IDs for collection use cases
-class ProcessOrders implements ShouldQueue
-{
-    use Dispatchable, Queueable;
+// ✅ #[WithoutRelations] on the class covers every model property
 
-    /** @param int[] $orderIds */
-    public function __construct(public readonly array $orderIds) {}
+#[WithoutRelations]
+class RebuildReport implements ShouldQueue
+{
+    use Queueable;
+
+    public function __construct(
+        public Report $report,
+        public Customer $customer,
+    ) {}
+}
+```
+
+```php
+// ✅ Option: pass the ID when you want the job to own the lookup
+//    (e.g. the row may be deleted and that is not an error)
+
+class ExpireQuote implements ShouldQueue
+{
+    use Queueable;
+
+    public function __construct(public int $quoteId) {}
 
     public function handle(): void
     {
-        Order::whereIn('id', $this->orderIds)
-            ->with('user')
-            ->chunkById(100, fn ($chunk) => $chunk->each(fn ($o) => $this->processOne($o)));
+        $quote = Quote::find($this->quoteId);
+
+        if ($quote === null) {
+            return;   // already removed — nothing to do
+        }
+
+        $quote->expire();
     }
 }
 ```
 
 **Why it works:**
-- Payload size is bounded (a list of integers)
-- `handle()` decides exactly what to load (just `user`, not 5 eager-loaded relations)
-- If the row was deleted between dispatch and execution, `findOrFail` throws — caller decides via `failed()` how to handle (often correct behaviour)
-- Idempotency is easier — the ID is the natural key
+- `#[WithoutRelations]` (or `$model->withoutRelations()` in the constructor) keeps the worker from reloading relations it does not use
+- `handle()` loads exactly the relations — and constraints — it needs
+- Saving before dispatching means the database row, which the worker reads, already holds the change
+- Passing an ID is a valid choice when the job should decide what a missing row means; it is not required for payload size, because a model is already stored as a key
 
-## When passing the model IS acceptable
+## Choosing between the options
 
-Two narrow cases:
-
-1. **Tiny, immutable value objects** that don't have an `id` (e.g., a `Money` DTO, a config struct). These serialise cheaply and have no DB state to drift.
-2. **Implicit Route Model Binding** in route definitions — not a queue concern.
-
-If the value has a database id, **pass the id**.
-
-## The `SerializesModels` trait clarified
-
-`SerializesModels` doesn't "serialise" the model in the usual sense. At dispatch time, it stores the model's **class name + primary key**. At handle time, it issues a fresh `find($id)` (i.e., reads the current state from the DB). This is why:
-
-- Stale state from the dispatcher is discarded — a feature for some cases, a footgun for others
-- The model must still exist when the job runs (`ModelNotFoundException` if deleted)
-- You can use `SerializesModels` AND pass the ID — but at that point, just pass the ID directly without the trait, and call `findOrFail` yourself in `handle()`
-
-For new code: pass IDs, drop `SerializesModels` unless there's a specific need.
+| Situation | Use |
+|---|---|
+| Job needs the model and nothing loaded with it | Model + `#[WithoutRelations]` |
+| Job needs specific relations, possibly constrained | Model + `#[WithoutRelations]`, then `loadMissing()` / `load()` in `handle()` |
+| Row may legitimately be gone when the job runs | `#[DeleteWhenMissingModels]` on the class, or pass the ID and `find()` |
+| Many models | Pass a collection (keys only, no relations restored) or an array of IDs and `chunkById()` in `handle()` |
 
 ## Detection
 
 ```bash
-# Find job constructors that accept Eloquent models or collections
-grep -rEnB1 '__construct\(' --include='*.php' app/Jobs/ | \
-  grep -E 'Model|Eloquent|Collection|EloquentBuilder|\\\\App\\\\Models\\\\'
+# Job constructors that accept models (check each dispatch site for loaded relations)
+grep -rEn 'public (readonly )?[A-Z][A-Za-z]+ \$[a-z]+' --include='*.php' app/Jobs/
+
+# Job files that never use WithoutRelations
+grep -rL 'WithoutRelations' --include='*.php' app/Jobs/
 ```
 
-Reference: [Laravel 13 — Queues: Class Structure](https://laravel.com/docs/13.x/queues#class-structure) · [Laravel 13 — Eloquent: Serialization](https://laravel.com/docs/13.x/eloquent-serialization)
+Reference: [Laravel 13 — Queues: Class Structure](https://laravel.com/docs/13.x/queues#class-structure) · [Laravel 13 — Queues: Queued Relationships](https://laravel.com/docs/13.x/queues#handling-relationships) · [Laravel 13 — Queues: Ignoring Missing Models](https://laravel.com/docs/13.x/queues#ignoring-missing-models)
 
 ---
 
@@ -698,7 +724,7 @@ use Illuminate\Queue\Attributes\UniqueFor;
 #[UniqueFor(3600)]   // lock expires after 1 hour (in case worker dies)
 class UpdateSearchIndex implements ShouldQueue, ShouldBeUnique
 {
-    use Dispatchable, Queueable;
+    use Queueable;
 
     public function __construct(public readonly int $productId) {}
 
@@ -804,7 +830,7 @@ The constructor's job: **store primitive args for `handle()` to use.** Nothing e
 
 class GenerateInvoicePdf implements ShouldQueue
 {
-    use Dispatchable, Queueable;
+    use Queueable;
 
     public readonly string $pdfUrl;
 
@@ -839,7 +865,7 @@ class GenerateInvoicePdf implements ShouldQueue
 
 class GenerateInvoicePdf implements ShouldQueue
 {
-    use Dispatchable, Queueable;
+    use Queueable;
 
     public function __construct(public readonly int $invoiceId) {}
 
@@ -910,13 +936,116 @@ Reference: [Laravel 13 — Queues: Class Structure](https://laravel.com/docs/13.
 ---
 
 
+## #[DebounceFor] — Collapse Bursts of the Same Job
+
+**Impact: MEDIUM (A job dispatched on every save runs once per save; a burst of 200 edits becomes 200 identical rebuilds)**
+
+Some jobs only need the **latest** state: rebuild a search index entry, recalculate a report total, push a product to a sales channel. When they are dispatched from a model event or a busy endpoint, a burst of changes queues the same work many times. Each run is wasted except the last.
+
+`#[DebounceFor(seconds)]` (Laravel 13) makes the job wait that many seconds after a dispatch. If the same job (same class and `debounceId()`) is dispatched again inside the window, the earlier one is removed from the queue and only the newest runs. Add `maxWait` so a job that keeps being re-dispatched still runs eventually.
+
+## Incorrect
+
+```php
+// ❌ One rebuild per save
+
+class Product extends Model
+{
+    protected static function booted(): void
+    {
+        static::saved(fn (Product $product) => RebuildProductIndex::dispatch($product->id));
+    }
+}
+
+// A bulk price update saves the product 200 times in a minute
+// → 200 RebuildProductIndex jobs, 199 of them pointless.
+```
+
+```php
+// ❌ ShouldBeUnique used for "only the latest" — it keeps the FIRST dispatch
+class RebuildProductIndex implements ShouldQueue, ShouldBeUnique
+{
+    // Later dispatches are dropped while the first is queued, so the job may
+    // run before the last change is saved and index stale data.
+}
+```
+
+## Correct
+
+```php
+// ✅ Only the latest dispatch per product runs, 30s after the last change
+
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Attributes\DebounceFor;
+
+#[DebounceFor(30, maxWait: 120)]   // run at most 120s after the first dispatch in a burst
+class RebuildProductIndex implements ShouldQueue
+{
+    use Queueable;
+
+    public function __construct(public int $productId) {}
+
+    public function debounceId(): string
+    {
+        return (string) $this->productId;   // debounce per product, not across all products
+    }
+
+    public function handle(SearchIndex $index): void
+    {
+        $index->upsert(Product::findOrFail($this->productId));
+    }
+}
+```
+
+**Why it works:**
+- Each dispatch inside the window replaces the previous one; the job runs once, with the latest data
+- `debounceId()` scopes the debounce — without it, all products share one key and only one product would be rebuilt
+- `maxWait` caps the delay when changes never stop
+
+## Rules of use
+
+- **Not with `ShouldBeUnique`.** They are mutually exclusive — dispatching a debounced job that implements `ShouldBeUnique` throws a `LogicException`.
+- **Shared cache.** Debounce state lives in the cache. With several web servers or containers, all must use the same central cache store. Use `debounceVia()` to pick the store:
+
+```php
+use Illuminate\Contracts\Cache\Repository;
+use Illuminate\Support\Facades\Cache;
+
+public function debounceVia(): Repository
+{
+    return Cache::driver('redis');
+}
+```
+
+- **Observable.** When a dispatch is superseded, Laravel fires `Illuminate\Queue\Events\JobDebounced` and removes the superseded job from the queue.
+- **Choose unique vs debounce by which dispatch must win:** `ShouldBeUnique` keeps the first, `#[DebounceFor]` keeps the last.
+
+## Detection
+
+```bash
+# Jobs dispatched from model events — candidates for debouncing
+grep -rEn 'static::(saved|updated|created)\(.*::dispatch' --include='*.php' app/Models/
+
+# Debounced jobs that also implement ShouldBeUnique (throws at dispatch)
+grep -rl 'DebounceFor' --include='*.php' app/Jobs/ | xargs grep -l 'ShouldBeUnique'
+
+# Debounced jobs without debounceId() (one key for every instance)
+grep -rl 'DebounceFor' --include='*.php' app/Jobs/ | xargs grep -L 'function debounceId'
+```
+
+Reference: [Laravel 13 — Queues: Debounced Jobs](https://laravel.com/docs/13.x/queues#debounced-jobs) · [Laravel 13 — Queues: Unique Jobs](https://laravel.com/docs/13.x/queues#unique-jobs)
+
+---
+
+
 ## $tries and #[Backoff] — Configure Both
 
-**Impact: HIGH (Default 3 tries with no backoff causes retry storms; misconfigured backoff means slow recovery)**
+**Impact: HIGH (Default of 1 attempt fails on the first blip; many tries with no backoff cause retry storms)**
 
-Laravel's default retry behaviour is conservative: 1 attempt unless you set `$tries` (or the `--tries` flag on `queue:work`). That's almost never enough for jobs that touch external services — Stripe blips, network glitches, third-party rate limits all warrant a retry. But retrying immediately with no delay is just as bad — you hammer the same failing dependency 5 times in a row.
+Laravel's default retry behaviour is conservative: **1 attempt** (`queue:work` defaults to `--tries=1`) unless the job sets `#[Tries]` / `$tries` or the worker is started with a higher `--tries`. That's almost never enough for jobs that touch external services — Stripe blips, network glitches, third-party rate limits all warrant a retry. But retrying immediately with no delay is just as bad — you hammer the same failing dependency 5 times in a row.
 
-**Set both:** `$tries` (or `--tries` flag) and `#[Backoff(...)]` (or `$backoff` property) for delays. Use **exponential delays** for transient failures.
+**Set both:** `#[Tries(...)]` (or `$tries`, or the `--tries` flag) and `#[Backoff(...)]` (or `$backoff`) for delays. Use **exponential delays** for transient failures.
 
 ## Incorrect
 
@@ -949,16 +1078,19 @@ class ChargeCustomer implements ShouldQueue
 namespace App\Jobs;
 
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Attributes\Backoff;
+use Illuminate\Queue\Attributes\MaxExceptions;
+use Illuminate\Queue\Attributes\Timeout;
+use Illuminate\Queue\Attributes\Tries;
 
+#[Tries(5)]
 #[Backoff([1, 5, 30, 120, 600])]   // exponential-ish: 1s, 5s, 30s, 2min, 10min
+#[Timeout(30)]
+#[MaxExceptions(3)]                // fail after 3 unhandled exceptions, even if tries remain
 class ChargeCustomer implements ShouldQueue
 {
-    use Dispatchable, Queueable;
-
-    public int $tries = 5;
-    public int $timeout = 30;
-    public int $maxExceptions = 3;   // stop retrying after 3 different exceptions
+    use Queueable;
 
     // …
 }
@@ -968,23 +1100,27 @@ class ChargeCustomer implements ShouldQueue
 
 | Setting | Effect |
 |---|---|
-| `$tries = 5` | Job will be released back to the queue up to 4 times before being marked failed |
-| `#[Backoff([1, 5, 30, 120, 600])]` | Delay between retries: 1s, 5s, 30s, 2min, 10min |
-| `$timeout = 30` | Each attempt has 30s before being killed (release or fail depending on `FailOnTimeout`) |
-| `$maxExceptions = 3` | Even if `$tries` is 5, stop after 3 *distinct* exception types — protects against catastrophic bugs |
+| `#[Tries(5)]` | Up to 5 attempts. Every attempt counts — an exception, a `release()`, a middleware release (`WithoutOverlapping`, `RateLimited`), a timeout |
+| `#[Backoff([1, 5, 30, 120, 600])]` | Delay before the next attempt after an exception: 1s, 5s, 30s, 2min, 10min (the last value repeats if attempts outnumber values) |
+| `#[Timeout(30)]` | Each attempt has 30s before the worker kills it (retried after `retry_after`, or failed with `#[FailOnTimeout]`) |
+| `#[MaxExceptions(3)]` | Fail once 3 **unhandled exceptions** of any type have been thrown. Attempts ended by `release()` don't count, so `#[Tries]` can be high for jobs that release often while bugs still fail fast |
+
+Need a time window instead of a count? `#[RetryFor(minutes: 30)]` (or a `retryUntil()` method, which wins over both) lets the job retry any number of times until the window closes.
 
 ## Property vs attribute
 
-Both forms work in Laravel 13. The attribute (`#[Backoff(...)]`) is preferred for new code — cleaner, sits next to the class declaration:
+Both forms work in Laravel 13. The attributes (`#[Tries]`, `#[Backoff]`, `#[Timeout]`, `#[MaxExceptions]`, all in `Illuminate\Queue\Attributes`) are what the Laravel 13 docs use — they sit next to the class declaration:
 
 ```php
-// ✅ Attribute (preferred in Laravel 13)
+// ✅ Attributes (as in the Laravel 13 docs)
+#[Tries(3)]
 #[Backoff([1, 5, 30])]
 class X implements ShouldQueue {}
 
-// ✅ Property (still works)
+// ✅ Properties (still work)
 class X implements ShouldQueue {
-    public int|array $backoff = [1, 5, 30];
+    public int $tries = 3;
+    public array $backoff = [1, 5, 30];
 }
 
 // ✅ Computed backoff via method
@@ -1018,9 +1154,9 @@ Job-level settings (`$tries`, `#[Backoff]`) override worker-level. Use **job-lev
 ## Detection
 
 ```bash
-# Jobs without $tries or #[Tries] / #[Backoff]
+# Jobs without $tries / #[Tries] / #[RetryFor] / #[Backoff]
 for f in app/Jobs/*.php; do
-  if grep -q 'implements ShouldQueue' "$f" && ! grep -qE '\$tries|#\[Tries|#\[Backoff' "$f"; then
+  if grep -q 'implements ShouldQueue' "$f" && ! grep -qE '\$tries|#\[Tries|#\[RetryFor|#\[Backoff' "$f"; then
     echo "NO RETRY CONFIG: $f"
   fi
 done
@@ -1029,7 +1165,7 @@ done
 grep -rEn 'public int \$backoff = [0-9]+;' --include='*.php' app/Jobs/
 ```
 
-Reference: [Laravel 13 — Queues: Max Job Attempts & Timeout](https://laravel.com/docs/13.x/queues#max-job-attempts-and-timeout) · [Laravel 13 — Queues: Backoff Configuration](https://laravel.com/docs/13.x/queues#max-job-attempts-and-timeout)
+Reference: [Laravel 13 — Queues: Max Job Attempts & Timeout](https://laravel.com/docs/13.x/queues#max-job-attempts-and-timeout) · [Laravel 13 — Queues: Max Exceptions](https://laravel.com/docs/13.x/queues#max-exceptions) · [Laravel 13 — Queues: Dealing With Failed Jobs (backoff)](https://laravel.com/docs/13.x/queues#dealing-with-failed-jobs)
 
 ---
 
@@ -1049,7 +1185,7 @@ When a job exhausts all `$tries` (or hits `$maxExceptions`), Laravel writes the 
 
 class ChargeOrder implements ShouldQueue
 {
-    use Dispatchable, Queueable;
+    use Queueable;
 
     public int $tries = 5;
 
@@ -1082,7 +1218,7 @@ class ChargeOrder implements ShouldQueue
 
 class ChargeOrder implements ShouldQueue
 {
-    use Dispatchable, Queueable;
+    use Queueable;
 
     public int $tries = 5;
 
@@ -1158,9 +1294,11 @@ Not all failures deserve a retry. A failed `findOrFail` (the row was deleted) wo
 
 The job's `handle()` method should distinguish:
 
-- **Transient** — release with delay (`$this->release(60)`) so the job sits in the queue and tries again later
-- **Permanent** — throw (let the job hit `failed()`); future retries can't help
-- **Rate-limited** — release with the Retry-After value if the upstream told you when to come back
+- **Transient, unknown duration** — throw; the worker releases the job and `#[Backoff]` sets the delay until the next attempt
+- **Transient, known wait** — `$this->release($seconds)` (e.g. the upstream's Retry-After) so the job comes back when it can succeed
+- **Permanent** — `$this->fail($e)` so the job goes to `failed_jobs` now; a plain `throw` is retried until `$tries` runs out
+
+Both `throw` and `release()` consume an attempt. Size `#[Tries]` for the number of releases you expect.
 
 ## The three responses
 
@@ -1175,11 +1313,12 @@ public function handle(StripeGateway $stripe): void
     } catch (CardException $e) {
         // ✅ PERMANENT — card declined, no retry will help
         $order->markCardDeclined($e->getStripeCode());
-        throw $e;                       // → failed_jobs after one attempt
+        $this->fail($e);                // → failed_jobs now, failed() is called
+        return;
     } catch (RateLimitException $e) {
-        // ✅ RATE LIMITED — release with the delay Stripe asked for
+        // ✅ RATE LIMITED — release with the delay the provider asked for
         $this->release($e->retryAfterSeconds());
-        return;                         // job stays in queue, doesn't count against $tries (in Redis driver)
+        return;                         // back on the queue after the delay; this still uses one attempt
     } catch (ConnectException $e) {
         // ✅ TRANSIENT — network error, retry with backoff
         throw $e;                       // → counts as an attempt; #[Backoff] kicks in
@@ -1193,14 +1332,45 @@ public function handle(StripeGateway $stripe): void
 
 | Action | Effect on `$tries` count | When to use |
 |---|---|---|
-| `$this->release($seconds)` | Does NOT count as an attempt; job stays in queue with delay | Rate-limited; you know it'll work later; want to avoid burning attempts |
-| `throw $e` | Counts as an attempt; `#[Backoff]` applies between this attempt and next | Transient error of unknown duration; want exponential backoff |
+| `$this->release($seconds)` | Counts as an attempt; job is back on the queue after `$seconds` | Rate-limited; you know when it will work |
+| `$this->releaseUsingBackoff()` | Counts as an attempt; delay taken from the job's `#[Backoff]` for this attempt | Polling (e.g. "still pending") with the job's own backoff |
+| `throw $e` | Counts as an attempt (and as an exception for `#[MaxExceptions]`); `#[Backoff]` applies; retried until `$tries` runs out | Transient error of unknown duration |
 | `$this->fail($e)` | Job moves straight to `failed_jobs`, `failed()` called | Permanent failure; don't waste more attempts |
 
 **Quick mental model:**
 - **You know how long to wait** → `release($seconds)`
 - **You don't know how long** → `throw`
-- **It will never succeed** → `fail($e)` or `throw` a domain exception that you understand to be permanent in `failed()`
+- **It will never succeed** → `$this->fail($e)`, or let it throw and stop retries for that exception type with `FailOnException` middleware or `dontRetry()`
+
+## Stopping retries for permanent exception types
+
+Instead of try/catch in every job, list the exception types that must never be retried:
+
+```php
+// ✅ Per job: FailOnException middleware
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Queue\Middleware\FailOnException;
+
+public function middleware(): array
+{
+    return [new FailOnException([AuthorizationException::class, CardException::class])];
+}
+```
+
+```php
+// ✅ App-wide: bootstrap/app.php
+use Illuminate\Foundation\Configuration\Exceptions;
+
+->withExceptions(function (Exceptions $exceptions): void {
+    $exceptions->dontRetry([
+        CardException::class,
+    ]);
+
+    $exceptions->dontRetryWhen(function (InvoiceException $e) {
+        return $e->isPermanent();
+    });
+})
+```
 
 ## Incorrect
 
@@ -1260,8 +1430,10 @@ For HTTP via `Http::*`:
 
 For database:
 - `QueryException` with deadlock / lock-wait → **transient**, throw
-- `QueryException` with constraint violation → **permanent**, throw (and check your dispatch site)
-- `ModelNotFoundException` → **permanent** (row gone; nothing to retry)
+- `QueryException` with constraint violation → **permanent**, `fail($e)` (and check your dispatch site)
+- `ModelNotFoundException` → **permanent** (row gone; nothing to retry) — `#[DeleteWhenMissingModels]` if a missing model is expected
+
+For every **permanent** case: `$this->fail($e)`, `FailOnException`, or `dontRetry()` — a plain `throw` is retried until `$tries` runs out.
 
 ## Detection
 
@@ -1276,7 +1448,7 @@ grep -rEnB1 'this->release\(' --include='*.php' app/Jobs/
 grep -rEnH '\bsleep\(' --include='*.php' app/Jobs/
 ```
 
-Reference: [Laravel 13 — Queues: Releasing a Job](https://laravel.com/docs/13.x/queues#error-handling) · [Laravel 13 — Queues: Manually Failing a Job](https://laravel.com/docs/13.x/queues#error-handling)
+Reference: [Laravel 13 — Queues: Max Attempts](https://laravel.com/docs/13.x/queues#max-attempts) · [Laravel 13 — Queues: Manually Releasing a Job](https://laravel.com/docs/13.x/queues#manually-releasing-a-job) · [Laravel 13 — Queues: Manually Failing a Job](https://laravel.com/docs/13.x/queues#manually-failing-a-job) · [Laravel 13 — Queues: Stopping Retries by Exception](https://laravel.com/docs/13.x/queues#stopping-retries-by-exception) · [Laravel 13 — Queues: Failing Jobs on Specific Exceptions](https://laravel.com/docs/13.x/queues#fail-jobs-on-exceptions)
 
 ---
 
@@ -1285,19 +1457,21 @@ Reference: [Laravel 13 — Queues: Releasing a Job](https://laravel.com/docs/13.
 
 **Impact: HIGH (A hung HTTP call kills 5 attempts at 30s each before failing — 2.5 min of wasted worker time per stuck job)**
 
-Without `#[FailOnTimeout]`, a job that exceeds `$timeout` is **released back to the queue** and tries again — the same way as a job that threw an exception. For a hung HTTP call (third-party API not responding), the second attempt will likely hang too. And the third. With `$tries = 5` and `$timeout = 30`, a single stuck dispatch consumes 150 seconds of worker time across 5 attempts.
+A timeout is not handled like a thrown exception. When a job runs past `$timeout`, the worker marks the attempt as used (and fails the job if that was the last attempt), then **kills its own process** — Supervisor has to start a new one. The job is never released with its backoff: it stays reserved until the connection's `retry_after` (90 seconds by default in `config/queue.php`; the SQS visibility timeout on SQS) expires, and only then is it picked up again.
+
+For a hung HTTP call (third-party API not responding), the second attempt will likely hang too. And the third. With `$tries = 5`, `$timeout = 30` and the default `retry_after = 90`, a single stuck dispatch blocks a worker for 150 seconds, kills 5 worker processes, and takes over six minutes to reach `failed_jobs`.
 
 `#[FailOnTimeout]` tells Laravel: "if this job times out, it's done. Mark it failed; don't retry." That's almost always what you want for timeout-prone jobs.
 
 ## Incorrect — default behaviour wastes attempts
 
 ```php
-// ❌ Without FailOnTimeout, timeouts are released and retried
+// ❌ Without FailOnTimeout, each timeout kills the worker and the job comes back after retry_after
 
 #[Backoff([1, 5, 30])]
 class FetchOrderFromShopify implements ShouldQueue
 {
-    use Dispatchable, Queueable;
+    use Queueable;
 
     public int $tries = 5;
     public int $timeout = 30;
@@ -1311,17 +1485,17 @@ class FetchOrderFromShopify implements ShouldQueue
 }
 ```
 
-**Timeline of a hung job:**
+**Timeline of a hung job (`retry_after = 90`):**
 
-| Attempt | Outcome | Wait before next | Time elapsed |
+| Attempt | Starts at | Outcome | Next pickup |
 |---|---|---|---|
-| 1 | Times out after 30s | 1s backoff | 31s |
-| 2 | Times out after 30s | 5s backoff | 66s |
-| 3 | Times out after 30s | 30s backoff | 126s |
-| 4 | Times out after 30s | (no more) | 156s |
-| 5 | Times out after 30s | — | 186s |
+| 1 | 0s | Killed at 30s, worker process exits | after `retry_after`: 90s |
+| 2 | 90s | Killed at 120s | 180s |
+| 3 | 180s | Killed at 210s | 270s |
+| 4 | 270s | Killed at 300s | 360s |
+| 5 | 360s | Killed at 390s, job marked failed | — |
 
-3 minutes of worker time burned. Meanwhile real jobs are waiting behind it.
+The `#[Backoff]` values never apply — they are used when a job throws, not when it times out. Meanwhile real jobs wait behind it and Supervisor restarts a worker five times.
 
 ## Correct — `#[FailOnTimeout]` for I/O-bound jobs
 
@@ -1335,7 +1509,7 @@ use Illuminate\Queue\Attributes\FailOnTimeout;
 #[FailOnTimeout]
 class FetchOrderFromShopify implements ShouldQueue
 {
-    use Dispatchable, Queueable;
+    use Queueable;
 
     public int $tries = 5;
     public int $timeout = 30;
@@ -1356,17 +1530,30 @@ class FetchOrderFromShopify implements ShouldQueue
 }
 ```
 
-Now the same hung job burns 30 seconds, hits `failed()`, and the worker moves on. The other jobs queued behind don't suffer.
+Now the same hung job burns 30 seconds, hits `failed()`, and is not retried. The worker process still exits on a timeout (Supervisor restarts it), which is one more reason to set the HTTP timeout below the job timeout so the job fails by exception before the worker has to be killed.
 
 ## When NOT to use `#[FailOnTimeout]`
 
-For jobs where the timeout is set generously and a single timeout might just mean "the worker was busy" rather than "the operation is genuinely stuck":
+For jobs where the timeout is set generously and a single timeout might just mean "this input was large" rather than "the operation is genuinely stuck":
 
 - Long-running data processing (PDF generation, video transcoding)
 - Operations that get faster on subsequent retries (caches warm up, etc.)
 - Jobs where the timeout is a generous upper bound rather than a strict deadline
 
-For those, **let the timeout release the job for retry.** But pair with a sensible `$tries` (3 is fine) and `#[Backoff]` so you don't loop tightly.
+For those, **let the timeout consume an attempt and retry.** Pair with a sensible `$tries` (3 is fine), and remember the retry comes after `retry_after`, not after `#[Backoff]`.
+
+## Keep `retry_after` above the timeout
+
+`retry_after` (per connection in `config/queue.php`) must be longer than the longest job `$timeout` on that connection — by several seconds. If it is shorter, the queue hands the job to a second worker while the first is still running it, and the job is processed twice.
+
+```php
+// config/queue.php
+'redis' => [
+    'driver' => 'redis',
+    // …
+    'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 90),   // > every #[Timeout] on this connection
+],
+```
 
 ## Setting the HTTP-level timeout to less than the job timeout
 
@@ -1401,7 +1588,156 @@ for f in app/Jobs/*.php; do
 done
 ```
 
-Reference: [Laravel 13 — Queues: Failing on Timeout](https://laravel.com/docs/13.x/queues#job-expirations-and-timeouts)
+Reference: [Laravel 13 — Queues: Timeout](https://laravel.com/docs/13.x/queues#timeout) · [Laravel 13 — Queues: Failing on Timeout](https://laravel.com/docs/13.x/queues#failing-on-timeout) · [Laravel 13 — Queues: Job Expirations and Timeouts](https://laravel.com/docs/13.x/queues#job-expirations-and-timeouts)
+
+---
+
+
+## Failure-Control Attributes and Middleware — Use the Built-ins
+
+**Impact: HIGH (Hand-written try/catch and attempt counting in handle() drift from what the worker does; the framework already ships the controls)**
+
+Most "when should this job stop retrying?" logic does not belong in `handle()`. Laravel 13 has a class attribute or a job middleware for each common case. Using them keeps `handle()` about the work, and the worker applies them the same way every time.
+
+| Need | Use | Where |
+|---|---|---|
+| Retry for a time window, not a count | `#[RetryFor(minutes: 30)]` (13.43+) or `retryUntil()` | `Illuminate\Queue\Attributes` |
+| Fail after N unhandled exceptions, even with many tries | `#[MaxExceptions(3)]` | `Illuminate\Queue\Attributes` |
+| Count worker crashes (out of memory, killed) towards `MaxExceptions` | `#[CountCrashesAsExceptions]` | `Illuminate\Queue\Attributes` |
+| Never retry certain exception types in this job | `new FailOnException([...])` | `Illuminate\Queue\Middleware` |
+| Never retry certain exception types anywhere | `$exceptions->dontRetry([...])` / `dontRetryWhen(fn)` | `bootstrap/app.php` |
+| Put the job back without running it | `Release::when($condition, releaseAfter: 60)` | `Illuminate\Queue\Middleware` |
+| Drop the job without running it | `Skip::when($condition)` | `Illuminate\Queue\Middleware` |
+| Stop work once the batch is cancelled | `new SkipIfBatchCancelled` | `Illuminate\Queue\Middleware` |
+| Re-release using the job's own backoff | `$this->releaseUsingBackoff()` (13.43+) | `InteractsWithQueue` |
+| Delete the job if its model is gone | `#[DeleteWhenMissingModels]` | `Illuminate\Queue\Attributes` |
+
+## Incorrect
+
+```php
+// ❌ Retry policy hand-built inside handle()
+
+class SyncInvoiceToLedger implements ShouldQueue
+{
+    use Queueable;
+
+    public int $tries = 50;
+
+    public function __construct(public Invoice $invoice) {}
+
+    public function handle(LedgerClient $ledger): void
+    {
+        if ($this->invoice->status === 'void') {
+            return;                                        // silently "succeeds"
+        }
+
+        if (now()->diffInMinutes($this->invoice->created_at) > 30) {
+            $this->fail('Gave up after 30 minutes');       // home-made time window
+            return;
+        }
+
+        try {
+            $ledger->push($this->invoice);
+        } catch (AuthorizationException $e) {
+            $this->fail($e);                               // repeated in every job
+        }
+    }
+}
+```
+
+## Correct
+
+```php
+// ✅ Same policy, declared
+
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Attributes\Backoff;
+use Illuminate\Queue\Attributes\MaxExceptions;
+use Illuminate\Queue\Attributes\RetryFor;
+use Illuminate\Queue\Middleware\FailOnException;
+use Illuminate\Queue\Middleware\Skip;
+
+#[RetryFor(minutes: 30)]           // any number of attempts within 30 minutes of dispatch
+#[MaxExceptions(5)]                // …but a real bug still fails after 5 exceptions
+#[Backoff([10, 30, 60])]
+class SyncInvoiceToLedger implements ShouldQueue
+{
+    use Queueable;
+
+    public function __construct(public Invoice $invoice) {}
+
+    public function middleware(): array
+    {
+        return [
+            Skip::when(fn (): bool => $this->invoice->status === 'void'),
+            new FailOnException([AuthorizationException::class]),
+        ];
+    }
+
+    public function handle(LedgerClient $ledger): void
+    {
+        $ledger->push($this->invoice);
+    }
+}
+```
+
+```php
+// ✅ App-wide: exception types that are never worth a retry
+// bootstrap/app.php
+use Illuminate\Foundation\Configuration\Exceptions;
+
+->withExceptions(function (Exceptions $exceptions): void {
+    $exceptions->dontRetry([
+        InvalidInvoiceException::class,
+    ]);
+})
+```
+
+```php
+// ✅ Polling an external status with the job's own backoff
+#[Tries(10)]
+#[Backoff([10, 30, 60])]
+class CheckPaymentStatus implements ShouldQueue
+{
+    use Queueable;
+
+    public function handle(): void
+    {
+        if ($this->payment->isPending()) {
+            $this->releaseUsingBackoff();   // 10s, 30s, then 60s for every later attempt
+            return;
+        }
+
+        // …
+    }
+}
+```
+
+## Things to know
+
+- `Release` and `release()` **use an attempt** each time. Size `#[Tries]` (or use `#[RetryFor]`) for the releases you expect.
+- `Skip` deletes the job — it does not go to `failed_jobs` and `failed()` is not called.
+- If a job has both `retryUntil()` and `#[RetryFor]`, `retryUntil()` wins; a time window wins over `#[Tries]`.
+- `#[CountCrashesAsExceptions]` stores a marker in the cache while the job runs; the cache must be shared by all workers.
+- `FailOnException` and `dontRetry()` fail the job on the first matching exception; `failed()` is called as usual.
+
+## Detection
+
+```bash
+# Home-made time windows and fail() calls inside catch blocks
+grep -rEn 'diffIn(Minutes|Seconds|Hours)|->fail\(' --include='*.php' app/Jobs/
+
+# Early returns that may hide a Skip condition
+grep -rEnA2 'public function handle' --include='*.php' app/Jobs/ | grep -E 'return;'
+
+# Very high tries without MaxExceptions (bugs retry for a long time)
+grep -rEl 'Tries\((2[0-9]|[3-9][0-9]|[0-9]{3,})\)|\$tries = (2[0-9]|[3-9][0-9])' --include='*.php' app/Jobs/ \
+  | xargs grep -L 'MaxExceptions'
+```
+
+Reference: [Laravel 13 — Queues: Time Based Attempts](https://laravel.com/docs/13.x/queues#time-based-attempts) · [Laravel 13 — Queues: Max Exceptions](https://laravel.com/docs/13.x/queues#max-exceptions) · [Laravel 13 — Queues: Stopping Retries by Exception](https://laravel.com/docs/13.x/queues#stopping-retries-by-exception) · [Laravel 13 — Queues: Releasing Jobs](https://laravel.com/docs/13.x/queues#releasing-jobs) · [Laravel 13 — Queues: Skipping Jobs](https://laravel.com/docs/13.x/queues#skipping-jobs) · [Laravel 13 — Queues: Failing Jobs on Specific Exceptions](https://laravel.com/docs/13.x/queues#fail-jobs-on-exceptions)
 
 ---
 
@@ -1563,7 +1899,7 @@ Or as a class default on the job:
 ```php
 class ChargeOrder implements ShouldQueue
 {
-    use Dispatchable, Queueable;
+    use Queueable;
 
     public function __construct(public readonly int $orderId)
     {
@@ -1630,18 +1966,24 @@ If using Horizon (Redis only), the same three lanes are configured in `config/ho
             'processes' => 4,
             'timeout' => 60,
         ],
-        'supervisor-default' => [
-            'queue' => ['high', 'default', 'low'],
-            'balance' => 'auto',
+        'supervisor-rest' => [
+            'queue' => ['default', 'low'],
+            'balance' => false,           // strict order: default drains before low
+            'minProcesses' => 2,          // with balance false: total processes
             'maxProcesses' => 12,
-            'minProcesses' => 4,
             'timeout' => 60,
         ],
     ],
 ],
 ```
 
-Horizon's `auto` balancing dynamically allocates processes between queues based on load — useful when load varies. See [`ops-horizon-when`](ops-horizon-when.md) for when adopting Horizon makes sense.
+Pick the balance strategy for what you need:
+
+- `auto` (Horizon's default) scales processes **per queue** by load (`minProcesses` is per queue). It **ignores the queue order** — `['high', 'default', 'low']` under `auto` does not drain `high` first.
+- `false` processes the queues strictly in the listed order, like `queue:work --queue=high,default,low`, and still scales the total between `minProcesses` and `maxProcesses`.
+- `simple` splits a fixed `processes` count evenly across the queues, with no scaling.
+
+For a real priority lane, give `high` its own supervisor (it always has its own workers) or use `balance => false`. See [`ops-horizon-when`](ops-horizon-when.md) for when adopting Horizon makes sense.
 
 ## Detection
 
@@ -1658,7 +2000,7 @@ ps aux | grep 'queue:work'
 
 If no `--queue=` flag, the worker pulls only `default`. If `onQueue()` calls exist but the worker doesn't list those queues, those jobs never run.
 
-Reference: [Laravel 13 — Queues: Dispatching to a Particular Queue](https://laravel.com/docs/13.x/queues#customizing-the-queue-and-connection) · [Laravel 13 — Horizon: Balancing Strategy](https://laravel.com/docs/13.x/horizon#balancing-strategies)
+Reference: [Laravel 13 — Queues: Dispatching to a Particular Queue](https://laravel.com/docs/13.x/queues#customizing-the-queue-and-connection) · [Laravel 13 — Horizon: Balancing Strategies](https://laravel.com/docs/13.x/horizon#balancing-strategies) · [Laravel 13 — Horizon: Queue Priorities and Auto Balancing](https://laravel.com/docs/13.x/horizon#auto-queue-priorities)
 
 ---
 
@@ -1667,7 +2009,7 @@ Reference: [Laravel 13 — Queues: Dispatching to a Particular Queue](https://la
 
 **Impact: MEDIUM (Long-running PHP processes leak memory; recycling combats drift before it bites)**
 
-PHP wasn't designed for forever-running processes. Workers accumulate memory over time — Eloquent's IdentityMap, container-bound singletons, Carbon objects in static caches, third-party library state. After a few thousand jobs or a few hours, a worker can be using 4× the RAM it started with.
+PHP wasn't designed for forever-running processes. Workers accumulate memory over time — container-bound singletons that collect state, static caches, query logs left enabled, third-party library state. After a few thousand jobs or a few hours, a worker can be using 4× the RAM it started with.
 
 Laravel's queue worker has two flags that solve this **by gracefully exiting and letting Supervisor restart the process**:
 
@@ -1679,15 +2021,14 @@ The worker finishes its current job, exits, and Supervisor immediately restarts 
 ## The default (without these flags)
 
 ```bash
-# ❌ Worker runs forever — memory grows
+# ❌ Worker runs until it reaches 128MB (the default --memory) — or forever below that
 php artisan queue:work redis
 ```
 
-Symptoms:
-- `htop` shows worker processes at 800MB-1.5GB after a day
-- OOM-killed by the kernel on memory-constrained servers
-- Worker performance degrades — late-life job latency 2-3× higher than fresh-process latency
-- Occasional `Allowed memory size exhausted` in failed jobs
+`--max-jobs` and `--max-time` default to `0` (off). The only built-in brake is `--memory`, **128MB by default**. Symptoms of relying on it alone:
+- Workers sit just under the limit, then restart at unpredictable moments
+- If `--memory` was raised "to stop the restarts", processes grow until the server or the PHP `memory_limit` stops them
+- Occasional `Allowed memory size exhausted` in failed jobs (a single job crossed PHP's `memory_limit`)
 
 ## Correct
 
@@ -1706,13 +2047,13 @@ When the limit hits, the worker exits cleanly between jobs (it doesn't interrupt
 
 ## Why `--memory` isn't enough
 
-Laravel also has `--memory=128`, which kills the worker if memory usage exceeds 128MB. This works but:
+`--memory` (default `128`, in MB, or a percentage of PHP's `memory_limit` such as `--memory=60%`) makes the worker exit once its memory usage reaches the limit. The check runs **between jobs**, after a job finishes — it never interrupts a running job. That also means:
 
-- It triggers AFTER the leak has grown to the limit (degraded performance period)
-- It can cut a job mid-execution if the job itself spikes memory
-- It depends on accurate memory reporting (sometimes off on container platforms)
+- It triggers only AFTER the leak has grown to the limit
+- It does not protect a single job that needs more than PHP's `memory_limit` — that job dies with `Allowed memory size exhausted`
+- A percentage limit needs a finite `memory_limit` (not `-1`)
 
-`--max-time` and `--max-jobs` are **preventive**; `--memory` is **emergency brake**. Use the preventive flags by default; use `--memory` as a belt-and-braces upper bound.
+`--max-time` and `--max-jobs` are **preventive**; `--memory` is the **upper bound**. Use all of them.
 
 ```bash
 # All three
@@ -1732,7 +2073,7 @@ These are starting points. Watch your worker memory over time and adjust.
 
 ## What happens during recycle
 
-1. Worker finishes its current job (or exits during the idle sleep if no job)
+1. Worker finishes its current job (limits are checked between jobs, never mid-job)
 2. Worker process exits cleanly (zero exit code)
 3. Supervisor (or systemd) immediately starts a new worker
 4. Cold-start cost: ~200-500ms while the new worker boots Laravel
@@ -1742,7 +2083,22 @@ For an 8-worker pool with `--max-time=3600`, you get roughly one cold-start ever
 
 ## On Horizon
 
-Horizon manages worker lifecycle differently — workers exit when Horizon decides via the configured `nice` and `tries` settings. The equivalent recycling happens via Horizon's auto-balancer and restart on deploy. You typically don't set `--max-time` on Horizon-managed workers; let Horizon handle it.
+Horizon-managed workers are recycled by the same three limits, set per supervisor in `config/horizon.php` instead of on the command line:
+
+```php
+'environments' => [
+    'production' => [
+        'supervisor-1' => [
+            // ...
+            'memory' => 128,      // MB, default 128
+            'maxJobs' => 1000,    // default 0 = off
+            'maxTime' => 3600,    // seconds, default 0 = off
+        ],
+    ],
+],
+```
+
+Horizon restarts the worker process when a limit is reached. `maxJobs` and `maxTime` are off by default, as with `queue:work`.
 
 ## Detection
 
@@ -1757,7 +2113,7 @@ ps aux | grep 'queue:work' | awk '{ printf "%s\t%.1f MB\n", $11, $6/1024 }'
 
 If any active worker is using > 500MB, recycling is overdue.
 
-Reference: [Laravel 13 — Queues: Processing a Specified Number of Jobs](https://laravel.com/docs/13.x/queues#the-queue-work-command) · [Laravel 13 — Queues: Resource Considerations](https://laravel.com/docs/13.x/queues#queue-workers-and-deployment)
+Reference: [Laravel 13 — Queues: Processing a Specified Number of Jobs](https://laravel.com/docs/13.x/queues#processing-a-specified-number-of-jobs) · [Laravel 13 — Queues: Resource Considerations](https://laravel.com/docs/13.x/queues#resource-considerations) · [Laravel 13 — Horizon: Other Worker Options](https://laravel.com/docs/13.x/horizon#other-worker-options)
 
 ---
 
@@ -1844,7 +2200,7 @@ $batch = Bus::batch(
     Log::error('CSV batch failed', ['batch_id' => $batch->id, 'error' => $e->getMessage()]);
  })
  ->finally(function (Batch $batch) {
-    // Always called — success or failure
+    // Called once every job has run — succeeded or failed
     Storage::delete($file->path);
  })
  ->onQueue('imports')
@@ -1853,7 +2209,7 @@ $batch = Bus::batch(
 return ['batch_id' => $batch->id];   // give the user a way to poll progress
 ```
 
-By default, **a single failure cancels the rest of the batch.** Use `allowFailures()` to keep going (see next rule).
+By default, **the first failure marks the batch as cancelled.** Jobs already queued still run unless they check `$this->batch()->cancelled()` or use the `SkipIfBatchCancelled` middleware, and `then` fires only when every job succeeded. Use `allowFailures()` to keep the batch from being cancelled (see [`bus-batch-failure-handling`](bus-batch-failure-handling.md)).
 
 ## Mixing them — chain that contains batches
 
@@ -1920,32 +2276,55 @@ Reference: [Laravel 13 — Queues: Job Chaining](https://laravel.com/docs/13.x/q
 
 ## Batch Failure Handling — allowFailures() and Callbacks
 
-**Impact: HIGH (Default batch behaviour cancels remaining jobs on first failure; allowFailures() keeps them running)**
+**Impact: HIGH (A failure cancels the batch but queued jobs still run unless they check; then() never fires once any job has failed)**
 
-`Bus::batch` has an opinion about failures: **by default, a single job failure cancels the rest of the batch.** Any unstarted jobs in the batch are silently dropped; in-flight jobs complete but don't trigger further dispatches.
+`Bus::batch` has an opinion about failures: **by default, the first job failure marks the batch as cancelled.** Cancelling is only a flag. Jobs already on the queue are **still picked up and run** — they stop early only if they check `$this->batch()->cancelled()` or use the `SkipIfBatchCancelled` middleware.
 
-For a "process these 1000 CSV rows" batch where one row failing shouldn't stop the other 999, that default is wrong. Use `allowFailures()`.
+`allowFailures()` turns that off: a failure no longer marks the batch cancelled. It does **not** change when the callbacks fire:
 
-For a "create these 3 resources" batch where if any fails, the others are pointless, the default IS right.
+| Callback | Fires when |
+|---|---|
+| `then` | Every job in the batch has **succeeded** (`pendingJobs === 0`). A failed job stays counted as pending, so after any failure `then` does not fire — with or without `allowFailures()` — unless the failed job is retried and succeeds |
+| `catch` | The **first** job failure — with or without `allowFailures()` |
+| `allowFailures(fn)` | **Every** job failure (closure passed to `allowFailures`) |
+| `finally` | Every job has run once, succeeded or failed (`pendingJobs - failedJobs === 0`) |
+| `progress` | Each successful job (and each failure when `allowFailures()` is set) |
 
-## Default: fail-fast
+For a "process these 1000 CSV rows" batch where one row failing shouldn't stop the other 999, use `allowFailures()` and report in `finally`. For a "create these 3 resources" batch where if any fails the others are pointless, keep the default — and make the jobs skip once the batch is cancelled.
+
+## Default: fail-fast (with jobs that actually stop)
 
 ```php
-// ✅ Fail-fast: if one job fails, cancel the rest
+// ✅ Fail-fast: the first failure cancels the batch; the jobs skip once it is cancelled
+
+use Illuminate\Bus\Batchable;
+use Illuminate\Queue\Middleware\SkipIfBatchCancelled;
+
+class ReserveInventory implements ShouldQueue
+{
+    use Batchable, Queueable;
+
+    public function middleware(): array
+    {
+        return [new SkipIfBatchCancelled];   // without this, the job still runs after a cancel
+    }
+
+    public function handle(): void { /* … */ }
+}
 
 Bus::batch([
     new CreateOrderRecord($data),
     new ReserveInventory($data),
     new ChargePayment($data),
 ])->catch(function (Batch $batch, Throwable $e) {
-    // Triggered on the FIRST failure; remaining jobs cancelled
+    // First failure; the batch is now cancelled
     OrderFlow::rollback($data);
 })->dispatch();
 ```
 
-Right call here: you don't want `ChargePayment` to run if `ReserveInventory` failed.
+Jobs in a batch run in parallel, so `ChargePayment` may already be running when `ReserveInventory` fails. If the order matters, chain them instead (see [`bus-batch-vs-chain`](bus-batch-vs-chain.md)).
 
-## allowFailures(): keep going
+## allowFailures(): keep going, report in `finally`
 
 ```php
 // ✅ Resilient batch: one row failing doesn't stop the import
@@ -1953,20 +2332,23 @@ Right call here: you don't want `ChargePayment` to run if `ReserveInventory` fai
 $batch = Bus::batch(
     $rows->map(fn ($row) => new ImportCsvRow($row))
 )->name('CSV import')
- ->allowFailures()                            // ← critical
- ->then(function (Batch $batch) {
-    // All processed (some may have failed)
-    $report = "Imported {$batch->processedJobs()} / {$batch->totalJobs}; failed: {$batch->failedJobs}";
+ ->allowFailures(function (Batch $batch, Throwable $e) {
+    Log::warning('CSV row failed', ['batch' => $batch->id, 'error' => $e->getMessage()]);
+ })
+ ->finally(function (Batch $batch) {
+    // Runs once every row has run, even when some failed (then() would not)
+    $succeeded = $batch->totalJobs - $batch->pendingJobs;
+    $report = "Imported {$succeeded} / {$batch->totalJobs}; failed: {$batch->failedJobs}";
     Mail::to($user)->send(new CsvImportReport($report));
  })
  ->dispatch();
 ```
 
 `allowFailures()` semantics:
-- Failed jobs go to `failed_jobs` (same as a normal job failure)
-- The batch's `then` callback fires when all jobs have either succeeded OR failed
-- The batch's `catch` callback NEVER fires (since failures are allowed)
-- `$batch->failedJobs` and `$batch->processedJobs()` show the split
+- Failed jobs go to `failed_jobs` (same as a normal job failure); `queue:retry-batch {id}` retries them
+- The batch is not marked cancelled, so the other jobs run normally
+- `then` fires only if every job ends up succeeding; use `finally` for "the batch is done"
+- `catch` still fires on the first failure; the `allowFailures(fn)` closure fires on each failure
 
 ## Querying batch state
 
@@ -1975,28 +2357,31 @@ For UI / monitoring:
 ```php
 $batch = Bus::findBatch($batchId);
 
-$batch->pendingJobs;         // not yet processed
 $batch->totalJobs;           // total count
-$batch->processedJobs();     // pendingJobs done (success + fail)
+$batch->pendingJobs;         // not yet succeeded (failed jobs stay counted here)
 $batch->failedJobs;          // count of failures
-$batch->progress();          // 0-100 percentage
-$batch->finished();          // bool: all jobs processed
-$batch->cancelled();         // bool: cancel() was called
+$batch->processedJobs();     // totalJobs - pendingJobs = jobs that succeeded
+$batch->progress();          // 0-100, based on processedJobs()
+$batch->hasFailures();       // bool: failedJobs > 0
+$batch->finished();          // bool: finished_at is set — only when every job succeeded
+$batch->cancelled();         // bool: cancelled (by cancel() or a failure without allowFailures)
 ```
 
-Use this to render a progress page:
+`finished()` and `progress() === 100` are never reached while any job is in `failed_jobs`. A progress page needs its own "done" test:
 
 ```php
 // routes/web.php
 Route::get('/batches/{id}/progress', function (string $id) {
     $batch = Bus::findBatch($id);
     abort_unless($batch, 404);
+
     return [
         'total' => $batch->totalJobs,
-        'done' => $batch->processedJobs(),
+        'succeeded' => $batch->processedJobs(),
         'failed' => $batch->failedJobs,
         'progress' => $batch->progress(),
-        'finished' => $batch->finished(),
+        'done' => $batch->pendingJobs - $batch->failedJobs === 0,   // every job has run once
+        'cancelled' => $batch->cancelled(),
     ];
 });
 ```
@@ -2004,16 +2389,22 @@ Route::get('/batches/{id}/progress', function (string $id) {
 ## Cancelling a batch
 
 ```php
-// Cancel any remaining queued jobs (in-flight jobs still complete)
+// Marks the batch cancelled — queued jobs still run unless they check
 Bus::findBatch($batchId)->cancel();
 
-// In a job, check before starting work
+// In a job, check before starting work…
 public function handle(): void
 {
     if ($this->batch()->cancelled()) {
         return;
     }
     // do the work
+}
+
+// …or let the middleware do it
+public function middleware(): array
+{
+    return [new SkipIfBatchCancelled];
 }
 ```
 
@@ -2022,52 +2413,47 @@ Useful pattern: a user clicks "cancel import" on the progress page, you call `ca
 ## Incorrect — common mistakes
 
 ```php
-// ❌ Using catch but not realising it doesn't fire if allowFailures()
+// ❌ Reporting in then() on a batch that allows failures
 Bus::batch($jobs)
     ->allowFailures()
-    ->catch(function (Batch $batch, Throwable $e) {
-        // NEVER FIRES because allowFailures() is set
-        // (failed jobs go to failed_jobs, but the batch carries on)
+    ->then(function (Batch $batch) {
+        // NEVER FIRES if even one job failed — the report is never sent
     })
     ->dispatch();
 ```
 
 ```php
-// ❌ Forgetting allowFailures on a "best effort" batch
-Bus::batch($csvJobs)->dispatch();   // first failure → remaining cancelled
+// ❌ Expecting cancel() to stop the remaining jobs
+Bus::findBatch($id)->cancel();
+// Jobs without a cancelled() check or SkipIfBatchCancelled keep running to the end.
+```
+
+```php
+// ❌ Forgetting allowFailures on a "best effort" batch whose jobs check cancelled()
+Bus::batch($csvJobs)->dispatch();   // first failure → batch cancelled → remaining rows skip
 // Customer reported one row failed, 5000 others never imported.
 ```
 
 ```php
 // ❌ Trying to "retry the batch" by re-dispatching all jobs
-// Bus::batch doesn't have built-in retry. If you want retry semantics,
-// either:
-//   - Set $tries on the individual jobs (each retries independently)
-//   - Filter for failed jobs after the batch and dispatch a NEW batch with just those
+// Use instead:
+//   - #[Tries] / #[Backoff] on the individual jobs (each retries independently)
+//   - php artisan queue:retry-batch {batch-id} to retry only the failed jobs
 ```
-
-## When the batch's `then` should run
-
-`then` callback fires when:
-- All jobs succeeded (no failures); OR
-- `allowFailures()` is set AND all jobs have completed (some passed, some failed)
-
-`catch` fires when:
-- A job fails AND `allowFailures()` is NOT set (then cancels remaining)
-
-`finally` always fires after `then` or `catch`.
 
 ## Detection
 
 ```bash
-# Batches without explicit failure mode choice — manual review
-grep -rEnA10 'Bus::batch\(' --include='*.php' app/ | grep -B2 -A5 '->dispatch()'
+# Batches: check each for its failure mode and which callback does the reporting
+grep -rEnA10 'Bus::batch\(' --include='*.php' app/ | grep -E 'allowFailures|->then|->catch|->finally'
 
-# Look for batches that DON'T have a callback (then/catch/finally) — fire-and-forget batches
-# are usually fine, but worth checking they're intentional
+# Batchable jobs with no cancelled() check and no SkipIfBatchCancelled
+for f in $(grep -rl 'use Batchable' --include='*.php' app/Jobs/); do
+  grep -qE 'cancelled\(\)|SkipIfBatchCancelled' "$f" || echo "NO CANCEL CHECK: $f"
+done
 ```
 
-Reference: [Laravel 13 — Queues: Allowing Failures](https://laravel.com/docs/13.x/queues#batch-failures) · [Laravel 13 — Queues: Inspecting Batches](https://laravel.com/docs/13.x/queues#inspecting-batches)
+Reference: [Laravel 13 — Queues: Batch Failures](https://laravel.com/docs/13.x/queues#batch-failures) · [Laravel 13 — Queues: Cancelling Batches](https://laravel.com/docs/13.x/queues#cancelling-batches) · [Laravel 13 — Queues: Inspecting Batches](https://laravel.com/docs/13.x/queues#inspecting-batches)
 
 ---
 
@@ -2125,7 +2511,7 @@ User::where('subscribed', true)
 // The chunk job processes its slice
 class SendMarketingEmailChunk implements ShouldQueue
 {
-    use Dispatchable, Queueable;
+    use Queueable;
 
     /** @param int[] $userIds */
     public function __construct(public readonly array $userIds) {}
@@ -2199,13 +2585,14 @@ public function handle(): void
 
 The `whereDoesntHave` filter ensures the email is sent at most once per user per campaign, even if the chunk job retries.
 
-## Don't ship Eloquent collections in the constructor
+## Pass keys for the chunk, query in `handle()`
 
 ```php
-// ❌ Passes a Collection — entire object serialised
+// ⚠️ Works, but the chunk job re-queries every model by key on the worker
+//    (SerializesModels stores the class + keys; relations are not restored for collections)
 new SendMarketingEmailChunk($users);
 
-// ✅ Pass IDs — serialised as int[]
+// ✅ Pass IDs — serialised as int[]; handle() runs one query with exactly the columns and filters it needs
 new SendMarketingEmailChunk(userIds: $users->pluck('id')->all());
 ```
 
@@ -2596,8 +2983,8 @@ Configure `config/horizon.php`:
             'tries' => 3,
         ],
         'supervisor-default' => [
-            'queue' => ['high', 'default', 'low'],
-            'balance' => 'auto',
+            'queue' => ['default', 'low'],
+            'balance' => 'auto',          // scales per queue by load; no strict order between them
             'minProcesses' => 2,
             'maxProcesses' => 12,
             'timeout' => 60,
@@ -2636,29 +3023,27 @@ Horizon spawns its own worker subprocesses based on the config. **Replace** plai
 
 | Strategy | Behaviour | Use when |
 |---|---|---|
-| `simple` | Equal split across queues | Predictable load |
-| `auto` | Dynamically reassign processes based on each queue's wait time | Variable load between queues |
-| `false` | All workers process all queues from `queue` array | Single queue, no priority |
+| `auto` (default) | Scales processes per queue by workload (`autoScalingStrategy`: `time`, `size` or `log`) between `minProcesses` and `maxProcesses`. **Queue order is ignored** — `['high', 'default']` does not put `high` first | Variable load between queues |
+| `simple` | Fixed `processes`, split evenly across the supervisor's queues; no scaling | Predictable load |
+| `false` | Processes the queues **strictly in the order listed** (like `queue:work --queue=high,default`), still scaling the total between `minProcesses` and `maxProcesses` | Strict priority inside one supervisor |
 
-For most production apps with high/default/low: `auto` on the general supervisor, `simple` on the `high`-only supervisor.
+For high/default/low lanes: give `high` its own supervisor (as above) so it always has workers, or use `balance => false` with the queues in priority order. Listing `high` first under `auto` does not prioritise it.
 
 ## Dashboard security
 
-The Horizon dashboard is publicly accessible by default. Lock it down:
+The dashboard lives at `/horizon`. By default it is reachable **only in the `local` environment**. In every other environment, access is decided by the `viewHorizon` gate in `app/Providers/HorizonServiceProvider.php` (published by `horizon:install`) — define who may see it there:
 
 ```php
 // app/Providers/HorizonServiceProvider.php
 protected function gate(): void
 {
-    Gate::define('viewHorizon', function ($user) {
-        return $user->is_admin || in_array($user->email, [
-            'admin@example.com',
-        ]);
+    Gate::define('viewHorizon', function (User $user) {
+        return $user->is_admin;
     });
 }
 ```
 
-In `config/app.php`, register the gate in production.
+No other registration step is needed. If staging or production shows an empty "403" dashboard, the gate is doing its job — add the right users to it rather than loosening the environment check.
 
 ## Tags — for filtering in the dashboard
 
@@ -2667,7 +3052,7 @@ Tag jobs to filter them in the Horizon UI:
 ```php
 class ChargeOrder implements ShouldQueue
 {
-    use Dispatchable, Queueable;
+    use Queueable;
 
     public function __construct(public readonly int $orderId) {}
 
@@ -2695,7 +3080,7 @@ grep -nH 'horizon\b' /etc/supervisor/conf.d/*.conf supervisor*.conf 2>/dev/null
 # Plain queue:work running alongside Horizon → both compete; jobs run twice
 ```
 
-Reference: [Laravel 13 — Horizon Introduction](https://laravel.com/docs/13.x/horizon) · [Laravel 13 — Horizon: Balancing Strategies](https://laravel.com/docs/13.x/horizon#balancing-strategies)
+Reference: [Laravel 13 — Horizon Introduction](https://laravel.com/docs/13.x/horizon) · [Laravel 13 — Horizon: Dashboard Authorization](https://laravel.com/docs/13.x/horizon#dashboard-authorization) · [Laravel 13 — Horizon: Balancing Strategies](https://laravel.com/docs/13.x/horizon#balancing-strategies) · [Laravel 13 — Horizon: Queue Priorities and Auto Balancing](https://laravel.com/docs/13.x/horizon#auto-queue-priorities)
 
 ---
 

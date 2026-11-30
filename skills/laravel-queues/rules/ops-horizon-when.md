@@ -60,8 +60,8 @@ Configure `config/horizon.php`:
             'tries' => 3,
         ],
         'supervisor-default' => [
-            'queue' => ['high', 'default', 'low'],
-            'balance' => 'auto',
+            'queue' => ['default', 'low'],
+            'balance' => 'auto',          // scales per queue by load; no strict order between them
             'minProcesses' => 2,
             'maxProcesses' => 12,
             'timeout' => 60,
@@ -100,29 +100,27 @@ Horizon spawns its own worker subprocesses based on the config. **Replace** plai
 
 | Strategy | Behaviour | Use when |
 |---|---|---|
-| `simple` | Equal split across queues | Predictable load |
-| `auto` | Dynamically reassign processes based on each queue's wait time | Variable load between queues |
-| `false` | All workers process all queues from `queue` array | Single queue, no priority |
+| `auto` (default) | Scales processes per queue by workload (`autoScalingStrategy`: `time`, `size` or `log`) between `minProcesses` and `maxProcesses`. **Queue order is ignored** — `['high', 'default']` does not put `high` first | Variable load between queues |
+| `simple` | Fixed `processes`, split evenly across the supervisor's queues; no scaling | Predictable load |
+| `false` | Processes the queues **strictly in the order listed** (like `queue:work --queue=high,default`), still scaling the total between `minProcesses` and `maxProcesses` | Strict priority inside one supervisor |
 
-For most production apps with high/default/low: `auto` on the general supervisor, `simple` on the `high`-only supervisor.
+For high/default/low lanes: give `high` its own supervisor (as above) so it always has workers, or use `balance => false` with the queues in priority order. Listing `high` first under `auto` does not prioritise it.
 
 ## Dashboard security
 
-The Horizon dashboard is publicly accessible by default. Lock it down:
+The dashboard lives at `/horizon`. By default it is reachable **only in the `local` environment**. In every other environment, access is decided by the `viewHorizon` gate in `app/Providers/HorizonServiceProvider.php` (published by `horizon:install`) — define who may see it there:
 
 ```php
 // app/Providers/HorizonServiceProvider.php
 protected function gate(): void
 {
-    Gate::define('viewHorizon', function ($user) {
-        return $user->is_admin || in_array($user->email, [
-            'admin@example.com',
-        ]);
+    Gate::define('viewHorizon', function (User $user) {
+        return $user->is_admin;
     });
 }
 ```
 
-In `config/app.php`, register the gate in production.
+No other registration step is needed. If staging or production shows an empty "403" dashboard, the gate is doing its job — add the right users to it rather than loosening the environment check.
 
 ## Tags — for filtering in the dashboard
 
@@ -131,7 +129,7 @@ Tag jobs to filter them in the Horizon UI:
 ```php
 class ChargeOrder implements ShouldQueue
 {
-    use Dispatchable, Queueable;
+    use Queueable;
 
     public function __construct(public readonly int $orderId) {}
 
@@ -159,4 +157,4 @@ grep -nH 'horizon\b' /etc/supervisor/conf.d/*.conf supervisor*.conf 2>/dev/null
 # Plain queue:work running alongside Horizon → both compete; jobs run twice
 ```
 
-Reference: [Laravel 13 — Horizon Introduction](https://laravel.com/docs/13.x/horizon) · [Laravel 13 — Horizon: Balancing Strategies](https://laravel.com/docs/13.x/horizon#balancing-strategies)
+Reference: [Laravel 13 — Horizon Introduction](https://laravel.com/docs/13.x/horizon) · [Laravel 13 — Horizon: Dashboard Authorization](https://laravel.com/docs/13.x/horizon#dashboard-authorization) · [Laravel 13 — Horizon: Balancing Strategies](https://laravel.com/docs/13.x/horizon#balancing-strategies) · [Laravel 13 — Horizon: Queue Priorities and Auto Balancing](https://laravel.com/docs/13.x/horizon#auto-queue-priorities)

@@ -87,7 +87,7 @@ $batch = Bus::batch(
     Log::error('CSV batch failed', ['batch_id' => $batch->id, 'error' => $e->getMessage()]);
  })
  ->finally(function (Batch $batch) {
-    // Always called — success or failure
+    // Called once every job has run — succeeded or failed
     Storage::delete($file->path);
  })
  ->onQueue('imports')
@@ -96,7 +96,7 @@ $batch = Bus::batch(
 return ['batch_id' => $batch->id];   // give the user a way to poll progress
 ```
 
-By default, **a single failure cancels the rest of the batch.** Use `allowFailures()` to keep going (see next rule).
+By default, **the first failure marks the batch as cancelled.** Jobs already queued still run unless they check `$this->batch()->cancelled()` or use the `SkipIfBatchCancelled` middleware, and `then` fires only when every job succeeded. Use `allowFailures()` to keep the batch from being cancelled (see [`bus-batch-failure-handling`](bus-batch-failure-handling.md)).
 
 ## Mixing them — chain that contains batches
 

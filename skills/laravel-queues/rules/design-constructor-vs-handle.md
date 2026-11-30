@@ -28,7 +28,7 @@ The constructor's job: **store primitive args for `handle()` to use.** Nothing e
 
 class GenerateInvoicePdf implements ShouldQueue
 {
-    use Dispatchable, Queueable;
+    use Queueable;
 
     public readonly string $pdfUrl;
 
@@ -63,7 +63,7 @@ class GenerateInvoicePdf implements ShouldQueue
 
 class GenerateInvoicePdf implements ShouldQueue
 {
-    use Dispatchable, Queueable;
+    use Queueable;
 
     public function __construct(public readonly int $invoiceId) {}
 

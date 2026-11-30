@@ -20,7 +20,7 @@ When a job exhausts all `$tries` (or hits `$maxExceptions`), Laravel writes the 
 
 class ChargeOrder implements ShouldQueue
 {
-    use Dispatchable, Queueable;
+    use Queueable;
 
     public int $tries = 5;
 
@@ -53,7 +53,7 @@ class ChargeOrder implements ShouldQueue
 
 class ChargeOrder implements ShouldQueue
 {
-    use Dispatchable, Queueable;
+    use Queueable;
 
     public int $tries = 5;
 

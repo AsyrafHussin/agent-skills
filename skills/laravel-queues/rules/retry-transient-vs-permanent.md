@@ -13,9 +13,11 @@ Not all failures deserve a retry. A failed `findOrFail` (the row was deleted) wo
 
 The job's `handle()` method should distinguish:
 
-- **Transient** — release with delay (`$this->release(60)`) so the job sits in the queue and tries again later
-- **Permanent** — throw (let the job hit `failed()`); future retries can't help
-- **Rate-limited** — release with the Retry-After value if the upstream told you when to come back
+- **Transient, unknown duration** — throw; the worker releases the job and `#[Backoff]` sets the delay until the next attempt
+- **Transient, known wait** — `$this->release($seconds)` (e.g. the upstream's Retry-After) so the job comes back when it can succeed
+- **Permanent** — `$this->fail($e)` so the job goes to `failed_jobs` now; a plain `throw` is retried until `$tries` runs out
+
+Both `throw` and `release()` consume an attempt. Size `#[Tries]` for the number of releases you expect.
 
 ## The three responses
 
@@ -30,11 +32,12 @@ public function handle(StripeGateway $stripe): void
     } catch (CardException $e) {
         // ✅ PERMANENT — card declined, no retry will help
         $order->markCardDeclined($e->getStripeCode());
-        throw $e;                       // → failed_jobs after one attempt
+        $this->fail($e);                // → failed_jobs now, failed() is called
+        return;
     } catch (RateLimitException $e) {
-        // ✅ RATE LIMITED — release with the delay Stripe asked for
+        // ✅ RATE LIMITED — release with the delay the provider asked for
         $this->release($e->retryAfterSeconds());
-        return;                         // job stays in queue, doesn't count against $tries (in Redis driver)
+        return;                         // back on the queue after the delay; this still uses one attempt
     } catch (ConnectException $e) {
         // ✅ TRANSIENT — network error, retry with backoff
         throw $e;                       // → counts as an attempt; #[Backoff] kicks in
@@ -48,14 +51,45 @@ public function handle(StripeGateway $stripe): void
 
 | Action | Effect on `$tries` count | When to use |
 |---|---|---|
-| `$this->release($seconds)` | Does NOT count as an attempt; job stays in queue with delay | Rate-limited; you know it'll work later; want to avoid burning attempts |
-| `throw $e` | Counts as an attempt; `#[Backoff]` applies between this attempt and next | Transient error of unknown duration; want exponential backoff |
+| `$this->release($seconds)` | Counts as an attempt; job is back on the queue after `$seconds` | Rate-limited; you know when it will work |
+| `$this->releaseUsingBackoff()` | Counts as an attempt; delay taken from the job's `#[Backoff]` for this attempt | Polling (e.g. "still pending") with the job's own backoff |
+| `throw $e` | Counts as an attempt (and as an exception for `#[MaxExceptions]`); `#[Backoff]` applies; retried until `$tries` runs out | Transient error of unknown duration |
 | `$this->fail($e)` | Job moves straight to `failed_jobs`, `failed()` called | Permanent failure; don't waste more attempts |
 
 **Quick mental model:**
 - **You know how long to wait** → `release($seconds)`
 - **You don't know how long** → `throw`
-- **It will never succeed** → `fail($e)` or `throw` a domain exception that you understand to be permanent in `failed()`
+- **It will never succeed** → `$this->fail($e)`, or let it throw and stop retries for that exception type with `FailOnException` middleware or `dontRetry()`
+
+## Stopping retries for permanent exception types
+
+Instead of try/catch in every job, list the exception types that must never be retried:
+
+```php
+// ✅ Per job: FailOnException middleware
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Queue\Middleware\FailOnException;
+
+public function middleware(): array
+{
+    return [new FailOnException([AuthorizationException::class, CardException::class])];
+}
+```
+
+```php
+// ✅ App-wide: bootstrap/app.php
+use Illuminate\Foundation\Configuration\Exceptions;
+
+->withExceptions(function (Exceptions $exceptions): void {
+    $exceptions->dontRetry([
+        CardException::class,
+    ]);
+
+    $exceptions->dontRetryWhen(function (InvoiceException $e) {
+        return $e->isPermanent();
+    });
+})
+```
 
 ## Incorrect
 
@@ -115,8 +149,10 @@ For HTTP via `Http::*`:
 
 For database:
 - `QueryException` with deadlock / lock-wait → **transient**, throw
-- `QueryException` with constraint violation → **permanent**, throw (and check your dispatch site)
-- `ModelNotFoundException` → **permanent** (row gone; nothing to retry)
+- `QueryException` with constraint violation → **permanent**, `fail($e)` (and check your dispatch site)
+- `ModelNotFoundException` → **permanent** (row gone; nothing to retry) — `#[DeleteWhenMissingModels]` if a missing model is expected
+
+For every **permanent** case: `$this->fail($e)`, `FailOnException`, or `dontRetry()` — a plain `throw` is retried until `$tries` runs out.
 
 ## Detection
 
@@ -131,4 +167,4 @@ grep -rEnB1 'this->release\(' --include='*.php' app/Jobs/
 grep -rEnH '\bsleep\(' --include='*.php' app/Jobs/
 ```
 
-Reference: [Laravel 13 — Queues: Releasing a Job](https://laravel.com/docs/13.x/queues#error-handling) · [Laravel 13 — Queues: Manually Failing a Job](https://laravel.com/docs/13.x/queues#error-handling)
+Reference: [Laravel 13 — Queues: Max Attempts](https://laravel.com/docs/13.x/queues#max-attempts) · [Laravel 13 — Queues: Manually Releasing a Job](https://laravel.com/docs/13.x/queues#manually-releasing-a-job) · [Laravel 13 — Queues: Manually Failing a Job](https://laravel.com/docs/13.x/queues#manually-failing-a-job) · [Laravel 13 — Queues: Stopping Retries by Exception](https://laravel.com/docs/13.x/queues#stopping-retries-by-exception) · [Laravel 13 — Queues: Failing Jobs on Specific Exceptions](https://laravel.com/docs/13.x/queues#fail-jobs-on-exceptions)

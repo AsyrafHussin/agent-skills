@@ -1,38 +1,61 @@
 ---
 title: Batch Failure Handling — allowFailures() and Callbacks
 impact: HIGH
-impactDescription: "Default batch behaviour cancels remaining jobs on first failure; allowFailures() keeps them running"
+impactDescription: "A failure cancels the batch but queued jobs still run unless they check; then() never fires once any job has failed"
 tags: bus, batching, failure-handling
 ---
 
 ## Batch Failure Handling — allowFailures() and Callbacks
 
-**Impact: HIGH (Default batch behaviour cancels remaining jobs on first failure; allowFailures() keeps them running)**
+**Impact: HIGH (A failure cancels the batch but queued jobs still run unless they check; then() never fires once any job has failed)**
 
-`Bus::batch` has an opinion about failures: **by default, a single job failure cancels the rest of the batch.** Any unstarted jobs in the batch are silently dropped; in-flight jobs complete but don't trigger further dispatches.
+`Bus::batch` has an opinion about failures: **by default, the first job failure marks the batch as cancelled.** Cancelling is only a flag. Jobs already on the queue are **still picked up and run** — they stop early only if they check `$this->batch()->cancelled()` or use the `SkipIfBatchCancelled` middleware.
 
-For a "process these 1000 CSV rows" batch where one row failing shouldn't stop the other 999, that default is wrong. Use `allowFailures()`.
+`allowFailures()` turns that off: a failure no longer marks the batch cancelled. It does **not** change when the callbacks fire:
 
-For a "create these 3 resources" batch where if any fails, the others are pointless, the default IS right.
+| Callback | Fires when |
+|---|---|
+| `then` | Every job in the batch has **succeeded** (`pendingJobs === 0`). A failed job stays counted as pending, so after any failure `then` does not fire — with or without `allowFailures()` — unless the failed job is retried and succeeds |
+| `catch` | The **first** job failure — with or without `allowFailures()` |
+| `allowFailures(fn)` | **Every** job failure (closure passed to `allowFailures`) |
+| `finally` | Every job has run once, succeeded or failed (`pendingJobs - failedJobs === 0`) |
+| `progress` | Each successful job (and each failure when `allowFailures()` is set) |
 
-## Default: fail-fast
+For a "process these 1000 CSV rows" batch where one row failing shouldn't stop the other 999, use `allowFailures()` and report in `finally`. For a "create these 3 resources" batch where if any fails the others are pointless, keep the default — and make the jobs skip once the batch is cancelled.
+
+## Default: fail-fast (with jobs that actually stop)
 
 ```php
-// ✅ Fail-fast: if one job fails, cancel the rest
+// ✅ Fail-fast: the first failure cancels the batch; the jobs skip once it is cancelled
+
+use Illuminate\Bus\Batchable;
+use Illuminate\Queue\Middleware\SkipIfBatchCancelled;
+
+class ReserveInventory implements ShouldQueue
+{
+    use Batchable, Queueable;
+
+    public function middleware(): array
+    {
+        return [new SkipIfBatchCancelled];   // without this, the job still runs after a cancel
+    }
+
+    public function handle(): void { /* … */ }
+}
 
 Bus::batch([
     new CreateOrderRecord($data),
     new ReserveInventory($data),
     new ChargePayment($data),
 ])->catch(function (Batch $batch, Throwable $e) {
-    // Triggered on the FIRST failure; remaining jobs cancelled
+    // First failure; the batch is now cancelled
     OrderFlow::rollback($data);
 })->dispatch();
 ```
 
-Right call here: you don't want `ChargePayment` to run if `ReserveInventory` failed.
+Jobs in a batch run in parallel, so `ChargePayment` may already be running when `ReserveInventory` fails. If the order matters, chain them instead (see [`bus-batch-vs-chain`](bus-batch-vs-chain.md)).
 
-## allowFailures(): keep going
+## allowFailures(): keep going, report in `finally`
 
 ```php
 // ✅ Resilient batch: one row failing doesn't stop the import
@@ -40,20 +63,23 @@ Right call here: you don't want `ChargePayment` to run if `ReserveInventory` fai
 $batch = Bus::batch(
     $rows->map(fn ($row) => new ImportCsvRow($row))
 )->name('CSV import')
- ->allowFailures()                            // ← critical
- ->then(function (Batch $batch) {
-    // All processed (some may have failed)
-    $report = "Imported {$batch->processedJobs()} / {$batch->totalJobs}; failed: {$batch->failedJobs}";
+ ->allowFailures(function (Batch $batch, Throwable $e) {
+    Log::warning('CSV row failed', ['batch' => $batch->id, 'error' => $e->getMessage()]);
+ })
+ ->finally(function (Batch $batch) {
+    // Runs once every row has run, even when some failed (then() would not)
+    $succeeded = $batch->totalJobs - $batch->pendingJobs;
+    $report = "Imported {$succeeded} / {$batch->totalJobs}; failed: {$batch->failedJobs}";
     Mail::to($user)->send(new CsvImportReport($report));
  })
  ->dispatch();
 ```
 
 `allowFailures()` semantics:
-- Failed jobs go to `failed_jobs` (same as a normal job failure)
-- The batch's `then` callback fires when all jobs have either succeeded OR failed
-- The batch's `catch` callback NEVER fires (since failures are allowed)
-- `$batch->failedJobs` and `$batch->processedJobs()` show the split
+- Failed jobs go to `failed_jobs` (same as a normal job failure); `queue:retry-batch {id}` retries them
+- The batch is not marked cancelled, so the other jobs run normally
+- `then` fires only if every job ends up succeeding; use `finally` for "the batch is done"
+- `catch` still fires on the first failure; the `allowFailures(fn)` closure fires on each failure
 
 ## Querying batch state
 
@@ -62,28 +88,31 @@ For UI / monitoring:
 ```php
 $batch = Bus::findBatch($batchId);
 
-$batch->pendingJobs;         // not yet processed
 $batch->totalJobs;           // total count
-$batch->processedJobs();     // pendingJobs done (success + fail)
+$batch->pendingJobs;         // not yet succeeded (failed jobs stay counted here)
 $batch->failedJobs;          // count of failures
-$batch->progress();          // 0-100 percentage
-$batch->finished();          // bool: all jobs processed
-$batch->cancelled();         // bool: cancel() was called
+$batch->processedJobs();     // totalJobs - pendingJobs = jobs that succeeded
+$batch->progress();          // 0-100, based on processedJobs()
+$batch->hasFailures();       // bool: failedJobs > 0
+$batch->finished();          // bool: finished_at is set — only when every job succeeded
+$batch->cancelled();         // bool: cancelled (by cancel() or a failure without allowFailures)
 ```
 
-Use this to render a progress page:
+`finished()` and `progress() === 100` are never reached while any job is in `failed_jobs`. A progress page needs its own "done" test:
 
 ```php
 // routes/web.php
 Route::get('/batches/{id}/progress', function (string $id) {
     $batch = Bus::findBatch($id);
     abort_unless($batch, 404);
+
     return [
         'total' => $batch->totalJobs,
-        'done' => $batch->processedJobs(),
+        'succeeded' => $batch->processedJobs(),
         'failed' => $batch->failedJobs,
         'progress' => $batch->progress(),
-        'finished' => $batch->finished(),
+        'done' => $batch->pendingJobs - $batch->failedJobs === 0,   // every job has run once
+        'cancelled' => $batch->cancelled(),
     ];
 });
 ```
@@ -91,16 +120,22 @@ Route::get('/batches/{id}/progress', function (string $id) {
 ## Cancelling a batch
 
 ```php
-// Cancel any remaining queued jobs (in-flight jobs still complete)
+// Marks the batch cancelled — queued jobs still run unless they check
 Bus::findBatch($batchId)->cancel();
 
-// In a job, check before starting work
+// In a job, check before starting work…
 public function handle(): void
 {
     if ($this->batch()->cancelled()) {
         return;
     }
     // do the work
+}
+
+// …or let the middleware do it
+public function middleware(): array
+{
+    return [new SkipIfBatchCancelled];
 }
 ```
 
@@ -109,49 +144,44 @@ Useful pattern: a user clicks "cancel import" on the progress page, you call `ca
 ## Incorrect — common mistakes
 
 ```php
-// ❌ Using catch but not realising it doesn't fire if allowFailures()
+// ❌ Reporting in then() on a batch that allows failures
 Bus::batch($jobs)
     ->allowFailures()
-    ->catch(function (Batch $batch, Throwable $e) {
-        // NEVER FIRES because allowFailures() is set
-        // (failed jobs go to failed_jobs, but the batch carries on)
+    ->then(function (Batch $batch) {
+        // NEVER FIRES if even one job failed — the report is never sent
     })
     ->dispatch();
 ```
 
 ```php
-// ❌ Forgetting allowFailures on a "best effort" batch
-Bus::batch($csvJobs)->dispatch();   // first failure → remaining cancelled
+// ❌ Expecting cancel() to stop the remaining jobs
+Bus::findBatch($id)->cancel();
+// Jobs without a cancelled() check or SkipIfBatchCancelled keep running to the end.
+```
+
+```php
+// ❌ Forgetting allowFailures on a "best effort" batch whose jobs check cancelled()
+Bus::batch($csvJobs)->dispatch();   // first failure → batch cancelled → remaining rows skip
 // Customer reported one row failed, 5000 others never imported.
 ```
 
 ```php
 // ❌ Trying to "retry the batch" by re-dispatching all jobs
-// Bus::batch doesn't have built-in retry. If you want retry semantics,
-// either:
-//   - Set $tries on the individual jobs (each retries independently)
-//   - Filter for failed jobs after the batch and dispatch a NEW batch with just those
+// Use instead:
+//   - #[Tries] / #[Backoff] on the individual jobs (each retries independently)
+//   - php artisan queue:retry-batch {batch-id} to retry only the failed jobs
 ```
-
-## When the batch's `then` should run
-
-`then` callback fires when:
-- All jobs succeeded (no failures); OR
-- `allowFailures()` is set AND all jobs have completed (some passed, some failed)
-
-`catch` fires when:
-- A job fails AND `allowFailures()` is NOT set (then cancels remaining)
-
-`finally` always fires after `then` or `catch`.
 
 ## Detection
 
 ```bash
-# Batches without explicit failure mode choice — manual review
-grep -rEnA10 'Bus::batch\(' --include='*.php' app/ | grep -B2 -A5 '->dispatch()'
+# Batches: check each for its failure mode and which callback does the reporting
+grep -rEnA10 'Bus::batch\(' --include='*.php' app/ | grep -E 'allowFailures|->then|->catch|->finally'
 
-# Look for batches that DON'T have a callback (then/catch/finally) — fire-and-forget batches
-# are usually fine, but worth checking they're intentional
+# Batchable jobs with no cancelled() check and no SkipIfBatchCancelled
+for f in $(grep -rl 'use Batchable' --include='*.php' app/Jobs/); do
+  grep -qE 'cancelled\(\)|SkipIfBatchCancelled' "$f" || echo "NO CANCEL CHECK: $f"
+done
 ```
 
-Reference: [Laravel 13 — Queues: Allowing Failures](https://laravel.com/docs/13.x/queues#batch-failures) · [Laravel 13 — Queues: Inspecting Batches](https://laravel.com/docs/13.x/queues#inspecting-batches)
+Reference: [Laravel 13 — Queues: Batch Failures](https://laravel.com/docs/13.x/queues#batch-failures) · [Laravel 13 — Queues: Cancelling Batches](https://laravel.com/docs/13.x/queues#cancelling-batches) · [Laravel 13 — Queues: Inspecting Batches](https://laravel.com/docs/13.x/queues#inspecting-batches)
