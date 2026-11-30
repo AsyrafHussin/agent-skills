@@ -58,6 +58,48 @@ npx skills remove            # Remove installed skills
 npx skills update            # Update all skills to latest
 ```
 
+### Using with Laravel Boost
+
+[Laravel Boost](https://laravel.com/docs/boost) ships two skills with the same names as skills in this repo: `laravel-best-practices` and `testing-best-practices`. Both tools install a skill into a folder named after it (for Claude Code, `.claude/skills/<name>/`), so whichever runs last, `npx skills add` / `update` or `php artisan boost:install` / `boost:update`, overwrites the other. The other 23 skills here do not clash.
+
+Pick one of these (each was tested with Laravel 13 and Boost 2.10):
+
+**1. Keep both: install ours under another name.** The renamed skills survive `boost:update`, and `npx skills update` keeps the new names.
+
+```bash
+npx skills add AsyrafHussin/agent-skills --skill laravel-best-practices --rename laravel-13-patterns
+npx skills add AsyrafHussin/agent-skills --skill testing-best-practices --rename ts-testing-best-practices
+```
+
+**2. Use ours instead of Boost's.** Follow this order: if ours is installed before the first `boost:update` after excluding, that update deletes it (Boost removes the skills it stops tracking).
+
+```bash
+php artisan vendor:publish --tag=boost-config   # config/boost.php is not published by default
+```
+
+```php
+// config/boost.php
+'skills' => [
+    'exclude' => ['laravel-best-practices', 'testing-best-practices'],
+],
+```
+
+```bash
+php artisan boost:update        # removes Boost's copies
+npx skills add AsyrafHussin/agent-skills --skill laravel-best-practices --skill testing-best-practices
+```
+
+**3. Make ours Boost's override.** Boost uses a skill in `.ai/skills/<name>/` in place of its built-in one with the same name, and links `.claude/skills/<name>` to it.
+
+```bash
+git clone --depth 1 https://github.com/AsyrafHussin/agent-skills /tmp/agent-skills
+mkdir -p .ai/skills
+cp -R /tmp/agent-skills/skills/laravel-best-practices /tmp/agent-skills/skills/testing-best-practices .ai/skills/
+php artisan boost:update
+```
+
+`npx skills update` does not refresh `.ai/skills`; copy the folders again to update them.
+
 ## Available Skills
 
 ### [laravel-best-practices](skills/laravel-best-practices)
@@ -69,6 +111,8 @@ Laravel 13 conventions and architecture. Contains 32 rules across 7 categories, 
 ```bash
 npx skills add AsyrafHussin/agent-skills --skill laravel-best-practices
 ```
+
+Using Laravel Boost? See [Using with Laravel Boost](#using-with-laravel-boost): Boost ships a skill with the same name.
 
 ---
 
@@ -304,6 +348,8 @@ Unit, integration, and E2E testing with TypeScript and Vitest 5 (MSW 3, Testing 
 ```bash
 npx skills add AsyrafHussin/agent-skills --skill testing-best-practices
 ```
+
+Using Laravel Boost? See [Using with Laravel Boost](#using-with-laravel-boost): Boost ships a skill with the same name.
 
 ---
 
