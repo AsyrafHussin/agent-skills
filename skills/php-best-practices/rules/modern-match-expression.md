@@ -88,7 +88,7 @@ function getHttpStatusCategory(int $code): string
 function getDiscount(string $customerType): float
 {
     return match ($customerType) {
-        'premium', 'vip', 'gold' => 0.20,
+        'premium', 'vip', 'enterprise' => 0.20,
         'silver', 'regular' => 0.10,
         'new' => 0.05,
         default => 0.0,
