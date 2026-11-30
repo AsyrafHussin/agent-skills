@@ -219,7 +219,9 @@ function TodoStats() {
   )
 }
 
-// Or use useShallow for shallow comparison of objects (Zustand v5+)
+// Or select an object with useShallow. Zustand v5 needs it for any selector
+// that returns a new object or array, or the component re-renders in a loop
+// (useShallow exists since v4.4.2; v5 removed the old equality-function argument)
 import { useShallow } from 'zustand/shallow'
 
 function TodoStats() {

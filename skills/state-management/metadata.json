@@ -1,8 +1,8 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "organization": "State Management Patterns",
-  "date": "March 2026",
-  "abstract": "Comprehensive guide for TanStack Query v5 and Zustand v5 state management patterns, designed for AI agents and LLMs. Contains 26+ rules across 6 categories, prioritized by impact from critical (query fundamentals, mutations, stores) to medium (advanced patterns, caching strategies). All patterns verified against v5 APIs including gcTime, placeholderData, useSuspenseQuery, and useShallow. Covers server state with TanStack Query (data fetching, caching, mutations, optimistic updates) and client state with Zustand (stores, secure persistence, selectors). Security: never persist auth tokens to localStorage — use HttpOnly cookies. Optimized for automated refactoring and state management best practices.",
+  "date": "November 2026",
+  "abstract": "Comprehensive guide for TanStack Query v5 and Zustand v5 state management patterns, designed for AI agents and LLMs. Contains 27 rules across 5 categories, prioritized by impact from critical (query fundamentals, mutations, stores) to high-medium (advanced queries, caching strategies). Targets React 19.x, TypeScript 5.x–7.x, TanStack Query v5 and Zustand v5. All patterns verified against v5 APIs including gcTime, placeholderData, useSuspenseQuery, queryOptions, skipToken, and useShallow. Covers server state with TanStack Query (data fetching, caching, mutations, optimistic updates) and client state with Zustand (stores, secure persistence, selectors). Security: never persist auth tokens to localStorage — use HttpOnly cookies. Optimized for automated refactoring and state management best practices.",
   "references": [
     "https://tanstack.com/query/latest",
     "https://tanstack.com/query/latest/docs/react/overview",
@@ -13,6 +13,8 @@
     "https://tanstack.com/query/latest/docs/react/guides/infinite-queries",
     "https://tanstack.com/query/latest/docs/react/guides/paginated-queries",
     "https://tanstack.com/query/latest/docs/react/devtools",
+    "https://tanstack.com/query/v5/docs/framework/react/guides/query-options",
+    "https://tanstack.com/query/v5/docs/framework/react/guides/migrating-to-v5",
     "https://zustand-demo.pmnd.rs",
     "https://github.com/pmndrs/zustand",
     "https://docs.pmnd.rs/zustand/getting-started/introduction",
@@ -22,28 +24,39 @@
   ],
   "categories": [
     {
-      "name": "React Query Fundamentals",
-      "prefix": "query",
+      "name": "Query Fundamentals",
+      "prefix": "rq",
       "impact": "CRITICAL",
-      "description": "useQuery, query keys, enabled flag, and stale time"
+      "ruleCount": 6,
+      "description": "useQuery, query keys, query functions, enabled, select, queryOptions and skipToken"
     },
     {
-      "name": "Mutations",
-      "prefix": "mutation",
+      "name": "Mutation & Updates",
+      "prefix": "rq",
       "impact": "CRITICAL",
-      "description": "useMutation, optimistic updates, cache invalidation"
+      "ruleCount": 5,
+      "description": "useMutation, callbacks, optimistic updates, variables and side effects"
     },
     {
       "name": "Zustand Stores",
-      "prefix": "store",
+      "prefix": "zs",
       "impact": "CRITICAL",
-      "description": "Store creation, slices, TypeScript, and persistence"
+      "ruleCount": 2,
+      "description": "Store creation, TypeScript, selectors with useShallow, and secure persistence"
     },
     {
-      "name": "Advanced Patterns",
-      "prefix": "advanced",
-      "impact": "MEDIUM",
-      "description": "Infinite queries, paginated queries, prefetching, devtools"
+      "name": "Advanced Queries",
+      "prefix": "rq",
+      "impact": "HIGH",
+      "ruleCount": 6,
+      "description": "Infinite, paginated, dependent and parallel queries, cancellation, suspense"
+    },
+    {
+      "name": "Cache & Performance",
+      "prefix": "rq",
+      "impact": "HIGH-MEDIUM",
+      "ruleCount": 8,
+      "description": "staleTime, gcTime, invalidation, prefetching, retry, placeholder and initial data, refetch"
     }
   ],
   "keyFeatures": [
@@ -53,6 +66,14 @@
     "Query key factories for consistent cache management",
     "TypeScript patterns for type-safe stores and queries",
     "Secure persistence with zustand/middleware (partialize to exclude sensitive data)",
-    "v5 API compatibility: gcTime, placeholderData, useSuspenseQuery, useShallow"
-  ]
+    "v5 API compatibility: gcTime, placeholderData, useSuspenseQuery, queryOptions, skipToken, useShallow"
+  ],
+  "targets": {
+    "react": "19.x",
+    "typescript": "5.x–7.x",
+    "tanstackQuery": "v5",
+    "zustand": "v5"
+  },
+  "rulesTotal": 27,
+  "lastUpdated": "2026-11-30"
 }

@@ -4,12 +4,12 @@ description: React Query and Zustand patterns for state management. Use when imp
 license: MIT
 metadata:
   author: agent-skills
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # State Management with React Query + Zustand
 
-**Version 1.1.0** | TanStack Query v5 | Zustand v5 | March 2026
+**Version 1.2.0** | TanStack Query v5 | Zustand v5 | React 19.x | TypeScript 5.x–7.x | November 2026
 
 > **Note:**
 > This document provides comprehensive patterns for AI agents and LLMs working with
@@ -24,6 +24,7 @@ metadata:
 - `isPreviousData` → `isPlaceholderData`
 - `onSuccess`/`onError`/`onSettled` removed from `useQuery` — still valid on `useMutation`
 - `suspense: true` on `useQuery` removed → use `useSuspenseQuery`
+- `useErrorBoundary` → `throwOnError`
 
 **Zustand v5:**
 - `shallow` as 2nd arg removed → `useShallow` from `zustand/shallow`
@@ -36,7 +37,7 @@ metadata:
 
 ---
 
-Comprehensive patterns for server state (React Query) and client state (Zustand). Contains 26+ rules for efficient data fetching and state management.
+Comprehensive patterns for server state (React Query) and client state (Zustand). Contains 27 rules for efficient data fetching and state management. Targets React 19.x (both libraries also support React 18), TypeScript 5.x–7.x, TanStack Query v5 and Zustand v5.
 
 ## When to Apply
 
@@ -49,67 +50,59 @@ Reference these guidelines when:
 
 ## Rule Categories by Priority
 
-| Priority | Category | Impact | Prefix |
-|----------|----------|--------|--------|
-| 1 | React Query Basics | CRITICAL | `rq-` |
-| 2 | Zustand Store Patterns | CRITICAL | `zs-` |
-| 3 | Caching & Invalidation | HIGH | `cache-` |
-| 4 | Mutations & Updates | HIGH | `mut-` |
-| 5 | Optimistic Updates | MEDIUM | `opt-` |
-| 6 | DevTools & Debugging | MEDIUM | `dev-` |
-| 7 | Advanced Patterns | LOW | `adv-` |
+| Priority | Category | Impact | Rules |
+|----------|----------|--------|-------|
+| 1 | Query Fundamentals | CRITICAL | 6 |
+| 2 | Mutation & Updates | CRITICAL | 5 |
+| 3 | Zustand Stores | CRITICAL | 2 |
+| 4 | Advanced Queries | HIGH | 6 |
+| 5 | Cache & Performance | HIGH-MEDIUM | 8 |
+
+TanStack Query rules use the `rq-` prefix and Zustand rules use `zs-`. 27 rules in total.
 
 ## Quick Reference
 
-### 1. React Query Basics (CRITICAL)
+### 1. Query Fundamentals (CRITICAL)
 
-- `rq-setup` - QueryClient and Provider setup
-- `rq-usequery` - Basic useQuery patterns
-- `rq-querykeys` - Query key organization
-- `rq-loading-error` - Handle loading and error states
-- `rq-enabled` - Conditional queries
+- `rq-usequery` - useQuery hook patterns
+- `rq-query-keys` - Query key factories and organization
+- `rq-query-functions` - Query functions that throw on errors
+- `rq-enabled-option` - Conditional queries with `enabled`
+- `rq-select-transform` - Data transformation with `select`
+- `rq-query-options` - queryOptions, mutationOptions and skipToken
 
-### 2. Zustand Store Patterns (CRITICAL)
+### 2. Mutation & Updates (CRITICAL)
 
-- `zs-create-store` - Create basic store
-- `zs-typescript` - TypeScript store patterns
-- `zs-selectors` - Efficient selectors
-- `zs-actions` - Action patterns
-- `zs-persist` - Persist state to storage
+- `rq-mutation-setup` - useMutation setup
+- `rq-mutation-callbacks` - onSuccess, onError, onSettled
+- `rq-optimistic-updates` - Optimistic updates with rollback
+- `rq-mutation-variables` - Typed mutation variables
+- `rq-mutation-side-effects` - Side effects and cache updates after mutations
 
-### 3. Caching & Invalidation (HIGH)
+### 3. Zustand Stores (CRITICAL)
 
-- `cache-stale-time` - Configure stale time
-- `cache-gc-time` - Configure garbage collection
-- `cache-invalidation` - Invalidate queries
-- `cache-prefetch` - Prefetch data
-- `cache-initial-data` - Set initial data
+- `zs-create-store` - Typed stores, selectors and `useShallow`
+- `zs-persist` - Persist middleware with `partialize` (never persist secrets)
 
-### 4. Mutations & Updates (HIGH)
+### 4. Advanced Queries (HIGH)
 
-- `mut-usemutation` - Basic useMutation
-- `mut-callbacks` - onSuccess, onError callbacks
-- `mut-invalidate` - Invalidate after mutation
-- `mut-update-cache` - Direct cache updates
+- `rq-infinite-queries` - Infinite scrolling with useInfiniteQuery
+- `rq-paginated-queries` - Pagination with `placeholderData: keepPreviousData`
+- `rq-dependent-queries` - Dependent (sequential) queries
+- `rq-parallel-queries` - Parallel queries and useQueries
+- `rq-query-cancellation` - Query cancellation with AbortSignal
+- `rq-suspense-mode` - useSuspenseQuery and Suspense boundaries
 
-### 5. Optimistic Updates (MEDIUM)
+### 5. Cache & Performance (HIGH-MEDIUM)
 
-- `opt-basic` - Basic optimistic updates
-- `opt-rollback` - Rollback on error
-- `opt-variables` - Use mutation variables
-
-### 6. DevTools & Debugging (MEDIUM)
-
-- `dev-react-query` - React Query DevTools
-- `dev-zustand` - Zustand DevTools
-- `dev-debugging` - Debug strategies
-
-### 7. Advanced Patterns (LOW)
-
-- `adv-infinite-queries` - Infinite scrolling
-- `adv-parallel-queries` - Parallel requests
-- `adv-dependent-queries` - Dependent queries
-- `adv-query-zustand` - Combine RQ with Zustand
+- `rq-stale-time` - Configure staleTime
+- `rq-cache-time` - Configure gcTime (formerly cacheTime)
+- `rq-query-invalidation` - Invalidate queries
+- `rq-prefetching` - Prefetch data
+- `rq-retry-logic` - Retry configuration
+- `rq-placeholder-data` - Placeholder data
+- `rq-initial-data` - Initial data and cache seeding
+- `rq-refetch-options` - Refetch configuration
 
 ## React Query Patterns
 
@@ -426,6 +419,7 @@ Read individual rule files for detailed explanations and code examples:
 ```
 rules/rq-usequery.md
 rules/rq-query-keys.md
+rules/rq-query-options.md
 rules/rq-mutation-setup.md
 rules/rq-optimistic-updates.md
 rules/zs-create-store.md

@@ -1,8 +1,8 @@
 # State Management (React Query + Zustand)
 
-**Version 1.1.0** | TanStack Query v5 | Zustand v5 | March 2026
+**Version 1.2.0** | TanStack Query v5 | Zustand v5 | React 19.x | TypeScript 5.x–7.x | November 2026
 
-Patterns for server state (TanStack Query v5) and client state (Zustand v5).
+Patterns for server state (TanStack Query v5) and client state (Zustand v5). 27 rules across 5 categories.
 
 ## Overview
 
@@ -22,6 +22,7 @@ This skill provides guidance for:
 - `isPreviousData` removed → use `isPlaceholderData`
 - `onSuccess`, `onError`, `onSettled` callbacks removed from `useQuery` (still valid on `useMutation`)
 - `suspense: true` on `useQuery` removed → use `useSuspenseQuery`
+- Share query definitions with `queryOptions`; disable queries type-safely with `skipToken`
 
 ### Zustand v5
 - `shallow` as 2nd argument to store hook removed → use `useShallow` from `zustand/shallow`
@@ -35,23 +36,20 @@ This skill provides guidance for:
 
 ## Categories
 
-### 1. React Query Basics (Critical)
-Setup, useQuery, query keys, and error handling.
+### 1. Query Fundamentals (Critical)
+useQuery, query keys, query functions, enabled, select, queryOptions and skipToken.
 
-### 2. Zustand Store Patterns (Critical)
-Store creation, TypeScript, selectors, and secure persistence.
+### 2. Mutation & Updates (Critical)
+useMutation, callbacks, optimistic updates, variables and side effects.
 
-### 3. Caching & Invalidation (High)
-Stale time, gc time, invalidation, and prefetching.
+### 3. Zustand Stores (Critical)
+Store creation, TypeScript, selectors with useShallow, and secure persistence.
 
-### 4. Mutations & Updates (High)
-useMutation, callbacks, and cache updates.
+### 4. Advanced Queries (High)
+Infinite, paginated, dependent and parallel queries, cancellation, and suspense.
 
-### 5. Optimistic Updates (Medium)
-Optimistic UI updates with rollback.
-
-### 6. DevTools & Debugging (Medium)
-Development tools for both libraries.
+### 5. Cache & Performance (High-Medium)
+Stale time, gc time, invalidation, prefetching, retry, placeholder and initial data, refetch options.
 
 ## Server State vs Client State
 

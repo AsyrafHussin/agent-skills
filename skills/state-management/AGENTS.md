@@ -1,6 +1,6 @@
 # State Management Patterns
 
-**Version 1.1.0** | TanStack Query v5 | Zustand v5 | March 2026
+**Version 1.2.0** | TanStack Query v5 | Zustand v5 | React 19.x | TypeScript 5.x–7.x | November 2026
 
 > **Note:**
 > This document is designed for AI agents and LLMs when implementing, refactoring,
@@ -15,6 +15,7 @@
 - `isPreviousData` → `isPlaceholderData`
 - `onSuccess`/`onError`/`onSettled` removed from `useQuery` — still valid on `useMutation`
 - `suspense: true` on `useQuery` removed → use `useSuspenseQuery`
+- `useErrorBoundary` → `throwOnError`
 
 **Zustand v5:**
 - `shallow` as 2nd arg removed → `useShallow` from `zustand/shallow`
@@ -30,7 +31,7 @@
 
 ## Abstract
 
-Comprehensive guide for React Query (TanStack Query) and Zustand state management patterns, designed for AI agents and LLMs. Contains 26+ rules across 6 categories, prioritized by impact from critical (query fundamentals, mutations, stores) to medium (advanced patterns, caching strategies). Each rule includes detailed explanations with bad vs. good code examples, TypeScript patterns, and specific use cases. Covers server state with React Query (data fetching, caching, mutations, optimistic updates) and client state with Zustand (stores, persistence, selectors). Optimized for automated refactoring and state management best practices.
+Comprehensive guide for React Query (TanStack Query) and Zustand state management patterns, designed for AI agents and LLMs. Contains 27 rules across 5 categories, prioritized by impact from critical (query fundamentals, mutations, stores) to high-medium (advanced queries, caching strategies), plus a DevTools overview. Targets React 19.x (both libraries also support React 18), TypeScript 5.x–7.x, TanStack Query v5 and Zustand v5. Each rule includes detailed explanations with bad vs. good code examples, TypeScript patterns, and specific use cases. Covers server state with React Query (data fetching, caching, mutations, optimistic updates) and client state with Zustand (stores, persistence, selectors). Optimized for automated refactoring and state management best practices.
 
 ---
 
@@ -42,6 +43,7 @@ Comprehensive guide for React Query (TanStack Query) and Zustand state managemen
    - 1.3 [Query Functions Best Practices](rules/rq-query-functions.md)
    - 1.4 [Query Conditional Execution](rules/rq-enabled-option.md)
    - 1.5 [Query Data Transformation](rules/rq-select-transform.md)
+   - 1.6 [queryOptions, mutationOptions and skipToken](rules/rq-query-options.md)
 
 2. [Mutation & Updates](#2-mutation--updates) — **CRITICAL**
    - 2.1 [Mutation Setup Best Practices](rules/rq-mutation-setup.md)
@@ -92,6 +94,7 @@ Query fundamentals are essential for any React Query implementation. These patte
 - **Query Functions**: Pure functions that throw on errors
 - **Conditional Execution**: Use `enabled` option for dependent logic
 - **Data Transformation**: Use `select` for derived data
+- **Query Options**: Define key + function once with `queryOptions`; disable type-safely with `skipToken`
 - **Type Safety**: Leverage TypeScript for query responses
 
 ### When to Apply
@@ -436,7 +439,7 @@ DevTools and debugging patterns help identify performance issues and streamline 
 - **Zustand DevTools**: Redux DevTools integration
 - **Testing**: Mock query client for tests
 - **Error Boundaries**: Catch query errors
-- **Suspense**: React 18+ integration
+- **Suspense**: `useSuspenseQuery` / `useSuspenseQueries` (React 18 and later, including React 19)
 
 ### When to Apply
 
@@ -459,6 +462,8 @@ DevTools and debugging patterns help identify performance issues and streamline 
 7. [Infinite Queries](https://tanstack.com/query/latest/docs/react/guides/infinite-queries)
 8. [Paginated Queries](https://tanstack.com/query/latest/docs/react/guides/paginated-queries)
 9. [React Query DevTools](https://tanstack.com/query/latest/docs/react/devtools)
+10. [Query Options](https://tanstack.com/query/v5/docs/framework/react/guides/query-options)
+11. [Migrating to v5](https://tanstack.com/query/v5/docs/framework/react/guides/migrating-to-v5)
 
 ### Zustand
 1. [Zustand Demo](https://zustand-demo.pmnd.rs)

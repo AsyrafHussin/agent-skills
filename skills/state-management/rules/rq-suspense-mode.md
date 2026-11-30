@@ -2,7 +2,7 @@
 title: Suspense Mode Integration
 impact: MEDIUM
 section: Advanced Queries
-tags: react-query, suspense, react-18
+tags: react-query, suspense, useSuspenseQuery, react-18-plus
 ---
 
 # Suspense Mode
@@ -10,7 +10,7 @@ tags: react-query, suspense, react-18
 **Impact: MEDIUM**
 
 
-Suspense mode integrates React Query with React Suspense, enabling declarative loading states and cleaner component code without manual loading checks.
+Suspense mode integrates React Query with React Suspense (React 18 and later, including React 19), enabling declarative loading states and cleaner component code without manual loading checks. In v5 it is a set of dedicated hooks: `useSuspenseQuery`, `useSuspenseQueries` and `useSuspenseInfiniteQuery`.
 
 ## Bad Example
 
@@ -19,7 +19,7 @@ Suspense mode integrates React Query with React Suspense, enabling declarative l
 const { data } = useQuery({
   queryKey: ['user'],
   queryFn: fetchUser,
-  suspense: true, // Deprecated in v5
+  suspense: true, // Removed in v5 (not a valid option): use useSuspenseQuery
 });
 
 // Anti-pattern: No Suspense boundary
@@ -68,20 +68,18 @@ function App() {
   );
 }
 
-// Clean component with useSuspenseQuery
+// Clean component with suspense hooks
 function Dashboard() {
-  // No loading checks needed - Suspense handles it
-  const { data: user } = useSuspenseQuery({
-    queryKey: ['user'],
-    queryFn: fetchUser,
+  // No loading checks needed - Suspense handles it.
+  // Two useSuspenseQuery calls in one component fetch in serial (the first
+  // suspends before the second starts), so fetch independent data together:
+  const [{ data: user }, { data: stats }] = useSuspenseQueries({
+    queries: [
+      { queryKey: ['user'], queryFn: fetchUser },
+      { queryKey: ['stats'], queryFn: fetchStats },
+    ],
   });
 
-  const { data: stats } = useSuspenseQuery({
-    queryKey: ['stats'],
-    queryFn: fetchStats,
-  });
-
-  // Both queries run in parallel and suspend together
   return (
     <div>
       <h1>Welcome, {user.name}</h1>
@@ -244,7 +242,7 @@ function UserPage({ userId }: { userId: string }) {
 
 2. **Declarative Loading**: Suspense boundaries define loading UI at the component tree level.
 
-3. **Parallel Fetching**: Multiple suspense queries in one component run in parallel.
+3. **Parallel Fetching**: `useSuspenseQueries` fetches independent queries in parallel; separate `useSuspenseQuery` calls in one component fetch in serial.
 
 4. **Progressive Loading**: Multiple boundaries allow different parts to load independently.
 

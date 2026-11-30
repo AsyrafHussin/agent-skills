@@ -22,6 +22,7 @@ Rules for basic React Query patterns. These are essential for any data fetching 
 - Query function best practices
 - Conditional query execution with `enabled`
 - Data transformation with `select`
+- Shared definitions with `queryOptions` and type-safe disabling with `skipToken`
 
 ### Mutation & Updates (CRITICAL)
 Rules for creating, updating, and deleting data with React Query mutations. Covers setup, callbacks, optimistic updates, and cache invalidation strategies.
@@ -81,7 +82,7 @@ Rules for debugging, testing, and advanced patterns. Covers React Query DevTools
 **Key concepts:**
 - React Query DevTools usage
 - Zustand DevTools integration
-- Suspense mode for React 18+
+- Suspense hooks (`useSuspenseQuery`) for React 18 and later, including React 19
 - Testing strategies
 - Common pitfalls and solutions
 
