@@ -8,7 +8,7 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 ## 1. Build Optimization (build)
 
 **Impact:** CRITICAL
-**Description:** Vite build configuration for production. Manual chunk splitting, minification (OXC default, Terser for max compression), modern browser targets, sourcemap configuration, tree shaking, gzip/Brotli compression, and content-based asset hashing.
+**Description:** Vite 8 build configuration for production (Rolldown and Oxc). Vite 8 option names, codeSplitting chunk groups, minification (OXC default, Terser for max compression), modern browser targets, sourcemap configuration, tree shaking, gzip/Brotli compression, and content-based asset hashing.
 
 ## 2. Code Splitting (split)
 

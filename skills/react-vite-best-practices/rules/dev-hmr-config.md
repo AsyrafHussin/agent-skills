@@ -60,11 +60,8 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig({
-  plugins: [
-    react({
-      fastRefresh: true,
-    }),
-  ],
+  // Fast Refresh is always on; plugin-react has no fastRefresh option (removed in v4)
+  plugins: [react()],
   server: {
     hmr: {
       overlay: true,
@@ -180,4 +177,4 @@ if (import.meta.hot) {
 | Connection errors | Port/protocol mismatch | Configure hmr.clientPort |
 | Slow updates | Large dep chain | Optimize with optimizeDeps |
 
-Reference: [Vite HMR API](https://vitejs.dev/guide/api-hmr.html) | [Vite Server Options](https://vitejs.dev/config/server-options.html)
+Reference: [Vite HMR API](https://vite.dev/guide/api-hmr.html) | [Vite Server Options](https://vite.dev/config/server-options.html)

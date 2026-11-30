@@ -16,7 +16,7 @@ Use prefetch and preload hints to load code chunks before they are needed, impro
 ```tsx
 // ❌ Bad: No prefetching - chunks load only when navigation occurs
 import { lazy, Suspense } from 'react';
-import { Routes, Route, Link } from 'react-router-dom';
+import { Routes, Route, Link } from 'react-router';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Analytics = lazy(() => import('./pages/Analytics'));
@@ -55,7 +55,7 @@ function App() {
 ```tsx
 // ✅ Good: Prefetch on hover/focus for instant-feeling navigation
 import { lazy, Suspense, useCallback } from 'react';
-import { Routes, Route, Link, LinkProps } from 'react-router-dom';
+import { Routes, Route, Link, LinkProps } from 'react-router';
 
 function lazyWithPreload<T extends React.ComponentType<any>>(
   factory: () => Promise<{ default: T }>
@@ -207,4 +207,4 @@ function App() {
 | Idle Time | After initial load | Common routes |
 | `modulepreload` | Page load | Critical vendors |
 
-Reference: [Vite modulePreload](https://vitejs.dev/config/build-options.html#build-modulepreload) | [React lazy](https://react.dev/reference/react/lazy)
+Reference: [Vite modulePreload](https://vite.dev/config/build-options.html#build-modulepreload) | [React lazy](https://react.dev/reference/react/lazy)

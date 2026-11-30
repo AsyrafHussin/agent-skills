@@ -81,4 +81,4 @@ export default defineConfig({
 | `es2022` | Good balance, wide support |
 | Custom array | Specific browser versions |
 
-Reference: [Vite Build Options - target](https://vitejs.dev/config/build-options.html#build-target)
+Reference: [Vite Build Options - target](https://vite.dev/config/build-options.html#build-target)

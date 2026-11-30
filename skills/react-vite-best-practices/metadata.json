@@ -1,7 +1,7 @@
 {
   "name": "React + Vite Best Practices",
-  "version": "2.0.0",
-  "description": "Performance optimization guide for React applications built with Vite. Contains 23 rules across 6 categories covering build optimization, code splitting, development, asset handling, environment config, and bundle analysis.",
+  "version": "3.0.0",
+  "description": "Performance optimization guide for React applications built with Vite 8.x (Rolldown, Oxc), @vitejs/plugin-react 6 and React 19. Contains 24 rules across 6 categories covering build optimization, code splitting, development, asset handling, environment config, and bundle analysis.",
   "framework": "React + Vite",
   "license": "MIT",
   "author": {
@@ -13,7 +13,7 @@
       "name": "Build Optimization",
       "prefix": "build",
       "impact": "CRITICAL",
-      "ruleCount": 7
+      "ruleCount": 8
     },
     {
       "name": "Code Splitting",
@@ -49,7 +49,7 @@
   "references": [
     "https://vite.dev",
     "https://react.dev",
-    "https://rollupjs.org"
+    "https://rolldown.rs"
   ],
   "keywords": [
     "react",
@@ -59,8 +59,11 @@
     "code-splitting",
     "lazy-loading",
     "hmr",
-    "bundle-size"
+    "bundle-size",
+    "vite8",
+    "rolldown",
+    "oxc"
   ],
-  "rulesTotal": 23,
-  "lastUpdated": "2026-03-14"
+  "rulesTotal": 24,
+  "lastUpdated": "2026-11-30"
 }

@@ -100,10 +100,10 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         assetFileNames: (assetInfo) => {
-          if (assetInfo.name && /\.(woff2?|ttf|otf|eot)$/.test(assetInfo.name)) {
+          if (assetInfo.names.some((name) => /\.(woff2?|ttf|otf|eot)$/.test(name))) {
             return 'assets/fonts/[name]-[hash][extname]'
           }
           return 'assets/[name]-[hash][extname]'

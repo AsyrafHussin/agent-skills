@@ -40,7 +40,7 @@ export default defineConfig({
     include: [
       'react',
       'react-dom',
-      'react-router-dom',
+      'react-router',
       '@tanstack/react-query',
       'zustand',
       'axios',
@@ -64,9 +64,12 @@ export default defineConfig({
       'linked-package > some-dep',
     ],
 
-    esbuildOptions: {
-      define: {
-        global: 'globalThis',
+    // Vite 8: esbuildOptions is deprecated, use rolldownOptions
+    rolldownOptions: {
+      transform: {
+        define: {
+          global: 'globalThis',
+        },
       },
     },
   },
@@ -74,7 +77,7 @@ export default defineConfig({
 ```
 
 ```typescript
-// ✅ Good: Warmup frequently used files (Vite 5+)
+// ✅ Good: Warmup frequently used files
 export default defineConfig({
   server: {
     warmup: {
@@ -107,4 +110,4 @@ ls node_modules/.vite/deps/
 - Prevents CommonJS/ESM compatibility issues at runtime
 - Server warmup pre-transforms critical files on start for instant page loads
 
-Reference: [Vite Dep Pre-Bundling](https://vitejs.dev/guide/dep-pre-bundling.html)
+Reference: [Vite Dep Pre-Bundling](https://vite.dev/guide/dep-pre-bundling.html) | [optimizeDeps.rolldownOptions](https://vite.dev/config/dep-optimization-options.html#optimizedeps-rolldownoptions)

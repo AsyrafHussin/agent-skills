@@ -55,14 +55,15 @@ export default defineConfig(({ mode }) => ({
   build: {
     // ✅ Good: 'hidden' for production, full maps for staging
     sourcemap: mode === 'production' ? 'hidden' : true,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         sourcemapExcludeSources: mode === 'production',
       },
     },
   },
-  css: {
-    devSourcemap: true,
+  // CSS source maps in dev (Vite 8: replaces the deprecated css.devSourcemap)
+  dev: {
+    sourcemap: { js: true, css: true },
   },
 }));
 ```
@@ -122,4 +123,4 @@ server {
 | `'inline'` | Embeds maps in bundles | Development only |
 | `'hidden'` | Generates .map files without link | Production |
 
-Reference: [Vite Build Options - sourcemap](https://vitejs.dev/config/build-options.html#build-sourcemap)
+Reference: [Vite Build Options - sourcemap](https://vite.dev/config/build-options.html#build-sourcemap)

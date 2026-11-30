@@ -115,11 +115,11 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       treeshake: {
         moduleSideEffects: 'no-external',
         propertyReadSideEffects: false,
-        tryCatchDeoptimization: false,
+        // Rollup's tryCatchDeoptimization is not a Rolldown option (build warns "Invalid key")
       },
     },
   },
@@ -136,4 +136,4 @@ export default defineConfig({
 - Aggressive treeshake options maximize dead code elimination
 - Use `rollup-plugin-visualizer` to audit bundle contents and verify tree shaking effectiveness
 
-Reference: [Vite Build Options - rollupOptions](https://vitejs.dev/config/build-options.html#build-rollupoptions) | [Rollup Tree Shaking](https://rollupjs.org/configuration-options/#treeshake)
+Reference: [Vite Build Options - rolldownOptions](https://vite.dev/config/build-options.html#build-rolldownoptions) | [Rolldown treeshake](https://rolldown.rs/reference/InputOptions.treeshake)

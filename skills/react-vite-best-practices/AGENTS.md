@@ -1,19 +1,21 @@
 # React + Vite Best Practices - Complete Reference
 
-**Version:** 2.0.0
+**Version:** 3.0.0
 **Framework:** React + Vite
-**Date:** March 2026
+**Target:** Vite 8.x (Rolldown, Oxc), @vitejs/plugin-react 6, React 19
+**Date:** November 2026
 **License:** MIT
 
 ## Abstract
 
-Performance optimization guide for React applications built with Vite. Contains 23 rules across 6 categories covering build optimization, code splitting, development performance, asset handling, environment configuration, and bundle analysis.
+Performance optimization guide for React applications built with Vite 8. Contains 24 rules across 6 categories covering build optimization, code splitting, development performance, asset handling, environment configuration, and bundle analysis.
 
 ## References
 
 - [Vite Documentation](https://vite.dev)
 - [React Documentation](https://react.dev)
-- [Rollup Documentation](https://rollupjs.org)
+- [Rolldown Documentation](https://rolldown.rs)
+- [Vite 8 Migration](https://vite.dev/guide/migration)
 
 ---
 
@@ -27,7 +29,7 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 ## 1. Build Optimization (build)
 
 **Impact:** CRITICAL
-**Description:** Vite build configuration for production. Manual chunk splitting, minification (OXC default, Terser for max compression), modern browser targets, sourcemap configuration, tree shaking, gzip/Brotli compression, and content-based asset hashing.
+**Description:** Vite 8 build configuration for production (Rolldown and Oxc). Vite 8 option names, codeSplitting chunk groups, minification (OXC default, Terser for max compression), modern browser targets, sourcemap configuration, tree shaking, gzip/Brotli compression, and content-based asset hashing.
 
 ## 2. Code Splitting (split)
 
@@ -57,11 +59,157 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 
 ---
 
-## Configure Manual Chunks for Vendor Separation
+## Use Vite 8 Config Names (Rolldown and Oxc)
+
+**Impact: CRITICAL (Avoids broken builds and silently ignored options)**
+
+Vite 8 replaces esbuild and Rollup with one bundler, Rolldown, and the Oxc compiler. Old option names still run through a compatibility layer, but some are removed, some are deprecated, and some are silently ignored. Use the Vite 8 names so the config does what it says.
+
+## Incorrect
+
+```typescript
+// ❌ Bad: Vite 7-era config on Vite 8
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import tsconfigPaths from 'vite-tsconfig-paths'
+
+export default defineConfig({
+  plugins: [
+    // plugin-react 6 has no babel option: this is ignored, the compiler never runs
+    react({ babel: { plugins: ['babel-plugin-react-compiler'] } }),
+    // Extra plugin for tsconfig "paths"
+    tsconfigPaths(),
+  ],
+
+  // Deprecated: converted to `oxc` internally
+  esbuild: {
+    jsxInject: `import React from 'react'`,
+  },
+
+  optimizeDeps: {
+    // Deprecated: converted to `rolldownOptions` internally
+    esbuildOptions: {
+      define: { global: 'globalThis' },
+    },
+  },
+
+  build: {
+    // Deprecated alias of `rolldownOptions`
+    rollupOptions: {
+      output: {
+        // Object form is not supported: the build fails
+        manualChunks: { vendor: ['react', 'react-dom'] },
+      },
+    },
+  },
+})
+```
+
+**Problems:**
+- `manualChunks` object form fails the build (`manualChunks is not a function`)
+- `react({ babel })` is ignored by `@vitejs/plugin-react` 6, so the React Compiler is never applied and no warning is shown
+- `esbuild`, `optimizeDeps.esbuildOptions` and `build.rollupOptions` are deprecated and will be removed
+- An extra plugin for tsconfig paths duplicates a built-in feature
+
+## Correct
+
+```typescript
+// ✅ Good: vite.config.ts with Vite 8 names
+import { defineConfig } from 'vite'
+import babel from '@rolldown/plugin-babel'
+import react, { reactCompilerPreset } from '@vitejs/plugin-react'
+
+export default defineConfig({
+  plugins: [
+    react(),
+    // React Compiler (opt-in): Babel runs only through @rolldown/plugin-babel
+    babel({ presets: [reactCompilerPreset()] }),
+  ],
+
+  resolve: {
+    // Built-in tsconfig "paths" support (off by default)
+    tsconfigPaths: true,
+  },
+
+  // Oxc replaces esbuild for JS/TS/JSX transforms
+  oxc: {
+    jsxInject: `import React from 'react'`,
+  },
+
+  optimizeDeps: {
+    rolldownOptions: {
+      transform: {
+        define: { global: 'globalThis' },
+      },
+    },
+  },
+
+  server: {
+    // Browser console logs and errors printed in the terminal
+    forwardConsole: true,
+  },
+
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-react',
+              test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              priority: 20,
+            },
+            { name: 'vendor', test: /[\\/]node_modules[\\/]/, priority: 10 },
+          ],
+        },
+        minify: {
+          compress: { dropConsole: true },
+        },
+      },
+    },
+  },
+})
+```
+
+```bash
+# React Compiler through Babel
+npm install -D @rolldown/plugin-babel @babel/core babel-plugin-react-compiler
+```
+
+```typescript
+// ✅ Also: experimental Rust React Compiler (no Babel)
+// npm install -D oxc-transform-react
+export default defineConfig({
+  plugins: [react({ compiler: true })],
+})
+```
+
+**Benefits:**
+- No deprecation paths left to break on the next major
+- React Fast Refresh runs on Oxc; Babel is installed only when the React Compiler needs it
+- `resolve.tsconfigPaths` resolves tsconfig aliases in dev and build without an extra plugin
+- `server.forwardConsole` shows browser errors in the terminal (it turns on by itself when a coding agent is detected)
+
+| Vite 7 | Vite 8 |
+|--------|--------|
+| `build.rollupOptions` | `build.rolldownOptions` |
+| `output.manualChunks` | `output.codeSplitting.groups` |
+| `esbuild` | `oxc` |
+| `esbuild.drop` | `build.rolldownOptions.output.minify.compress.dropConsole` / `dropDebugger` |
+| `optimizeDeps.esbuildOptions` | `optimizeDeps.rolldownOptions` |
+| `vite-tsconfig-paths` plugin | `resolve.tsconfigPaths: true` |
+| `react({ babel })` | `babel({ presets: [reactCompilerPreset()] })` from `@rolldown/plugin-babel` |
+
+Reference: [Vite 8 Migration](https://vite.dev/guide/migration) | [Announcing Vite 8](https://vite.dev/blog/announcing-vite8) | [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react)
+
+
+---
+
+## Configure Chunk Groups for Vendor Separation
 
 **Impact: CRITICAL (Optimal caching and parallel loading)**
 
-Without manual chunks, Vite bundles all vendor dependencies into a single chunk or mixes them with application code, leading to large initial downloads and poor cache efficiency.
+Without chunk groups, Vite bundles all vendor dependencies into a single chunk or mixes them with application code, leading to large initial downloads and poor cache efficiency. In Vite 8 (Rolldown), vendor splitting is configured with `build.rolldownOptions.output.codeSplitting.groups`.
 
 ## Incorrect
 
@@ -70,8 +218,27 @@ Without manual chunks, Vite bundles all vendor dependencies into a single chunk 
 export default defineConfig({
   plugins: [react()],
   build: {
-    // No manual chunks configured
+    // No chunk groups configured
     // All code bundled together
+  },
+})
+```
+
+```typescript
+// ❌ Bad: Rollup-era manualChunks in Vite 8
+export default defineConfig({
+  build: {
+    rollupOptions: {
+      output: {
+        // Object form is not supported anymore: the build fails
+        // with "TypeError: manualChunks is not a function"
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom'],
+        },
+        // The function form still runs but is deprecated
+        // manualChunks(id) { if (id.includes('node_modules')) return 'vendor' },
+      },
+    },
   },
 })
 ```
@@ -81,6 +248,7 @@ export default defineConfig({
 - When you update your app, users must re-download everything
 - No parallel loading of separate chunks
 - Poor long-term caching — vendor code invalidated with every app change
+- The object form of `manualChunks` breaks the Vite 8 build; the function form and `build.rollupOptions` are deprecated
 
 ## Correct
 
@@ -92,20 +260,35 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks: {
-          // Core React - rarely changes
-          'vendor-react': ['react', 'react-dom'],
-
-          // Router - changes occasionally
-          'vendor-router': ['react-router-dom'],
-
-          // UI library - if using one
-          // 'vendor-ui': ['@headlessui/react', '@heroicons/react'],
-
-          // State management
-          // 'vendor-state': ['zustand', '@tanstack/react-query'],
+        codeSplitting: {
+          groups: [
+            // Core React - rarely changes
+            {
+              name: 'vendor-react',
+              test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              priority: 30,
+            },
+            // Router - changes occasionally
+            {
+              name: 'vendor-router',
+              test: /[\\/]node_modules[\\/]react-router[\\/]/,
+              priority: 20,
+            },
+            // State management - if using one
+            {
+              name: 'vendor-state',
+              test: /[\\/]node_modules[\\/](zustand|@tanstack)[\\/]/,
+              priority: 15,
+            },
+            // Other node_modules
+            {
+              name: 'vendor',
+              test: /[\\/]node_modules[\\/]/,
+              priority: 10,
+            },
+          ],
         },
       },
     },
@@ -114,27 +297,20 @@ export default defineConfig({
 ```
 
 ```typescript
-// vite.config.ts - Dynamic manual chunks function
+// vite.config.ts - Size-based splitting for large vendor groups
 export default defineConfig({
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks(id) {
-          // Node modules go to vendor chunk
-          if (id.includes('node_modules')) {
-            // Split large libraries into separate chunks
-            if (id.includes('react-dom')) {
-              return 'vendor-react-dom'
-            }
-            if (id.includes('react')) {
-              return 'vendor-react'
-            }
-            if (id.includes('@tanstack')) {
-              return 'vendor-tanstack'
-            }
-            // Other node_modules
-            return 'vendor'
-          }
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor',
+              test: /[\\/]node_modules[\\/]/,
+              // Split the group into more chunks once it passes ~250 KB
+              maxSize: 250_000,
+            },
+          ],
         },
       },
     },
@@ -147,10 +323,11 @@ export default defineConfig({
 - Browser can download multiple chunks simultaneously
 - App changes don't invalidate vendor cache
 - Smaller, more targeted cache invalidation on updates
+- `priority` decides which group wins when a module matches more than one `test`
 
-> **Note:** Vite is transitioning from Rollup to Rolldown as its bundler. When Rolldown is fully integrated, `advancedChunks` will be the recommended replacement for `manualChunks`, offering more powerful and flexible chunking strategies. Keep an eye on Vite release notes for migration guidance.
+> **Note:** `codeSplitting` replaces `manualChunks`, and when both are set Rolldown ignores its older `advancedChunks` option. Groups also accept `minSize`, `maxSize`, `minShareCount` and a function `name`. Use `[\\/]` in `test` patterns so they match on both POSIX and Windows paths.
 
-Reference: [Vite Build Options - rollupOptions](https://vitejs.dev/config/build-options.html#build-rollupoptions)
+Reference: [Vite Build - Chunking Strategy](https://vite.dev/guide/build.html#chunking-strategy) | [Rolldown codeSplitting](https://rolldown.rs/reference/OutputOptions.codeSplitting) | [Vite 8 Migration](https://vite.dev/guide/migration)
 
 
 ---
@@ -189,6 +366,19 @@ export default defineConfig({
 ```
 
 ```tsx
+// Or esbuild-era console removal in Vite 8
+export default defineConfig({
+  plugins: [react()],
+  build: {
+    // `build.esbuild` is not a Vite option: it is ignored and console.* stays
+    esbuild: { drop: ['console', 'debugger'] },
+  },
+  // Top-level `esbuild` is deprecated in favour of `oxc` and does not drop console.* in the build either
+  esbuild: { drop: ['console', 'debugger'] },
+});
+```
+
+```tsx
 // Code patterns that prevent effective minification
 // constants.ts
 export const CONFIG = {
@@ -214,6 +404,7 @@ function Component() {
 - Unconfigured terser uses suboptimal defaults and is slower than OXC
 - String property access patterns prevent effective mangling
 - Console and debugger statements leak into production
+- `esbuild.drop` does nothing in a Vite 8 build — the minifier is Oxc, configured through `build.rolldownOptions.output.minify`
 
 ## Correct
 
@@ -227,10 +418,16 @@ export default defineConfig({
   build: {
     // OXC is the default minifier — fastest option, no config needed
     // minify: 'oxc',
-    // Remove console and debugger in production
-    esbuild: {
-      drop: ['console', 'debugger'],
-      legalComments: 'none',
+    rolldownOptions: {
+      output: {
+        // Remove console and debugger in production
+        minify: {
+          compress: {
+            dropConsole: true,
+            dropDebugger: true, // already the default
+          },
+        },
+      },
     },
   },
 });
@@ -320,10 +517,11 @@ function processData(data: Data) {
 - OXC (default) provides the fastest minification with excellent compression
 - Terser produces 2-5% smaller bundles when every KB matters
 - Removing console/debugger prevents information leakage in production
+- Legal comments (`@license`) are already stripped by default when minifying, so no extra option is needed
 - Private class fields (`#`) enable better property mangling
 - Environment-aware logging keeps errors visible while stripping debug logs
 
-Reference: [Vite Build Options - minify](https://vitejs.dev/config/build-options.html#build-minify)
+Reference: [Vite Build Options - minify](https://vite.dev/config/build-options.html#build-minify) | [Rolldown minify](https://rolldown.rs/reference/OutputOptions.minify) | [Vite 8 Migration](https://vite.dev/guide/migration)
 
 
 ---
@@ -404,7 +602,7 @@ export default defineConfig({
 | `es2022` | Good balance, wide support |
 | Custom array | Specific browser versions |
 
-Reference: [Vite Build Options - target](https://vitejs.dev/config/build-options.html#build-target)
+Reference: [Vite Build Options - target](https://vite.dev/config/build-options.html#build-target)
 
 
 ---
@@ -459,14 +657,15 @@ export default defineConfig(({ mode }) => ({
   build: {
     // ✅ Good: 'hidden' for production, full maps for staging
     sourcemap: mode === 'production' ? 'hidden' : true,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         sourcemapExcludeSources: mode === 'production',
       },
     },
   },
-  css: {
-    devSourcemap: true,
+  // CSS source maps in dev (Vite 8: replaces the deprecated css.devSourcemap)
+  dev: {
+    sourcemap: { js: true, css: true },
   },
 }));
 ```
@@ -526,7 +725,7 @@ server {
 | `'inline'` | Embeds maps in bundles | Development only |
 | `'hidden'` | Generates .map files without link | Production |
 
-Reference: [Vite Build Options - sourcemap](https://vitejs.dev/config/build-options.html#build-sourcemap)
+Reference: [Vite Build Options - sourcemap](https://vite.dev/config/build-options.html#build-sourcemap)
 
 
 ---
@@ -641,11 +840,11 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       treeshake: {
         moduleSideEffects: 'no-external',
         propertyReadSideEffects: false,
-        tryCatchDeoptimization: false,
+        // Rollup's tryCatchDeoptimization is not a Rolldown option (build warns "Invalid key")
       },
     },
   },
@@ -662,7 +861,7 @@ export default defineConfig({
 - Aggressive treeshake options maximize dead code elimination
 - Use `rollup-plugin-visualizer` to audit bundle contents and verify tree shaking effectiveness
 
-Reference: [Vite Build Options - rollupOptions](https://vitejs.dev/config/build-options.html#build-rollupoptions) | [Rollup Tree Shaking](https://rollupjs.org/configuration-options/#treeshake)
+Reference: [Vite Build Options - rolldownOptions](https://vite.dev/config/build-options.html#build-rolldownoptions) | [Rolldown treeshake](https://rolldown.rs/reference/InputOptions.treeshake)
 
 
 ---
@@ -843,7 +1042,7 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         entryFileNames: 'assets/[name].js',
         chunkFileNames: 'assets/[name].js',
@@ -879,13 +1078,13 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         entryFileNames: 'assets/js/[name]-[hash].js',
         chunkFileNames: 'assets/js/[name]-[hash].js',
         assetFileNames: (assetInfo) => {
-          const info = assetInfo.name?.split('.') || [];
-          const ext = info[info.length - 1];
+          // `assetInfo.name` is deprecated; use `names`
+          const ext = assetInfo.names[0]?.split('.').pop() ?? '';
 
           if (/png|jpe?g|gif|svg|webp|avif|ico/i.test(ext)) {
             return 'assets/images/[name]-[hash][extname]';
@@ -965,7 +1164,7 @@ server {
 | `public, max-age=31536000, immutable` | Hashed assets |
 | `no-cache, must-revalidate` | HTML files, service workers |
 
-Reference: [Vite Build Options - rollupOptions](https://vitejs.dev/config/build-options.html#build-rollupoptions)
+Reference: [Vite Build Options - rolldownOptions](https://vite.dev/config/build-options.html#build-rolldownoptions)
 
 
 ---
@@ -980,7 +1179,7 @@ Loading all route components upfront delays initial page load. Users download co
 
 ```typescript
 // ❌ Bad: All imports are eager - loaded immediately
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route } from 'react-router'
 import Home from './pages/Home'
 import Dashboard from './pages/Dashboard'
 import Settings from './pages/Settings'
@@ -1013,7 +1212,7 @@ function App() {
 ```typescript
 // ✅ Good: Lazy load route components
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route } from 'react-router'
 
 const Home = lazy(() => import('./pages/Home'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
@@ -1074,7 +1273,7 @@ function NavLink() {
 - Vite automatically names chunks based on file path — no magic comments needed
 - Preloading on hover makes navigation feel instant
 
-Reference: [React lazy](https://react.dev/reference/react/lazy) | [Vite Code Splitting](https://vitejs.dev/guide/build.html#chunking-strategy)
+Reference: [React lazy](https://react.dev/reference/react/lazy) | [Vite Code Splitting](https://vite.dev/guide/build.html#chunking-strategy)
 
 
 ---
@@ -1374,7 +1573,7 @@ Libraries that should typically be dynamically imported:
 - Map libraries (Mapbox, Google Maps)
 - Markdown renderers
 
-Reference: [Vite Dynamic Import](https://vitejs.dev/guide/features.html#dynamic-import) | [React lazy](https://react.dev/reference/react/lazy)
+Reference: [Vite Dynamic Import](https://vite.dev/guide/features.html#dynamic-import) | [React lazy](https://react.dev/reference/react/lazy)
 
 
 ---
@@ -1578,7 +1777,7 @@ Use prefetch and preload hints to load code chunks before they are needed, impro
 ```tsx
 // ❌ Bad: No prefetching - chunks load only when navigation occurs
 import { lazy, Suspense } from 'react';
-import { Routes, Route, Link } from 'react-router-dom';
+import { Routes, Route, Link } from 'react-router';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Analytics = lazy(() => import('./pages/Analytics'));
@@ -1617,7 +1816,7 @@ function App() {
 ```tsx
 // ✅ Good: Prefetch on hover/focus for instant-feeling navigation
 import { lazy, Suspense, useCallback } from 'react';
-import { Routes, Route, Link, LinkProps } from 'react-router-dom';
+import { Routes, Route, Link, LinkProps } from 'react-router';
 
 function lazyWithPreload<T extends React.ComponentType<any>>(
   factory: () => Promise<{ default: T }>
@@ -1769,7 +1968,7 @@ function App() {
 | Idle Time | After initial load | Common routes |
 | `modulepreload` | Page load | Critical vendors |
 
-Reference: [Vite modulePreload](https://vitejs.dev/config/build-options.html#build-modulepreload) | [React lazy](https://react.dev/reference/react/lazy)
+Reference: [Vite modulePreload](https://vite.dev/config/build-options.html#build-modulepreload) | [React lazy](https://react.dev/reference/react/lazy)
 
 
 ---
@@ -1809,7 +2008,7 @@ export default defineConfig({
     include: [
       'react',
       'react-dom',
-      'react-router-dom',
+      'react-router',
       '@tanstack/react-query',
       'zustand',
       'axios',
@@ -1833,9 +2032,12 @@ export default defineConfig({
       'linked-package > some-dep',
     ],
 
-    esbuildOptions: {
-      define: {
-        global: 'globalThis',
+    // Vite 8: esbuildOptions is deprecated, use rolldownOptions
+    rolldownOptions: {
+      transform: {
+        define: {
+          global: 'globalThis',
+        },
       },
     },
   },
@@ -1843,7 +2045,7 @@ export default defineConfig({
 ```
 
 ```typescript
-// ✅ Good: Warmup frequently used files (Vite 5+)
+// ✅ Good: Warmup frequently used files
 export default defineConfig({
   server: {
     warmup: {
@@ -1876,7 +2078,7 @@ ls node_modules/.vite/deps/
 - Prevents CommonJS/ESM compatibility issues at runtime
 - Server warmup pre-transforms critical files on start for instant page loads
 
-Reference: [Vite Dep Pre-Bundling](https://vitejs.dev/guide/dep-pre-bundling.html)
+Reference: [Vite Dep Pre-Bundling](https://vite.dev/guide/dep-pre-bundling.html) | [optimizeDeps.rolldownOptions](https://vite.dev/config/dep-optimization-options.html#optimizedeps-rolldownoptions)
 
 
 ---
@@ -2105,11 +2307,8 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig({
-  plugins: [
-    react({
-      fastRefresh: true,
-    }),
-  ],
+  // Fast Refresh is always on; plugin-react has no fastRefresh option (removed in v4)
+  plugins: [react()],
   server: {
     hmr: {
       overlay: true,
@@ -2225,7 +2424,7 @@ if (import.meta.hot) {
 | Connection errors | Port/protocol mismatch | Configure hmr.clientPort |
 | Slow updates | Large dep chain | Optimize with optimizeDeps |
 
-Reference: [Vite HMR API](https://vitejs.dev/guide/api-hmr.html) | [Vite Server Options](https://vitejs.dev/config/server-options.html)
+Reference: [Vite HMR API](https://vite.dev/guide/api-hmr.html) | [Vite Server Options](https://vite.dev/config/server-options.html)
 
 
 ---
@@ -2403,7 +2602,7 @@ function Hero() {
 - Lazy loading defers off-screen images, speeding up initial page load
 - Automatic inlining of small images eliminates extra HTTP requests
 
-Reference: [Vite Static Asset Handling](https://vitejs.dev/guide/assets.html) | [web.dev Image Optimization](https://web.dev/fast/#optimize-your-images)
+Reference: [Vite Static Asset Handling](https://vite.dev/guide/assets.html) | [web.dev Image Optimization](https://web.dev/fast/#optimize-your-images)
 
 
 ---
@@ -2453,15 +2652,19 @@ import svgr from 'vite-plugin-svgr'
 export default defineConfig({
   plugins: [
     react(),
+    // Import SVGs as components with the ?react suffix (exportAsDefault was removed in v4)
     svgr({
-      exportAsDefault: false,
       svgrOptions: {
         plugins: ['@svgr/plugin-svgo', '@svgr/plugin-jsx'],
         svgoConfig: {
           plugins: [
             {
-              name: 'removeViewBox',
-              active: false, // Keep viewBox for scaling
+              name: 'preset-default',
+              params: {
+                overrides: {
+                  removeViewBox: false, // Keep viewBox for scaling
+                },
+              },
             },
           ],
         },
@@ -2665,10 +2868,10 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         assetFileNames: (assetInfo) => {
-          if (assetInfo.name && /\.(woff2?|ttf|otf|eot)$/.test(assetInfo.name)) {
+          if (assetInfo.names.some((name) => /\.(woff2?|ttf|otf|eot)$/.test(name))) {
             return 'assets/fonts/[name]-[hash][extname]'
           }
           return 'assets/[name]-[hash][extname]'
@@ -2906,7 +3109,7 @@ export const config = {
 - Environment-specific files allow different configs per deployment target
 - Runtime configuration enables config changes without rebuilding
 
-Reference: [Vite Env Variables](https://vitejs.dev/guide/env-and-mode.html)
+Reference: [Vite Env Variables](https://vite.dev/guide/env-and-mode.html)
 
 
 ---
@@ -3222,7 +3425,7 @@ npm run analyze
 #    - Replace moment.js (330KB) with date-fns or dayjs (2-7KB)
 #    - Use named imports: import { debounce } from 'lodash-es'
 #    - Lazy-load heavy routes: React.lazy(() => import('./HeavyPage'))
-#    - Split vendor chunks in build.rollupOptions.output.manualChunks
+#    - Split vendor chunks in build.rolldownOptions.output.codeSplitting.groups
 ```
 
 **Benefits:**

@@ -50,15 +50,19 @@ import svgr from 'vite-plugin-svgr'
 export default defineConfig({
   plugins: [
     react(),
+    // Import SVGs as components with the ?react suffix (exportAsDefault was removed in v4)
     svgr({
-      exportAsDefault: false,
       svgrOptions: {
         plugins: ['@svgr/plugin-svgo', '@svgr/plugin-jsx'],
         svgoConfig: {
           plugins: [
             {
-              name: 'removeViewBox',
-              active: false, // Keep viewBox for scaling
+              name: 'preset-default',
+              params: {
+                overrides: {
+                  removeViewBox: false, // Keep viewBox for scaling
+                },
+              },
             },
           ],
         },

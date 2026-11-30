@@ -165,4 +165,4 @@ Libraries that should typically be dynamically imported:
 - Map libraries (Mapbox, Google Maps)
 - Markdown renderers
 
-Reference: [Vite Dynamic Import](https://vitejs.dev/guide/features.html#dynamic-import) | [React lazy](https://react.dev/reference/react/lazy)
+Reference: [Vite Dynamic Import](https://vite.dev/guide/features.html#dynamic-import) | [React lazy](https://react.dev/reference/react/lazy)

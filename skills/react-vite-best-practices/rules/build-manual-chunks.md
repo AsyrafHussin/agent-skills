@@ -1,15 +1,15 @@
 ---
-title: Configure Manual Chunks for Vendor Separation
+title: Configure Chunk Groups for Vendor Separation
 impact: CRITICAL
 impactDescription: "Optimal caching and parallel loading"
-tags: build, chunks, vendor, optimization, rollup
+tags: build, chunks, vendor, optimization, rolldown, codeSplitting
 ---
 
-## Configure Manual Chunks for Vendor Separation
+## Configure Chunk Groups for Vendor Separation
 
 **Impact: CRITICAL (Optimal caching and parallel loading)**
 
-Without manual chunks, Vite bundles all vendor dependencies into a single chunk or mixes them with application code, leading to large initial downloads and poor cache efficiency.
+Without chunk groups, Vite bundles all vendor dependencies into a single chunk or mixes them with application code, leading to large initial downloads and poor cache efficiency. In Vite 8 (Rolldown), vendor splitting is configured with `build.rolldownOptions.output.codeSplitting.groups`.
 
 ## Incorrect
 
@@ -18,8 +18,27 @@ Without manual chunks, Vite bundles all vendor dependencies into a single chunk 
 export default defineConfig({
   plugins: [react()],
   build: {
-    // No manual chunks configured
+    // No chunk groups configured
     // All code bundled together
+  },
+})
+```
+
+```typescript
+// ❌ Bad: Rollup-era manualChunks in Vite 8
+export default defineConfig({
+  build: {
+    rollupOptions: {
+      output: {
+        // Object form is not supported anymore: the build fails
+        // with "TypeError: manualChunks is not a function"
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom'],
+        },
+        // The function form still runs but is deprecated
+        // manualChunks(id) { if (id.includes('node_modules')) return 'vendor' },
+      },
+    },
   },
 })
 ```
@@ -29,6 +48,7 @@ export default defineConfig({
 - When you update your app, users must re-download everything
 - No parallel loading of separate chunks
 - Poor long-term caching — vendor code invalidated with every app change
+- The object form of `manualChunks` breaks the Vite 8 build; the function form and `build.rollupOptions` are deprecated
 
 ## Correct
 
@@ -40,20 +60,35 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks: {
-          // Core React - rarely changes
-          'vendor-react': ['react', 'react-dom'],
-
-          // Router - changes occasionally
-          'vendor-router': ['react-router-dom'],
-
-          // UI library - if using one
-          // 'vendor-ui': ['@headlessui/react', '@heroicons/react'],
-
-          // State management
-          // 'vendor-state': ['zustand', '@tanstack/react-query'],
+        codeSplitting: {
+          groups: [
+            // Core React - rarely changes
+            {
+              name: 'vendor-react',
+              test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              priority: 30,
+            },
+            // Router - changes occasionally
+            {
+              name: 'vendor-router',
+              test: /[\\/]node_modules[\\/]react-router[\\/]/,
+              priority: 20,
+            },
+            // State management - if using one
+            {
+              name: 'vendor-state',
+              test: /[\\/]node_modules[\\/](zustand|@tanstack)[\\/]/,
+              priority: 15,
+            },
+            // Other node_modules
+            {
+              name: 'vendor',
+              test: /[\\/]node_modules[\\/]/,
+              priority: 10,
+            },
+          ],
         },
       },
     },
@@ -62,27 +97,20 @@ export default defineConfig({
 ```
 
 ```typescript
-// vite.config.ts - Dynamic manual chunks function
+// vite.config.ts - Size-based splitting for large vendor groups
 export default defineConfig({
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks(id) {
-          // Node modules go to vendor chunk
-          if (id.includes('node_modules')) {
-            // Split large libraries into separate chunks
-            if (id.includes('react-dom')) {
-              return 'vendor-react-dom'
-            }
-            if (id.includes('react')) {
-              return 'vendor-react'
-            }
-            if (id.includes('@tanstack')) {
-              return 'vendor-tanstack'
-            }
-            // Other node_modules
-            return 'vendor'
-          }
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor',
+              test: /[\\/]node_modules[\\/]/,
+              // Split the group into more chunks once it passes ~250 KB
+              maxSize: 250_000,
+            },
+          ],
         },
       },
     },
@@ -95,7 +123,8 @@ export default defineConfig({
 - Browser can download multiple chunks simultaneously
 - App changes don't invalidate vendor cache
 - Smaller, more targeted cache invalidation on updates
+- `priority` decides which group wins when a module matches more than one `test`
 
-> **Note:** Vite is transitioning from Rollup to Rolldown as its bundler. When Rolldown is fully integrated, `advancedChunks` will be the recommended replacement for `manualChunks`, offering more powerful and flexible chunking strategies. Keep an eye on Vite release notes for migration guidance.
+> **Note:** `codeSplitting` replaces `manualChunks`, and when both are set Rolldown ignores its older `advancedChunks` option. Groups also accept `minSize`, `maxSize`, `minShareCount` and a function `name`. Use `[\\/]` in `test` patterns so they match on both POSIX and Windows paths.
 
-Reference: [Vite Build Options - rollupOptions](https://vitejs.dev/config/build-options.html#build-rollupoptions)
+Reference: [Vite Build - Chunking Strategy](https://vite.dev/guide/build.html#chunking-strategy) | [Rolldown codeSplitting](https://rolldown.rs/reference/OutputOptions.codeSplitting) | [Vite 8 Migration](https://vite.dev/guide/migration)

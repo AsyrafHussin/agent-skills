@@ -1,27 +1,30 @@
 ---
 name: react-vite-best-practices
-description: React and Vite performance optimization guidelines. Use when writing, reviewing, or optimizing React components built with Vite. Triggers on tasks involving Vite configuration, build optimization, code splitting, lazy loading, HMR, bundle size, or React performance.
+description: React and Vite performance optimization guidelines. Use when writing, reviewing, or optimizing React components built with Vite. Targets Vite 8 (Rolldown, Oxc), @vitejs/plugin-react 6 and React 19. Triggers on tasks involving Vite configuration, Vite 8 migration, build optimization, code splitting, lazy loading, HMR, bundle size, or React performance.
 license: MIT
 metadata:
   author: agent-skills
-  version: "2.0.0"
+  version: "3.0.0"
 ---
 
 # React + Vite Best Practices
 
-Comprehensive performance optimization guide for React applications built with Vite. Contains 23 rules across 6 categories for build optimization, code splitting, development performance, asset handling, environment configuration, and bundle analysis.
+Comprehensive performance optimization guide for React applications built with Vite. Targets Vite 8.x (Rolldown bundler, Oxc compiler), @vitejs/plugin-react 6 and React 19. Contains 24 rules across 6 categories for build optimization, code splitting, development performance, asset handling, environment configuration, and bundle analysis.
 
 ## Metadata
 
-- **Version:** 2.0.0
+- **Version:** 3.0.0
 - **Framework:** React + Vite
-- **Rule Count:** 23 rules across 6 categories
+- **Target:** Vite 8.x (Rolldown, Oxc), @vitejs/plugin-react 6, React 19
+- **Updated:** November 2026
+- **Rule Count:** 24 rules across 6 categories
 - **License:** MIT
 
 ## When to Apply
 
 Reference these guidelines when:
 - Configuring Vite for React projects
+- Moving a Vite 7 config to Vite 8 (Rolldown, Oxc)
 - Implementing code splitting and lazy loading
 - Optimizing build output and bundle size
 - Setting up development environment and HMR
@@ -44,7 +47,8 @@ Reference these guidelines when:
 
 ### 1. Build Optimization (CRITICAL)
 
-- `build-manual-chunks` - Configure manual chunks for vendor separation
+- `build-vite8-config` - Vite 8 option names (rolldownOptions, oxc, codeSplitting, tsconfigPaths, React Compiler)
+- `build-manual-chunks` - Vendor chunk groups with codeSplitting
 - `build-minification` - Minification with OXC (default) or Terser
 - `build-target-modern` - Target modern browsers (baseline-widely-available)
 - `build-sourcemaps` - Configure sourcemaps per environment
@@ -97,7 +101,7 @@ export default defineConfig({
 
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': path.resolve(import.meta.dirname, './src'),
     },
   },
 
@@ -105,10 +109,15 @@ export default defineConfig({
     target: 'baseline-widely-available',
     sourcemap: false,
     chunkSizeWarningLimit: 500,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks: {
-          vendor: ['react', 'react-dom'],
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor',
+              test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+            },
+          ],
         },
       },
     },
@@ -166,6 +175,7 @@ interface ImportMeta {
 Read individual rule files for detailed explanations and code examples:
 
 ```
+rules/build-vite8-config.md
 rules/build-manual-chunks.md
 rules/split-route-lazy.md
 rules/env-vite-prefix.md
@@ -175,7 +185,8 @@ rules/env-vite-prefix.md
 
 - [Vite Documentation](https://vite.dev)
 - [React Documentation](https://react.dev)
-- [Rollup Documentation](https://rollupjs.org)
+- [Rolldown Documentation](https://rolldown.rs)
+- [Vite 8 Migration](https://vite.dev/guide/migration)
 
 ## Full Compiled Document
 

@@ -1,21 +1,23 @@
-# React + Vite Best Practices v2.0.0
+# React + Vite Best Practices v3.0.0
 
 Performance optimization guide for React applications built with Vite.
 
+Targets Vite 8.x (Rolldown bundler, Oxc compiler), @vitejs/plugin-react 6 and React 19. Updated November 2026.
+
 ## Overview
 
-- Build optimization (manual chunks, minification with OXC, tree shaking, compression)
+- Build optimization (Vite 8 config names, codeSplitting chunk groups, minification with OXC, tree shaking, compression)
 - Code splitting (React.lazy, Suspense, dynamic imports, prefetch hints)
 - Development performance (dependency prebundling, HMR, Fast Refresh)
 - Asset handling (images, SVGs, fonts, public directory)
 - Environment configuration (VITE_ prefix, modes, secrets)
 - Bundle analysis (rollup-plugin-visualizer)
-- 23 rules across 6 categories
+- 24 rules across 6 categories
 
 ## Categories
 
 ### 1. Build Optimization (Critical)
-Manual chunks, minification, build targets, sourcemaps, tree shaking, compression, asset hashing.
+Vite 8 config names, chunk groups, minification, build targets, sourcemaps, tree shaking, compression, asset hashing.
 
 ### 2. Code Splitting (Critical)
 Route-based lazy loading, Suspense boundaries, dynamic imports, component lazy loading, prefetch hints.
@@ -45,4 +47,5 @@ Analyze my bundle size
 
 - [Vite Documentation](https://vite.dev)
 - [React Documentation](https://react.dev)
-- [Rollup Documentation](https://rollupjs.org)
+- [Rolldown Documentation](https://rolldown.rs)
+- [Vite 8 Migration](https://vite.dev/guide/migration)

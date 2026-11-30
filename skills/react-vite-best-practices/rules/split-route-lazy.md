@@ -15,7 +15,7 @@ Loading all route components upfront delays initial page load. Users download co
 
 ```typescript
 // ❌ Bad: All imports are eager - loaded immediately
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route } from 'react-router'
 import Home from './pages/Home'
 import Dashboard from './pages/Dashboard'
 import Settings from './pages/Settings'
@@ -48,7 +48,7 @@ function App() {
 ```typescript
 // ✅ Good: Lazy load route components
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route } from 'react-router'
 
 const Home = lazy(() => import('./pages/Home'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
@@ -109,4 +109,4 @@ function NavLink() {
 - Vite automatically names chunks based on file path — no magic comments needed
 - Preloading on hover makes navigation feel instant
 
-Reference: [React lazy](https://react.dev/reference/react/lazy) | [Vite Code Splitting](https://vitejs.dev/guide/build.html#chunking-strategy)
+Reference: [React lazy](https://react.dev/reference/react/lazy) | [Vite Code Splitting](https://vite.dev/guide/build.html#chunking-strategy)

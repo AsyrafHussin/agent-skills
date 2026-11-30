@@ -29,4 +29,4 @@ const good = example()
 
 Additional information, edge cases, or related considerations that help understand when and how to apply this rule.
 
-Reference: [Vite Documentation](https://vitejs.dev) | [React Documentation](https://react.dev)
+Reference: [Vite Documentation](https://vite.dev) | [React Documentation](https://react.dev)

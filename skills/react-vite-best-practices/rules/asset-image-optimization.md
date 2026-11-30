@@ -178,4 +178,4 @@ function Hero() {
 - Lazy loading defers off-screen images, speeding up initial page load
 - Automatic inlining of small images eliminates extra HTTP requests
 
-Reference: [Vite Static Asset Handling](https://vitejs.dev/guide/assets.html) | [web.dev Image Optimization](https://web.dev/fast/#optimize-your-images)
+Reference: [Vite Static Asset Handling](https://vite.dev/guide/assets.html) | [web.dev Image Optimization](https://web.dev/fast/#optimize-your-images)

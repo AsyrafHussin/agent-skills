@@ -21,7 +21,7 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         entryFileNames: 'assets/[name].js',
         chunkFileNames: 'assets/[name].js',
@@ -57,13 +57,13 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         entryFileNames: 'assets/js/[name]-[hash].js',
         chunkFileNames: 'assets/js/[name]-[hash].js',
         assetFileNames: (assetInfo) => {
-          const info = assetInfo.name?.split('.') || [];
-          const ext = info[info.length - 1];
+          // `assetInfo.name` is deprecated; use `names`
+          const ext = assetInfo.names[0]?.split('.').pop() ?? '';
 
           if (/png|jpe?g|gif|svg|webp|avif|ico/i.test(ext)) {
             return 'assets/images/[name]-[hash][extname]';
@@ -143,4 +143,4 @@ server {
 | `public, max-age=31536000, immutable` | Hashed assets |
 | `no-cache, must-revalidate` | HTML files, service workers |
 
-Reference: [Vite Build Options - rollupOptions](https://vitejs.dev/config/build-options.html#build-rollupoptions)
+Reference: [Vite Build Options - rolldownOptions](https://vite.dev/config/build-options.html#build-rolldownoptions)

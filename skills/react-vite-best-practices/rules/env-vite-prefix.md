@@ -114,4 +114,4 @@ export const config = {
 - Environment-specific files allow different configs per deployment target
 - Runtime configuration enables config changes without rebuilding
 
-Reference: [Vite Env Variables](https://vitejs.dev/guide/env-and-mode.html)
+Reference: [Vite Env Variables](https://vite.dev/guide/env-and-mode.html)

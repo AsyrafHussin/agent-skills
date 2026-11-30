@@ -117,7 +117,7 @@ npm run analyze
 #    - Replace moment.js (330KB) with date-fns or dayjs (2-7KB)
 #    - Use named imports: import { debounce } from 'lodash-es'
 #    - Lazy-load heavy routes: React.lazy(() => import('./HeavyPage'))
-#    - Split vendor chunks in build.rollupOptions.output.manualChunks
+#    - Split vendor chunks in build.rolldownOptions.output.codeSplitting.groups
 ```
 
 **Benefits:**

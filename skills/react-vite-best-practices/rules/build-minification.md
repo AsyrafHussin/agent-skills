@@ -39,6 +39,19 @@ export default defineConfig({
 ```
 
 ```tsx
+// Or esbuild-era console removal in Vite 8
+export default defineConfig({
+  plugins: [react()],
+  build: {
+    // `build.esbuild` is not a Vite option: it is ignored and console.* stays
+    esbuild: { drop: ['console', 'debugger'] },
+  },
+  // Top-level `esbuild` is deprecated in favour of `oxc` and does not drop console.* in the build either
+  esbuild: { drop: ['console', 'debugger'] },
+});
+```
+
+```tsx
 // Code patterns that prevent effective minification
 // constants.ts
 export const CONFIG = {
@@ -64,6 +77,7 @@ function Component() {
 - Unconfigured terser uses suboptimal defaults and is slower than OXC
 - String property access patterns prevent effective mangling
 - Console and debugger statements leak into production
+- `esbuild.drop` does nothing in a Vite 8 build — the minifier is Oxc, configured through `build.rolldownOptions.output.minify`
 
 ## Correct
 
@@ -77,10 +91,16 @@ export default defineConfig({
   build: {
     // OXC is the default minifier — fastest option, no config needed
     // minify: 'oxc',
-    // Remove console and debugger in production
-    esbuild: {
-      drop: ['console', 'debugger'],
-      legalComments: 'none',
+    rolldownOptions: {
+      output: {
+        // Remove console and debugger in production
+        minify: {
+          compress: {
+            dropConsole: true,
+            dropDebugger: true, // already the default
+          },
+        },
+      },
     },
   },
 });
@@ -170,7 +190,8 @@ function processData(data: Data) {
 - OXC (default) provides the fastest minification with excellent compression
 - Terser produces 2-5% smaller bundles when every KB matters
 - Removing console/debugger prevents information leakage in production
+- Legal comments (`@license`) are already stripped by default when minifying, so no extra option is needed
 - Private class fields (`#`) enable better property mangling
 - Environment-aware logging keeps errors visible while stripping debug logs
 
-Reference: [Vite Build Options - minify](https://vitejs.dev/config/build-options.html#build-minify)
+Reference: [Vite Build Options - minify](https://vite.dev/config/build-options.html#build-minify) | [Rolldown minify](https://rolldown.rs/reference/OutputOptions.minify) | [Vite 8 Migration](https://vite.dev/guide/migration)
