@@ -1,15 +1,15 @@
 ---
-title: Use Automatic Eager Loading (Laravel 13+)
+title: Use Automatic Eager Loading (Laravel 12.8+)
 impact: CRITICAL
 impactDescription: "Eliminates N+1 queries without manual with() calls"
-tags: auto-eager-loading, n-plus-one, laravel-12
+tags: auto-eager-loading, n-plus-one, laravel-12, laravel-13
 ---
 
-## Use Automatic Eager Loading (Laravel 13+)
+## Use Automatic Eager Loading (Laravel 12.8+)
 
 **Impact: CRITICAL (Eliminates N+1 queries without manual with() calls)**
 
-Laravel 13 introduces automatic eager loading, which detects when multiple models in a collection access the same relationship and batches those queries automatically. This eliminates the most common source of N+1 bugs without requiring developers to remember every `with()` call.
+Automatic eager loading (added in Laravel 12.8, available in every Laravel 13 release) loads a relationship for the **whole collection** the first time it is accessed on any one model in it. When you touch `$post->author` inside a loop, Laravel [lazy eager loads](https://laravel.com/docs/13.x/eloquent-relationships#lazy-eager-loading) `author` for every post that was retrieved with it — one query instead of one per post. Nested relations work the same way. This removes the most common source of N+1 bugs without requiring developers to remember every `with()` call.
 
 ## Incorrect
 
@@ -67,4 +67,6 @@ foreach ($posts as $post) {
 - Works in Blade templates, packages, and any code that iterates collections
 - Per-collection option provides fine-grained control when global activation is too broad
 
-Reference: [Laravel Automatic Eager Loading](https://laravel.com/docs/13.x/eloquent-relationships#automatic-eager-loading)
+Explicit `with()` is still the clearest choice on hot paths where you know exactly what is needed (and for constrained eager loads); automatic eager loading is the safety net for everything else.
+
+Reference: [Laravel 13 — Automatic Eager Loading](https://laravel.com/docs/13.x/eloquent-relationships#automatic-eager-loading)

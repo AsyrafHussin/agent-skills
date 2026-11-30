@@ -96,6 +96,6 @@ class ProductService
 - Multiple tags per entry allow flexible invalidation strategies (by product, by type, etc.)
 - New cache entries automatically inherit the tag-based invalidation without code changes
 
-> **Note:** Cache tags are only supported by Redis and Memcached drivers. The `file`, `database`, and `array` drivers do not support tags.
+> **Note:** Cache tags are not supported by the `file`, `dynamodb`, `database`, or `storage` cache drivers. Use Redis or Memcached in production (the `array` driver also supports tags, which makes it fine for tests).
 
 Reference: [Laravel Cache Tags](https://laravel.com/docs/13.x/cache#cache-tags)

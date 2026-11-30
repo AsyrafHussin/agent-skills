@@ -9,7 +9,7 @@ tags: migrations, indexes, locking, production
 
 **Impact: HIGH (Prevents table locks during index creation on large production tables)**
 
-Laravel's `$table->index()` runs a standard `CREATE INDEX` which acquires a table-level lock on large tables. On a table with millions of rows, index creation can take minutes, blocking all writes and potentially reads during that time. Both MySQL and PostgreSQL support non-locking index creation that allows normal operations to continue.
+Laravel's `$table->index()` runs a standard `CREATE INDEX` which acquires a table-level lock on large tables. On a table with millions of rows, index creation can take minutes, blocking all writes and potentially reads during that time. MySQL, PostgreSQL and SQL Server support non-locking index creation that allows normal operations to continue, and Laravel 13 exposes it on the index definition: `online()` for PostgreSQL / SQL Server, `inplace()->lock('none')` for MySQL.
 
 ## Incorrect
 
@@ -38,50 +38,64 @@ return new class extends Migration
 ## Correct
 
 ```php
-// ✅ MySQL — ALGORITHM=INPLACE with LOCK=NONE allows concurrent DML
+// ✅ MySQL (Laravel 13.33+) — ALGORITHM=INPLACE with LOCK=NONE allows concurrent DML
 return new class extends Migration
 {
     public function up(): void
     {
-        DB::statement(
-            'ALTER TABLE orders ADD INDEX idx_customer_email (customer_email), ALGORITHM=INPLACE, LOCK=NONE'
-        );
+        Schema::table('orders', function (Blueprint $table): void {
+            $table->index('customer_email')->inplace()->lock('none');
+            // alter table `orders` add index `orders_customer_email_index`(`customer_email`),
+            //   algorithm=inplace, lock=none
+        });
     }
 
     public function down(): void
     {
         Schema::table('orders', function (Blueprint $table): void {
-            $table->dropIndex('idx_customer_email');
+            $table->dropIndex(['customer_email']);
         });
     }
 };
 
-// ✅ PostgreSQL — CREATE INDEX CONCURRENTLY does not lock the table
+// MySQL 8 usually builds a secondary index in place already. Stating
+// inplace()->lock('none') makes the migration FAIL if MySQL cannot honour it,
+// instead of silently falling back to a locking build. inplace() on a foreign
+// key needs foreign key checks disabled.
+
+// ✅ PostgreSQL / SQL Server — online() adds CONCURRENTLY (PostgreSQL)
+//    or WITH (online = on) (SQL Server)
 return new class extends Migration
 {
+    // CREATE INDEX CONCURRENTLY cannot run inside a transaction block,
+    // and PostgreSQL migrations run in one by default
+    public $withinTransaction = false;
+
     public function up(): void
     {
-        // CONCURRENTLY cannot run inside a transaction
-        DB::statement(
-            'CREATE INDEX CONCURRENTLY idx_orders_customer_email ON orders (customer_email)'
-        );
+        Schema::table('orders', function (Blueprint $table): void {
+            $table->index('customer_email')->online();
+            // create index concurrently "orders_customer_email_index" on "orders" ("customer_email")
+        });
     }
 
     public function down(): void
     {
-        DB::statement('DROP INDEX CONCURRENTLY IF EXISTS idx_orders_customer_email');
+        // dropIndex() has no concurrent option; use raw SQL to avoid the lock
+        DB::statement('DROP INDEX CONCURRENTLY IF EXISTS orders_customer_email_index');
     }
 };
 
-// ✅ For PostgreSQL: disable migration transaction wrapping
-// In the migration class, add:
-public bool $withinTransaction = false;
-// CREATE INDEX CONCURRENTLY cannot run inside a transaction block
+// ✅ Older Laravel versions: the same with raw SQL
+DB::statement(
+    'ALTER TABLE orders ADD INDEX orders_customer_email_index (customer_email), ALGORITHM=INPLACE, LOCK=NONE'
+);
 ```
 
 **Benefits:**
-- Tables remain fully readable and writable during index creation
+- Tables remain readable and writable during index creation
 - No application downtime or blocked requests during deployment
-- Standard `$table->index()` is still fine for small tables and initial migrations — only use raw SQL for large production tables
+- The schema builder keeps index names and `down()` consistent; raw SQL is only needed where Laravel has no modifier (concurrent drop, older versions)
+- Standard `$table->index()` is still fine for small tables and initial migrations
 
-Reference: [Laravel Migrations](https://laravel.com/docs/13.x/migrations)
+Reference: [Laravel 13 — Migrations: Online Index Creation](https://laravel.com/docs/13.x/migrations#online-index-creation) · [Laravel 13 — Migrations: DDL Locking](https://laravel.com/docs/13.x/migrations#ddl-locking) · [MySQL — Online DDL Operations](https://dev.mysql.com/doc/refman/8.0/en/innodb-online-ddl-operations.html)

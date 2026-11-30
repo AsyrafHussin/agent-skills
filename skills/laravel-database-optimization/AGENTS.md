@@ -1,8 +1,8 @@
 # Laravel Database Optimization - Complete Reference
 
-**Version:** 1.1.1
-**Framework:** Laravel 13.x / PHP 8.3+
-**Date:** March 2026
+**Version:** 1.2.0
+**Framework:** Laravel 13.x (tested 13.43+) / PHP 8.3+
+**Date:** November 2026
 **License:** MIT
 
 ## Abstract
@@ -191,11 +191,11 @@ Reference: [Laravel Preventing Lazy Loading](https://laravel.com/docs/13.x/eloqu
 
 ---
 
-## Use Automatic Eager Loading (Laravel 13+)
+## Use Automatic Eager Loading (Laravel 12.8+)
 
 **Impact: CRITICAL (Eliminates N+1 queries without manual with() calls)**
 
-Laravel 13 introduces automatic eager loading, which detects when multiple models in a collection access the same relationship and batches those queries automatically. This eliminates the most common source of N+1 bugs without requiring developers to remember every `with()` call.
+Automatic eager loading (added in Laravel 12.8, available in every Laravel 13 release) loads a relationship for the **whole collection** the first time it is accessed on any one model in it. When you touch `$post->author` inside a loop, Laravel [lazy eager loads](https://laravel.com/docs/13.x/eloquent-relationships#lazy-eager-loading) `author` for every post that was retrieved with it — one query instead of one per post. Nested relations work the same way. This removes the most common source of N+1 bugs without requiring developers to remember every `with()` call.
 
 ## Incorrect
 
@@ -253,7 +253,9 @@ foreach ($posts as $post) {
 - Works in Blade templates, packages, and any code that iterates collections
 - Per-collection option provides fine-grained control when global activation is too broad
 
-Reference: [Laravel Automatic Eager Loading](https://laravel.com/docs/13.x/eloquent-relationships#automatic-eager-loading)
+Explicit `with()` is still the clearest choice on hot paths where you know exactly what is needed (and for constrained eager loads); automatic eager loading is the safety net for everything else.
+
+Reference: [Laravel 13 — Automatic Eager Loading](https://laravel.com/docs/13.x/eloquent-relationships#automatic-eager-loading)
 
 
 ---
@@ -867,9 +869,11 @@ Reference: [Laravel Eloquent whereHas](https://laravel.com/docs/13.x/eloquent-re
 
 ## Use Cache::remember() Pattern
 
-**Impact: HIGH (Atomic cache population eliminates redundant database queries and race conditions)**
+**Impact: HIGH (One call for get-or-store removes hand-written cache bugs; flexible() or a lock is needed to stop stampedes)**
 
-Manually checking the cache and repopulating it in separate steps creates a race condition where multiple concurrent requests can miss the cache simultaneously and all hit the database. `Cache::remember()` handles this atomically in a single call.
+Manually checking the cache and repopulating it in separate steps is more code and easy to get wrong (missing TTL, caching `null`, different keys for get and put). `Cache::remember()` does get-or-store in one call.
+
+`remember()` is **not atomic and takes no lock**: it is a `get`, then — on a miss — your closure, then a `put`. When a hot key expires, every request that misses at the same moment runs the closure (a cache stampede). For expensive or high-traffic values, use `Cache::flexible()` (stale-while-revalidate) or wrap the rebuild in `Cache::lock()`.
 
 ## Incorrect
 
@@ -890,10 +894,8 @@ return $products;
 ```
 
 **Problems:**
-- Race condition: concurrent requests during cache miss all execute the expensive query
-- Cache stampede on high-traffic endpoints — database gets hammered when cache expires
-- More code to maintain and more opportunities for bugs (e.g., forgetting to set TTL)
-- No guarantee the cached value matches what was just queried (another request may overwrite)
+- More code to maintain and more opportunities for bugs (e.g., forgetting to set TTL, mistyping the key in `put`)
+- Concurrent requests during a miss all execute the expensive query (stampede) — `remember()` alone has the same problem
 
 ## Correct
 
@@ -925,12 +927,51 @@ $userStats = Cache::remember(
 ```
 
 **Benefits:**
-- Atomic operation: only one request regenerates the cache on miss
-- Eliminates cache stampede — concurrent requests wait for or get the freshly cached value
 - Cleaner, less error-prone code with TTL and closure in a single call
 - `rememberForever()` variant for data that changes only via explicit invalidation
+- `rememberWithWarmth()` returns `[$value, $warm]` when you need to know whether it was a hit
 
-Reference: [Laravel Cache Usage](https://laravel.com/docs/13.x/cache#retrieve-store)
+## Hot keys — stop the stampede
+
+```php
+// ✅ Stale-while-revalidate: fresh for 5 min, served stale up to 10 min while
+//    ONE deferred refresh (behind a lock) rebuilds it after the response is sent
+$products = Cache::flexible('products:featured', [300, 600], function () {
+    return Product::where('featured', true)
+        ->with('category')
+        ->get();
+});
+```
+
+`flexible()` only protects a key that is already cached. On a **cold** cache (first request, or after the stale window has passed) every concurrent request still runs the closure.
+
+```php
+// ✅ Cold cache or very expensive rebuild: one process rebuilds, the others wait
+use Illuminate\Contracts\Cache\LockTimeoutException;
+
+$report = Cache::get('reports:monthly');
+
+if ($report === null) {
+    try {
+        $report = Cache::lock('reports:monthly:rebuild', 30)->block(10, function () {
+            // Re-check: another process may have rebuilt it while we waited
+            return Cache::remember('reports:monthly', 3600, fn () => MonthlyReport::build());
+        });
+    } catch (LockTimeoutException $e) {
+        $report = MonthlyReport::build();   // or serve a fallback / 503
+    }
+}
+```
+
+Locks need a store that supports them (`redis`, `memcached`, `dynamodb`, `database`, `file`, or `array`), shared by all servers.
+
+| Value | Use |
+|---|---|
+| Cheap query, low traffic | `remember()` |
+| Hot key, slightly stale data acceptable | `flexible()` |
+| Expensive rebuild, cold starts matter | `lock()->block()` + re-check inside the lock |
+
+Reference: [Laravel 13 — Cache: Retrieve and Store](https://laravel.com/docs/13.x/cache#retrieve-store) · [Laravel 13 — Cache: Stale While Revalidate](https://laravel.com/docs/13.x/cache#swr) · [Laravel 13 — Cache: Atomic Locks](https://laravel.com/docs/13.x/cache#atomic-locks)
 
 
 ---
@@ -1127,7 +1168,7 @@ class ProductService
 - Multiple tags per entry allow flexible invalidation strategies (by product, by type, etc.)
 - New cache entries automatically inherit the tag-based invalidation without code changes
 
-> **Note:** Cache tags are only supported by Redis and Memcached drivers. The `file`, `database`, and `array` drivers do not support tags.
+> **Note:** Cache tags are not supported by the `file`, `dynamodb`, `database`, or `storage` cache drivers. Use Redis or Memcached in production (the `array` driver also supports tags, which makes it fine for tests).
 
 Reference: [Laravel Cache Tags](https://laravel.com/docs/13.x/cache#cache-tags)
 
@@ -1791,7 +1832,7 @@ Reference: [Laravel Migrations](https://laravel.com/docs/13.x/migrations)
 
 **Impact: HIGH (Prevents table locks during index creation on large production tables)**
 
-Laravel's `$table->index()` runs a standard `CREATE INDEX` which acquires a table-level lock on large tables. On a table with millions of rows, index creation can take minutes, blocking all writes and potentially reads during that time. Both MySQL and PostgreSQL support non-locking index creation that allows normal operations to continue.
+Laravel's `$table->index()` runs a standard `CREATE INDEX` which acquires a table-level lock on large tables. On a table with millions of rows, index creation can take minutes, blocking all writes and potentially reads during that time. MySQL, PostgreSQL and SQL Server support non-locking index creation that allows normal operations to continue, and Laravel 13 exposes it on the index definition: `online()` for PostgreSQL / SQL Server, `inplace()->lock('none')` for MySQL.
 
 ## Incorrect
 
@@ -1820,53 +1861,67 @@ return new class extends Migration
 ## Correct
 
 ```php
-// ✅ MySQL — ALGORITHM=INPLACE with LOCK=NONE allows concurrent DML
+// ✅ MySQL (Laravel 13.33+) — ALGORITHM=INPLACE with LOCK=NONE allows concurrent DML
 return new class extends Migration
 {
     public function up(): void
     {
-        DB::statement(
-            'ALTER TABLE orders ADD INDEX idx_customer_email (customer_email), ALGORITHM=INPLACE, LOCK=NONE'
-        );
+        Schema::table('orders', function (Blueprint $table): void {
+            $table->index('customer_email')->inplace()->lock('none');
+            // alter table `orders` add index `orders_customer_email_index`(`customer_email`),
+            //   algorithm=inplace, lock=none
+        });
     }
 
     public function down(): void
     {
         Schema::table('orders', function (Blueprint $table): void {
-            $table->dropIndex('idx_customer_email');
+            $table->dropIndex(['customer_email']);
         });
     }
 };
 
-// ✅ PostgreSQL — CREATE INDEX CONCURRENTLY does not lock the table
+// MySQL 8 usually builds a secondary index in place already. Stating
+// inplace()->lock('none') makes the migration FAIL if MySQL cannot honour it,
+// instead of silently falling back to a locking build. inplace() on a foreign
+// key needs foreign key checks disabled.
+
+// ✅ PostgreSQL / SQL Server — online() adds CONCURRENTLY (PostgreSQL)
+//    or WITH (online = on) (SQL Server)
 return new class extends Migration
 {
+    // CREATE INDEX CONCURRENTLY cannot run inside a transaction block,
+    // and PostgreSQL migrations run in one by default
+    public $withinTransaction = false;
+
     public function up(): void
     {
-        // CONCURRENTLY cannot run inside a transaction
-        DB::statement(
-            'CREATE INDEX CONCURRENTLY idx_orders_customer_email ON orders (customer_email)'
-        );
+        Schema::table('orders', function (Blueprint $table): void {
+            $table->index('customer_email')->online();
+            // create index concurrently "orders_customer_email_index" on "orders" ("customer_email")
+        });
     }
 
     public function down(): void
     {
-        DB::statement('DROP INDEX CONCURRENTLY IF EXISTS idx_orders_customer_email');
+        // dropIndex() has no concurrent option; use raw SQL to avoid the lock
+        DB::statement('DROP INDEX CONCURRENTLY IF EXISTS orders_customer_email_index');
     }
 };
 
-// ✅ For PostgreSQL: disable migration transaction wrapping
-// In the migration class, add:
-public bool $withinTransaction = false;
-// CREATE INDEX CONCURRENTLY cannot run inside a transaction block
+// ✅ Older Laravel versions: the same with raw SQL
+DB::statement(
+    'ALTER TABLE orders ADD INDEX orders_customer_email_index (customer_email), ALGORITHM=INPLACE, LOCK=NONE'
+);
 ```
 
 **Benefits:**
-- Tables remain fully readable and writable during index creation
+- Tables remain readable and writable during index creation
 - No application downtime or blocked requests during deployment
-- Standard `$table->index()` is still fine for small tables and initial migrations — only use raw SQL for large production tables
+- The schema builder keeps index names and `down()` consistent; raw SQL is only needed where Laravel has no modifier (concurrent drop, older versions)
+- Standard `$table->index()` is still fine for small tables and initial migrations
 
-Reference: [Laravel Migrations](https://laravel.com/docs/13.x/migrations)
+Reference: [Laravel 13 — Migrations: Online Index Creation](https://laravel.com/docs/13.x/migrations#online-index-creation) · [Laravel 13 — Migrations: DDL Locking](https://laravel.com/docs/13.x/migrations#ddl-locking) · [MySQL — Online DDL Operations](https://dev.mysql.com/doc/refman/8.0/en/innodb-online-ddl-operations.html)
 
 
 ---

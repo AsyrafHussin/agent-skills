@@ -4,7 +4,7 @@ description: Laravel database optimization patterns. Use when writing Eloquent q
 license: MIT
 metadata:
   author: agent-skills
-  version: "1.1.1"
+  version: "1.2.0"
 ---
 
 # Laravel Database Optimization
@@ -13,8 +13,9 @@ Comprehensive database optimization guide for Laravel 13 applications. Contains 
 
 ## Metadata
 
-- **Version:** 1.1.0
-- **Framework:** Laravel 13.x
+- **Version:** 1.2.0
+- **Framework:** Laravel 13.x (tested 13.43+)
+- **Updated:** November 2026
 - **PHP:** 8.3+
 
 ## When to Apply
@@ -49,7 +50,7 @@ Reference these guidelines when:
 
 - `query-eager-loading` - Use eager loading to eliminate N+1 queries
 - `query-prevent-lazy-loading` - Prevent lazy loading in development
-- `query-auto-eager-loading` - Configure automatic eager loading on models
+- `query-auto-eager-loading` - Configure automatic eager loading (`Model::automaticallyEagerLoadRelationships()`, Laravel 12.8+)
 - `query-select-columns` - Select only needed columns instead of SELECT *
 
 ### 2. Indexing Strategies (CRITICAL)
@@ -68,9 +69,9 @@ Reference these guidelines when:
 
 ### 4. Caching with Redis (HIGH)
 
-- `cache-remember` - Use Cache::remember for expensive queries
+- `cache-remember` - Use Cache::remember for expensive queries; `Cache::flexible()` or `Cache::lock()` for hot keys (remember() takes no lock)
 - `cache-invalidation` - Invalidate cache on model changes
-- `cache-tags` - Use cache tags for group invalidation
+- `cache-tags` - Use cache tags for group invalidation (not on file, dynamodb, database or storage stores)
 - `cache-ttl` - Set appropriate TTL values for cached data
 
 ### 5. Pagination & Large Datasets (HIGH)
@@ -89,7 +90,7 @@ Reference these guidelines when:
 ### 7. Migrations (HIGH)
 
 - `migrate-zero-downtime` - Write zero-downtime migrations
-- `migrate-concurrent-indexes` - Create indexes concurrently in production
+- `migrate-concurrent-indexes` - Create indexes without locking: `->online()` (PostgreSQL/SQL Server), `->inplace()->lock('none')` (MySQL, 13.33+)
 - `migrate-safe-column-additions` - Add columns safely without locking tables
 
 ### 8. Query Debugging (MEDIUM)
