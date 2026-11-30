@@ -18,7 +18,7 @@ tests/e2e/specs/
   test1.spec.js          # What does this test?
   test2.spec.js          # No grouping
   all-tests.spec.js      # One giant file with 200 tests
-  login-and-buy.spec.js  # Mixed concerns
+  login-and-checkout.spec.js  # Mixed concerns
 ```
 
 **Problems:**
@@ -42,10 +42,10 @@ tests/e2e/specs/
       verify-gate.spec.js
     subscriptions/
       new-plan.spec.js
-    wallet/
-      top-up.spec.js
-    rewards/
-      redeem.spec.js
+    billing/
+      payment-methods.spec.js
+    invoices/
+      download.spec.js
     profile/
       edit-profile.spec.js
   admin/                       # matches role:admin routes
@@ -53,8 +53,8 @@ tests/e2e/specs/
       verify-approve.spec.js
     orders/
       approve-reject.spec.js
-    point-of-sale/
-      transaction.spec.js
+    reports/
+      export.spec.js
   management/                  # matches role:superadmin routes
     stores/
       create-edit.spec.js

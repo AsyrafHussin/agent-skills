@@ -4,16 +4,16 @@ description: End-to-end testing with Playwright for web applications. Use when w
 license: MIT
 metadata:
   author: Agent Skills Contributors
-  version: "1.0.0"
-  playwrightVersion: "1.50+"
-  nodeVersion: "18+"
+  version: "1.1.0"
+  playwrightVersion: "1.65+"
+  nodeVersion: "22+"
 ---
 
 # E2E Playwright Testing
 
 > Patterns and conventions for reliable end-to-end browser testing with Playwright.
 
-Comprehensive E2E testing guide for web applications. Contains 8 rules across 6 categories covering locator strategies, authentication reuse, form testing (including React/SPA-specific gotchas), assertions, test organization, reliability, and CI/CD configuration.
+Comprehensive E2E testing guide for web applications. Contains 10 rules across 6 categories covering locator strategies, authentication reuse, form testing (including React/SPA-specific gotchas), assertions, test organization, reliability, and CI/CD configuration.
 
 ## Stack Detection
 
@@ -42,7 +42,7 @@ Comprehensive E2E testing guide for web applications. Contains 8 rules across 6 
 
 **Why this matters:**
 - **React + Inertia.js**: Use `waitForURL` not `waitForLoadState('networkidle')` — Inertia uses `history.pushState`
-- **React controlled inputs**: `fill()` works for text but `keyboard.type()` needed for date/time
+- **React controlled inputs**: `fill()` works for text and for native date/time inputs when given the ISO value (`2026-04-16`, `14:30`); a locale-formatted value is silently ignored
 - **SPA navigation**: Page doesn't do full reload — assertions must wait for content, not network idle
 
 ### Step 3 — Detect Auth Pattern
@@ -65,8 +65,10 @@ Comprehensive E2E testing guide for web applications. Contains 8 rules across 6 
 
 ## Metadata
 
-- **Version:** 1.0.0
-- **Rule Count:** 8 rules across 6 categories
+- **Version:** 1.1.0
+- **Rule Count:** 10 rules across 6 categories
+- **Targets:** Playwright 1.65+ on Node.js 22+ (1.65 no longer tests on Node.js 20)
+- **Last Updated:** November 2026
 - **License:** MIT
 
 ## When to Apply
@@ -94,7 +96,7 @@ Comprehensive E2E testing guide for web applications. Contains 8 rules across 6 
 ### 1. Locators (CRITICAL)
 
 - `loc-prefer-role-locators` - Use getByRole/getByLabel over CSS selectors
-- `loc-strict-mode` - Handle strict mode violations with exact/first/scoped
+- `loc-strict-mode` - Handle strict mode violations with exact, scoping and filter() (not .first())
 
 ### 2. Authentication (CRITICAL)
 
@@ -103,11 +105,12 @@ Comprehensive E2E testing guide for web applications. Contains 8 rules across 6 
 ### 3. Assertions (HIGH)
 
 - `assert-web-first` - Use auto-retrying expect(locator) assertions
+- `assert-aria-snapshot` - Assert region structure with toMatchAriaSnapshot()
 
 ### 4. Forms & Inputs (HIGH)
 
-- `form-react-date-inputs` - Use keyboard.type() for date/time in React apps
-- `form-custom-checkboxes` - Handle sr-only checkbox components
+- `form-react-date-inputs` - fill() date/time inputs with ISO values (YYYY-MM-DD, HH:mm)
+- `form-custom-checkboxes` - Click the label of sr-only checkboxes; check() is blocked when covered
 
 ### 5. Test Organization (MEDIUM)
 
@@ -116,54 +119,61 @@ Comprehensive E2E testing guide for web applications. Contains 8 rules across 6 
 ### 6. Reliability (MEDIUM)
 
 - `rel-no-wait-for-timeout` - Never use arbitrary waitForTimeout
+- `rel-flaky-tooling` - --repeat-each, --last-failed, --only-changed, failOnFlakyTests
 
 ## Essential Patterns
 
 ### Locator Priority
 
 ```javascript
+// Order as listed in the Playwright locators guide
 // 1st: Role (best — mirrors accessibility)
 page.getByRole('button', { name: 'Submit' })
 page.getByRole('tab', { name: 'Network' })
 page.getByRole('heading', { name: 'Dashboard' })
 
-// 2nd: Label (for form fields)
-page.getByLabel('Email')
-
-// 3rd: Text (for static content, use exact when ambiguous)
+// 2nd: Text (for non-interactive content, use exact when ambiguous)
 page.getByText('Welcome', { exact: true })
 
-// 4th: ID (for inputs without proper labels)
-page.locator('#password')
+// 3rd: Label (the first choice for form fields)
+page.getByLabel('Email')
 
-// Last resort: CSS selector
+// Then: placeholder, alt text, title
+page.getByPlaceholder('Search orders')
+page.getByAltText('Company logo')
+
+// Fallback: test id (no usable role or text)
+page.getByTestId('revenue-chart')
+
+// Last resort: CSS / XPath
 page.locator('button.submit-btn')
 ```
 
 ### Auth Setup Pattern
 
 ```javascript
-// Setup project logs in once per role, all tests reuse the state
-// 3 logins for 90+ tests (not 90 logins)
+// Setup project logs in once per role and saves playwright/.auth/<role>.json
+// (git-ignored); the config sets the default role's storageState
+// 2 logins for 90+ tests (not 90 logins)
 
-// In test files:
-test.use({ role: 'customer' });
-test('shows dashboard', async ({ authedPage: page }) => {
-    await page.goto('/dashboard');
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+// In a test file that needs another role:
+test.use({ storageState: 'playwright/.auth/admin.json' });
+test('shows the approval queue', async ({ page }) => {
+    await page.goto('/admin/orders');
+    await expect(page.getByRole('heading', { name: 'Approval queue' })).toBeVisible();
 });
 ```
 
-### React Date Input Gotcha
+### Date and Time Input Values
 
 ```javascript
-// fill() doesn't trigger React onChange for date/time inputs
-// Use keyboard.type() instead:
-await dateInput.click();
-await page.keyboard.type('16042026');  // DDMMYYYY
+// fill() native date/time inputs with the ISO value, whatever locale the browser shows
+await page.getByLabel('Preferred date').fill('2026-04-16'); // YYYY-MM-DD
+await page.getByLabel('Preferred time').fill('14:30');      // HH:mm, 24-hour
+await expect(page.getByLabel('Preferred date')).toHaveValue('2026-04-16');
 
-await timeInput.click();
-await page.keyboard.type('1000AM');    // 10:00 AM
+// Locale formats ('16/04/2026', '10:00 AM') are ignored and keyboard.type() into the
+// date segments depends on locale and focus — both leave React state empty
 ```
 
 ### Strict Mode Fix
@@ -180,17 +190,26 @@ page.getByText('Order Summary')
 
 // Good: use role to disambiguate
 page.getByRole('heading', { name: 'Order Summary' })
+
+// Bad: .first() silently picks another row when the order changes
+page.getByRole('button', { name: 'View' }).first()
+
+// Good: filter the row, then act inside it
+page.getByRole('row').filter({ hasText: 'INV-1002' }).getByRole('button', { name: 'View' })
 ```
 
 ### Parallelism Decision
 
 ```javascript
-// Default Playwright: fullyParallel: true
+// Playwright default (fullyParallel: false): test FILES run in parallel across
+// workers; tests inside one file run in order in the same worker
+
+// fullyParallel: true — every test may run in parallel, including tests in one file
 // Use this when: tests are independent, each test creates its own data
 
-// Override to sequential: workers: 1
+// workers: 1 — everything runs one at a time
 // Use this when: tests share a seeded database with mutable state
-// Without this, one test's buy transaction changes the balance another test expects
+// Without this, one test's checkout changes the stock count another test expects
 ```
 
 ## Configuration Template
@@ -199,11 +218,12 @@ page.getByRole('heading', { name: 'Order Summary' })
 import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
-    testDir: './specs',
-    fullyParallel: false,              // true if tests are independent
+    testDir: './tests',
+    fullyParallel: false,              // the default; true if tests are independent
     workers: 1,                        // increase if no shared mutable state
     forbidOnly: !!process.env.CI,
     retries: process.env.CI ? 2 : 0,
+    failOnFlakyTests: !!process.env.CI, // a pass-on-retry fails the CI run
     reporter: [['html', { open: 'never' }], ['list']],
     use: {
         baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:8000',
@@ -212,9 +232,18 @@ export default defineConfig({
         video: 'retain-on-failure',
     },
     projects: [
-        { name: 'auth-setup', testMatch: /auth\.setup\.js$/, testDir: './auth' },
-        { name: 'chrome', use: { ...devices['Desktop Chrome'] }, dependencies: ['auth-setup'] },
-        { name: 'mobile', use: { ...devices['iPhone 14'] }, dependencies: ['auth-setup'], testMatch: /responsive/ },
+        { name: 'setup', testMatch: /.*\.setup\.js/ },
+        {
+            name: 'chrome',
+            use: { ...devices['Desktop Chrome'], storageState: 'playwright/.auth/customer.json' },
+            dependencies: ['setup'],
+        },
+        {
+            name: 'mobile',
+            use: { ...devices['iPhone 14'], storageState: 'playwright/.auth/customer.json' },
+            dependencies: ['setup'],
+            testMatch: /responsive/,
+        },
     ],
 });
 ```
@@ -227,6 +256,9 @@ export default defineConfig({
 - [Authentication Guide](https://playwright.dev/docs/auth)
 - [Test Assertions](https://playwright.dev/docs/test-assertions)
 - [Auto-waiting](https://playwright.dev/docs/actionability)
+- [ARIA Snapshots](https://playwright.dev/docs/aria-snapshots)
+- [Retries](https://playwright.dev/docs/test-retries)
+- [Release Notes](https://playwright.dev/docs/release-notes)
 
 ## Full Compiled Document
 
@@ -251,7 +283,7 @@ tags: locators, accessibility, getByRole, best-practice
 
 **Impact: CRITICAL (test resilience to UI changes)**
 
-Use `getByRole`, `getByLabel`, and `getByText` over CSS selectors or test IDs. Role-based locators mirror how users and assistive technology interact with the page, making tests resilient to refactoring.
+Use `getByRole`, `getByText` and `getByLabel` over CSS selectors. Role-based locators mirror how users and assistive technology interact with the page, making tests resilient to refactoring. Test ids (`getByTestId`) are the documented fallback when an element has no usable role or text — not the first choice.
 
 ## Incorrect
 
@@ -261,15 +293,15 @@ await page.locator('.btn-primary').click();
 await page.locator('#submit-form').click();
 await page.locator('div > form > button:nth-child(2)').click();
 
-// Bad: data-testid couples tests to implementation
-await page.locator('[data-testid="login-button"]').click();
+// Bad: test id for a button that already has an accessible name
+await page.getByTestId('login-button').click();
 ```
 
 **Problems:**
 - CSS classes are styling concerns, not behavior contracts
 - Selectors break on every UI redesign
 - Tests don't verify accessibility (screen readers can't find `.btn-primary`)
-- `data-testid` adds noise to production HTML
+- A test id on a named button hides accessibility regressions: the test still passes if the button loses its label
 
 ## Correct
 
@@ -277,7 +309,7 @@ await page.locator('[data-testid="login-button"]').click();
 // Good: Role-based — mirrors user interaction
 await page.getByRole('button', { name: 'Sign In' }).click();
 await page.getByRole('tab', { name: 'Network' }).click();
-await page.getByRole('heading', { name: 'Dashboard' }).toBeVisible();
+await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 
 // Good: Label-based — matches form field labels
 await page.getByLabel('Email').fill('user@example.com');
@@ -286,15 +318,20 @@ await page.getByLabel('Email').fill('user@example.com');
 await expect(page.getByText('Welcome back')).toBeVisible();
 
 // Good: Use exact when text is ambiguous
-await page.getByRole('button', { name: 'Verified', exact: true });
+await page.getByRole('button', { name: 'Verified', exact: true }).click();
+
+// Acceptable: test id for an element with no role or stable text (e.g., a chart canvas)
+await expect(page.getByTestId('revenue-chart')).toBeVisible();
 ```
 
-**Priority order:**
+**Priority order (as listed in the Playwright locators guide):**
 1. `getByRole` — buttons, tabs, headings, links, checkboxes
-2. `getByLabel` — form inputs with labels
-3. `getByText` — static content, with `{ exact: true }` when needed
-4. `locator('#id')` — for inputs without labels (e.g., `#password`)
-5. CSS selectors — last resort for complex DOM structures
+2. `getByText` — non-interactive content, with `{ exact: true }` when needed
+3. `getByLabel` — form controls with a label (the first choice for inputs)
+4. `getByPlaceholder` — inputs with a placeholder but no label
+5. `getByAltText` / `getByTitle` — images and elements with a `title`
+6. `getByTestId` — when you can't locate by role or text, or the team uses the test-id method
+7. CSS / XPath (`locator('#id')`, `locator('.class')`) — last resort for complex DOM structures
 
 Reference: [Playwright Docs — Locators](https://playwright.dev/docs/locators)
 
@@ -311,7 +348,7 @@ tags: locators, strict-mode, exact, disambiguation
 
 **Impact: CRITICAL (prevents test failures from ambiguous selectors)**
 
-Playwright runs in strict mode by default — locators that match multiple elements throw an error. Handle this proactively with `{ exact: true }`, `.first()`, or scoped locators.
+Playwright runs in strict mode by default — locators that match multiple elements throw an error. Handle this with `{ exact: true }`, a more specific role, a scoped container, or `filter({ has, hasText, visible })`. The locators guide does not recommend `.first()`, `.last()` or `.nth()`: when the page changes, they silently pick a different element.
 
 ## Incorrect
 
@@ -322,17 +359,17 @@ await page.getByRole('button', { name: 'Verified' }).click();
 // Bad: "Order Summary" appears in heading AND breadcrumb
 await expect(page.getByText('Order Summary')).toBeVisible();
 
-// Bad: "Item Type" appears in form AND summary
-await expect(page.getByText('Item Type')).toBeVisible();
+// Bad: /export/i matches both the "Export" and "Export report" buttons
+await page.getByRole('button', { name: /export/i }).click();
 
-// Bad: "Convert" matches tab name AND submit button
-await page.getByRole('button', { name: /convert/i }).click();
+// Bad: .first() hides the ambiguity — picks whichever row renders first
+await page.getByRole('button', { name: 'View' }).first().click();
 ```
 
 **Problems:**
 - Strict mode throws: "resolved to 2 elements"
-- Tests fail with confusing error messages
 - Different elements have the same visible text
+- `.first()` keeps passing after a re-order, but now acts on the wrong row
 
 ## Correct
 
@@ -343,27 +380,40 @@ await page.getByRole('button', { name: 'Verified', exact: true }).click();
 // Good: use role to disambiguate heading vs breadcrumb
 await expect(page.getByRole('heading', { name: 'Order Summary' })).toBeVisible();
 
-// Good: scope to a specific container
-await expect(page.locator('.form-section').getByText('Item Type')).toBeVisible();
+// Good: use the full accessible name
+await page.getByRole('button', { name: 'Export report' }).click();
 
-// Good: use specific button text
-await page.getByRole('button', { name: /redeem 10 points/i }).click();
+// Good: scope to a landmark or container with a role
+await page.getByRole('region', { name: 'Filters' }).getByRole('button', { name: 'Paid' }).click();
 
-// Good: use .first() when you know the first match is correct
-await page.getByText('Dashboard').first().click();
+// Good: filter rows by what they contain, then act inside the match
+await page
+  .getByRole('row')
+  .filter({ hasText: 'INV-1002' })
+  .getByRole('button', { name: 'View' })
+  .click();
 
-// Good: filter with parent context
-await page.locator('button').filter({ hasText: 'Jane Doe' }).first().click();
+// Good: filter by a child locator
+const paidRow = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Paid', exact: true }) });
+await expect(paidRow).toHaveCount(1);
+
+// Good: skip hidden duplicates (e.g., a collapsed mobile menu)
+// getByRole already ignores hidden elements; getByText and locator() do not
+await page.getByText('Invoices').filter({ visible: true }).click();
+
+// Good (1.64+): combine two locators you already have
+const dialog = page.getByRole('dialog', { name: 'Edit invoice' });
+await page.getByRole('button', { name: 'Save' }).within(dialog).click();
 ```
 
 **Strategies (in order of preference):**
 1. `{ exact: true }` — prevents "Verified" matching "Unverified"
-2. `getByRole('heading', ...)` — disambiguates heading from breadcrumb/sidebar
-3. Scoped locator — `container.getByText(...)` limits search area
-4. `.first()` — when the first match is always correct
-5. `.filter({ hasText: ... })` — combine with other locators
+2. A more specific role or full name — `getByRole('heading', ...)`, `{ name: 'Export report' }`
+3. Scope to a container — `page.getByRole('region', { name }).getByRole(...)` or `locator.within(container)`
+4. `.filter({ hasText })`, `.filter({ has })`, `.filter({ visible: true })` — narrow a list to the one you mean
+5. `.first()` / `.nth()` — only when the order itself is what you are testing
 
-Reference: [Playwright Docs — Strict Mode](https://playwright.dev/docs/locators#strictness)
+Reference: [Playwright Docs — Strictness](https://playwright.dev/docs/locators#strictness) · [Filtering locators](https://playwright.dev/docs/locators#filtering-locators)
 
 ---
 
@@ -378,7 +428,7 @@ tags: authentication, storage-state, setup-project, session
 
 **Impact: CRITICAL (eliminates login overhead and rate-limit failures)**
 
-Log in once per role in a setup project, save browser state to JSON files, and reuse via `storageState` in all tests. Never log in per-test.
+Log in once per role in a setup project, save browser state to `playwright/.auth/<role>.json` (git-ignored), and reuse it with `storageState` — in the project config for the default role and `test.use({ storageState })` for others. Never log in per-test.
 
 ## Incorrect
 
@@ -411,79 +461,91 @@ test('profile shows name', async ({ page }) => {
 ## Correct
 
 ```javascript
-// auth/auth.setup.js — runs once before all tests
+// tests/auth.setup.js — runs once before the browser projects
 import { test as setup, expect } from '@playwright/test';
-import path from 'path';
-
-const AUTH_DIR = path.join(import.meta.dirname, '..', '.auth');
 
 const users = [
-    { name: 'customer', file: 'customer.json', email: 'customer@example.com' },
-    { name: 'admin', file: 'admin.json', email: 'admin@example.com' },
+    { role: 'customer', email: 'customer@example.com' },
+    { role: 'admin', email: 'admin@example.com' },
 ];
 
 for (const user of users) {
-    setup(`authenticate as ${user.name}`, async ({ page }) => {
+    setup(`authenticate as ${user.role}`, async ({ page }) => {
         await page.goto('/login');
         await page.getByLabel('Email').fill(user.email);
-        await page.locator('#password').fill('password');
+        await page.getByLabel('Password').fill(process.env.E2E_PASSWORD ?? 'password');
         await page.getByRole('button', { name: 'Sign In' }).click();
-        await page.waitForURL('**/dashboard');
 
-        await page.context().storageState({ path: path.join(AUTH_DIR, user.file) });
+        // Wait for the redirect, then prove the session works before saving it
+        await page.waitForURL('**/dashboard');
+        await expect(page.getByText(`Signed in as ${user.email}`)).toBeVisible();
+
+        // indexedDB: true (1.51+) also saves IndexedDB, for apps that keep tokens there
+        await page.context().storageState({
+            path: `playwright/.auth/${user.role}.json`,
+            indexedDB: true,
+        });
     });
 }
 ```
 
 ```javascript
-// fixtures/test.js — custom fixture for role-based auth
-import { test as base } from '@playwright/test';
-import path from 'path';
+// playwright.config.js — setup project runs first; the default role is set here
+import { defineConfig, devices } from '@playwright/test';
 
-const AUTH_DIR = path.join(import.meta.dirname, '..', '.auth');
-
-export const test = base.extend({
-    role: ['customer', { option: true }],
-    authedPage: async ({ browser, role }, use) => {
-        const context = await browser.newContext({
-            storageState: path.join(AUTH_DIR, `${role}.json`),
-        });
-        const page = await context.newPage();
-        await use(page);
-        await context.close();
-    },
-});
-```
-
-```javascript
-// specs/dashboard.spec.js — tests get pre-authenticated pages
-import { test, expect } from '../fixtures/test.js';
-
-test.describe('Dashboard', () => {
-    test.use({ role: 'customer' });
-
-    test('shows welcome message', async ({ authedPage: page }) => {
-        await page.goto('/dashboard');
-        await expect(page.getByText('Welcome')).toBeVisible();
-    });
-});
-```
-
-```javascript
-// playwright.config.js — setup project runs first
 export default defineConfig({
+    testDir: './tests',
     projects: [
-        { name: 'auth-setup', testMatch: /auth\.setup\.js$/, testDir: './auth' },
-        { name: 'chrome', use: { ...devices['Desktop Chrome'] }, dependencies: ['auth-setup'] },
+        { name: 'setup', testMatch: /.*\.setup\.js/ },
+        {
+            name: 'chromium',
+            use: { ...devices['Desktop Chrome'], storageState: 'playwright/.auth/customer.json' },
+            dependencies: ['setup'],
+        },
     ],
 });
 ```
 
+```javascript
+// tests/admin/orders.spec.js — switch role per file or describe block
+import { test, expect } from '@playwright/test';
+
+test.use({ storageState: 'playwright/.auth/admin.json' });
+
+test('admin sees the approval queue', async ({ page }) => {
+    await page.goto('/admin/orders');
+    await expect(page.getByRole('heading', { name: 'Approval queue' })).toBeVisible();
+});
+```
+
+```javascript
+// tests/auth/login.spec.js — opt out to test the signed-out experience
+import { test, expect } from '@playwright/test';
+
+test.use({ storageState: { cookies: [], origins: [] } });
+
+test('redirects guests to the login page', async ({ page }) => {
+    await page.goto('/dashboard');
+    await expect(page).toHaveURL(/\/login/);
+});
+```
+
+```gitignore
+# .gitignore — state files hold live session cookies
+playwright/.auth
+```
+
 **Benefits:**
-- Login happens once per role (3 logins for 90+ tests)
+- Login happens once per role (2 logins for 90+ tests)
 - No rate-limit issues even with strict throttling
-- Each test starts instantly with pre-loaded cookies
-- Role switching is a simple `test.use({ role: 'admin' })`
+- Each test starts instantly with pre-loaded cookies and storage
+- The assertion after `waitForURL` stops a failed login from being saved as "authenticated" state
+- Role switching is one line: `test.use({ storageState: 'playwright/.auth/admin.json' })`
+
+**Notes:**
+- `playwright/.auth` holds real session cookies: keep it out of git
+- Relative `path` / `storageState` values resolve from the directory Playwright runs in; run `npx playwright test` from the project root, next to the config
+- For per-worker accounts (tests that change the user's own data), see the worker-scoped fixture pattern in the authentication guide
 
 Reference: [Playwright Docs — Authentication](https://playwright.dev/docs/auth)
 
@@ -543,7 +605,7 @@ await expect(page.getByText('Uploaded')).toBeVisible({ timeout: 10_000 });
 
 // Good: Text content assertions
 await expect(page.getByRole('heading')).toHaveText('Dashboard');
-await expect(page.locator('#balance')).toContainText('$');
+await expect(page.getByRole('status')).toContainText('2 orders loaded');
 
 // Good: Attribute assertions
 await expect(page.locator('input')).toHaveValue('100');
@@ -567,6 +629,84 @@ Reference: [Playwright Docs — Assertions](https://playwright.dev/docs/test-ass
 ---
 
 ---
+title: Assert Page Structure with ARIA Snapshots
+impact: HIGH
+impactDescription: "one retrying assertion for a whole region instead of many brittle checks"
+tags: assertions, aria-snapshot, accessibility, toMatchAriaSnapshot
+---
+
+## Assert Page Structure with ARIA Snapshots
+
+**Impact: HIGH (one retrying assertion for a whole region instead of many brittle checks)**
+
+To check the structure of a region — headings, lists, links, buttons and their names — use `expect(locator).toMatchAriaSnapshot()` (Playwright 1.49+). It compares the accessibility tree against a YAML template, retries like other web-first assertions, and matches partially: list only what matters. Regular expressions handle changing values. Pixel screenshots break on fonts and colours; an ARIA snapshot only changes when what a screen reader would announce changes.
+
+## Incorrect
+
+```javascript
+// Bad: a long list of one-off checks, each re-querying the page
+const details = page.locator('.order-card');
+expect(await details.locator('h2').textContent()).toBe('Order 1042');
+expect(await details.locator('li').count()).toBe(2);
+expect(await details.locator('li').nth(1).innerText()).toContain('Shipped');
+expect(await details.locator('a').isVisible()).toBe(true);
+
+// Bad: a pixel screenshot to check structure — fails on font or colour changes
+await expect(details).toHaveScreenshot();
+```
+
+**Problems:**
+- `textContent()` / `count()` read once and never retry: flaky while data loads
+- CSS selectors pass even when the heading is not a heading or the button has no name
+- Screenshots fail for visual changes that do not matter to this test
+- Many small assertions are hard to read and to update
+
+## Correct
+
+```javascript
+// Good: one retrying assertion over the accessibility tree
+await expect(page.getByRole('region', { name: 'Order details' })).toMatchAriaSnapshot(`
+  - region "Order details":
+    - heading "Order 1042" [level=2]
+    - list:
+      - listitem: 3 items
+      - listitem: "Status: Shipped"
+    - link "Track package"
+    - button "Download invoice"
+`);
+
+// Good: partial match — only the nodes this test cares about, with a regex for the id
+await expect(page.getByRole('region', { name: 'Order details' })).toMatchAriaSnapshot(`
+  - heading /Order \\d+/ [level=2]
+  - button "Download invoice"
+`);
+```
+
+```javascript
+// Generate the template instead of writing it by hand:
+// leave it empty, then run: npx playwright test --update-snapshots
+await expect(page.getByRole('region', { name: 'Order details' })).toMatchAriaSnapshot(``);
+// Playwright writes the current tree into the test source (as a patch by default;
+// --update-source-method=overwrite edits the file in place)
+```
+
+**Benefits:**
+- Retries until the tree matches, so content that loads late does not need an explicit wait
+- Checks roles and accessible names, so a lost label or a `div` posing as a button fails the test
+- Partial templates stay stable when unrelated parts of the page change
+- `locator.ariaSnapshot()` prints the current tree when you need to debug a mismatch
+
+Guidelines:
+- Snapshot a region (`getByRole('region' | 'dialog' | 'navigation', { name })`), not the whole page
+- Quote text that contains `:` or starts with `#` — the template is YAML (`- listitem: "Status: Shipped"`)
+- Inside a JavaScript template literal, write regex escapes doubled: `/Order \\d+/`
+- Keep `toHaveText` / `toBeVisible` for single values; use ARIA snapshots for structure
+
+Reference: [Playwright Docs — ARIA snapshots](https://playwright.dev/docs/aria-snapshots)
+
+---
+
+---
 title: Handle Custom Checkbox Components
 impact: HIGH
 impactDescription: "prevents click-no-effect bugs on styled checkboxes"
@@ -577,138 +717,139 @@ tags: forms, checkbox, sr-only, custom-components, react
 
 **Impact: HIGH (prevents click-no-effect bugs on styled checkboxes)**
 
-Custom checkbox components (like those using Tailwind's `sr-only` pattern) hide the native `<input>` and render a styled `<div>`. Playwright's `.check()` may not trigger React's `onChange` on hidden inputs. Multiple `<label htmlFor>` elements pointing to the same input cause double-toggle (check then uncheck).
+Custom checkbox components (like those using Tailwind's `sr-only` pattern) shrink the native `<input>` to 1px and draw a styled box over or next to it. Playwright's `check()` targets the input itself, so when the styled box or the label text sits on top of that 1px spot, `check()` retries until it times out with "`<span …>` intercepts pointer events". Click what the user clicks — the label — and assert on the checkbox by role. A label that also toggles state in its own `onClick` toggles twice: once from the handler and once from the native label click.
 
 ## Incorrect
 
 ```javascript
-// Bad: .check() on sr-only input — may not trigger React onChange
-await page.locator('#terms').check();
+// Bad: check() on an sr-only input covered by the styled box
+// Times out: "<span class="box"> intercepts pointer events"
+await page.getByRole('checkbox', { name: 'Remember me' }).check();
 
-// Bad: .check({ force: true }) — bypasses visibility but still no React event
-await page.locator('#terms').check({ force: true });
+// Bad: force: true skips the actionability checks — it toggles here, but it
+// also passes when a real user could not click the box (overlay, disabled styling)
+await page.locator('#remember').check({ force: true });
 
-// Bad: clicking a label when there are TWO labels for the same input
-// <Checkbox id="terms" />          ← has its own <label> wrapper
-// <label htmlFor="terms">I agree</label>  ← second label
-// Clicking either label toggles twice = no change
-await page.locator('label[for="terms"]').click();
+// Bad: the component toggles in the label's onClick AND the label clicks the input
+// <label htmlFor="gift" onClick={() => setGift(v => !v)}>
+//   <input id="gift" type="checkbox" className="sr-only" checked={gift} onChange={...} />
+//   Gift wrap
+// </label>
+await page.getByText('Gift wrap').click(); // toggles twice: state ends up false
 ```
 
 **Problems:**
-- `sr-only` inputs are invisible — `.check()` can't find them
-- `force: true` clicks the element but React doesn't see the event
-- Two `<label htmlFor>` elements cause double-toggle (browser behavior)
-- Test shows checkbox as "checked" visually but React state is `false`
+- The sr-only input counts as visible, but another element receives the click, so `check()` waits out its timeout
+- `force: true` hides real usability bugs
+- Two toggles per click (handler + native label activation) leave the state unchanged
+- Asserting on a CSS class of the styled box does not prove the input is checked
 
 ## Correct
 
 ```javascript
-// Good: Click the component's own <label> wrapper (contains the visual checkbox)
-await page.locator('label:has(#terms)').click();
+// Good: click the visible label text, like a user
+await page.getByText('Remember me').click();
 
-// Good: Click the T&C text that toggles via onClick handler
-await page.getByText('I agree to the terms').click();
+// Good: assert on the real input through its accessible name
+await expect(page.getByRole('checkbox', { name: 'Remember me' })).toBeChecked();
 
-// Good: For components with only one label, click the label directly
-await page.locator('label[for="remember"]').click();
+// Good: clicking again unchecks
+await page.getByText('Remember me').click();
+await expect(page.getByRole('checkbox', { name: 'Remember me' })).not.toBeChecked();
 
-// Good: Verify the checkbox state with web-first assertion
-await expect(page.locator('#terms')).toBeChecked();
+// Good: check() still works for checkboxes whose input is not covered
+await page.getByRole('checkbox', { name: 'Subscribe' }).check();
 ```
 
-**Fix the component if two labels exist (code bug):**
+**Fix the component if a click toggles twice (code bug):**
 ```jsx
-// Bad: Two labels for same input — browser toggles twice
-<Checkbox id="terms" />
-<label htmlFor="terms">I agree</label>
+// Bad: the label toggles in onClick and also activates the input
+<label htmlFor="gift" onClick={() => setGift(v => !v)}>
+  <input id="gift" type="checkbox" className="sr-only" checked={gift}
+         onChange={e => setGift(e.target.checked)} />
+  Gift wrap
+</label>
 
-// Good: Use <span> for the text, let Checkbox own the label
-<Checkbox id="terms" />
-<span onClick={() => setAgreed(v => !v)}>I agree</span>
+// Good: one source of truth — the native input's onChange
+<label htmlFor="gift">
+  <input id="gift" type="checkbox" className="sr-only" checked={gift}
+         onChange={e => setGift(e.target.checked)} />
+  <span className="box" aria-hidden="true" />
+  Gift wrap
+</label>
 ```
 
-Reference: [MDN — Label Element](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/label)
+Reference: [Playwright Docs — Checkboxes and radio buttons](https://playwright.dev/docs/input#checkboxes-and-radio-buttons) · [Actionability](https://playwright.dev/docs/actionability) · [MDN — Label Element](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/label)
 
 ---
 
 ---
-title: Handle React Controlled Date and Time Inputs
+title: Fill Date and Time Inputs with ISO Values
 impact: HIGH
 impactDescription: "prevents silent form state desync"
 tags: forms, date-input, time-input, react, controlled-components
 ---
 
-## Handle React Controlled Date and Time Inputs
+## Fill Date and Time Inputs with ISO Values
 
 **Impact: HIGH (prevents silent form state desync)**
 
-Playwright's `fill()` sets the DOM value but does not always trigger React's `onChange` for date and time inputs. The HTML value updates but React state stays empty, causing form validation to fail silently.
+For native `<input type="date">` and `<input type="time">`, call `fill()` with the value in the format the input stores — `YYYY-MM-DD` for dates, `HH:mm` (24-hour) for times — whatever locale the browser shows. `fill()` with that value fires the events React listens to, so controlled components update. A value in the displayed locale format (`16/04/2026`, `10:00 AM`) is not applied: the field stays empty and React state never changes. Typing digits with `keyboard.type()` depends on the browser locale and on which segment has focus, so it is not a reliable workaround.
 
 ## Incorrect
 
 ```javascript
-// Bad: fill() updates DOM but React state stays empty
-await page.locator('#date').fill('2026-04-14');
-await page.locator('#time').fill('10:00');
+// Bad: locale display format — the input ignores it, React state stays ''
+await page.getByLabel('Preferred date').fill('16/04/2026');
+await page.getByLabel('Preferred time').fill('10:00 AM');
 
-// The submit button remains disabled because React state is:
+// Bad: typing digits into the date segments
+// The result depends on the browser locale (DD/MM vs MM/DD) and on which
+// segment the click focused; a wrong or empty date is common
+await page.getByLabel('Preferred date').click();
+await page.keyboard.type('16042026');
+await page.waitForTimeout(200);
+
+// The submit button stays disabled because React state is still:
 // { preferred_date: '', preferred_time: '' }
-// Even though the inputs visually show the values
 ```
 
 **Problems:**
-- `fill()` dispatches events that React date/time inputs may not listen to
-- Form appears filled visually but React state is empty
-- Submit button stays disabled, test times out with confusing failure
-- Only affects date/time input types — text inputs work fine with `fill()`
+- The display format of a date input is not its value format, so `fill('16/04/2026')` leaves it empty
+- Keyboard typing into date segments gives different results on different machines and CI images
+- The test fails later (disabled submit, timeout) with no hint that the date was never set
+- `waitForTimeout` hides the race instead of asserting the value
 
 ## Correct
 
 ```javascript
-// Good: Use keyboard.type() to simulate real user input
-// Date inputs accept digits in the browser's locale format (DD/MM/YYYY or MM/DD/YYYY)
-const dateInput = page.locator('#preferred-date');
-await dateInput.scrollIntoViewIfNeeded();
-await dateInput.click();
-await page.keyboard.type('16042026'); // DDMMYYYY for DD/MM/YYYY locale
+// Good: ISO value formats — fill() updates the input AND the React state
+const date = page.getByLabel('Preferred date');
+const time = page.getByLabel('Preferred time');
 
-// Time inputs accept digits + AM/PM
-const timeInput = page.locator('#preferred-time');
-await timeInput.click();
-await page.keyboard.type('1000AM'); // 10:00 AM
+await date.fill('2026-04-16'); // YYYY-MM-DD
+await time.fill('14:30');      // HH:mm, 24-hour
 
-// Brief wait needed: keyboard.type() on date inputs triggers React state
-// updates asynchronously — 200ms allows the controlled component to sync
-await page.waitForTimeout(200);
+// Assert the stored value, then the UI that depends on React state
+await expect(date).toHaveValue('2026-04-16');
+await expect(time).toHaveValue('14:30');
+await expect(page.getByRole('button', { name: 'Book delivery' })).toBeEnabled();
 ```
 
 ```javascript
-// Alternative: Use evaluate to set value + dispatch native events
-await page.evaluate((val) => {
-    const el = document.getElementById('preferred-date');
-    const setter = Object.getOwnPropertyDescriptor(
-        window.HTMLInputElement.prototype, 'value'
-    ).set;
-    setter.call(el, val);
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-    el.dispatchEvent(new Event('change', { bubbles: true }));
-}, '2026-04-16');
+// For standard text/number inputs, fill() works the same way
+await page.getByLabel('Amount').fill('100');
+await page.getByLabel('Email').fill('user@example.com');
+await page.getByLabel('Quantity').fill('3');
 ```
 
-```javascript
-// For standard text/number inputs, fill() works correctly
-await page.locator('#amount').fill('100');     // Works
-await page.locator('#email').fill('a@b.com');  // Works
-await page.locator('#weight').fill('25.5');    // Works
-```
+**Value formats for `fill()`:**
+- `date` — `YYYY-MM-DD`
+- `time` — `HH:mm` (or `HH:mm:ss`)
+- `datetime-local` — `YYYY-MM-DDTHH:mm`
+- Custom date pickers (a text input plus a popup calendar) are not native date inputs: drive them like a user — open the picker and click the day by role, or `fill()` the text input in the format the component parses
 
-**When to use `keyboard.type()` vs `fill()`:**
-- `fill()` — text, number, email, password, search inputs
-- `keyboard.type()` — date, time, datetime-local inputs in React apps
-- Both require `.click()` first to focus the input
-
-Reference: [Playwright Docs — Input](https://playwright.dev/docs/input)
+Reference: [Playwright Docs — Input: Text input](https://playwright.dev/docs/input#text-input)
 
 ---
 
@@ -732,7 +873,7 @@ tests/e2e/specs/
   test1.spec.js          # What does this test?
   test2.spec.js          # No grouping
   all-tests.spec.js      # One giant file with 200 tests
-  login-and-buy.spec.js  # Mixed concerns
+  login-and-checkout.spec.js  # Mixed concerns
 ```
 
 **Problems:**
@@ -756,10 +897,10 @@ tests/e2e/specs/
       verify-gate.spec.js
     subscriptions/
       new-plan.spec.js
-    wallet/
-      top-up.spec.js
-    rewards/
-      redeem.spec.js
+    billing/
+      payment-methods.spec.js
+    invoices/
+      download.spec.js
     profile/
       edit-profile.spec.js
   admin/                       # matches role:admin routes
@@ -767,8 +908,8 @@ tests/e2e/specs/
       verify-approve.spec.js
     orders/
       approve-reject.spec.js
-    point-of-sale/
-      transaction.spec.js
+    reports/
+      export.spec.js
   management/                  # matches role:superadmin routes
     stores/
       create-edit.spec.js
@@ -808,52 +949,136 @@ Playwright auto-waits for elements before interacting. Adding `waitForTimeout` i
 
 ```javascript
 // Bad: Waiting for toast to appear
-await page.click('#submit');
+await page.getByRole('button', { name: 'Submit' }).click();
 await page.waitForTimeout(3000);
 await expect(page.getByText('Success')).toBeVisible();
 
 // Bad: Waiting for page transition
-await page.click('a[href="/dashboard"]');
+await page.getByRole('link', { name: 'Dashboard' }).click();
 await page.waitForTimeout(2000);
-await expect(page.getByRole('heading')).toBeVisible();
+await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 
-// Bad: Waiting for React re-render
-await page.fill('#amount', '100');
+// Bad: Waiting for React re-render, then a one-shot check that never retries
+await page.getByLabel('Amount').fill('100');
 await page.waitForTimeout(1000);
-const isEnabled = await page.locator('#submit').isEnabled();
+const isEnabled = await page.getByRole('button', { name: 'Pay' }).isEnabled();
 ```
 
 **Problems:**
 - 3 second wait runs on every test even when page loads in 200ms
 - On slow CI, 2 seconds may not be enough — still flaky
 - Accumulates across test suite (30 tests x 3s = 90s wasted)
+- `isEnabled()` reads the state once; it does not wait for the change
 
 ## Correct
 
 ```javascript
 // Good: Wait for the element directly — auto-retries until visible
-await page.click('#submit');
+await page.getByRole('button', { name: 'Submit' }).click();
 await expect(page.getByText('Success')).toBeVisible({ timeout: 8_000 });
 
 // Good: Wait for URL change after navigation
-await page.click('a[href="/dashboard"]');
+await page.getByRole('link', { name: 'Dashboard' }).click();
 await page.waitForURL('**/dashboard');
-await expect(page.getByRole('heading')).toBeVisible();
+await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 
 // Good: Wait for button state to change
-await page.fill('#amount', '100');
-await expect(page.locator('#submit')).toBeEnabled({ timeout: 3_000 });
+await page.getByLabel('Amount').fill('100');
+await expect(page.getByRole('button', { name: 'Pay' })).toBeEnabled();
 
-// Good: Wait for network request to complete
-await Promise.all([
-    page.waitForResponse('/api/data'),
-    page.click('#load-data'),
-]);
+// Good: Wait for a network response — start waiting before the click, await after
+const responsePromise = page.waitForResponse('**/api/orders');
+await page.getByRole('button', { name: 'Load orders' }).click();
+const response = await responsePromise;
+expect(response.ok()).toBe(true);
+await expect(page.getByRole('status')).toHaveText('2 orders loaded');
 ```
 
+**Notes:**
+- Use locator actions (`page.getByRole(...).click()`, `locator.fill()`) rather than `page.click(selector)` / `page.fill(selector)`; the Playwright API docs mark `page.click()` / `page.fill()` with "Use locator-based `locator.click()` instead"
+- Create the `waitForResponse` promise before the action that triggers the request, otherwise a fast response can arrive before you start listening
+
 **Acceptable uses of waitForTimeout (rare):**
-- After `keyboard.type()` on date inputs — React needs a tick to process (200ms max)
 - After clipboard operations — OS-level delay
+- Debugging locally (prefer `await page.pause()`), never committed
 - Never more than 500ms, and always with a comment explaining why
 
-Reference: [Playwright Docs — Auto-waiting](https://playwright.dev/docs/actionability)
+Reference: [Playwright Docs — Auto-waiting](https://playwright.dev/docs/actionability) · [Network — waitForResponse](https://playwright.dev/docs/api/class-page#page-wait-for-response)
+
+---
+
+---
+title: Find and Block Flaky Tests with Built-in Tooling
+impact: MEDIUM
+impactDescription: "flaky tests are caught before merge instead of hidden by retries"
+tags: reliability, flaky-tests, retries, repeat-each, last-failed, ci
+---
+
+## Find and Block Flaky Tests with Built-in Tooling
+
+**Impact: MEDIUM (flaky tests are caught before merge instead of hidden by retries)**
+
+Retries keep CI green, but a test that only passes on retry is reported as "flaky" and still counts as passed. Use Playwright's own tools to find and stop flakiness: `--repeat-each` to stress a new or changed test, `--last-failed` and `--only-changed` for fast local loops, and `failOnFlakyTests` (1.52+) so a flaky result fails the CI run instead of slipping through.
+
+## Incorrect
+
+```javascript
+// playwright.config.js
+// Bad: high retries everywhere and nothing fails on flakiness
+export default defineConfig({
+    retries: 5,
+});
+```
+
+```bash
+# Bad: re-running the whole suite until it goes green
+npx playwright test || npx playwright test || npx playwright test
+```
+
+**Problems:**
+- A test that fails 4 times and passes on the 5th is reported as passed (flaky)
+- Retries locally hide flakiness while you are still writing the test
+- Re-running the full suite to chase one failure wastes minutes per loop
+- Nobody notices a test getting flakier until it blocks a release
+
+## Correct
+
+```javascript
+// playwright.config.js
+import { defineConfig } from '@playwright/test';
+
+export default defineConfig({
+    // Retry only in CI, so flakiness shows up locally while writing the test
+    retries: process.env.CI ? 2 : 0,
+    // A test that needed a retry fails the run instead of passing as "flaky"
+    failOnFlakyTests: !!process.env.CI,
+    use: {
+        trace: 'on-first-retry',
+    },
+});
+```
+
+```bash
+# Stress a new or changed test before pushing: run it 20 times
+npx playwright test tests/orders/checkout.spec.js --repeat-each=20
+
+# Re-run only the tests that failed in the previous run
+npx playwright test --last-failed
+
+# Run only test files changed since the last commit (or since a branch)
+npx playwright test --only-changed
+npx playwright test --only-changed=origin/main
+```
+
+**Benefits:**
+- `--repeat-each` shows a 1-in-10 failure before it reaches CI
+- `failOnFlakyTests` turns "1 flaky" from a warning into a failed job
+- `trace: 'on-first-retry'` records a trace exactly when a test first fails in CI
+- `--last-failed` and `--only-changed` cut the local loop to the tests you are working on
+
+Guidelines:
+- Fix the cause (missing web-first assertion, shared data, race on navigation) rather than raising `retries`
+- `--only-changed` uses Git; it runs every uncommitted test file by default
+- Combine with `--workers=1` when a test only fails under parallel load, to check for shared state
+
+Reference: [Playwright Docs — Retries](https://playwright.dev/docs/test-retries) · [Command line](https://playwright.dev/docs/test-cli) · [TestConfig.failOnFlakyTests](https://playwright.dev/docs/api/class-testconfig)

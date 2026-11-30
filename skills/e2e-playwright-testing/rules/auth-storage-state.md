@@ -9,7 +9,7 @@ tags: authentication, storage-state, setup-project, session
 
 **Impact: CRITICAL (eliminates login overhead and rate-limit failures)**
 
-Log in once per role in a setup project, save browser state to JSON files, and reuse via `storageState` in all tests. Never log in per-test.
+Log in once per role in a setup project, save browser state to `playwright/.auth/<role>.json` (git-ignored), and reuse it with `storageState` — in the project config for the default role and `test.use({ storageState })` for others. Never log in per-test.
 
 ## Incorrect
 
@@ -42,78 +42,90 @@ test('profile shows name', async ({ page }) => {
 ## Correct
 
 ```javascript
-// auth/auth.setup.js — runs once before all tests
+// tests/auth.setup.js — runs once before the browser projects
 import { test as setup, expect } from '@playwright/test';
-import path from 'path';
-
-const AUTH_DIR = path.join(import.meta.dirname, '..', '.auth');
 
 const users = [
-    { name: 'customer', file: 'customer.json', email: 'customer@example.com' },
-    { name: 'admin', file: 'admin.json', email: 'admin@example.com' },
+    { role: 'customer', email: 'customer@example.com' },
+    { role: 'admin', email: 'admin@example.com' },
 ];
 
 for (const user of users) {
-    setup(`authenticate as ${user.name}`, async ({ page }) => {
+    setup(`authenticate as ${user.role}`, async ({ page }) => {
         await page.goto('/login');
         await page.getByLabel('Email').fill(user.email);
-        await page.locator('#password').fill('password');
+        await page.getByLabel('Password').fill(process.env.E2E_PASSWORD ?? 'password');
         await page.getByRole('button', { name: 'Sign In' }).click();
-        await page.waitForURL('**/dashboard');
 
-        await page.context().storageState({ path: path.join(AUTH_DIR, user.file) });
+        // Wait for the redirect, then prove the session works before saving it
+        await page.waitForURL('**/dashboard');
+        await expect(page.getByText(`Signed in as ${user.email}`)).toBeVisible();
+
+        // indexedDB: true (1.51+) also saves IndexedDB, for apps that keep tokens there
+        await page.context().storageState({
+            path: `playwright/.auth/${user.role}.json`,
+            indexedDB: true,
+        });
     });
 }
 ```
 
 ```javascript
-// fixtures/test.js — custom fixture for role-based auth
-import { test as base } from '@playwright/test';
-import path from 'path';
+// playwright.config.js — setup project runs first; the default role is set here
+import { defineConfig, devices } from '@playwright/test';
 
-const AUTH_DIR = path.join(import.meta.dirname, '..', '.auth');
-
-export const test = base.extend({
-    role: ['customer', { option: true }],
-    authedPage: async ({ browser, role }, use) => {
-        const context = await browser.newContext({
-            storageState: path.join(AUTH_DIR, `${role}.json`),
-        });
-        const page = await context.newPage();
-        await use(page);
-        await context.close();
-    },
-});
-```
-
-```javascript
-// specs/dashboard.spec.js — tests get pre-authenticated pages
-import { test, expect } from '../fixtures/test.js';
-
-test.describe('Dashboard', () => {
-    test.use({ role: 'customer' });
-
-    test('shows welcome message', async ({ authedPage: page }) => {
-        await page.goto('/dashboard');
-        await expect(page.getByText('Welcome')).toBeVisible();
-    });
-});
-```
-
-```javascript
-// playwright.config.js — setup project runs first
 export default defineConfig({
+    testDir: './tests',
     projects: [
-        { name: 'auth-setup', testMatch: /auth\.setup\.js$/, testDir: './auth' },
-        { name: 'chrome', use: { ...devices['Desktop Chrome'] }, dependencies: ['auth-setup'] },
+        { name: 'setup', testMatch: /.*\.setup\.js/ },
+        {
+            name: 'chromium',
+            use: { ...devices['Desktop Chrome'], storageState: 'playwright/.auth/customer.json' },
+            dependencies: ['setup'],
+        },
     ],
 });
 ```
 
+```javascript
+// tests/admin/orders.spec.js — switch role per file or describe block
+import { test, expect } from '@playwright/test';
+
+test.use({ storageState: 'playwright/.auth/admin.json' });
+
+test('admin sees the approval queue', async ({ page }) => {
+    await page.goto('/admin/orders');
+    await expect(page.getByRole('heading', { name: 'Approval queue' })).toBeVisible();
+});
+```
+
+```javascript
+// tests/auth/login.spec.js — opt out to test the signed-out experience
+import { test, expect } from '@playwright/test';
+
+test.use({ storageState: { cookies: [], origins: [] } });
+
+test('redirects guests to the login page', async ({ page }) => {
+    await page.goto('/dashboard');
+    await expect(page).toHaveURL(/\/login/);
+});
+```
+
+```gitignore
+# .gitignore — state files hold live session cookies
+playwright/.auth
+```
+
 **Benefits:**
-- Login happens once per role (3 logins for 90+ tests)
+- Login happens once per role (2 logins for 90+ tests)
 - No rate-limit issues even with strict throttling
-- Each test starts instantly with pre-loaded cookies
-- Role switching is a simple `test.use({ role: 'admin' })`
+- Each test starts instantly with pre-loaded cookies and storage
+- The assertion after `waitForURL` stops a failed login from being saved as "authenticated" state
+- Role switching is one line: `test.use({ storageState: 'playwright/.auth/admin.json' })`
+
+**Notes:**
+- `playwright/.auth` holds real session cookies: keep it out of git
+- Relative `path` / `storageState` values resolve from the directory Playwright runs in; run `npx playwright test` from the project root, next to the config
+- For per-worker accounts (tests that change the user's own data), see the worker-scoped fixture pattern in the authentication guide
 
 Reference: [Playwright Docs — Authentication](https://playwright.dev/docs/auth)

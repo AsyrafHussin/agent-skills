@@ -9,55 +9,66 @@ tags: forms, checkbox, sr-only, custom-components, react
 
 **Impact: HIGH (prevents click-no-effect bugs on styled checkboxes)**
 
-Custom checkbox components (like those using Tailwind's `sr-only` pattern) hide the native `<input>` and render a styled `<div>`. Playwright's `.check()` may not trigger React's `onChange` on hidden inputs. Multiple `<label htmlFor>` elements pointing to the same input cause double-toggle (check then uncheck).
+Custom checkbox components (like those using Tailwind's `sr-only` pattern) shrink the native `<input>` to 1px and draw a styled box over or next to it. Playwright's `check()` targets the input itself, so when the styled box or the label text sits on top of that 1px spot, `check()` retries until it times out with "`<span …>` intercepts pointer events". Click what the user clicks — the label — and assert on the checkbox by role. A label that also toggles state in its own `onClick` toggles twice: once from the handler and once from the native label click.
 
 ## Incorrect
 
 ```javascript
-// Bad: .check() on sr-only input — may not trigger React onChange
-await page.locator('#terms').check();
+// Bad: check() on an sr-only input covered by the styled box
+// Times out: "<span class="box"> intercepts pointer events"
+await page.getByRole('checkbox', { name: 'Remember me' }).check();
 
-// Bad: .check({ force: true }) — bypasses visibility but still no React event
-await page.locator('#terms').check({ force: true });
+// Bad: force: true skips the actionability checks — it toggles here, but it
+// also passes when a real user could not click the box (overlay, disabled styling)
+await page.locator('#remember').check({ force: true });
 
-// Bad: clicking a label when there are TWO labels for the same input
-// <Checkbox id="terms" />          ← has its own <label> wrapper
-// <label htmlFor="terms">I agree</label>  ← second label
-// Clicking either label toggles twice = no change
-await page.locator('label[for="terms"]').click();
+// Bad: the component toggles in the label's onClick AND the label clicks the input
+// <label htmlFor="gift" onClick={() => setGift(v => !v)}>
+//   <input id="gift" type="checkbox" className="sr-only" checked={gift} onChange={...} />
+//   Gift wrap
+// </label>
+await page.getByText('Gift wrap').click(); // toggles twice: state ends up false
 ```
 
 **Problems:**
-- `sr-only` inputs are invisible — `.check()` can't find them
-- `force: true` clicks the element but React doesn't see the event
-- Two `<label htmlFor>` elements cause double-toggle (browser behavior)
-- Test shows checkbox as "checked" visually but React state is `false`
+- The sr-only input counts as visible, but another element receives the click, so `check()` waits out its timeout
+- `force: true` hides real usability bugs
+- Two toggles per click (handler + native label activation) leave the state unchanged
+- Asserting on a CSS class of the styled box does not prove the input is checked
 
 ## Correct
 
 ```javascript
-// Good: Click the component's own <label> wrapper (contains the visual checkbox)
-await page.locator('label:has(#terms)').click();
+// Good: click the visible label text, like a user
+await page.getByText('Remember me').click();
 
-// Good: Click the T&C text that toggles via onClick handler
-await page.getByText('I agree to the terms').click();
+// Good: assert on the real input through its accessible name
+await expect(page.getByRole('checkbox', { name: 'Remember me' })).toBeChecked();
 
-// Good: For components with only one label, click the label directly
-await page.locator('label[for="remember"]').click();
+// Good: clicking again unchecks
+await page.getByText('Remember me').click();
+await expect(page.getByRole('checkbox', { name: 'Remember me' })).not.toBeChecked();
 
-// Good: Verify the checkbox state with web-first assertion
-await expect(page.locator('#terms')).toBeChecked();
+// Good: check() still works for checkboxes whose input is not covered
+await page.getByRole('checkbox', { name: 'Subscribe' }).check();
 ```
 
-**Fix the component if two labels exist (code bug):**
+**Fix the component if a click toggles twice (code bug):**
 ```jsx
-// Bad: Two labels for same input — browser toggles twice
-<Checkbox id="terms" />
-<label htmlFor="terms">I agree</label>
+// Bad: the label toggles in onClick and also activates the input
+<label htmlFor="gift" onClick={() => setGift(v => !v)}>
+  <input id="gift" type="checkbox" className="sr-only" checked={gift}
+         onChange={e => setGift(e.target.checked)} />
+  Gift wrap
+</label>
 
-// Good: Use <span> for the text, let Checkbox own the label
-<Checkbox id="terms" />
-<span onClick={() => setAgreed(v => !v)}>I agree</span>
+// Good: one source of truth — the native input's onChange
+<label htmlFor="gift">
+  <input id="gift" type="checkbox" className="sr-only" checked={gift}
+         onChange={e => setGift(e.target.checked)} />
+  <span className="box" aria-hidden="true" />
+  Gift wrap
+</label>
 ```
 
-Reference: [MDN — Label Element](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/label)
+Reference: [Playwright Docs — Checkboxes and radio buttons](https://playwright.dev/docs/input#checkboxes-and-radio-buttons) · [Actionability](https://playwright.dev/docs/actionability) · [MDN — Label Element](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/label)
