@@ -117,7 +117,7 @@ $response = Http::timeout($this->timeout - 1)   // shave 1s for cleanup
     ->post('https://api.example.com/charge', $payload);
 ```
 
-Cross-references the [`technical-debt`'s `defensive-missing-real`](../../technical-debt/rules/defensive-missing-real.md) rule.
+Cross-references the [`code-slop`'s `defensive-missing-real`](../../code-slop/rules/defensive-missing-real.md) rule.
 
 ## Detection
 

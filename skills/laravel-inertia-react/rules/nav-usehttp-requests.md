@@ -38,13 +38,16 @@ interface Suggestion {
 }
 
 export default function ProductSuggest() {
-  const { data, setData, get, processing, response } = useHttp<{ q: string }, Suggestion[]>({
+  const { data, setData, get, cancel, processing, response } = useHttp<{ q: string }, Suggestion[]>({
     q: '',
   });
 
   function search(value: string) {
     setData('q', value);
-    get('/api/products/suggest');
+    // A new request does not abort the previous one: cancel it, or an older
+    // response can arrive last and overwrite newer suggestions
+    cancel();
+    get('/api/products/suggest').catch(() => {}); // cancelled or failed: keep the last list
   }
 
   return (
@@ -70,11 +73,18 @@ export default function QuickAdd() {
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    const created = await post('/api/tags', {
-      onHttpException: (response) => console.error(response.status), // non-422 errors
-      onNetworkError: (error) => console.error(error.message),
-    });
-    // `created` is the parsed JSON body
+    try {
+      const created = await post('/api/tags', {
+        onHttpException: (response) => console.error(response.status), // non-422 errors
+        onNetworkError: (error) => console.error(error.message),
+      });
+      // A 422 resolves with undefined and fills `errors`; only a success returns the parsed body
+      if (created) {
+        // use the created tag
+      }
+    } catch {
+      // non-422 HTTP errors and network errors also reject after their callback runs
+    }
   }
 
   return (

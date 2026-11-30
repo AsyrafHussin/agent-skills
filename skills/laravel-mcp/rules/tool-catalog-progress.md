@@ -45,6 +45,7 @@ public function handle(Request $request): Generator
 namespace App\Mcp\Servers;
 
 use App\Mcp\Tools\CreateTicketTool;
+use App\Mcp\Tools\ExportInvoicesTool;
 use App\Mcp\Tools\InvoicePdfTool;
 use App\Mcp\Tools\LookupOrderTool;
 use App\Mcp\Tools\RefundHistoryTool;
@@ -58,6 +59,7 @@ class SupportServer extends Server
         // Advertised directly: the tools most conversations need
         LookupOrderTool::class,
         CreateTicketTool::class,
+        ExportInvoicesTool::class,   // a tool must be registered for tests and clients to call it
 
         // Found through search_tools and run through execute_tools
         ToolSearch::class => [

@@ -19,7 +19,12 @@ class RefundOrder implements Tool
 {
     public function handle(Request $request): Stringable|string
     {
-        Order::findOrFail($request['order_id'])->refund(); // No human in the loop
+        $order = $this->user->orders()->findOrFail($request['order_id']);
+
+        // Approval is a second check, not the authorization: the policy still runs here
+        Gate::forUser($this->user)->authorize('refund', $order);
+
+        $order->refund(); // No human in the loop
 
         return 'Refunded.';
     }
@@ -37,8 +42,9 @@ $response = (new SupportAgent)
 ```php
 namespace App\Ai\Tools;
 
-use App\Models\Order;
+use App\Models\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Facades\Gate;
 use Laravel\Ai\Approvals\Approval;
 use Laravel\Ai\Concerns\InteractsWithApprovals;
 use Laravel\Ai\Contracts\Approvable;
@@ -50,6 +56,9 @@ class RefundOrder implements Approvable, Tool
 {
     use InteractsWithApprovals;
 
+    // The model chooses the order ID: only ever look it up among the user's own orders
+    public function __construct(private User $user) {}
+
     public function description(): Stringable|string
     {
         return 'Refund an order in full.';
@@ -57,7 +66,12 @@ class RefundOrder implements Approvable, Tool
 
     public function handle(Request $request): Stringable|string
     {
-        Order::findOrFail($request['order_id'])->refund();
+        $order = $this->user->orders()->findOrFail($request['order_id']);
+
+        // Approval is a second check, not the authorization: the policy still runs here
+        Gate::forUser($this->user)->authorize('refund', $order);
+
+        $order->refund();
 
         return "Refunded order [{$request['order_id']}].";
     }
@@ -72,7 +86,7 @@ class RefundOrder implements Approvable, Tool
     // Optional: decide per call; approvable tools require approval by default
     protected function needsApproval(Request $request): Approval|bool
     {
-        return Order::findOrFail($request['order_id'])->total < 1000
+        return $this->user->orders()->findOrFail($request['order_id'])->total < 1000
             ? false
             : Approval::required('Refunds of 1,000 or more need a supervisor.');
     }
@@ -80,12 +94,12 @@ class RefundOrder implements Approvable, Tool
 ```
 
 ```php
-// Override per agent
+// Override per agent (the agent holds the signed-in user, e.g. a constructor User $user)
 public function tools(): iterable
 {
     return [
         (new SendTicketReply)->withoutApproval(),
-        (new RefundOrder)->requireApproval('Refund review required.'),
+        (new RefundOrder($this->user))->requireApproval('Refund review required.'),
     ];
 }
 ```
@@ -123,7 +137,11 @@ $response = (new SupportAgent)
 ```
 
 ```php
-// After a page reload, list the pending calls without resuming the run
+// After a page reload, list the pending calls without resuming the run (same ownership check first)
+abort_unless(app(ConversationStore::class)->conversationBelongsTo(
+    $conversationId, $user->getMorphClass(), $user->getKey()
+), 403);
+
 foreach (app(ConversationStore::class)->pendingApprovalsFor($conversationId) as $approval) {
     // $approval->id, $approval->tool, $approval->arguments, $approval->reason
 }

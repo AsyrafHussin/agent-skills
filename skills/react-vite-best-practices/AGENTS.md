@@ -178,6 +178,7 @@ npm install -D @rolldown/plugin-babel @babel/core babel-plugin-react-compiler
 
 ```typescript
 // ✅ Also: experimental Rust React Compiler (no Babel)
+// needs @vitejs/plugin-react 6.1+ and oxc-transform-react 0.152+ (required from 6.1.2)
 // npm install -D oxc-transform-react
 export default defineConfig({
   plugins: [react({ compiler: true })],

@@ -1886,8 +1886,9 @@ return new class extends Migration
 // instead of silently falling back to a locking build. inplace() on a foreign
 // key needs foreign key checks disabled.
 
-// ✅ PostgreSQL / SQL Server — online() adds CONCURRENTLY (PostgreSQL)
-//    or WITH (online = on) (SQL Server)
+// ✅ PostgreSQL — online() adds CONCURRENTLY
+//    (on SQL Server the same online() adds WITH (online = on); there, keep the
+//    default transaction and drop with $table->dropIndex() in down())
 return new class extends Migration
 {
     // CREATE INDEX CONCURRENTLY cannot run inside a transaction block,
@@ -1904,10 +1905,15 @@ return new class extends Migration
 
     public function down(): void
     {
-        // dropIndex() has no concurrent option; use raw SQL to avoid the lock
+        // dropIndex() has no concurrent option; use raw SQL (PostgreSQL) to avoid the lock
         DB::statement('DROP INDEX CONCURRENTLY IF EXISTS orders_customer_email_index');
     }
 };
+
+// A failed CREATE INDEX CONCURRENTLY leaves an INVALID index behind. Drop it
+// (DROP INDEX CONCURRENTLY ...) before running the migration again. The build
+// still waits for transactions already running on the table, so it is
+// non-blocking for new writes, not instant.
 
 // ✅ Older Laravel versions: the same with raw SQL
 DB::statement(

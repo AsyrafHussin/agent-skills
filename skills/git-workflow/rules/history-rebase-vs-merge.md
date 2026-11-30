@@ -100,7 +100,7 @@ Golden rules:
 
 ```bash
 # Safe force push (fails if remote has changes you haven't seen)
-git push --force-with-lease
+git push --force-with-lease --force-if-includes
 
 # Dangerous force push (avoid)
 git push --force
@@ -113,7 +113,9 @@ Stacked branches (one branch built on another): rebase the top branch with `--up
 git switch feature/api-docs
 git rebase --update-refs origin/main
 # feature/api-base and feature/api-endpoints are updated too
-git push --force-with-lease origin feature/api-base feature/api-endpoints feature/api-docs
+# --force-if-includes (Git 2.30+) also refuses if a background fetch moved the
+# remote-tracking ref to commits you never integrated
+git push --force-with-lease --force-if-includes origin feature/api-base feature/api-endpoints feature/api-docs
 
 # Make it the default
 git config --global rebase.updateRefs true

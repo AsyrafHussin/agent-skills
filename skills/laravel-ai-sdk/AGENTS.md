@@ -758,7 +758,7 @@ $cost = $usage->uncachedInputTokens() * $baseRate
 - **Only cache what repeats**: A prefix that changes on every request writes a new entry each time and is never read; use `CacheToolDefinitions` alone when the instructions embed the date or the user
 - **Correct totals**: `inputTokens` / `outputTokens` replaced `promptTokens` / `completionTokens` in 1.0; stored `usage` rows written before the upgrade keep the old keys, so reports over history must read both
 - **Correct cost**: Cache reads, cache writes, and uncached input are billed at different rates; `uncachedInputTokens()` gives the base-rate share. Breakdown fields are `null`, not `0`, when a provider does not report them
-- **Budgets**: Combine with `Stop::unless(fn (PendingStep $step) => $step->usage->inputTokens < 50_000)` middleware to end a run before it overspends (see `agent-middleware`)
+- **Budgets**: Combine with `Stop::unless(fn (PendingStep $step) => $step->usage->inputTokens < 50_000)` middleware to stop further steps once a run passes the budget (the check runs before each step, so the step that crosses it still completes; see `agent-middleware`)
 
 Reference: [Laravel AI SDK — Prompt Caching](https://laravel.com/docs/13.x/ai-sdk#prompt-caching) · [Usage](https://laravel.com/docs/13.x/ai-sdk#usage) · [Upgrade guide — Token Usage Includes All Tokens](https://github.com/laravel/ai/blob/v1.4.2/UPGRADE.md)
 
@@ -1141,7 +1141,12 @@ class RefundOrder implements Tool
 {
     public function handle(Request $request): Stringable|string
     {
-        Order::findOrFail($request['order_id'])->refund(); // No human in the loop
+        $order = $this->user->orders()->findOrFail($request['order_id']);
+
+        // Approval is a second check, not the authorization: the policy still runs here
+        Gate::forUser($this->user)->authorize('refund', $order);
+
+        $order->refund(); // No human in the loop
 
         return 'Refunded.';
     }
@@ -1159,8 +1164,9 @@ $response = (new SupportAgent)
 ```php
 namespace App\Ai\Tools;
 
-use App\Models\Order;
+use App\Models\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Facades\Gate;
 use Laravel\Ai\Approvals\Approval;
 use Laravel\Ai\Concerns\InteractsWithApprovals;
 use Laravel\Ai\Contracts\Approvable;
@@ -1172,6 +1178,9 @@ class RefundOrder implements Approvable, Tool
 {
     use InteractsWithApprovals;
 
+    // The model chooses the order ID: only ever look it up among the user's own orders
+    public function __construct(private User $user) {}
+
     public function description(): Stringable|string
     {
         return 'Refund an order in full.';
@@ -1179,7 +1188,12 @@ class RefundOrder implements Approvable, Tool
 
     public function handle(Request $request): Stringable|string
     {
-        Order::findOrFail($request['order_id'])->refund();
+        $order = $this->user->orders()->findOrFail($request['order_id']);
+
+        // Approval is a second check, not the authorization: the policy still runs here
+        Gate::forUser($this->user)->authorize('refund', $order);
+
+        $order->refund();
 
         return "Refunded order [{$request['order_id']}].";
     }
@@ -1194,7 +1208,7 @@ class RefundOrder implements Approvable, Tool
     // Optional: decide per call; approvable tools require approval by default
     protected function needsApproval(Request $request): Approval|bool
     {
-        return Order::findOrFail($request['order_id'])->total < 1000
+        return $this->user->orders()->findOrFail($request['order_id'])->total < 1000
             ? false
             : Approval::required('Refunds of 1,000 or more need a supervisor.');
     }
@@ -1202,12 +1216,12 @@ class RefundOrder implements Approvable, Tool
 ```
 
 ```php
-// Override per agent
+// Override per agent (the agent holds the signed-in user, e.g. a constructor User $user)
 public function tools(): iterable
 {
     return [
         (new SendTicketReply)->withoutApproval(),
-        (new RefundOrder)->requireApproval('Refund review required.'),
+        (new RefundOrder($this->user))->requireApproval('Refund review required.'),
     ];
 }
 ```
@@ -1245,7 +1259,11 @@ $response = (new SupportAgent)
 ```
 
 ```php
-// After a page reload, list the pending calls without resuming the run
+// After a page reload, list the pending calls without resuming the run (same ownership check first)
+abort_unless(app(ConversationStore::class)->conversationBelongsTo(
+    $conversationId, $user->getMorphClass(), $user->getKey()
+), 403);
+
 foreach (app(ConversationStore::class)->pendingApprovalsFor($conversationId) as $approval) {
     // $approval->id, $approval->tool, $approval->arguments, $approval->reason
 }

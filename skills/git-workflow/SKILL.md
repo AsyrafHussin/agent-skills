@@ -288,7 +288,7 @@ git switch feature/my-feature
 git fetch origin
 git rebase origin/main
 # Resolve any conflicts
-git push --force-with-lease  # Only your branch!
+git push --force-with-lease --force-if-includes  # Only your branch!
 
 # ✅ Merge for integrating to main (preserve context)
 git switch main

@@ -1350,7 +1350,7 @@ grep -rEcH "(this document|you should|let'?s (dive|look|start))" --include='*.md
   | awk -F: '{ if ($2 > 5) print "BLOATY: " $1 " (" $2 " matching lines)" }'
 ```
 
-Reference: [Strunk & White — Omit Needless Words](https://en.wikipedia.org/wiki/The_Elements_of_Style) · [Diátaxis — "less is more"](https://diataxis.fr/) · Internal: [`quality-ai-slop`](quality-ai-slop.md) (AI-style filler patterns)
+Reference: [Strunk & White — Omit Needless Words](https://en.wikipedia.org/wiki/The_Elements_of_Style) · [Diátaxis — "less is more"](https://diataxis.fr/) · Internal: [`quality-ai-slop`](rules/quality-ai-slop.md) (AI-style filler patterns)
 
 ---
 
@@ -1359,7 +1359,7 @@ Reference: [Strunk & White — Omit Needless Words](https://en.wikipedia.org/wik
 
 **Impact: HIGH (AI-generated content has telltale fingerprints that erode docs quality file-by-file)**
 
-[`cleanup-ai-junk`](cleanup-ai-junk.md) covers whole files agents leave behind. This rule covers **content inside otherwise-legitimate docs** — a README, an architecture overview, a runbook — that has been bulked up with AI-style filler. The patterns are recognizable; once you see them, you can't unsee them.
+[`cleanup-ai-junk`](rules/cleanup-ai-junk.md) covers whole files agents leave behind. This rule covers **content inside otherwise-legitimate docs** — a README, an architecture overview, a runbook — that has been bulked up with AI-style filler. The patterns are recognizable; once you see them, you can't unsee them.
 
 ## Slop fingerprints in content
 
@@ -1488,7 +1488,7 @@ done
 
 **Never** rewrite docs *with another LLM* without close review — you'll just produce different slop. Use the model to draft, then read every line as a human and cut ruthlessly.
 
-Reference: Internal: [`cleanup-ai-junk`](cleanup-ai-junk.md) (junk files) · [`quality-conciseness`](quality-conciseness.md) (general bloat) · [On Bullshit (Frankfurt)](https://en.wikipedia.org/wiki/On_Bullshit) — yes, really
+Reference: Internal: [`cleanup-ai-junk`](rules/cleanup-ai-junk.md) (junk files) · [`quality-conciseness`](rules/quality-conciseness.md) (general bloat) · [On Bullshit (Frankfurt)](https://en.wikipedia.org/wiki/On_Bullshit) — yes, really
 
 ---
 

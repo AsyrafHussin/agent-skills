@@ -802,7 +802,7 @@ grep -rEnB1 '->charges->create|->payments->create|Stripe::|Http::post\(' --inclu
 #  - ShouldBeUnique on the class
 ```
 
-Reference: [Laravel 13 — Queues: Unique Jobs](https://laravel.com/docs/13.x/queues#unique-jobs) · [Stripe — Idempotent Requests](https://docs.stripe.com/api/idempotent_requests) · Internal: cross-cuts with `technical-debt`'s `defensive-missing-real` rule
+Reference: [Laravel 13 — Queues: Unique Jobs](https://laravel.com/docs/13.x/queues#unique-jobs) · [Stripe — Idempotent Requests](https://docs.stripe.com/api/idempotent_requests) · Internal: cross-cuts with `code-slop`'s `defensive-missing-real` rule
 
 ---
 
@@ -1261,7 +1261,7 @@ class ChargeOrder implements ShouldQueue
 
 ## Per-job vs global failure listener
 
-You can also wire a global `JobFailed` event listener (covered in [config-failed-storage](config-failed-storage.md)) for cross-cutting concerns (Sentry reporting, metrics). The per-job `failed()` is for **job-specific** semantics (order-specific state revert).
+You can also wire a global `JobFailed` event listener (covered in [config-failed-storage](rules/config-failed-storage.md)) for cross-cutting concerns (Sentry reporting, metrics). The per-job `failed()` is for **job-specific** semantics (order-specific state revert).
 
 Best practice: **both**.
 
@@ -1565,7 +1565,7 @@ $response = Http::timeout($this->timeout - 1)   // shave 1s for cleanup
     ->post('https://api.example.com/charge', $payload);
 ```
 
-Cross-references the [`technical-debt`'s `defensive-missing-real`](../../technical-debt/rules/defensive-missing-real.md) rule.
+Cross-references the [`code-slop`'s `defensive-missing-real`](../code-slop/rules/defensive-missing-real.md) rule.
 
 ## Detection
 
@@ -1983,7 +1983,7 @@ Pick the balance strategy for what you need:
 - `false` processes the queues strictly in the listed order, like `queue:work --queue=high,default,low`, and still scales the total between `minProcesses` and `maxProcesses`.
 - `simple` splits a fixed `processes` count evenly across the queues, with no scaling.
 
-For a real priority lane, give `high` its own supervisor (it always has its own workers) or use `balance => false`. See [`ops-horizon-when`](ops-horizon-when.md) for when adopting Horizon makes sense.
+For a real priority lane, give `high` its own supervisor (it always has its own workers) or use `balance => false`. See [`ops-horizon-when`](rules/ops-horizon-when.md) for when adopting Horizon makes sense.
 
 ## Detection
 
@@ -2209,7 +2209,7 @@ $batch = Bus::batch(
 return ['batch_id' => $batch->id];   // give the user a way to poll progress
 ```
 
-By default, **the first failure marks the batch as cancelled.** Jobs already queued still run unless they check `$this->batch()->cancelled()` or use the `SkipIfBatchCancelled` middleware, and `then` fires only when every job succeeded. Use `allowFailures()` to keep the batch from being cancelled (see [`bus-batch-failure-handling`](bus-batch-failure-handling.md)).
+By default, **the first failure marks the batch as cancelled.** Jobs already queued still run unless they check `$this->batch()->cancelled()` or use the `SkipIfBatchCancelled` middleware, and `then` fires only when every job succeeded. Use `allowFailures()` to keep the batch from being cancelled (see [`bus-batch-failure-handling`](rules/bus-batch-failure-handling.md)).
 
 ## Mixing them — chain that contains batches
 
@@ -2322,7 +2322,7 @@ Bus::batch([
 })->dispatch();
 ```
 
-Jobs in a batch run in parallel, so `ChargePayment` may already be running when `ReserveInventory` fails. If the order matters, chain them instead (see [`bus-batch-vs-chain`](bus-batch-vs-chain.md)).
+Jobs in a batch run in parallel, so `ChargePayment` may already be running when `ReserveInventory` fails. If the order matters, chain them instead (see [`bus-batch-vs-chain`](rules/bus-batch-vs-chain.md)).
 
 ## allowFailures(): keep going, report in `finally`
 
@@ -2596,7 +2596,7 @@ new SendMarketingEmailChunk($users);
 new SendMarketingEmailChunk(userIds: $users->pluck('id')->all());
 ```
 
-See [`design-pass-ids-not-models`](design-pass-ids-not-models.md).
+See [`design-pass-ids-not-models`](rules/design-pass-ids-not-models.md).
 
 ## Detection
 

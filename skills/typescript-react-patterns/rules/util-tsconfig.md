@@ -78,8 +78,12 @@ TypeScript 7 (the native compiler, July 2026) changes several defaults and turns
 ### Augmenting JSX types
 
 ```tsx
-// ✅ With "jsx": "react-jsx", custom elements are declared on react/jsx-runtime
-// (the global JSX namespace is gone in @types/react 19)
+// ✅ src/types/jsx.d.ts (an included file). With "jsx": "react-jsx", custom elements
+// are declared on react/jsx-runtime (the global JSX namespace is gone in @types/react 19).
+// The import makes this file a module, so the block below augments react/jsx-runtime
+// instead of replacing its declarations.
+import 'react/jsx-runtime';
+
 declare module 'react/jsx-runtime' {
   namespace JSX {
     interface IntrinsicElements {
