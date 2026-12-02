@@ -43,10 +43,12 @@ npx skills add AsyrafHussin/agent-skills -a claude-code
 npx skills add AsyrafHussin/agent-skills --list
 ```
 
-| Scope | Flag | Location | Use Case |
+| Scope | Flag | Location (Claude Code) | Use Case |
 |-------|------|----------|----------|
 | Project | (default) | `.claude/skills/` | Shared with team via git |
 | Global | `-g` | `~/.claude/skills/` | Available across all projects |
+
+Other agents use their own folder (see the CLI's [agent list](https://github.com/vercel-labs/skills/blob/main/docs/agents.md)). A project install keeps one copy in `.agents/skills/` and links each agent's folder to it.
 
 ### Manual installation
 
@@ -117,7 +119,7 @@ php artisan boost:update
 
 [Laravel for Rust](https://laravel.com/rust) (in beta) ships its own agent skills: every new app has `AGENTS.md`, `CLAUDE.md` and seven skills in `.agents/skills/`, and the `laravel-rust` crate bundles docs that match the installed version. Use those to write the Rust side, with [laravel-rust-best-practices](#laravel-rust-best-practices) for the mistakes that compile but behave wrongly and [laravel-rust-testing](#laravel-rust-testing) for tests that pass while the app is broken. To move an existing Laravel PHP app over, use [laravel-php-to-rust](#laravel-php-to-rust); to write, review or explain the Rust language itself in PHP terms, use [rust-for-laravel-developers](#rust-for-laravel-developers). None of the seven audits an app, so use [laravel-rust-audit](#laravel-rust-audit) for that. The other `laravel-*` skills (except `laravel-inertia-react`, below) and `test-slop` here are for Laravel on PHP, and each one says it does not apply when `Cargo.toml` depends on `laravel-rust`. `code-slop` and `technical-debt` still review the frontend, and say the Rust code was not reviewed.
 
-A new Laravel for Rust app comes with Inertia, React, TypeScript and Tailwind. [laravel-inertia-react](#laravel-inertia-react) applies to its React side: its "Using with Laravel for Rust" section lists what to adapt (URL strings instead of Ziggy's `route()`, flash on `page.flash`, the app's shared props and paginator shape) and maps the PHP server code to Rust. These skills, which are not tied to PHP, also fit its frontend: [typescript-react-patterns](#typescript-react-patterns), [tailwind-best-practices](#tailwind-best-practices), [web-design-guidelines](#web-design-guidelines) and [e2e-playwright-testing](#e2e-playwright-testing). Skip their few Laravel PHP examples, such as the Sanctum auth check in e2e-playwright-testing and the Blade path in the Tailwind v3 config. [api-design-patterns](#api-design-patterns) is not tied to a language either.
+A new Laravel for Rust app comes with Inertia, React, TypeScript and Tailwind. [laravel-inertia-react](#laravel-inertia-react) applies to its React side: its "Using with Laravel for Rust" section lists what to adapt (URL strings instead of Ziggy's `route()`, flash on `usePage().flash`, the app's shared props and paginator shape) and maps the PHP server code to Rust. These skills, which are not tied to PHP, also fit its frontend: [typescript-react-patterns](#typescript-react-patterns), [tailwind-best-practices](#tailwind-best-practices), [web-design-guidelines](#web-design-guidelines) and [e2e-playwright-testing](#e2e-playwright-testing). Skip their few Laravel PHP examples, such as the Sanctum auth check in e2e-playwright-testing and the Blade path in the Tailwind v3 config. [api-design-patterns](#api-design-patterns) is not tied to a language either.
 
 ## Available Skills
 
@@ -151,7 +153,7 @@ npx skills add AsyrafHussin/agent-skills --skill php-best-practices
 
 #### [laravel-inertia-react](skills/laravel-inertia-react)
 
-Laravel 13 + Inertia.js 3 + React 19 full-stack patterns. Contains 27 rules across 5 categories covering page components, deferred props, the `<Form>` component and `useForm`, `useHttp`, navigation, shared data, and layouts, with an Inertia v3 upgrade notes section.
+Laravel + Inertia.js 3 + React 19 full-stack patterns, written for Laravel 13 (Inertia 3 needs Laravel 11.35 or later). Contains 27 rules across 5 categories covering page components, deferred props, the `<Form>` component and `useForm`, `useHttp`, navigation, shared data, and layouts, with an Inertia v3 upgrade notes section. Also covers the React side of Laravel for Rust apps, with the server code mapped to Rust (see [Using with Laravel for Rust](#using-with-laravel-for-rust)).
 
 **Example:** `How do I share data from Laravel to a React component with Inertia?`
 
@@ -249,7 +251,7 @@ npx skills add AsyrafHussin/agent-skills --skill laravel-rust-best-practices
 
 #### [laravel-rust-testing](skills/laravel-rust-testing)
 
-Testing Laravel for Rust apps with `#[laravel::test]` (`laravel-rust` 0.1.x). Contains 20 rules across 6 categories covering fakes, HTTP, setup, database, background work and time. Each rule shows a test that passes while the app is broken (or fails for the wrong reason), such as a dropped fake, `acting_as` hiding a broken logout, `assert_valid` passing on a `500`, an unawaited database assertion, an unasserted job or stacked fakes, and the test to write. Includes a review checklist for test suites. Every example compiles against `laravel-rust` 0.1.4, and the main claims were tested on that version.
+Testing Laravel for Rust apps with `#[laravel::test]` (`laravel-rust` 0.1.x). Contains 20 rules across 6 categories covering fakes, HTTP, setup, database, background work and time. Each rule shows a test that passes while the app is broken (or fails for the wrong reason), such as a dropped fake, `acting_as` hiding a broken logout, `assert_valid` passing on a `500`, an unawaited database assertion, an unasserted job or stacked fakes, and the test to write. Includes a review checklist for test suites. Every example compiles against `laravel-rust` 0.1.4, every recommended test was run and passes against a test app on that version, and the main claims were tested there.
 
 **Example:** `Review these Laravel for Rust tests for ones that pass while the app is broken`
 
