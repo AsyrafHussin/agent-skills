@@ -1,0 +1,84 @@
+{
+  "version": "1.0.0",
+  "organization": "AsyrafHussin",
+  "date": "December 2026",
+  "rustVersion": "1.85+ (edition 2024; tested 1.100)",
+  "phpVersion": "8.3+ (tested 8.4)",
+  "laravelPhpVersion": "13.x",
+  "rulesTotal": 25,
+  "abstract": "The Rust language explained for Laravel and PHP developers. Contains 25 rules across 9 categories: mindset, ownership, types, errors, traits, collections, async, modules and Cargo, and tooling. Each rule shows the PHP behaviour (run on PHP 8.4; Collections on Laravel 13), what changes in Rust with quotes from the official documentation, Rust written with the PHP habit and what it does, and the idiomatic version. Covers truthiness, mutability and default arguments, moves instead of copied arrays, borrowing before cloning, closure capture, null to Option, PHP arrays to structs and maps (HashMap order is random), strings as UTF-8 bytes, integer overflow and as casts, exhaustive enums, exceptions to Result and ?, unwrap and panics, traits instead of inheritance, generics and dyn, magic methods to standard traits, lazy iterators instead of Collection chains, dedup versus unique, lazy futures and blocking in async code, shared state, modules instead of PSR-4, Cargo instead of Composer, clippy and rustfmt, and Rust tests. Every Rust code block compiles with rustc 1.100 (edition 2024).",
+  "references": [
+    "https://doc.rust-lang.org/book/",
+    "https://doc.rust-lang.org/edition-guide/",
+    "https://doc.rust-lang.org/std/",
+    "https://rust-lang.github.io/api-guidelines/",
+    "https://rust-lang.github.io/rust-clippy/master/",
+    "https://doc.rust-lang.org/cargo/",
+    "https://www.php.net/manual/en/",
+    "https://laravel.com/docs/13.x/collections"
+  ],
+  "categories": [
+    {
+      "name": "Mindset",
+      "prefix": "mind",
+      "impact": "CRITICAL",
+      "description": "The compiler finds what PHP found at runtime; a Rust server never restarts between requests; truthiness, mutability, expressions and default arguments"
+    },
+    {
+      "name": "Ownership",
+      "prefix": "own",
+      "impact": "CRITICAL",
+      "description": "Moves, borrowing before cloning, closure capture, owned values instead of lifetimes in app code"
+    },
+    {
+      "name": "Types",
+      "prefix": "types",
+      "impact": "CRITICAL",
+      "description": "null to Option, arrays to structs and maps, strings, numbers and casts, enums and match"
+    },
+    {
+      "name": "Errors",
+      "prefix": "err",
+      "impact": "CRITICAL",
+      "description": "Exceptions to Result and ?, and when unwrap, expect and panic are acceptable"
+    },
+    {
+      "name": "Traits",
+      "prefix": "trait",
+      "impact": "HIGH",
+      "description": "Interfaces and inheritance to traits and composition, generics and dyn, magic methods to standard traits"
+    },
+    {
+      "name": "Collections",
+      "prefix": "coll",
+      "impact": "HIGH",
+      "description": "Collection chains to lazy iterators; grouping, sorting and deduplicating"
+    },
+    {
+      "name": "Async",
+      "prefix": "async",
+      "impact": "HIGH",
+      "description": "Lazy futures, await and blocking work; shared state with Arc, atomics and mutexes"
+    },
+    {
+      "name": "Modules and Cargo",
+      "prefix": "mod",
+      "impact": "MEDIUM",
+      "description": "Namespaces and PSR-4 to the module tree; Composer to Cargo"
+    },
+    {
+      "name": "Tooling",
+      "prefix": "tool",
+      "impact": "MEDIUM",
+      "description": "PHPStan and Pint to cargo check, clippy and rustfmt; PHPUnit and Pest to Rust tests"
+    }
+  ],
+  "keyFeatures": [
+    "A quick map from PHP habits to Rust and the rule for each",
+    "PHP behaviour checked on PHP 8.4, and Collection behaviour on Laravel 13",
+    "Every Rust code block compiles with rustc 1.100 (edition 2024)",
+    "Incorrect examples that follow PHP habits, with the panic, wrong value or compiler error they cause",
+    "Quotes from The Rust Programming Language, the std docs, Clippy and Cargo"
+  ],
+  "lastUpdated": "2026-12-02"
+}
