@@ -76,4 +76,4 @@ pub async fn latest() -> laravel::Result<Json<Post>> {
 - **Users see the right message**: a conflict says so, with a `409`
 - **Error reports mean bugs**: only real failures reach the logs and your error tracker
 
-Reference: `<docs>/errors.md` (Errors with their own status, Aborting, Panics, Debug mode) · `<docs>/models.md` (find_or_fail) · `<docs>/testing.md` (Response assertions) · Internal: `http-input-structs`
+Reference: `<docs>/errors.md` (Errors with their own status, Aborting when a condition holds, Panics, Debug mode) · `<docs>/models.md` (Retrieving models) · `<docs>/testing.md` (Available assertions) · Internal: `http-input-structs`

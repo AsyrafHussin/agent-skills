@@ -63,4 +63,4 @@ pub async fn list() -> laravel::Result<Json<Vec<(i64, String)>>> {
 - **Less memory and bandwidth** between the database and the app
 - **Queries say what they need**, which also keeps private columns out of responses
 
-Reference: `<docs>/models.md` (Retrieving single columns, Aggregates, Existence) · `<docs>/queries.md` (Select statements) · Internal: `data-relationship-counts`, `http-responses-send-only-needed`
+Reference: `<docs>/models.md` (Retrieving models, Aggregates) · `<docs>/queries.md` (Select statements) · Internal: `data-relationship-counts`, `http-responses-send-only-needed`

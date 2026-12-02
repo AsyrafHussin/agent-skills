@@ -42,4 +42,4 @@ laravel-rust = { version = "0.1", features = ["database-postgres", "redis"] }
 - **Failures at build time**, not on a customer's first checkout
 - **Small binaries**: unused drivers stay out
 
-Reference: `<docs>/installation.md` (Cargo features) · `<docs>/cache.md` · `<docs>/queues.md` (Drivers) · `<docs>/redis.md` · `<docs>/testing.md` (Test configuration) · Internal: `ops-deploy-checklist`
+Reference: `<docs>/database.md` (Drivers) · `<docs>/cache.md` · `<docs>/queues.md` (Drivers) · `<docs>/redis.md` · `<docs>/testing.md` (Configuring your tests) · Internal: `ops-deploy-checklist`

@@ -4,7 +4,7 @@ description: Security and correctness audit for Laravel for Rust apps (the larav
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.0.4"
+  version: "1.0.5"
   laravelRustVersion: "0.1.x (tested 0.1.4)"
   rustVersion: "1.99+"
 ---
@@ -13,7 +13,7 @@ metadata:
 
 Audit a [Laravel for Rust](https://laravel.com/rust) application for security holes and silent correctness bugs. Contains 26 rules across 9 categories. Every Rust example compiles against `laravel-rust` 0.1.4. Each "Tested" note in a rule records what a test, build or clippy run on that version showed.
 
-**Version 1.0.4 (December 2026).** Laravel for Rust is in beta, and releases before 1.0 may change APIs. Read the docs bundled with the app's installed version before you report an API as wrong or missing.
+**Version 1.0.5 (December 2026).** Laravel for Rust is in beta, and releases before 1.0 may change APIs. Read the docs bundled with the app's installed version before you report an API as wrong or missing.
 
 ## What This Skill Is For
 

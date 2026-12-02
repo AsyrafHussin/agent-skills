@@ -33,7 +33,8 @@ PHP finds a missing method, a `null`, a wrong type or a missing array key when t
 ## Incorrect
 
 ```rust
-// ❌ Compiler said the String was moved; .clone() everywhere made it compile
+// ❌ .clone() added wherever a move error might appear: every string is copied twice,
+// though each value is used once and neither function needed ownership
 pub fn greet(name: String) -> String {
     format!("Hello, {name}")
 }
@@ -50,7 +51,7 @@ pub fn greet_all(names: Vec<String>) -> Vec<String> {
 ## Correct
 
 ```rust
-// ✅ The message said the function did not need ownership: take &str instead
+// ✅ Neither function needs ownership: take &str and &[String] instead
 pub fn greet(name: &str) -> String {
     format!("Hello, {name}")
 }
@@ -62,7 +63,7 @@ pub fn greet_all(names: &[String]) -> Vec<String> {
 
 ## Why
 
-- **The error was the design review**: taking `&str` says "I only read this", which removed every clone
+- **The signature is the design review**: taking `&str` says "I only read this", which removed every clone
 - **Fewer runtime surprises**: what the compiler accepts without workarounds does not fail in the ways PHP code does at runtime
 
 Reference: The Rust Programming Language, chapters 1.3 (cargo check), 4 (ownership), 6.1 (no null) · `rustc --explain` · Internal: `own-borrow-before-clone`, `err-panic-unwrap-expect`

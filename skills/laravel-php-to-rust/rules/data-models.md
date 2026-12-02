@@ -63,7 +63,7 @@ pub struct Article {
 }
 ```
 
-`summary` is nullable in the database and `excerpt` is not a column at all. Tested on laravel-rust 0.1.4: loading a row with a `NULL` summary failed with "unexpected null; try decoding as an `Option`", and every load failed with "no column found for name: excerpt".
+`summary` is nullable in the database and `excerpt` is not a column at all. Tested on laravel-rust 0.1.4, one mistake per struct: with `summary: String`, loading a row whose summary is `NULL` failed with "unexpected null; try decoding as an `Option`"; with an `excerpt` field and `summary` fixed, loading any row failed with "no column found for name: excerpt".
 
 ## Correct
 
@@ -112,4 +112,4 @@ impl From<Article> for ArticleResource {
 - **The struct is the schema**: the compiler checks every column name and type in queries, filters and writes
 - **Serialization is explicit**: what reaches JSON or Inertia is the struct's fields minus `#[serde(skip)]`, or exactly what a response struct lists
 
-Reference: `<docs>/models.md` (Defining models, Serializing models, Hooks) · `<docs>/strings.md` · `<docs>/encryption.md` · Internal: `data-writes`, `view-inertia`
+Reference: `<docs>/models.md` (Declaring models, Serializing models, Hooks) · `<docs>/strings.md` · `<docs>/encryption.md` · Internal: `data-writes`, `view-inertia`

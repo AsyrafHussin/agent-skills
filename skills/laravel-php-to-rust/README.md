@@ -2,7 +2,7 @@
 
 Port a Laravel PHP (Laravel 13) app, or Laravel PHP habits, to [Laravel for Rust](https://laravel.com/rust) (the `laravel-rust` crate). 28 rules across 9 categories.
 
-**Version:** 1.0.3 (December 2026)
+**Version:** 1.0.4 (December 2026)
 
 **Targets:** `laravel-rust` 0.1.x; every Rust example compiles against 0.1.4 (Rust 1.100), and rules say which differences were tested
 

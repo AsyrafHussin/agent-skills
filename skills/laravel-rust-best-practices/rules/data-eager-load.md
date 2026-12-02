@@ -80,4 +80,4 @@ pub async fn authors() -> laravel::Result<Json<Vec<(String, Vec<(String, usize)>
 - **No surprise 500s**: every relationship a template or serializer reads is loaded
 - **Predictable query counts**: one query per relationship, not one per row
 
-Reference: `<docs>/model-relationships.md` (Eager loading, Nested eager loading, Constraining eager loads, Lazy eager loading) · Internal: `data-relationship-counts`, `data-pagination-order`
+Reference: `<docs>/model-relationships.md` (Eager loading, Nested eager loading, Constraining eager loads, Loading into models you already have) · Internal: `data-relationship-counts`, `data-pagination-order`

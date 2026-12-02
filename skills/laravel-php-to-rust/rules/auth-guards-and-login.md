@@ -35,7 +35,7 @@ public function store(LoginRequest $request)
 - **Logout is one call**: PHP's `Auth::logout(); $request->session()->invalidate(); $request->session()->regenerateToken();` is `auth.logout().await?`, which "clears the session, regenerates the session ID and CSRF token, and invalidates the user's 'remember me' cookies across all devices"
 - **Middleware**: `auth` is `Authenticate`, `guest` is `RedirectIfAuthenticated`, `verified` is `RequireVerifiedEmail`, all from `laravel::auth`
 - **No Breeze or Fortify**: you write the login, registration and logout handlers. Laravel's official `laravel-rust-flux-react` starter has working ones to copy from
-- **Not counted by default**: neither `attempt` nor `validate` limits failed attempts; add a rate limit (see `laravel-rust-audit`, rule `auth-throttle-login`)
+- **Not counted by default**: neither `attempt` nor `validate` limits failed attempts, and Breeze's `LoginRequest` throttling does not come with the port. Add a rate limit, as below (see `laravel-rust-audit`, rule `auth-throttle-login`)
 
 ## Incorrect
 
@@ -74,7 +74,10 @@ pub async fn login(auth: Auth<User>, form: Valid<Login>) -> laravel::Result<Redi
 use laravel::auth::Auth;
 use laravel::hash::Password;
 use laravel::prelude::*;
+use laravel::rate_limit::{self, Limit};
+use laravel::validation::ValidRequest;
 
+use crate::http::handlers::dashboard;
 use crate::models::User;
 
 #[laravel::input]
@@ -94,18 +97,25 @@ pub async fn show_login() -> &'static str {
     "login form"
 }
 
-pub async fn dashboard() -> &'static str {
-    "dashboard"
-}
-
 // ✅ `?` returns attempt's validation error: the form gets the message, JSON gets 422.
+// Every try counts against 5 a minute per email and IP, cleared on success.
 // remember() and Redirect::intended keep PHP's "remember me" and intended URL
-pub async fn login(auth: Auth<User>, form: Valid<Login>) -> laravel::Result<Redirect> {
+pub async fn login(auth: Auth<User>, form: ValidRequest<Login>) -> laravel::Result<Redirect> {
+    let key = format!("login:{}|{}", form.email, form.request().ip());
+    rate_limit::attempt(&key, Limit::per_minute(5)).await??;
+
     auth.attempt(&form.email, &form.password).remember(form.remember).await?;
 
-    Ok(Redirect::intended(dashboard, ()))
+    // The user is already logged in: a failed clear only leaves the count to expire
+    if let Err(error) = rate_limit::clear(&key).await {
+        tracing::warn!(%error, "Couldn't clear the login rate limit");
+    }
+
+    Ok(Redirect::intended(dashboard::show, ()))
 }
 ```
+
+The fallback is a handler that has a route (here `dashboard::show` for `/dashboard`). A handler with no route makes the redirect fail with a `500` whenever the session holds no intended URL, which is the usual case for a login started from the login page. The rate limit is cleared after `attempt` has already logged the user in, so a cache error there is logged rather than returned: returning it would send an error response along with a logged-in session cookie. Tested on laravel-rust 0.1.4: with an unrouted fallback handler, login returned `500`; with the routed one, it redirected to `/dashboard`. The sixth wrong password in a minute got `429`.
 
 ## Why
 

@@ -16,7 +16,7 @@ tags: laravel-rust, rust, models, fill-structs, mass-assignment, increments, eve
 - **Bulk writes skip model events**: "bulk query updates never instantiate models, they do not run hooks or dispatch events". Query `update!`, `update`, `delete`, `insert` and `upsert` skip hooks, listeners and search syncing. Save models one at a time when listeners or search depend on the change
 - **`tags().delete()` deletes tags**: "calling `post.tags().delete()` on a `#[belongs_to_many]` relationship deletes the `Tag` rows themselves; to only unlink tags ... call `detach`"
 - **Required columns are a compile error**: leaving one out of `create!` fails with "can't create a `Post` without `user` (or `user_id`)"
-- **Tested on laravel-rust 0.1.4**: `post.tags().delete()` removed the `Tag` row itself; detaching left the tag and removed only the link
+- **Tested on laravel-rust 0.1.4**: `post.tags().delete()` removed the `Tag` row itself; `post.tags().sync(..)` with an empty list left the tag and removed only the link
 
 ## Incorrect
 
@@ -35,7 +35,7 @@ pub async fn show(mut post: Post) -> laravel::Result<Json<Post>> {
 }
 
 // ❌ Deletes the Tag rows for every post, not just this post's links
-pub async fn clear_tags(post: Post) -> laravel::Result<()> {
+pub async fn clear_tags(post: &Post) -> laravel::Result<()> {
     post.tags().delete().await?;
 
     Ok(())
@@ -71,8 +71,9 @@ pub async fn show(mut post: Post) -> laravel::Result<Json<Post>> {
     Ok(Json(post))
 }
 
-// ✅ Unlink all of this post's tags in one call; the tags stay
-pub async fn clear_tags(post: Post) -> laravel::Result<()> {
+// ✅ Unlink all of this post's tags in one call; the tags stay. A helper, called after
+// the handler has authorized the change (`auth-authorize-records`)
+pub async fn clear_tags(post: &Post) -> laravel::Result<()> {
     post.tags().sync(&Vec::<i64>::new()).await?;
 
     Ok(())
@@ -84,4 +85,4 @@ pub async fn clear_tags(post: Post) -> laravel::Result<()> {
 - **Clients write only what the form allows**
 - **Counters are correct under load**, and related rows survive an unlink
 
-Reference: `<docs>/models.md` (Fill structs, Incrementing a column, Bulk updates, Events) · `<docs>/model-relationships.md` (Attaching and detaching) · `<docs>/search.md` · Internal: `http-partial-updates`, `auth-authorize-records`
+Reference: `<docs>/models.md` (Fill structs, Incrementing a column, Updating many rows, Events) · `<docs>/model-relationships.md` (Attaching and syncing join rows) · `<docs>/search.md` · Internal: `http-partial-updates`, `auth-authorize-records`

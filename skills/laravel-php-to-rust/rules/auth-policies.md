@@ -63,6 +63,7 @@ pub async fn edit(Authenticated(user): Authenticated<User>, post: Post) -> Page 
 ```rust
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use serde::Serialize;
 
 use crate::models::{Post, PostPolicy, User};
 
@@ -71,8 +72,17 @@ pub async fn edit(Authenticated(user): Authenticated<User>, post: Post) -> larav
     user.authorize(PostPolicy::update, &post).await?;
 
     let can_delete = user.can(PostPolicy::delete, &post).await?;
+    let post = PostForm { id: post.id, title: post.title, body: post.body };
 
     Ok(inertia::render("Posts/Edit", props! { post, can_delete }))
+}
+
+// ✅ The fields the form uses, not every column of the post
+#[derive(Serialize)]
+pub struct PostForm {
+    pub id: i64,
+    pub title: String,
+    pub body: String,
 }
 ```
 

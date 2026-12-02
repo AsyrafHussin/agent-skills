@@ -55,4 +55,4 @@ For a retry policy, run a later attempt: `app.job(job).attempt(3).await.assert_f
 - **A broken job fails its test**
 - **Each attempt's outcome is explicit**, including releases and deletions
 
-Reference: `<docs>/queues.md` (Testing jobs, Models in jobs, Failed jobs) · Internal: `fake-queue-vs-sync`
+Reference: `<docs>/queues.md` (Testing a job, Models in jobs, Failed jobs) · Internal: `fake-queue-vs-sync`

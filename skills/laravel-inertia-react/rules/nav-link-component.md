@@ -192,9 +192,10 @@ function AdvancedLinkExamples() {
         Delete Post
       </Link>
 
-      {/* With custom headers */}
+      {/* With custom headers (the URL must return an Inertia page;
+          for a JSON endpoint use useHttp, see nav-usehttp-requests) */}
       <Link
-        href="/api/resource"
+        href="/reports"
         headers={{ 'X-Custom-Header': 'value' }}
       >
         Custom Request

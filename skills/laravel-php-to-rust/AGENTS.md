@@ -1,6 +1,6 @@
 # Laravel PHP to Laravel for Rust - Complete Guide
 
-**Version:** 1.0.3
+**Version:** 1.0.4
 **Laravel for Rust:** 0.1.x (tested 0.1.4)
 **Laravel PHP:** 13.x
 **Rust:** 1.99+
@@ -81,7 +81,11 @@ async fn the_post_page_shows_the_post(app: Application) -> laravel::Result<()> {
     app.get(format!("/posts/{}", post.id))
         .acting_as(&user)
         .await
-        .assert_ok();
+        .assert_ok()
+        .assert_inertia()
+        .component("Posts/Show")
+        .equals("post.id", post.id)
+        .equals("post.title", &post.title);
 
     Ok(())
 }
@@ -158,7 +162,7 @@ pub struct AdminPolicy;
 #[policy]
 impl AdminPolicy {
     pub fn view_dashboard(user: &User) -> bool {
-        user.email.ends_with("@example.com")
+        user.is_admin
     }
 }
 
@@ -232,7 +236,7 @@ pub struct Article {
 }
 ```
 
-`summary` is nullable in the database and `excerpt` is not a column at all. Tested on laravel-rust 0.1.4: loading a row with a `NULL` summary failed with "unexpected null; try decoding as an `Option`", and every load failed with "no column found for name: excerpt".
+`summary` is nullable in the database and `excerpt` is not a column at all. Tested on laravel-rust 0.1.4, one mistake per struct: with `summary: String`, loading a row whose summary is `NULL` failed with "unexpected null; try decoding as an `Option`"; with an `excerpt` field and `summary` fixed, loading any row failed with "no column found for name: excerpt".
 
 ## Correct
 
@@ -281,7 +285,7 @@ impl From<Article> for ArticleResource {
 - **The struct is the schema**: the compiler checks every column name and type in queries, filters and writes
 - **Serialization is explicit**: what reaches JSON or Inertia is the struct's fields minus `#[serde(skip)]`, or exactly what a response struct lists
 
-Reference: `<docs>/models.md` (Defining models, Serializing models, Hooks) · `<docs>/strings.md` · `<docs>/encryption.md` · Internal: `data-writes`, `view-inertia`
+Reference: `<docs>/models.md` (Declaring models, Serializing models, Hooks) · `<docs>/strings.md` · `<docs>/encryption.md` · Internal: `data-writes`, `view-inertia`
 
 ---
 
@@ -308,7 +312,7 @@ $post->delete();
 - **`create!` and `update!`**: `create!(Post { user: &user, ..input }).await?` and `update!(post { ..input }).await?`. A missing required column is a compile error, such as "can't create a Post without user (or user_id) and title"
 - **`Option` writes `NULL` when the field is left out**: "A JSON `PATCH` request or an Inertia form sending only changed fields omits untouched fields, so an `Option` field would clear those columns." PHP's `update($request->validated())` only writes the keys present; to keep that behaviour, declare the fields `Sometimes<T>`
 - **No `save()` or property assignment**: use `update!`. "If no field values actually changed, Laravel skips the query, hooks, and events completely"
-- **No `isDirty`, `wasChanged` or `getOriginal` on the model**: compare the input with the loaded model before calling `update!` (for example, clear `email_verified_at` in the same `update!` when the email differs). For side effects after a write, an `Updated<M>` listener gets `event.changes.has(..)` and `event.changes.old(..)`; an `updating` hook gets `&Changes<Self>`
+- **No `isDirty`, `wasChanged` or `getOriginal` on the model**: compare the input with the loaded model before calling `update!` (for example, clear `email_verified_at` in the same `update!` when the email differs). For side effects after a write, an `Updated<M>` listener gets `event.changes.has(..)` and `event.changes.old(..)`; an `updating` hook gets `&Changes<Self>`. A queued listener gets only the names of the changed columns: `old` and `new` panic there, so put the old value in the job's payload yourself
 - **`delete` takes ownership**: `post.delete().await?` consumes `post`
 - **Bulk writes skip hooks and events**: query-level updates and deletes "never instantiate models"
 
@@ -410,11 +414,12 @@ $titles = Post::published()->pluck('title');
 ```rust
 use laravel::prelude::*;
 
-use crate::models::Post;
+use crate::models::{Post, User};
 
-// ❌ Two filter calls read like PHP's where()->orWhere(), but each filter is its own group
-pub async fn search(Query(term): Query<SearchTerm>) -> laravel::Result<Json<Vec<Post>>> {
+// ❌ Two filter calls read like PHP's whereNotNull()->orWhere(), but each filter is its own group
+pub async fn search(Authenticated(user): Authenticated<User>, Query(term): Query<SearchTerm>) -> laravel::Result<Json<Vec<Post>>> {
     let posts = Post::query()
+        .filter(Post::user_id.eq(user.id))
         .filter(Post::published_at.is_not_null())
         .filter(Post::title.contains(term.q.as_str()))
         .get()
@@ -430,24 +435,40 @@ pub struct SearchTerm {
 }
 ```
 
-This finds posts that are published **and** match, not published **or** matching. Tested on laravel-rust 0.1.4: with one published post and one unpublished post titled "rust tips", `?q=rust` returned 0 posts here and 2 with the version below.
+This finds posts that are published **and** match, not published **or** matching. It also sends every column, where PHP selected two. Tested on laravel-rust 0.1.4: with one published post and one unpublished post titled "rust tips", both the user's, `?q=rust` returned 0 posts here and 2 with the version below; another user's published post was in neither.
 
 ## Correct
 
 ```rust
 use laravel::prelude::*;
+use serde::Serialize;
 
-use crate::models::Post;
+use crate::models::{Post, User};
 
-// ✅ The or lives inside one filter, with | ; a scope function replaces scopePublished
-pub async fn search(Query(term): Query<SearchTerm>) -> laravel::Result<Json<Vec<Post>>> {
+// ✅ The owner check is its own filter, the or lives inside one filter with | ,
+// and a scope function replaces scopePublished
+pub async fn search(Authenticated(user): Authenticated<User>, Query(term): Query<SearchTerm>) -> laravel::Result<Json<Vec<PostTitle>>> {
     let posts = Post::query()
+        .filter(Post::user_id.eq(user.id))
         .filter(Post::is_published() | Post::title.contains(term.q.as_str()))
         .order_by(Post::created_at.desc())
         .get()
         .await?;
 
-    Ok(Json(posts))
+    Ok(Json(posts.into_iter().map(PostTitle::from).collect()))
+}
+
+// ✅ get(['id', 'title']) becomes a response struct: only these two fields are sent
+#[derive(Serialize)]
+pub struct PostTitle {
+    pub id: i64,
+    pub title: String,
+}
+
+impl From<Post> for PostTitle {
+    fn from(post: Post) -> Self {
+        Self { id: post.id, title: post.title }
+    }
 }
 
 #[laravel::query]
@@ -462,7 +483,7 @@ pub struct SearchTerm {
 - **Column names and types are checked**: comparing `Post::votes` with a string, or `is_null` on a non-`Option` column, does not compile
 - **Grouping is explicit**: each `filter` call is wrapped in parentheses, so an `or` cannot escape into other constraints by accident
 
-Reference: `<docs>/models.md` (Retrieving models, Query scopes) · `<docs>/queries.md` · `<docs>/database.md` (Raw queries) · Internal: `data-relationships`
+Reference: `<docs>/models.md` (Retrieving models, Scopes) · `<docs>/queries.md` · `<docs>/database.md` (Running queries) · Internal: `data-relationships`
 
 ---
 
@@ -517,7 +538,7 @@ Tested on laravel-rust 0.1.4: the request returned `500`.
 use laravel::prelude::*;
 use serde::Deserialize;
 
-use crate::models::Post;
+use crate::models::{Post, PostPolicy, User};
 
 // ✅ Load what you read, up front (Laravel runs the eager load before returning the post)
 pub async fn show(Params(id): Params<i64>) -> laravel::Result<String> {
@@ -531,15 +552,18 @@ pub struct TagParams {
     tag: i64,
 }
 
-// ✅ Unlink a tag without deleting it (route: DELETE /posts/{post}/tags/{tag})
-pub async fn untag(post: Post, Params(params): Params<TagParams>) -> laravel::Result<Redirect> {
+// ✅ Unlink a tag without deleting it (route: DELETE /posts/{post}/tags/{tag}, behind Authenticate).
+// Binding proves the post exists, not that this user may change it
+pub async fn untag(Authenticated(user): Authenticated<User>, post: Post, Params(params): Params<TagParams>) -> laravel::Result<Redirect> {
+    user.authorize(PostPolicy::update, &post).await?;
+
     post.tags().detach(params.tag).await?;
 
     Ok(Redirect::back())
 }
 ```
 
-A model bound from the route has no relationships loaded either; take it as `mut post: Post` and call `post.load(Post::user).await?`.
+A model bound from the route has no relationships loaded either; take it as `mut post: Post` and call `post.load(Post::user).await?`. Tested on laravel-rust 0.1.4: `untag` left the tag row in place; a guest was redirected to the login page and another user got `403`, both with the link kept.
 
 ## Why
 
@@ -707,6 +731,9 @@ async fn three_published_posts(_app: Application) -> laravel::Result<()> {
     // ✅ States first, then count
     Post::factory().published().count(3).for_(Post::user, &user).create().await?;
 
+    let published = Post::query().filter(Post::user_id.eq(user.id) & Post::published_at.is_not_null()).count().await?;
+    assert_eq!(published, 3);
+
     Ok(())
 }
 ```
@@ -752,6 +779,7 @@ Post::all();               // hides trashed and unpublished posts
 - **No soft deletes**: there is a `soft_deletes()` schema column, but no model trait, no `withTrashed`, and `post.delete()` removes the row. Port it as a `deleted_at` field, a scope function, and an `update!` that sets the timestamp
 - **No global scopes**: every query that PHP filtered automatically must call the scope explicitly. Filtered relationships (`#[has_many(filter = ..)]`) can carry a condition on a relationship
 - **No observer classes**: use listeners on model events: `#[listener] async fn ..(event: Event<Created<Post>>)`, with `Created`, `Updated` and `Deleted` from `laravel::model`. They wait for the transaction to commit. For changes before a write, use hooks (`#[model(hooks)]`)
+- **A soft delete is an update**: the `update!` below fires `Updated<Post>`, not `Deleted<Post>`, so a PHP observer's `deleted` (or `trashed`) method becomes an `Updated<Post>` listener that checks `event.changes.has(Post::deleted_at) && event.model.deleted_at.is_some()`. `has` alone also matches a restore, which clears `deleted_at`. `Deleted<Post>` fires only when the row is really removed (tested on 0.1.4: the soft delete below reached only the `Updated<Post>` listener; a hard delete reached the `Deleted<Post>` one; restoring the post did not pass the check above). Keep this check in an inline listener, not `#[listener(queued)]`: a queued listener reloads `event.model` when the worker runs, so a restore or a second soft delete in between flips the check. When the work is slow, make the inline listener do the check and dispatch a job for the rest
 - **Bulk writes fire no events**: query-level updates and deletes skip hooks and listeners
 
 ## Incorrect
@@ -824,7 +852,7 @@ Route model binding does not apply the scope either: a handler that takes `post:
 - **Nothing filters silently**: every place that used to rely on the trait or global scope now names the condition, so a search for `visible()` shows them all
 - **Listeners are the observer**: they run after the write commits, like `ShouldHandleEventsAfterCommit` observers in PHP
 
-Reference: `<docs>/schema.md` · `<docs>/models.md` (Query scopes, Hooks, Events) · `<docs>/model-relationships.md` (Filtered relationships) · Internal: `data-queries`, `async-events-and-scheduling`
+Reference: `<docs>/schema.md` · `<docs>/models.md` (Scopes, Hooks, Events) · `<docs>/model-relationships.md` (Filtered relationships) · Internal: `data-queries`, `async-events-and-scheduling`
 
 ---
 
@@ -845,6 +873,8 @@ class PostController extends Controller
 {
     public function show(Post $post): Response
     {
+        Gate::authorize('view', $post);
+
         return Inertia::render('Posts/Show', ['post' => $post]);
     }
 }
@@ -887,8 +917,11 @@ use laravel::prelude::*;
 
 use crate::models::{Post, PostPolicy, User};
 
-pub async fn show(post: Post) -> Page {
-    inertia::render("Posts/Show", props! { post })
+// Gate::authorize('view', $post): signing in is not permission to read this post
+pub async fn show(Authenticated(user): Authenticated<User>, post: Post) -> laravel::Result<Page> {
+    user.authorize(PostPolicy::view, &post).await?;
+
+    Ok(inertia::render("Posts/Show", props! { post }))
 }
 
 pub async fn destroy(Authenticated(user): Authenticated<User>, post: Post) -> laravel::Result<Redirect> {
@@ -1163,7 +1196,7 @@ use crate::models::User;
 pub async fn show(Params(id): Params<i64>) -> laravel::Result<Json<User>> {
     let user = User::find_or_fail(id).await?;
 
-    if user.email.ends_with("@banned.example") {
+    if user.banned {
         let _ = laravel::abort(404);
     }
 
@@ -1171,24 +1204,32 @@ pub async fn show(Params(id): Params<i64>) -> laravel::Result<Json<User>> {
 }
 ```
 
-Tested on laravel-rust 0.1.4: the banned user's page returned `200`.
+Tested on laravel-rust 0.1.4: the banned user's page returned `200`; with the version below it returned `404`.
 
 ## Correct
 
 ```rust
 use laravel::prelude::*;
+use serde::Serialize;
 
 use crate::models::User;
 
 // ✅ abort! returns from the handler, like PHP's abort()
-pub async fn show(Params(id): Params<i64>) -> laravel::Result<Json<User>> {
+pub async fn show(Params(id): Params<i64>) -> laravel::Result<Json<PublicUser>> {
     let user = User::find_or_fail(id).await?;
 
-    if user.email.ends_with("@banned.example") {
+    if user.banned {
         laravel::abort!(404);
     }
 
-    Ok(Json(user))
+    Ok(Json(PublicUser { id: user.id, name: user.name }))
+}
+
+// ✅ Only the fields this endpoint shows; Json(user) would send every column without #[serde(skip)], email included
+#[derive(Serialize)]
+pub struct PublicUser {
+    pub id: i64,
+    pub name: String,
 }
 ```
 
@@ -1308,7 +1349,7 @@ public function store(LoginRequest $request)
 - **Logout is one call**: PHP's `Auth::logout(); $request->session()->invalidate(); $request->session()->regenerateToken();` is `auth.logout().await?`, which "clears the session, regenerates the session ID and CSRF token, and invalidates the user's 'remember me' cookies across all devices"
 - **Middleware**: `auth` is `Authenticate`, `guest` is `RedirectIfAuthenticated`, `verified` is `RequireVerifiedEmail`, all from `laravel::auth`
 - **No Breeze or Fortify**: you write the login, registration and logout handlers. Laravel's official `laravel-rust-flux-react` starter has working ones to copy from
-- **Not counted by default**: neither `attempt` nor `validate` limits failed attempts; add a rate limit (see `laravel-rust-audit`, rule `auth-throttle-login`)
+- **Not counted by default**: neither `attempt` nor `validate` limits failed attempts, and Breeze's `LoginRequest` throttling does not come with the port. Add a rate limit, as below (see `laravel-rust-audit`, rule `auth-throttle-login`)
 
 ## Incorrect
 
@@ -1347,7 +1388,10 @@ pub async fn login(auth: Auth<User>, form: Valid<Login>) -> laravel::Result<Redi
 use laravel::auth::Auth;
 use laravel::hash::Password;
 use laravel::prelude::*;
+use laravel::rate_limit::{self, Limit};
+use laravel::validation::ValidRequest;
 
+use crate::http::handlers::dashboard;
 use crate::models::User;
 
 #[laravel::input]
@@ -1367,18 +1411,25 @@ pub async fn show_login() -> &'static str {
     "login form"
 }
 
-pub async fn dashboard() -> &'static str {
-    "dashboard"
-}
-
 // ✅ `?` returns attempt's validation error: the form gets the message, JSON gets 422.
+// Every try counts against 5 a minute per email and IP, cleared on success.
 // remember() and Redirect::intended keep PHP's "remember me" and intended URL
-pub async fn login(auth: Auth<User>, form: Valid<Login>) -> laravel::Result<Redirect> {
+pub async fn login(auth: Auth<User>, form: ValidRequest<Login>) -> laravel::Result<Redirect> {
+    let key = format!("login:{}|{}", form.email, form.request().ip());
+    rate_limit::attempt(&key, Limit::per_minute(5)).await??;
+
     auth.attempt(&form.email, &form.password).remember(form.remember).await?;
 
-    Ok(Redirect::intended(dashboard, ()))
+    // The user is already logged in: a failed clear only leaves the count to expire
+    if let Err(error) = rate_limit::clear(&key).await {
+        tracing::warn!(%error, "Couldn't clear the login rate limit");
+    }
+
+    Ok(Redirect::intended(dashboard::show, ()))
 }
 ```
+
+The fallback is a handler that has a route (here `dashboard::show` for `/dashboard`). A handler with no route makes the redirect fail with a `500` whenever the session holds no intended URL, which is the usual case for a login started from the login page. The rate limit is cleared after `attempt` has already logged the user in, so a cache error there is logged rather than returned: returning it would send an error response along with a logged-in session cookie. Tested on laravel-rust 0.1.4: with an unrouted fallback handler, login returned `500`; with the routed one, it redirected to `/dashboard`. The sixth wrong password in a minute got `429`.
 
 ## Why
 
@@ -1467,12 +1518,14 @@ impl RequestGuard for ApiTokens {
 
 Routes: `route.middleware(Authenticate::via::<ApiTokens>()).group(|route| { route.get("/me", users::me); });` in `src/routes/api.rs`. Issue a token by generating a random string (`laravel::str::random(40)`), showing it once, and storing its hash.
 
+This is a single-token design: one `api_token` column per user, so issuing a new token replaces the old one. Sanctum lets a user hold many tokens, each with a name and abilities, revoked one at a time. To keep that, store the hashes in a token model of your own (`user_id`, `name`, `token`, `abilities`), look the row up by hash in the guard, and return its user. The guard can hand only that user to the request, so nothing checks the token's abilities: without your own check, a token limited to `read` can do everything its user can. Check them in a route middleware (or the handler) that hashes the bearer token again, loads its row, and returns `403` when the row lacks the ability the route needs.
+
 ## Why
 
 - **A leaked database is not a leaked login**: the hash cannot be sent as a bearer token
 - **Explicit**: the guard is a few lines you can read, instead of a package's tables and middleware
 
-Reference: `<docs>/authentication.md` (Request guards) · `<docs>/strings.md` (Random strings) · Internal: `auth-guards-and-login`
+Reference: `<docs>/authentication.md` (Stateless authentication) · `<docs>/strings.md` (Random strings and identifiers) · Internal: `auth-guards-and-login`
 
 ---
 
@@ -1534,6 +1587,7 @@ pub async fn edit(Authenticated(user): Authenticated<User>, post: Post) -> Page 
 ```rust
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use serde::Serialize;
 
 use crate::models::{Post, PostPolicy, User};
 
@@ -1542,8 +1596,17 @@ pub async fn edit(Authenticated(user): Authenticated<User>, post: Post) -> larav
     user.authorize(PostPolicy::update, &post).await?;
 
     let can_delete = user.can(PostPolicy::delete, &post).await?;
+    let post = PostForm { id: post.id, title: post.title, body: post.body };
 
     Ok(inertia::render("Posts/Edit", props! { post, can_delete }))
+}
+
+// ✅ The fields the form uses, not every column of the post
+#[derive(Serialize)]
+pub struct PostForm {
+    pub id: i64,
+    pub title: String,
+    pub body: String,
 }
 ```
 
@@ -1577,7 +1640,7 @@ Route::middleware(['auth', 'verified'])->group(/* ... */);
 - **Recipients**: mail to a user needs `impl From<&User> for Address` in `src/models/user.rs`
 - **Hashing is automatic on write**: `create!` and `update!` hash the plain text you pass to a `PasswordHash` field (`Password`, `&str`, `String`). PHP's `Hash::make` returns a string, so a port that passes `hash::make(..)` on as a string hashes it twice. Passing the `PasswordHash` itself is not rehashed, but it is redundant. Declare form fields as `laravel::hash::Password`. `hash::make` and `hash::check` are async
 - **Verification needs the derive**: `#[derive(Authenticatable, MustVerifyEmail)]`. "If `User` doesn't derive `MustVerifyEmail`, `RequireVerifiedEmail` allows every logged-in user through." With the derive, the app also needs handlers marked `#[laravel::auth::page(verification_notice)]` and `(verify_email)`, or it refuses to start
-- **Changing the email**: clear `email_verified_at` in the same update and send a new link
+- **Changing the email**: clear `email_verified_at` in the same update and send a new link. As in PHP, `verify` checks the link against the user it loaded, then writes `email_verified_at` by ID alone (read in the 0.1.4 source, not reproduced), so an email change that commits between those two steps leaves the new address marked verified, and clearing it after `verify` returns is too late. Where that matters, lock the user's row in both handlers. Open each transaction on the connection the `User` model uses (for a model with its own `connection`, `db::connection("..")?.transaction(..)`: only queries on the transaction's connection join it). To change the email, inside that transaction (`db::transaction` when `User` uses the default connection) load the user again with `User::query().lock_for_update().find_or_fail(user.id)` and `update!` that copy: it holds any verification made since the request loaded the user, so one update writes the new email and `NULL` together. To verify, mark the `verify_email` handler yourself instead of calling `verify`: check the link with `request.validate_signature(&[])` (a `403` when it fails) and its `{id}` against the logged-in user, then in the same kind of transaction load `let mut row = User::query().lock_for_update().find_or_fail(user.id).await?` and compare `{hash}` with the hex SHA-1 of `row.email` in Rust (`cargo add sha1 hex`), which is byte-exact whatever the column's collation. Answer `403` when they differ; otherwise, if the row is unverified, `update!(row { email_verified_at: laravel::now() })`. Model updates keep the `updating` hook and `Updated<User>` event that `verify` runs. SQLite has no row locks; the docs suggest retrying contested transactions with `db::transaction_with_attempts`. Tested on laravel-rust 0.1.4 on SQLite, one request after another (the waiting on the lock is from the docs, not tested): updating the request's copy of a user verified after it was loaded kept the verification, and the locked reload followed by one update cleared it; after an email change, the old address's link got `403` and the user stayed unverified, as did a link for the same address in another case; the current link verified the user and dispatched `Updated<User>`
 - **`$user instanceof MustVerifyEmail`** has no runtime check: the derive decides it at compile time, so a prop like `mustVerifyEmail` becomes a constant
 
 ## Incorrect
@@ -1611,7 +1674,7 @@ pub async fn register(Valid(form): Valid<Register>) -> laravel::Result<Redirect>
 }
 ```
 
-Tested on laravel-rust 0.1.4: logging in with the registered password failed after this handler, and succeeded after the version below. Passing `hashed` (the `PasswordHash`) instead of `hashed.as_str()` also logged in: the hash is kept as it is.
+Tested on laravel-rust 0.1.4: logging in with the registered password failed after this handler, and succeeded after the version below. Passing `hashed` (the `PasswordHash`) instead of `hashed.as_str()` kept the hash as it is: the stored hash matched the plain password, and login signed in as that user.
 
 ## Correct
 
@@ -1682,7 +1745,7 @@ Cache::put('k', 'v'); // a facade
 ## Incorrect
 
 ```rust
-// ❌ PHP's env() at runtime: an unset or mistyped variable only fails on this request
+// ❌ PHP's env() at runtime: an unset or mistyped variable is silently replaced by a default, and nothing checks it at start-up
 pub async fn store() -> laravel::Result<String> {
     let key = std::env::var("STRIPE_KEY").unwrap_or_default();
     let timeout: u64 = std::env::var("STRIPE_TIMEOUT").ok().and_then(|v| v.parse().ok()).unwrap_or(10);
@@ -1876,10 +1939,10 @@ Bus::chain([new A, new B])->dispatch();
 
 - **A struct and an impl**: `#[derive(Queueable)] pub struct ProcessPodcast { .. }` and `#[job(queue = "podcasts", tries = 3, backoff = [10.seconds(), 1.minutes()], timeout = 2.minutes())] impl ProcessPodcast { async fn handle(self) -> laravel::Result<()> }`. `failed` is `async fn failed(self, error: &laravel::Error) -> laravel::Result<()>`
 - **Dispatch**: `ProcessPodcast { podcast }.dispatch().await?`, with `.on_queue(..)`, `.delay(..)`, `.dispatch_sync()`. Chains and batches: `queue::chain((a, b))`, `queue::batch([..])`; their callbacks are `Queueable` structs, not closures
-- **Deleted models drop the job quietly**: "If a model's row no longer exists when the job runs, the worker deletes the job without running it." Opt out with `fail_when_missing_models`
+- **Deleted models drop the job quietly**: "If a model's row no longer exists when the job runs, the worker deletes the job without running it." It is logged at `info` level and reported as `MissingModels` on `JobProcessed`, but nothing reaches `failed_jobs`. Opt out with `fail_when_missing_models`
 - **Renaming breaks queued jobs**: the payload stores the type path, so "If you rename or move the struct, jobs already sitting on the queue will fail to resolve". Pin it with `#[job(name = "..")]`
-- **Transactions**: jobs dispatched inside `db::transaction` wait for the commit "and discards it if the transaction rolls back"
-- **Timeouts cancel only at `.await`**: blocking code keeps running; move it to `task::spawn_blocking`
+- **Transactions**: jobs dispatched inside `db::transaction` wait for the commit "and discards it if the transaction rolls back". `dispatch_sync` is the exception: "it executes immediately even inside an open database transaction"
+- **Timeouts cancel only at `.await`**: blocking code keeps running and stalls the worker; move it to `task::spawn_blocking`. That frees the worker, but it does not stop the work: "Once a blocking closure starts running, it cannot be cancelled mid-flight", so after a timeout it keeps running, and a retry of the job, if it has tries left, can start while it does. Give the blocking call its own deadline, or make its side effects safe to repeat
 - **No Horizon**: run `laravel queue:work --queue=high,default --concurrency=4` under systemd or Supervisor, and restart workers on every deploy ("workers keep running the binary they started with")
 - **No `ShouldBeUnique`**: PHP takes the lock at dispatch, so a duplicate is never queued. The closest options behave differently: `#[job(debounce_for = ..)]` keeps the **latest** dispatch and drops earlier ones; a workflow's `.unique(key)` rejects a second start while a run holds the key ("`start` returns the existing run instead of creating a new one"), which is the PHP behaviour; and a job middleware around `cache::lock` takes the lock only when the job **runs**, so it stops overlapping runs (`WithoutOverlapping`) but both jobs are still queued and both run
 - **No `afterResponse`**: `task::background(..)` "starts immediately while your handler returns its response", so it may run before the response is sent, and it is not durable or retried. Dispatch a job when the work must survive a crash
@@ -1891,7 +1954,7 @@ use laravel::queue::{Queueable, job};
 
 use crate::models::Post;
 
-// ❌ Ported from PHP: holding the model. If the post is deleted first, the job is dropped without a trace
+// ❌ Ported from PHP: holding the model. If the post is deleted first, the job is dropped: an info log line, no failed job
 #[derive(Queueable)]
 pub struct NotifySubscribers {
     pub post: Post,
@@ -1990,17 +2053,20 @@ fn schedule(schedule: &mut Schedule) {
 }
 ```
 
-Tested on laravel-rust 0.1.4: `laravel schedule:list` showed this task as `0 8 * * *` under "Next run (UTC)".
+Tested on laravel-rust 0.1.4: `schedule:list` showed this task as `0 8 * * *` in the "Schedule" column, with the next run at `08:00:00` under "Next run (UTC)".
 
 ## Correct
 
 ```rust
 use laravel::schedule::{self, Schedule};
 
-// ✅ 08:00 in Kuala Lumpur (UTC+8, no daylight saving) is 00:00 UTC
+// ✅ 08:00 in Kuala Lumpur (UTC+8, no daylight saving) is 00:00 UTC.
+// The locks live in a cache every server shares (the database store needs its lock table)
 #[schedule::tasks]
 fn schedule(schedule: &mut Schedule) {
-    schedule.command("reports:send").daily_at("00:00").without_overlapping();
+    schedule.use_cache("database");
+
+    schedule.command("reports:send").daily_at("00:00").without_overlapping().on_one_runner();
 }
 ```
 
@@ -2009,7 +2075,7 @@ For a zone with daylight saving, the docs schedule both candidate UTC hours and 
 ## Why
 
 - **Same wall-clock time as before**: the port keeps the time users expect
-- **No overlap**: with a database or Redis cache store, `without_overlapping` holds across runs and servers
+- **Same guarantees as `withoutOverlapping()->onOneServer()`**: `on_one_runner` lets one server run the task for that minute, and `without_overlapping` stops a long run from overlapping the next one. Both coordinate only through a shared store, so with `memory` every server would send the report
 
 Reference: `<docs>/events.md` · `<docs>/scheduling.md` (Timezones) · `<docs>/time.md` · Internal: `app-console-logging-time`, `app-cache-storage-http`
 
@@ -2119,7 +2185,7 @@ it('queues the receipt', function () {
 | `it(..)`, `test(..)`, a PHPUnit `test_..` method | `#[laravel::test] async fn ..(app: Application)` in `tests/*.rs` |
 | `actingAs($user)->post(..)`, `$this->actingAs($user)` | `app.post(..).acting_as(&user)` on every request (it does not carry over to the next one) |
 | `->post('/x', [..])` on a web route | `.form([..])`; `.json(..)` gets a `422` instead of a redirect |
-| `assertSessionHasNoErrors()` | `.assert_valid(&[..])` |
+| `assertSessionHasNoErrors()` | `.assert_valid(&[])` (the default form and JSON errors); add `.assert_session_missing("errors")` when a named form must have none either |
 | `->from('/x')->post(..)` + `assertSessionHasErrors('email')` | `.from("/x")` + `.assert_redirect_back_with_errors(&["email"])` |
 | `assertRedirect(route('profile.edit'))` | `.assert_redirect_to_route(profile::edit, ())` |
 | `assertGuest()`, `assertAuthenticatedAs($user)` | `.assert_guest()`, `.assert_authenticated_as(&user)` |
@@ -2173,7 +2239,8 @@ async fn placing_an_order_queues_the_receipt(_app: Application) -> laravel::Resu
 
     OrderPlaced { order_id: 1 }.dispatch().await?;
 
-    queue.assert_pushed::<SendReceipt>();
+    queue.assert_pushed_times::<SendReceipt>(1);
+    queue.assert_pushed_where::<SendReceipt>(|job| job.order_id == 1);
     assert_eq!(cache::get::<bool>("receipt:1").await?, None);
 
     Ok(())
@@ -2182,10 +2249,10 @@ async fn placing_an_order_queues_the_receipt(_app: Application) -> laravel::Resu
 
 ## Why
 
-- **The assertion the PHP test meant**: the job is intercepted and asserted, through the real listener
+- **The assertion the PHP test meant**: the job is intercepted and asserted, through the real listener, for the right order and exactly once
 - **Bind every fake**, even one you do not assert on: `let _mail = mail::fake();` keeps it alive; `let _ = mail::fake();` does not
 
-Reference: `<docs>/testing.md` · `<docs>/events.md` (Testing) · `<docs>/queues.md` (Testing) · Internal: `port-plan`, `http-middleware-session`
+Reference: `<docs>/testing.md` · `<docs>/events.md` (Testing events) · `<docs>/queues.md` (Testing) · Internal: `port-plan`, `http-middleware-session`
 
 ---
 
@@ -2230,11 +2297,14 @@ php artisan storage:link
 ## Correct
 
 ```bash
-# ✅ Build, ship the runtime files, migrate, and restart the long-running processes
+# ✅ Build, ship the runtime files, migrate, and restart the long-running processes.
+# set -e stops at the first failing step, so a failed migration never restarts the services
+set -euo pipefail
 cargo build --release
 npm run build
 # copy target/release/example-app, public/, resources/views/ and storage/ to /srv/example-app
-cd /srv/example-app && ./example-app migrate --force
+cd /srv/example-app
+./example-app migrate --force
 systemctl restart example-app example-app-queue   # the server and queue:work, on every deploy
 ```
 
@@ -2252,10 +2322,10 @@ KillSignal=SIGTERM
 
 ## Why
 
-- **Nothing to cache**: configuration, routes and templates are compiled or loaded at start-up, so the PHP cache commands have no counterpart
+- **Nothing to cache**: configuration and routes are compiled into the binary or loaded at start-up, and outside debug mode "Laravel compiles each view the first time it is rendered and caches it until the application restarts", so the PHP cache commands have no counterpart. A start-up alone does not render every template, so a broken view still shows up on its first request
 - **Fresh code everywhere**: the web process and every worker run the new binary after the deploy
 
-Reference: `<docs>/deployment.md` · `<docs>/installation.md` · `<docs>/queues.md` (Running workers) · `<docs>/scheduling.md` · `<docs>/packages.md` · Internal: `async-jobs-and-queues`, `data-migrations`
+Reference: `<docs>/deployment.md` · `<docs>/installation.md` · `<docs>/queues.md` (Running the worker) · `<docs>/scheduling.md` · `<docs>/packages.md` · Internal: `async-jobs-and-queues`, `data-migrations`
 
 ---
 
@@ -2352,7 +2422,7 @@ return back()->with('toast', 'Saved!');
 - **Render**: `inertia::render("Users/Show", props! { user, posts => .. })` from `laravel::inertia`. React pages in `resources/js/pages/` usually move over unchanged
 - **`inertia::lazy` is not PHP's `Inertia::lazy`**: in Inertia Laravel 1.x and 2.x, `lazy` meant "only on a partial reload that asks for it"; 2.x deprecated it for `optional`, and 3.x (used by Laravel 13 starters) has only `optional`. Here `inertia::lazy` is "Evaluated only when the prop is included in the response", so it is sent on a full visit. Port both PHP `lazy` and `optional` to `inertia::optional(..)`
 - **Deferred props**: `inertia::defer(async move || ..)`. "Because prop callbacks run after your handler returns, they can't borrow local variables from the handler"
-- **Shared data**: `impl inertia::Middleware for HandleInertiaRequests { async fn share(&self, request: &Request) -> laravel::Result<Props> }`. A whole `User` model there sends every column on every page (see `laravel-rust-audit`, rule `data-serialize-models`)
+- **Shared data**: `impl inertia::Middleware for HandleInertiaRequests { async fn share(&self, request: &Request) -> laravel::Result<Props> }`. A whole `User` model there sends every field not marked `#[serde(skip)]`, such as `email`, on every page; share the fields the pages use (see `laravel-rust-audit`, rule `data-serialize-models`). The same goes for page props
 - **Flash**: "An Inertia page can read a value from `Redirect::with` only if you pass it as a prop." Use `inertia::flash("toast", "Saved!")?`, read with `usePage().flash`
 - **Web routes only**: `inertia::render` outside the `web` group returns a server error. Prop keys are not camelCased
 - **Tests**: `assert_inertia().component("settings/profile")` "also verifies that a matching page file exists in `resources/js/pages`", so it fails until the React page is ported. Flash is not a prop: assert it with `.flash("toast.message", ..)`, not `.equals("flash..")`
@@ -2382,20 +2452,39 @@ Tested on laravel-rust 0.1.4: on a full visit the page props included `stats`; w
 
 ```rust
 use laravel::inertia::{self, Page, props};
+use serde::Serialize;
 
 use crate::models::{Post, User};
 
-// ✅ optional: sent only when a partial reload asks for it; posts stay deferred
+// ✅ optional: sent only when a partial reload asks for it; posts stay deferred.
+// Props carry only the fields the page shows, and the query applies the scopes PHP applied for you
 pub async fn show(user: User) -> Page {
     let user_id = user.id;
 
     inertia::render("Users/Show", props! {
-        user,
+        user => UserCard { id: user.id, name: user.name },
         stats => inertia::optional(async move || format!("stats for {user_id}")),
         posts => inertia::defer(async move || {
-            Post::query().filter(Post::user_id.eq(user_id)).get().await
+            let posts = Post::query()
+                .filter(Post::user_id.eq(user_id) & Post::published_at.is_not_null() & Post::deleted_at.is_null())
+                .get()
+                .await;
+
+            posts.map(|posts| posts.into_iter().map(|post| PostTitle { id: post.id, title: post.title }).collect::<Vec<_>>())
         }),
     })
+}
+
+#[derive(Serialize)]
+pub struct UserCard {
+    pub id: i64,
+    pub name: String,
+}
+
+#[derive(Serialize)]
+pub struct PostTitle {
+    pub id: i64,
+    pub title: String,
 }
 ```
 

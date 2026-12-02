@@ -48,17 +48,20 @@ fn schedule(schedule: &mut Schedule) {
 }
 ```
 
-Tested on laravel-rust 0.1.4: `laravel schedule:list` showed this task as `0 8 * * *` under "Next run (UTC)".
+Tested on laravel-rust 0.1.4: `schedule:list` showed this task as `0 8 * * *` in the "Schedule" column, with the next run at `08:00:00` under "Next run (UTC)".
 
 ## Correct
 
 ```rust
 use laravel::schedule::{self, Schedule};
 
-// ✅ 08:00 in Kuala Lumpur (UTC+8, no daylight saving) is 00:00 UTC
+// ✅ 08:00 in Kuala Lumpur (UTC+8, no daylight saving) is 00:00 UTC.
+// The locks live in a cache every server shares (the database store needs its lock table)
 #[schedule::tasks]
 fn schedule(schedule: &mut Schedule) {
-    schedule.command("reports:send").daily_at("00:00").without_overlapping();
+    schedule.use_cache("database");
+
+    schedule.command("reports:send").daily_at("00:00").without_overlapping().on_one_runner();
 }
 ```
 
@@ -67,6 +70,6 @@ For a zone with daylight saving, the docs schedule both candidate UTC hours and 
 ## Why
 
 - **Same wall-clock time as before**: the port keeps the time users expect
-- **No overlap**: with a database or Redis cache store, `without_overlapping` holds across runs and servers
+- **Same guarantees as `withoutOverlapping()->onOneServer()`**: `on_one_runner` lets one server run the task for that minute, and `without_overlapping` stops a long run from overlapping the next one. Both coordinate only through a shared store, so with `memory` every server would send the report
 
 Reference: `<docs>/events.md` · `<docs>/scheduling.md` (Timezones) · `<docs>/time.md` · Internal: `app-console-logging-time`, `app-cache-storage-http`

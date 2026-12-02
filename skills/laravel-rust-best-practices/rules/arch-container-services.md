@@ -83,11 +83,11 @@ pub async fn publish(mut post: crate::models::Post) -> laravel::Result<crate::mo
 }
 ```
 
-In tests, replace a service before the first request that uses it: `let checkout = app.swap(FakeCheckout::new());`.
+In tests, replace a service before the first request that uses it, with a value of the same type: `let checkout = app.swap(Checkout::fake());`, where `Checkout::fake()` returns a `Checkout`. `swap` registers its argument under that argument's own type, so swapping in a separate `FakeCheckout` struct leaves handlers that take `Inject<Checkout>` on the real one. For a trait contract, handlers take `Inject<dyn Billing>` and tests use `app.swap_as(fake as Arc<dyn Billing>)`.
 
 ## Why
 
 - **No cross-user leaks**: shared state holds only shared things
 - **Less ceremony**: plain functions for domain steps can be called from handlers, jobs and commands, and tested directly
 
-Reference: `<docs>/container.md` (Singletons and shared state, Registering next to the code, Building a fresh service each time) · `<docs>/testing.md` (Swapping services) · Internal: `arch-config-sections`
+Reference: `<docs>/container.md` (Singletons and shared state, Registering services with attributes, Building a fresh service each time, Trait contracts) · `<docs>/testing.md` (Swapping services) · Internal: `arch-config-sections`

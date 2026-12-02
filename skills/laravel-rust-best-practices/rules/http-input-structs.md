@@ -76,4 +76,4 @@ pub async fn store_with_request(request: Request) -> laravel::Result<String> {
 - **Rules always run**: every body that reaches the handler passed validation and the access check
 - **Users see their errors**: failed validation redirects back with errors and old input, or returns `422` JSON
 
-Reference: `<docs>/validation.md` (Who may submit, Validating in a handler) · `<docs>/handlers.md` (Extractors) · `<docs>/requests.md` (Input, Query string input) · Internal: `auth-authorize-records`, `http-partial-updates`
+Reference: `<docs>/validation.md` (Authorization and rules from the request, Validating in a handler) · `<docs>/handlers.md` (Handler arguments) · `<docs>/requests.md` (Input, Query string input) · Internal: `auth-authorize-records`, `http-partial-updates`

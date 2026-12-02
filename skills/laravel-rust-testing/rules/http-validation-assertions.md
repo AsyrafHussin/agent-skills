@@ -87,4 +87,4 @@ async fn a_post_needs_a_title(app: Application) -> laravel::Result<()> {
 - **Each test checks what users get**: the form redirect, or the API's `422`
 - **Success means success**, not "no validation errors"
 
-Reference: `<docs>/validation.md` (Validation errors, Testing validation) · `<docs>/testing.md` (Sending forms and JSON, Redirect assertions) · Internal: `http-error-assertions`, `db-assertions-awaited-and-specific`
+Reference: `<docs>/validation.md` (Validation responses, Testing) · `<docs>/testing.md` (Sending input, Redirect assertions) · Internal: `http-error-assertions`, `db-assertions-awaited-and-specific`

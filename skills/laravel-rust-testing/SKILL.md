@@ -4,7 +4,7 @@ description: Testing apps built with Laravel for Rust (the laravel-rust crate, 0
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.0.0"
+  version: "1.0.1"
   laravelRustVersion: "0.1.x (tested 0.1.4)"
   rustVersion: "1.99+"
 ---
@@ -13,7 +13,7 @@ metadata:
 
 Testing apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.1.x) with `#[laravel::test]`. Contains 20 rules across 6 categories. Every example compiles against `laravel-rust` 0.1.4, and each "Tested on laravel-rust 0.1.4" note records what a test on that version showed. Examples use the routes, handlers and commands of a typical app (`/login`, `/posts`, `/orders/{id}/ship`, `drafts:prune`); adapt the names to yours.
 
-**Version 1.0.0 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh`, which needs `cargo` and `rustc` on `PATH`; otherwise `~/.cargo/registry/src/*/laravel-rust-<version>/docs`).
+**Version 1.0.1 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh`, which needs `cargo`, `rustc`, `awk` and `python3` on `PATH`; otherwise `~/.cargo/registry/src/*/laravel-rust-<version>/docs`).
 
 ## When to Apply
 
@@ -105,7 +105,7 @@ Search the tests for these patterns. A match is a place to read, not a finding.
 | Requests whose response is never asserted (`.await;` alone), or asserted only with `assert_valid`, `assert_guest` or `assert_dont_see` | A status assertion (`assert_valid` and `assert_dont_see` pass on a `404` from a route that does not exist, and so does `assert_guest` when the `404` comes from a `web` fallback route, as in new apps) | `http-validation-assertions`, `http-real-login-vs-acting-as`, `http-exhaustive-assertions` |
 | Tests whose only subject is a framework API (`client::get`, `cache::put` called directly, with no app code involved) | A test of the app's handler, job or function (a general check, no dedicated rule) | — |
 | `feature::fake` in tests about which users or teams get a flag | `fake_using` or the real resolver | `fake-storage-and-flags` |
-| `.rs` files in subfolders of `tests/` without a `main.rs` that declares them | The tests are compiled and run at all | `setup-isolation-and-ids` |
+| `.rs` files in subfolders of `tests/` | A discovered target declares them as modules (`tests/<folder>/main.rs`, or `#[path]` in a `tests/*.rs` file), or a `[[test]]` entry in `Cargo.toml` names them: the tests are compiled and run at all | `setup-isolation-and-ids` |
 | Tests that rely on rows from another connection or a separately started worker; no `refresh_database()` in `src/testing.rs` | Only the default connection is isolated; outside processes cannot see test rows | `setup-isolation-and-ids` |
 
 Report each finding with the test name, how it can pass while the app is broken, the rule, and the corrected test.

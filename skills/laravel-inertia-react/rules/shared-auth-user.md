@@ -71,6 +71,8 @@ class HandleInertiaRequests extends Middleware
 */
 
 // resources/js/types/index.d.ts
+import type { PageProps as InertiaPageProps } from '@inertiajs/core';
+
 export interface User {
   id: number;
   name: string;
@@ -81,7 +83,8 @@ export interface User {
   permissions: string[];
 }
 
-export interface PageProps {
+// Extend Inertia's base type: usePage<T>() requires T to satisfy it
+export interface PageProps extends InertiaPageProps {
   auth: {
     user: User | null;
   };

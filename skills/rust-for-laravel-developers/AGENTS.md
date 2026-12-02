@@ -1,6 +1,6 @@
 # Rust for Laravel Developers - Complete Guide
 
-**Version:** 1.1.2
+**Version:** 1.1.3
 **Rust:** 1.85+ (edition 2024; tested 1.100)
 **PHP:** 8.3+ (tested 8.4)
 **Organization:** AsyrafHussin
@@ -8,7 +8,7 @@
 
 ## Overview
 
-Write Rust for Laravel and PHP developers, review existing Rust for PHP habits, and explain Rust errors in PHP terms: the agent reads these rules before writing Rust, checks existing Rust against them (see Reviewing Rust for PHP Habits below), and uses them to explain compiler errors. Contains 25 rules across 9 categories. Each rule shows the PHP behaviour (checked on PHP 8.4; Collections on Laravel 13), what changes in Rust with quotes from the official documentation, Rust written with the PHP habit and what it does, and the idiomatic version. Every Rust code block compiles with rustc 1.100 (edition 2024; the examples use serde, thiserror and tokio).
+Write Rust for Laravel and PHP developers, review existing Rust for PHP habits, and explain Rust errors in PHP terms: the agent reads these rules before writing Rust, checks existing Rust against them (see Reviewing Rust for PHP Habits below), and uses them to explain compiler errors. Contains 25 rules across 9 categories. Each rule shows the PHP behaviour (checked on PHP 8.4; Collections on Laravel 13), what changes in Rust with quotes from the official documentation, Rust written with the PHP habit and what it does, and the idiomatic version. Every Rust code block compiles with rustc 1.100 (edition 2024; the examples use serde, thiserror and tokio). Rust 1.85 is the edition 2024 floor for the language examples; a Laravel for Rust 0.1.4 app needs Rust 1.99 or later.
 
 This guide is about the language. For porting Laravel framework code to Laravel for Rust, use `laravel-php-to-rust`; for auditing a Laravel for Rust app, use `laravel-rust-audit`.
 
@@ -57,7 +57,7 @@ This guide is organized into 9 categories:
 | A `std::sync` `Mutex` or `RwLock` guard still alive at an `.await` (not `tokio::sync::Mutex::lock().await`) | A std guard held across an await | `async-shared-state` |
 | `static`, `static mut`, `OnceLock`, `LazyLock`, `thread_local!`, singletons | Per-user data in process-wide state | `mind-long-running-process` |
 | `#![allow(`, `#[allow(`, `[lints]` in `Cargo.toml` | A lint silenced more widely than one item, or without a reason | `tool-clippy-fmt-check` |
-| `.rs` files that no `mod` declares, and files in `tests/` subfolders | Code Cargo never compiles: a PSR-4 or `tests/Unit` habit. Report it only after checking it is not a target Cargo finds itself (`src/main.rs`, `src/bin/`, `tests/name.rs`, `tests/name/main.rs`, `examples/`, `benches/`) or one declared in `Cargo.toml` (`[[bin]]`, `[[test]]`) | `mod-namespaces-to-modules`, `tool-tests` |
+| `.rs` files that no `mod` declares, and files in `tests/` subfolders | Code Cargo never compiles: a PSR-4 or `tests/Unit` habit. Report it only after checking it is not a target Cargo finds itself (`src/lib.rs`, `src/main.rs`, `src/bin/`, `tests/name.rs`, `tests/name/main.rs`, `examples/`, `benches/`) or one declared in `Cargo.toml` (`[lib]`, `[[bin]]`, `[[test]]`, `[[example]]`, `[[bench]]`), not the build script (`build.rs`, or the `build` path in `[package]`), and not pulled in with `include!` (search for the word with `rg -w include` and read each hit: the call may use `()`, `[]` or `{}`, with spaces, a newline or a comment before the `!`). `cargo metadata --no-deps` lists every target, the build script included, with its path | `mod-namespaces-to-modules`, `tool-tests` |
 
 3. **Report each finding** with the file and line, the PHP habit, the rule that explains it, and the fix the rule describes (its Correct example when it fits). Say which findings came from clippy and which from reading the code.
 
@@ -104,7 +104,8 @@ PHP finds a missing method, a `null`, a wrong type or a missing array key when t
 ## Incorrect
 
 ```rust
-// ❌ Compiler said the String was moved; .clone() everywhere made it compile
+// ❌ .clone() added wherever a move error might appear: every string is copied twice,
+// though each value is used once and neither function needed ownership
 pub fn greet(name: String) -> String {
     format!("Hello, {name}")
 }
@@ -121,7 +122,7 @@ pub fn greet_all(names: Vec<String>) -> Vec<String> {
 ## Correct
 
 ```rust
-// ✅ The message said the function did not need ownership: take &str instead
+// ✅ Neither function needs ownership: take &str and &[String] instead
 pub fn greet(name: &str) -> String {
     format!("Hello, {name}")
 }
@@ -133,7 +134,7 @@ pub fn greet_all(names: &[String]) -> Vec<String> {
 
 ## Why
 
-- **The error was the design review**: taking `&str` says "I only read this", which removed every clone
+- **The signature is the design review**: taking `&str` says "I only read this", which removed every clone
 - **Fewer runtime surprises**: what the compiler accepts without workarounds does not fail in the ways PHP code does at runtime
 
 Reference: The Rust Programming Language, chapters 1.3 (cargo check), 4 (ownership), 6.1 (no null) · `rustc --explain` · Internal: `own-borrow-before-clone`, `err-panic-unwrap-expect`
@@ -198,7 +199,7 @@ impl Cart {
 }
 ```
 
-In a Laravel for Rust app, load the cart from the session or the database at the start of the request, and save it at the end.
+In a Laravel for Rust app, keep the cart in the database or the session, not in the process. Two requests for the same cart can run at the same time, and Laravel for Rust reads the session when a request starts and writes all of it back when the request ends, so a cart loaded at the start and saved at the end can overwrite an item the other request added. Store each item as its own row (one insert per add), or change the cart in one atomic database update.
 
 ## Why
 
@@ -287,7 +288,7 @@ pub fn has_name(name: Option<&str>) -> bool {
 }
 ```
 
-`paginate(&posts, Page { number: 2, ..Page::default() })` is PHP's `paginate($posts, page: 2)`.
+`paginate(&posts, Page { number: 2, ..Page::default() })` is PHP's `paginate($posts, page: 2)`. Page `0` is a choice here: this version treats it as page 1, while PHP's `array_slice` reads the offset `-15` from the end (items 6 to 20 of 20). Reject `0` where the request is validated if it should be an error.
 
 ## Why
 
@@ -388,6 +389,7 @@ function count_words(string $text): int   // by value: PHP copies on write if ne
 - **Two kinds of borrow**: `&T` to read, `&mut T` to change. "At any given time, you can have either one mutable reference or any number of immutable references." PHP's `&$arr` parameter is `&mut Vec<T>`
 - **Parameters that only read take a borrow**, and the most general one: `&str` not `&String`, `&[T]` not `&Vec<T>`. The book's advice: `&str` "allows us to use the same function on both `&String` values and `&str` values." Clippy's `ptr_arg` (warn by default) flags `&String` and `&Vec` parameters
 - **Take ownership only to keep or consume**: a function that stores the value in a struct, sends it to another task, or returns a changed version takes `String` or `Vec<T>` by value
+- **Whitespace differs**: `split_whitespace()` splits on Unicode whitespace, so `"a\u{a0}b"` (a no-break space) is two words, while PHP's `\s` without the `u` flag leaves it one by default, because it matches only space, `\t`, `\n`, `\x0B`, `\x0C` and `\r`. PHP's answer also depends on the locale: after `setlocale(LC_CTYPE, 'en_US.UTF-8')` on macOS, `\s` also matches the byte `\xA0` and cuts the no-break space in half, giving two words. The examples below take the Unicode rule; to match PHP's default count, split on those six characters
 - **Clone is the last resort**: when the compiler says a value was moved, first ask whether the function needed ownership at all
 
 ## Incorrect
@@ -450,7 +452,7 @@ The manual: "Inherited variable's value is from when the function is defined, no
 ## What Changes
 
 - **Capture is inferred from the body**: "Closures can capture values from their environment in three ways ... borrowing immutably, borrowing mutably, and taking ownership." A closure that only reads borrows; one that pushes to a `Vec` borrows mutably
-- **A borrowing closure must not outlive what it borrows**: `thread::spawn` and `tokio::spawn` need closures and futures that own what they use (`'static`), and a closure returned or stored for later can borrow only what outlives it; `move` makes the closure take ownership. Closures that run before the borrow ends (`thread::scope`, an awaited `join!`, iterator adapters) can borrow. `move` on a reference moves the reference, not the value, so it does not make the borrow last longer
+- **A borrowing closure must not outlive what it borrows**: `thread::spawn` and `tokio::spawn` need `'static` closures and futures: they cannot keep a borrow of the caller's local variables, so they own what they use (or borrow only `'static` data, such as a string literal), and a closure returned or stored for later can borrow only what outlives it; `move` makes the closure take ownership. Closures that run before the borrow ends (`thread::scope`, an awaited `join!`, iterator adapters) can borrow. `move` on a reference moves the reference, not the value, so it does not make the borrow last longer
 - **`move` moves**: after `move || ..`, the captured values belong to the closure. Copy what the rest of the function still needs before the closure (an ID, a cloned `String`)
 - **Laravel for Rust callbacks run later**: Inertia prop callbacks "can't borrow local variables from the handler. Capture owned values with `async move`"
 
@@ -539,7 +541,7 @@ pub fn invoice_for<'a>(customer: &'a Customer, total_cents: i64) -> Invoice<'a> 
 }
 ```
 
-It works while the customer is in scope, but an `Invoice<'a>` cannot outlive the customer: it cannot be passed to `tokio::spawn` (which needs `'static`), kept in shared state, or returned after the customer is dropped. For data that travels, owned fields are simpler.
+It works while the customer is in scope, but an `Invoice<'a>` cannot outlive the customer: one that borrows the caller's customer cannot be passed to `tokio::spawn` (which needs `'static`), kept in shared state, or returned after the customer is dropped. For data that travels, owned fields are simpler.
 
 ## Correct
 
@@ -597,7 +599,7 @@ $user->name();   // Error: Call to a member function name() on null
 |---|---|
 | `?User $user` | `user: Option<User>` (or `Option<&User>`) |
 | `$a ?? 'guest'` | `a.unwrap_or("guest")`; computed default: `unwrap_or_else(\|\| ..)`; type's default: `unwrap_or_default()` |
-| `$user?->nickname` | `user.map(\|u\| u.email)` for a field that is always set, `user.and_then(\|u\| u.nickname)` when the field is itself optional (for an owned `Option<User>`; with `Option<&User>`, borrow: `user.and_then(\|u\| u.nickname.as_deref())`) |
+| `$user?->name`, `$user?->nickname` | `user.map(\|u\| u.name)` for a field that is always set (`name: String`), `user.and_then(\|u\| u.nickname)` when the field is itself optional (`nickname: Option<String>`; for an owned `Option<User>`; with `Option<&User>`, borrow: `user.and_then(\|u\| u.nickname.as_deref())`) |
 | `if ($x !== null) { .. }` | `if let Some(x) = x { .. }` |
 | early `return` on null | `let Some(x) = x else { return .. };`, or `x?` in a function that returns `Option` |
 | `$x ?? throw new ..` | `x.ok_or(MyError::Missing)?` in a function that returns `Result` |
@@ -1033,7 +1035,7 @@ pub fn checkout(cents: i64) -> String {
     match charge_card(cents) {
         Ok(id) => format!("paid {id}"),
         Err(ChargeError::Declined) => "card declined".to_owned(),
-        Err(error) => format!("failed: {error}"),
+        Err(error @ ChargeError::InvalidAmount(_)) => format!("failed: {error}"),
     }
 }
 ```
@@ -1041,7 +1043,7 @@ pub fn checkout(cents: i64) -> String {
 ## Why
 
 - **Callers see what can fail**: the signature lists it, and `Result` is `#[must_use]`, so ignoring one is a compiler warning; callers handle it, pass it on with `?`, or discard it visibly with `let _ =`
-- **Exhaustive handling**: matching on an error enum covers every case, like a `catch` list the compiler checks
+- **Exhaustive handling**: matching on an error enum covers every case, like a `catch` list the compiler checks. Name each variant (no `Err(_)` catch-all), so a new variant is a compile error at every `match`
 
 Reference: The Rust Programming Language, chapters 9.2 (Recoverable Errors with Result), 9.3 (To panic! or Not to panic!) · Rust API Guidelines C-GOOD-ERR · PHP manual: Errors and Exceptions · Internal: `err-panic-unwrap-expect`, `types-null-to-option`
 
@@ -1203,15 +1205,16 @@ impl PaymentGateway for StripeGateway {
     }
 }
 
-// Accepts any gateway, as a PHP function typed PaymentGateway $gateway would
-pub fn checkout(gateway: &impl PaymentGateway, cents: i64) -> String {
+// Accepts any gateway, as a PHP function typed PaymentGateway $gateway would;
+// ?Sized also accepts a gateway chosen at runtime (&dyn PaymentGateway)
+pub fn checkout(gateway: &(impl PaymentGateway + ?Sized), cents: i64) -> String {
     gateway.charge(cents)
 }
 ```
 
 ## Why
 
-- **Code depends on the contract**: `checkout` accepts any type that implements the trait, as PHP type hints on an interface did
+- **Code depends on the contract**: `checkout` accepts any type that implements the trait, and a `&dyn PaymentGateway`, as PHP type hints on an interface did. Without `+ ?Sized`, `&impl PaymentGateway` rejects a `&dyn PaymentGateway` (error E0277)
 - **No fragile hierarchies**: behaviour is added by implementing traits, not by inserting a class into a chain
 
 Reference: The Rust Programming Language, chapters 10.2 (Traits), 18.1 (Characteristics of Object-Oriented Languages) · PHP manual: Interfaces, Traits · Internal: `trait-generics-and-dyn`, `trait-std-conversions`
@@ -1432,7 +1435,7 @@ Laravel's docs: "In general, collections are immutable, meaning every Collection
 | `map`, `filter`, `reject` | `map`, `filter`, `filter(\|x\| !..)` |
 | `filter()` with no callback (drops `null`, `''`, `'0'`, `0`, `[]`) | No equivalent: Rust has no truthiness. Say which values to drop: `filter(\|s\| !s.is_empty())`, `flatten()` for `Option` items |
 | `pluck('name')` | `map(\|u\| u.name.clone())` |
-| `first(fn)`, `firstWhere` | `find(\|x\| ..)` (returns `Option`) |
+| `first(fn)`, `firstWhere` | `find(\|x\| ..)` (returns `Option`). `firstWhere('id', '1')` compares loosely, so it also matches `'01'`; Rust's `==` is strict, so normalise the values if the PHP code relied on that |
 | `contains(fn)`, `every(fn)` | `any`, `all` |
 | `sum`, `count`, `isEmpty` | `sum::<i64>()`, `count()`; `is_empty()` on the `Vec` or slice, `next().is_none()` on an iterator |
 | `reduce` | `fold(init, \|acc, x\| ..)` |
@@ -1505,7 +1508,7 @@ collect($prices)->max();                       // works on floats
 ## What Changes
 
 - **No `group_by` on iterators**: build a map with the entry API. Laravel keeps groups in first-seen order; a `BTreeMap` sorts them by key (like `groupBy(..)->sortKeys()`), and a `HashMap`'s order is unspecified. For first-seen order, collect the keys in a `Vec` as you go, or use the `indexmap` crate. `slice::chunk_by` exists, but it only groups **neighbouring** equal items
-- **Derived `Ord` on an enum sorts by discriminant, which is declaration order unless you set values**, not by name: a `BTreeMap<Status, _>` with `Paid, Open` declared in that order lists `Paid` first, while `sortKeys()` on the strings gives `open, paid`. Key by the string (`status.as_str()`) when the PHP code sorted names. String keys sort byte by byte, so `"10"` comes before `"2"`, while Laravel's `sortKeys()` puts `2` before `10`; parse numeric keys first
+- **Derived `Ord` on an enum sorts by discriminant, which is declaration order unless you set values**, not by name: a `BTreeMap<Status, _>` with `Paid, Open` declared in that order lists `Paid` first, while `sortKeys()` on the strings gives `open, paid`. Key by the string (`status.as_str()`) when the PHP code sorted names. The `BTreeMap<&str, _>` below matches `sortKeys()` for names such as `paid` and `open`. Numeric-looking keys differ: PHP turns the key `"2"` into the integer `2` but keeps `"010"` a string, so on Laravel 13 statuses `"010"`, `"2"`, `"10"` sort as `2, "010", 10`, while string keys sort byte by byte (`"010"`, `"10"`, `"2"`) and parsing them all as integers merges `"010"` with `"10"`. Port such keys with a key type and comparison written for them
 - **Sorting is in place**: `v.sort_by_key(|u| u.age)` sorts the `Vec` itself and returns `()`; it is stable. Descending: `sort_by_key(|u| std::cmp::Reverse(u.age))`. Several keys: `sort_by(|a, b| a.x.cmp(&b.x).then_with(|| a.y.cmp(&b.y)))`
 - **Floats do not sort with `sort()`**: `f64` has no total order (`the trait bound f64: Ord is not satisfied`); use `sort_by(|a, b| a.total_cmp(b))`, and `max_by(|a, b| a.total_cmp(b))` for the maximum
 - **`dedup()` is not `unique()`**: it removes only **consecutive** duplicates: `[1, 1, 2, 1]` becomes `[1, 2, 1]`. Sort first, or keep the first of each with a `HashSet`
@@ -1540,7 +1543,7 @@ pub struct Order {
     pub cents: i64,
 }
 
-// ✅ groupBy('status')->sortKeys(): groups sorted by key
+// ✅ groupBy('status')->sortKeys() for named statuses (paid, open): groups sorted by key
 pub fn by_status(orders: &[Order]) -> BTreeMap<&str, Vec<&Order>> {
     let mut groups: BTreeMap<&str, Vec<&Order>> = BTreeMap::new();
     for order in orders {
@@ -1576,7 +1579,7 @@ PHP code is synchronous: each request has its own process or worker, so a slow c
 
 - **An `async fn` call returns a future that does nothing yet**: "futures in Rust are lazy: they don't do anything until you ask them to with the `await` keyword." Forgetting `.await` means the work never happens; the compiler warns "futures do nothing unless you `.await` or poll them", and `let _ = ..` silences that warning without running anything
 - **A runtime drives futures**: "Most languages that support async bundle a runtime, but Rust does not." A web framework (Laravel for Rust uses Tokio) provides it; your handlers are `async fn`
-- **Many requests share a few threads**: "Everything between await points is synchronous ... that future will block any other futures from making progress." So `std::thread::sleep`, `std::fs`, and CPU-heavy work inside an `async fn` stall other requests. Use the async versions (`tokio::time::sleep`, `tokio::fs`) or move the work to a blocking thread (`tokio::task::spawn_blocking`, or `laravel::task::spawn_blocking` in Laravel for Rust)
+- **Many requests share a few threads**: "Everything between await points is synchronous ... that future will block any other futures from making progress." So `std::thread::sleep`, `std::fs`, and CPU-heavy work inside an `async fn` stall other requests. Use the async versions (`tokio::time::sleep`, which needs Tokio's `time` feature; `tokio::fs`) or move the work to a blocking thread (`tokio::task::spawn_blocking`, or `laravel::task::spawn_blocking` in Laravel for Rust)
 - **Concurrency is explicit**: two awaited calls in a row run one after the other; to run them together, join them (`tokio::join!`, or `laravel::task::try_join!`). Laravel for Rust's `laravel::task` also has `map` (a list of items with a concurrency limit), `timeout` and `select!`
 - **A spawned task is not a queue job**: `tokio::spawn` starts the work without `.await`, and dropping its `JoinHandle` detaches it, but the task lives only in this process: a restart or deploy can drop it unfinished, and nothing retries it. Work that must happen (a receipt, a webhook) goes on a queue, as in Laravel PHP (`laravel-php-to-rust`, rule `async-jobs-and-queues`)
 
@@ -1724,7 +1727,7 @@ Composer generates `vendor/autoload.php`, and any class in a mapped folder is fo
 
 ## What Changes
 
-- **No autoloading**: apart from the targets Cargo finds itself (`src/lib.rs`, `src/main.rs`, `src/bin/`, `tests/`, `examples/`, `benches/`), a file is compiled only when a parent module declares it: `mod billing;` in `src/lib.rs` loads `src/billing.rs` or `src/billing/mod.rs`. "`mod` is not an 'include' operation", and "you only need to load a file using a `mod` declaration once in your module tree". A file nobody declares is ignored without a warning
+- **No autoloading**: apart from the targets Cargo finds itself (`src/lib.rs`, `src/main.rs`, `src/bin/`, `tests/`, `examples/`, `benches/`) and those declared in `Cargo.toml` (`[lib]`, `[[bin]]`, `[[test]]`, `[[example]]`, `[[bench]]` with a `path`), the build script (`build.rs`), and files pasted in with the `include!` macro, a file is compiled only when a parent module declares it: `mod billing;` in `src/lib.rs` loads `src/billing.rs` or `src/billing/mod.rs`. "`mod` is not an “include” operation", and "you only need to load a file using a `mod` declaration once in your module tree". A file that no `mod` declares and nothing else above pulls in is ignored without a warning
 - **Private by default**: "code within a module is private by default." Mark items `pub` to use them outside the module. A `pub struct` still has private fields unless each is `pub`; a `pub enum` makes all its variants public
 - **Paths**: `crate::billing::Invoice` is absolute (like a fully qualified class name); `self::` and `super::` are relative. `use` creates a shortcut, but only "for the particular scope in which the `use` occurs"
 - **No one-class-per-file rule**: a module may hold several types; split by responsibility, not by count. Frameworks have their own layout (Laravel for Rust: `src/http/handlers/`, `src/models/`)
@@ -1836,7 +1839,7 @@ edition = "2024"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
-tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time"] }
 
 [dev-dependencies]
 pretty_assertions = "1"
@@ -1880,7 +1883,7 @@ Reference: The Rust Programming Language, chapters 1.3 (Hello, Cargo!), 14 (More
 
 ```rust
 // ❌ unwrap_used is on in Cargo.toml, and this silences it for the whole crate,
-// the way a PHPStan baseline hides every future finding
+// the way a broad ignoreErrors entry in phpstan.neon hides every future finding
 #![allow(clippy::unwrap_used)]
 
 pub fn first_char(s: &str) -> char {
@@ -1944,7 +1947,7 @@ PHPUnit and Pest run the test suites in `phpunit.xml`; in a Laravel app, every `
 - **Unit tests live beside the code**: a `#[cfg(test)] mod tests` at the bottom of the file, which "tells Rust to compile and run the test code only when you run cargo test". They can test private functions
 - **Integration tests are top-level files in `tests/`**: "Each file in the tests directory is a separate crate." "Files in subdirectories of the tests directory don't get compiled as separate crates", so `tests/unit/money.rs` never runs on its own; use `tests/money.rs` (or `tests/money/main.rs`), `tests/common/mod.rs` for shared helpers, or declare a custom path with `[[test]]` in `Cargo.toml`
 - **Integration tests that call your code need a library**: they import your crate like any other user, so logic must be in `src/lib.rs` (not only `src/main.rs`): "Only library crates expose functions". (A binary can still be tested by running it, through the `CARGO_BIN_EXE_<name>` path Cargo provides.) In a Laravel for Rust app the library is always named `app`, so tests write `use app::models::User;`
-- **Doc tests**: code blocks in `///` comments run with `cargo test` ("Running cargo test will run the code examples in your documentation as tests!"). Like integration tests, they use the crate by its name (`my_app` below stands for your package name, with `-` written as `_`)
+- **Doc tests**: code blocks in `///` comments run with `cargo test` ("Running cargo test will run the code examples in your documentation as tests!"). Like integration tests, they use the crate by its name (`my_app` below stands for your library crate name: the package name with `-` written as `_`, unless `[lib] name` sets another, as Laravel for Rust's `app` does)
 - **Assertions**: `assert_eq!(left, right)`, `assert!(cond)`, `#[should_panic]`, and tests that return `Result` so `?` works
 - **Filtering**: `cargo test money` runs tests whose names contain `money`. Tests run in parallel by default
 - **Framework tests**: Laravel for Rust adds `#[laravel::test]` for HTTP and database tests (see `laravel-php-to-rust`, rule `test-pest-to-laravel-test`)
@@ -1985,6 +1988,7 @@ mod tests {
     fn formats_cents() {
         assert_eq!(format_cents(1250), "$12.50");
         assert_eq!(format_cents(-5), "-$0.05");
+        assert_eq!(format_cents(i64::MIN), "-$92233720368547758.08");
     }
 
     #[test]
@@ -1998,6 +2002,6 @@ mod tests {
 ## Why
 
 - **Every test runs**: unit tests compile with the module, and integration tests sit where Cargo looks
-- **Examples stay true**: doc tests fail when the documented behaviour changes
+- **Examples stay true**: a doc test fails when the code no longer does what its assertions show; edge cases (negative amounts, `i64::MIN`) need their own assertions
 
 Reference: The Rust Programming Language, chapter 11 (Writing Automated Tests), 14.2 (Documentation comments as tests) · Internal: `mod-namespaces-to-modules`

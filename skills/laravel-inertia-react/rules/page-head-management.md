@@ -52,11 +52,15 @@ interface ProductShowProps {
   product: Product;
 }
 
+// JSON.stringify leaves "<" alone; escape it so a "</script>" inside product data
+// cannot close the script element in server-rendered HTML
+const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, '\\u003c');
+
 export default function Show({ product }: ProductShowProps) {
   return (
     <>
-      <Head>
-        <title>{product.name}</title>
+      {/* title prop: Head escapes it. A <title> child string is written into SSR HTML as is */}
+      <Head title={product.name}>
         <meta name="description" content={product.description.substring(0, 160)} />
 
         {/* Open Graph */}
@@ -73,7 +77,7 @@ export default function Show({ product }: ProductShowProps) {
 
         {/* Structured Data */}
         <script type="application/ld+json">
-          {JSON.stringify({
+          {jsonLd({
             '@context': 'https://schema.org',
             '@type': 'Product',
             name: product.name,
@@ -112,8 +116,8 @@ export default function About() {
 Using Inertia's Head component is crucial for:
 
 1. **SEO**: Search engines need proper titles and meta descriptions to index pages correctly
-2. **Social Sharing**: Open Graph and Twitter Card meta tags control how pages appear when shared
-3. **SSR Compatibility**: Head component works with server-side rendering, unlike direct DOM manipulation
+2. **Social Sharing**: Open Graph and Twitter Card meta tags control how pages appear when shared, but most share crawlers do not run JavaScript: they only see these tags when the page is server-rendered (Inertia SSR) or the tags are in the server's root template
+3. **SSR Compatibility**: Head component works with server-side rendering, unlike direct DOM manipulation. Under SSR, `Head` escapes attribute values and the `title` prop but writes string children (a `<title>` or `<script>` body) into the HTML unescaped, so pass user data through `title` or attributes, and escape `<` in JSON-LD
 4. **Automatic Cleanup**: Inertia automatically removes head elements when navigating away
-5. **Template Support**: You can set a title template in app.tsx like `titleTemplate="%s | My App"`
+5. **Template Support**: You can set a title template in app.tsx with the `title` callback: ``createInertiaApp({ title: (title) => `${title} | My App`, ... })``
 6. **Accessibility**: Proper page titles help screen reader users understand page context

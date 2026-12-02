@@ -52,7 +52,7 @@ pub async fn store_comment(Valid(input): Valid<NewComment>) -> String {
 }
 ```
 
-The same request now redirects back with an error on `body`, and a JSON client gets a structured `422`.
+The same request from a signed-in user now redirects back with an error on `body`, and a JSON client gets a structured `422` with the error on `body`.
 
 ## Why
 

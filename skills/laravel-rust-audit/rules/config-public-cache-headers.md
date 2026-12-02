@@ -46,7 +46,7 @@ pub fn routes(route: &mut Router) {
 }
 ```
 
-For a web page that is the same for everyone, serve it from a route outside the `web` group, or use `.private()` instead of `.public()`, which lets only the browser keep it.
+For a web page that is the same for everyone, serve it from a route outside the `web` group, or use `.private()` instead of `.public()`, which lets only the browser keep it. `CacheHeaders` leaves a `Cache-Control` header that the handler already set, so check the header on the final response, not only the middleware; use `no-store` for pages the browser should not keep either.
 
 ## Why
 

@@ -56,7 +56,7 @@ Tested on laravel-rust 0.1.4: the request returned `500`.
 use laravel::prelude::*;
 use serde::Deserialize;
 
-use crate::models::Post;
+use crate::models::{Post, PostPolicy, User};
 
 // ✅ Load what you read, up front (Laravel runs the eager load before returning the post)
 pub async fn show(Params(id): Params<i64>) -> laravel::Result<String> {
@@ -70,15 +70,18 @@ pub struct TagParams {
     tag: i64,
 }
 
-// ✅ Unlink a tag without deleting it (route: DELETE /posts/{post}/tags/{tag})
-pub async fn untag(post: Post, Params(params): Params<TagParams>) -> laravel::Result<Redirect> {
+// ✅ Unlink a tag without deleting it (route: DELETE /posts/{post}/tags/{tag}, behind Authenticate).
+// Binding proves the post exists, not that this user may change it
+pub async fn untag(Authenticated(user): Authenticated<User>, post: Post, Params(params): Params<TagParams>) -> laravel::Result<Redirect> {
+    user.authorize(PostPolicy::update, &post).await?;
+
     post.tags().detach(params.tag).await?;
 
     Ok(Redirect::back())
 }
 ```
 
-A model bound from the route has no relationships loaded either; take it as `mut post: Post` and call `post.load(Post::user).await?`.
+A model bound from the route has no relationships loaded either; take it as `mut post: Post` and call `post.load(Post::user).await?`. Tested on laravel-rust 0.1.4: `untag` left the tag row in place; a guest was redirected to the login page and another user got `403`, both with the link kept.
 
 ## Why
 

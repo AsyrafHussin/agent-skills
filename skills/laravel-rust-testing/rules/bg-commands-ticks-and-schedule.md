@@ -17,7 +17,7 @@ tags: laravel-rust, testing, console, commands, scheduling, ticks
 - **Background work**: "Tests do not wait for a command's background work", so assert it by testing the function the task runs
 - **The schedule**: tests "don't need to run" the scheduler, and "An inline closure in `schedule` can't be called from a test". Schedule a named function or a job and test that directly; travel the clock first when the function reads the date
 - **Ticks**: "Tests do not run ticks on a timer"; `app.tick("name").await?` runs one directly (it panics on an unknown name, and its `Result` must be checked)
-- **Tested on laravel-rust 0.1.4**: a command's `task::background` work had not run when `app.command(..)` returned, and had after a short wait
+- **Tested on laravel-rust 0.1.4**: for a `drafts:prune` command that ends with `console.success("Pruned stale drafts.")`, `assert_output_contains("Pruned")` failed and `assert_error_output_contains("Pruned")` passed; a command's `task::background` work had not run when `app.command(..)` returned, and had after a short wait
 
 ## Incorrect
 
@@ -34,6 +34,7 @@ async fn the_prune_command_reports(app: Application) {
 ## Correct
 
 ```rust
+use app::models::Post;
 use laravel::testing::prelude::*;
 
 // ✅ The exit status and the status message on stderr
@@ -42,15 +43,20 @@ async fn the_prune_command_reports(app: Application) {
     app.command("drafts:prune").await.assert_successful().assert_error_output_contains("Pruned");
 }
 
-// ✅ The scheduled work tested as a function, with the clock moved first
+// ✅ The scheduled work tested as a function, with the clock moved first;
+// a fresh draft and an old published post must survive
 #[laravel::test]
 async fn stale_drafts_are_pruned(app: Application) -> laravel::Result<()> {
-    let draft = app::models::Post::factory().create().await?;
+    let stale_draft = Post::factory().create().await?;
+    let old_published = Post::factory().published().create().await?;
 
     app.travel(31.days());
+    let fresh_draft = Post::factory().create().await?;
     app::console::prune_stale_drafts().await?;
 
-    app.assert_model_missing(&draft).await;
+    app.assert_model_missing(&stale_draft).await;
+    app.assert_model_exists(&old_published).await;
+    app.assert_model_exists(&fresh_draft).await;
 
     Ok(())
 }
@@ -60,5 +66,6 @@ async fn stale_drafts_are_pruned(app: Application) -> laravel::Result<()> {
 
 - **Commands are tested as users see them**: exit code and messages
 - **Scheduled logic is reachable** from a test without the scheduler
+- **The test pins what is kept**: a prune that deletes every post, or ignores the age or the published state, fails
 
-Reference: `<docs>/console.md` (Testing commands) · `<docs>/scheduling.md` (Testing scheduled tasks) · `<docs>/tasks.md` (Ticks) · Internal: `bg-background-tasks`, `time-travel`
+Reference: `<docs>/console.md` (Testing commands) · `<docs>/scheduling.md` (Testing) · `<docs>/tasks.md` (Ticks) · Internal: `bg-background-tasks`, `time-travel`

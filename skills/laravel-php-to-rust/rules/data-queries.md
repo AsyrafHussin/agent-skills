@@ -43,11 +43,12 @@ $titles = Post::published()->pluck('title');
 ```rust
 use laravel::prelude::*;
 
-use crate::models::Post;
+use crate::models::{Post, User};
 
-// ❌ Two filter calls read like PHP's where()->orWhere(), but each filter is its own group
-pub async fn search(Query(term): Query<SearchTerm>) -> laravel::Result<Json<Vec<Post>>> {
+// ❌ Two filter calls read like PHP's whereNotNull()->orWhere(), but each filter is its own group
+pub async fn search(Authenticated(user): Authenticated<User>, Query(term): Query<SearchTerm>) -> laravel::Result<Json<Vec<Post>>> {
     let posts = Post::query()
+        .filter(Post::user_id.eq(user.id))
         .filter(Post::published_at.is_not_null())
         .filter(Post::title.contains(term.q.as_str()))
         .get()
@@ -63,24 +64,40 @@ pub struct SearchTerm {
 }
 ```
 
-This finds posts that are published **and** match, not published **or** matching. Tested on laravel-rust 0.1.4: with one published post and one unpublished post titled "rust tips", `?q=rust` returned 0 posts here and 2 with the version below.
+This finds posts that are published **and** match, not published **or** matching. It also sends every column, where PHP selected two. Tested on laravel-rust 0.1.4: with one published post and one unpublished post titled "rust tips", both the user's, `?q=rust` returned 0 posts here and 2 with the version below; another user's published post was in neither.
 
 ## Correct
 
 ```rust
 use laravel::prelude::*;
+use serde::Serialize;
 
-use crate::models::Post;
+use crate::models::{Post, User};
 
-// ✅ The or lives inside one filter, with | ; a scope function replaces scopePublished
-pub async fn search(Query(term): Query<SearchTerm>) -> laravel::Result<Json<Vec<Post>>> {
+// ✅ The owner check is its own filter, the or lives inside one filter with | ,
+// and a scope function replaces scopePublished
+pub async fn search(Authenticated(user): Authenticated<User>, Query(term): Query<SearchTerm>) -> laravel::Result<Json<Vec<PostTitle>>> {
     let posts = Post::query()
+        .filter(Post::user_id.eq(user.id))
         .filter(Post::is_published() | Post::title.contains(term.q.as_str()))
         .order_by(Post::created_at.desc())
         .get()
         .await?;
 
-    Ok(Json(posts))
+    Ok(Json(posts.into_iter().map(PostTitle::from).collect()))
+}
+
+// ✅ get(['id', 'title']) becomes a response struct: only these two fields are sent
+#[derive(Serialize)]
+pub struct PostTitle {
+    pub id: i64,
+    pub title: String,
+}
+
+impl From<Post> for PostTitle {
+    fn from(post: Post) -> Self {
+        Self { id: post.id, title: post.title }
+    }
 }
 
 #[laravel::query]
@@ -95,4 +112,4 @@ pub struct SearchTerm {
 - **Column names and types are checked**: comparing `Post::votes` with a string, or `is_null` on a non-`Option` column, does not compile
 - **Grouping is explicit**: each `filter` call is wrapped in parentheses, so an `or` cannot escape into other constraints by accident
 
-Reference: `<docs>/models.md` (Retrieving models, Query scopes) · `<docs>/queries.md` · `<docs>/database.md` (Raw queries) · Internal: `data-relationships`
+Reference: `<docs>/models.md` (Retrieving models, Scopes) · `<docs>/queries.md` · `<docs>/database.md` (Running queries) · Internal: `data-relationships`

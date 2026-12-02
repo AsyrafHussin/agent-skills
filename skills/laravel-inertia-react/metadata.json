@@ -1,9 +1,9 @@
 {
   "name": "laravel-inertia-react",
   "displayName": "Laravel + Inertia.js + React",
-  "version": "1.2.0",
-  "phpVersion": "8.3+",
-  "laravelVersion": "13.x",
+  "version": "1.2.1",
+  "phpVersion": "8.2+ (8.3+ for Laravel 13)",
+  "laravelVersion": "11.35+ (13.x)",
   "description": "Comprehensive patterns for building modern monolithic applications with Laravel, Inertia.js v3, and React. Covers page components, deferred props, forms (useForm and the Form component), navigation and useHttp requests, shared data, and persistent layouts.",
   "author": "Asyraf Hussin",
   "license": "MIT",
@@ -76,8 +76,8 @@
     }
   ],
   "dependencies": {
-    "php": ">=8.3",
-    "laravel": ">=11.0",
+    "php": ">=8.2",
+    "laravel": ">=11.35",
     "inertiajs/inertia-laravel": ">=3.0",
     "@inertiajs/react": ">=3.0",
     "react": ">=19.0",
@@ -118,7 +118,7 @@
     "navigation": {
       "title": "Navigation",
       "description": "SPA-like navigation with Link component and router for programmatic navigation",
-      "priority": "critical",
+      "priority": "high",
       "rules": [
         "nav-link-component",
         "nav-programmatic",
@@ -131,7 +131,7 @@
     "shared-data": {
       "title": "Shared Data",
       "description": "Global props shared across all pages including auth, flash messages, and config",
-      "priority": "critical",
+      "priority": "high",
       "rules": [
         "shared-auth-user",
         "shared-flash-messages",
@@ -142,7 +142,7 @@
     "layouts": {
       "title": "Layouts",
       "description": "Persistent layouts that maintain state across navigation for better performance",
-      "priority": "critical",
+      "priority": "medium",
       "rules": [
         "layout-persistent"
       ]

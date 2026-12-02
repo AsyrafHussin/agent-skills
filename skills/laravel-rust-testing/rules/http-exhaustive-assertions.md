@@ -15,7 +15,7 @@ tags: laravel-rust, testing, assertions, inertia, json, props
 - **`missing` checks one key, not the rest**: `.has("user").missing("user.password")` passes while `user.email` and `user.is_admin` are sent. A scoped matcher is exhaustive: "A scoped closure fails if any prop inside the scoped object goes unasserted"; `assert_json_matches` "fails if any key in the response is left unchecked unless you explicitly opt out with `etc()`"
 - **`assert_json` is lenient**: it "ignores any extra keys ... as well as extra trailing items in arrays"
 - **Negative text checks need a body**: `assert_dont_see` passes on a redirect's empty body. Pair it with the status and an `assert_see` of what must be there
-- **Name the component**: `.component("Posts/Show")` also checks that the page file exists in `resources/js/pages`; `assert_ok()` and a bare `assert_inertia()` pass when it is missing
+- **Name the component**: `.component("Posts/Show")` checks the component name, and when `resources/js/pages` exists it also checks that the page file exists there; `assert_ok()` and a bare `assert_inertia()` pass when it is missing
 - **A typo in a negative assertion passes** (`missing("user.passwrd")`): prefer exhaustive matchers to lists of `missing`
 - **Tested on laravel-rust 0.1.4**: `.has("user").missing("user.password")` passed while the page sent `user.email` and `user.is_admin`; `scope("user", ..)` without `etc()` failed with "unexpected props in Inertia prop `user`". `assert_inertia()` passed on a `403` page
 
@@ -25,7 +25,8 @@ tags: laravel-rust, testing, assertions, inertia, json, props
 use app::models::User;
 use laravel::testing::prelude::*;
 
-// ❌ Passes while the page sends every column of the user, and would pass on a 403 page too
+// ❌ Passes while the page sends the user's email and is_admin, and with no status assertion it
+// also passes on an Inertia error page that sends a "user" prop without "user.password"
 #[laravel::test]
 async fn the_profile_hides_the_password(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
@@ -46,7 +47,7 @@ async fn the_profile_hides_the_password(app: Application) -> laravel::Result<()>
 use app::models::User;
 use laravel::testing::prelude::*;
 
-// ✅ Status first; then every prop of "user" is named, so any extra field fails the test
+// ✅ Status first; then every prop of "user" is named with its value, so any extra field fails the test
 #[laravel::test]
 async fn the_profile_sends_only_public_fields(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
@@ -56,7 +57,7 @@ async fn the_profile_sends_only_public_fields(app: Application) -> laravel::Resu
         .assert_ok()
         .assert_inertia()
         .component("Profiles/Show")
-        .scope("user", |props| props.equals("name", user.name.as_str()).has("id"));
+        .scope("user", |props| props.equals("id", user.id).equals("name", user.name.as_str()));
 
     Ok(())
 }
@@ -64,7 +65,7 @@ async fn the_profile_sends_only_public_fields(app: Application) -> laravel::Resu
 
 ## Why
 
-- **A new column cannot leak silently**: the test lists what may be sent
+- **A new column cannot leak silently**: the test lists every field of `user` and its value, so an extra field, or an `id` that is an object, fails. Props outside `user` are not covered; assert them too when the page must not send anything else
 - **Error pages fail** tests written for success
 
-Reference: `<docs>/testing.md` (Response assertions, JSON assertions) · `<docs>/inertia.md` (Testing pages, Scoping assertions) · Internal: `http-validation-assertions`
+Reference: `<docs>/testing.md` (Available assertions, Fluent JSON assertions) · `<docs>/inertia.md` (Testing pages, Scoping assertions) · Internal: `http-validation-assertions`

@@ -15,7 +15,7 @@ tags: laravel-rust, rust, http-client, timeouts, retries, ensure-successful, tes
 - **Timeouts**: the defaults are 30 seconds per request and 10 seconds to connect. Set `.timeout(..)` to what the caller can afford. With retries, "each attempt uses its own timeout", so add `.total_timeout(..)` for the whole call
 - **Retry only what is safe to repeat**: "Retrying resends the same HTTP request. Only retry idempotent operations or requests protected by an idempotency key"
 - **Tests**: `client::fake()` intercepts requests made through `laravel::http::client`, and `.prevent_stray_requests()` fails any request you did not fake. Bind the fake to a variable: `let _ = client::fake()` drops it at once. "Third-party SDKs that create their own internal HTTP client bypass this fake"
-- **Tested on laravel-rust 0.1.4**: a faked `500` came back as `Ok` with status 500; with `ensure_successful` it was an error
+- **Tested on laravel-rust 0.1.4**: a faked `500` with a JSON body came back as `Ok` with status 500; with `ensure_successful` (no retries) it was `Error::Status` with status 500, and the Correct `exchange_rate` returned that status error instead of the body
 
 ## Incorrect
 

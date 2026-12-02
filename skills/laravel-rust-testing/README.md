@@ -2,7 +2,7 @@
 
 Testing apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.1.x) with `#[laravel::test]`: the tests that pass while the app is broken (or fail for the wrong reason, or are flaky), and the test to write instead. 20 rules across 6 categories.
 
-**Version:** 1.0.0 (December 2026)
+**Version:** 1.0.1 (December 2026)
 
 **Targets:** `laravel-rust` 0.1.x; every example compiles against 0.1.4 (Rust 1.100), and rules say which claims were tested
 
@@ -21,7 +21,7 @@ Laravel for Rust's testing tools are good, and each has a way to give false conf
 - `client::fake()` answers any URL with an empty `200`
 - The `sync` test queue runs a delayed job at once and never retries
 - A workflow stub with a misspelled step name runs the real step
-- Tests run with `APP_DEBUG=true`, so error messages pass that production replaces with "Server Error"
+- Tests run with `APP_DEBUG=true`, so assertions on a 5xx error's message pass that production replaces: the JSON error for a request that expects JSON carries "Server Error" (only `abort_with` messages are kept), and with debug off error pages, Inertia ones included, show the status's reason
 
 A new app ships `testing-laravel-rust-apps` in `.agents/skills/`; this skill complements it. For app code use `laravel-rust-best-practices`.
 

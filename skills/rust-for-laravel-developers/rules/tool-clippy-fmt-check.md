@@ -34,7 +34,7 @@ tags: rust, php, laravel, clippy, rustfmt, phpstan, pint, ci
 
 ```rust
 // ❌ unwrap_used is on in Cargo.toml, and this silences it for the whole crate,
-// the way a PHPStan baseline hides every future finding
+// the way a broad ignoreErrors entry in phpstan.neon hides every future finding
 #![allow(clippy::unwrap_used)]
 
 pub fn first_char(s: &str) -> char {

@@ -83,7 +83,7 @@ pub fn has_name(name: Option<&str>) -> bool {
 }
 ```
 
-`paginate(&posts, Page { number: 2, ..Page::default() })` is PHP's `paginate($posts, page: 2)`.
+`paginate(&posts, Page { number: 2, ..Page::default() })` is PHP's `paginate($posts, page: 2)`. Page `0` is a choice here: this version treats it as page 1, while PHP's `array_slice` reads the offset `-15` from the end (items 6 to 20 of 20). Reject `0` where the request is validated if it should be an error.
 
 ## Why
 

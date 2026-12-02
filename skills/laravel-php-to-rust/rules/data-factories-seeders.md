@@ -77,6 +77,9 @@ async fn three_published_posts(_app: Application) -> laravel::Result<()> {
     // ✅ States first, then count
     Post::factory().published().count(3).for_(Post::user, &user).create().await?;
 
+    let published = Post::query().filter(Post::user_id.eq(user.id) & Post::published_at.is_not_null()).count().await?;
+    assert_eq!(published, 3);
+
     Ok(())
 }
 ```

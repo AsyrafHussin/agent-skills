@@ -86,7 +86,7 @@ export default function ProgressBar({ progress, showBytes = false }: ProgressBar
 
 // resources/js/Pages/Documents/Upload.tsx
 import { useForm } from '@inertiajs/react';
-import { FormEventHandler, useState } from 'react';
+import { FormEventHandler, useRef, useState } from 'react';
 import ProgressBar from '@/Components/ProgressBar';
 
 interface UploadForm {
@@ -96,6 +96,7 @@ interface UploadForm {
 
 export default function Upload() {
   const [uploadState, setUploadState] = useState<'idle' | 'uploading' | 'processing' | 'complete'>('idle');
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data, setData, post, processing, progress, errors, reset } = useForm<UploadForm>({
     title: '',
@@ -114,13 +115,16 @@ export default function Upload() {
         }
       },
       onSuccess: () => {
+        // Clear the form now, not in the timer, so nothing typed or picked in the
+        // next two seconds is wiped; the file input needs clearing by hand
+        reset();
+        if (fileInputRef.current) fileInputRef.current.value = '';
         setUploadState('complete');
-        setTimeout(() => {
-          setUploadState('idle');
-          reset();
-        }, 2000);
+        // The timer only hides the success message
+        setTimeout(() => setUploadState((state) => (state === 'complete' ? 'idle' : state)), 2000);
       },
-      onError: () => setUploadState('idle'),
+      // Runs after every outcome: validation errors, HTTP and network errors, cancel
+      onFinish: () => setUploadState((state) => (state === 'complete' ? state : 'idle')),
     });
   };
 
@@ -145,6 +149,7 @@ export default function Upload() {
           Document File
         </label>
         <input
+          ref={fileInputRef}
           id="document"
           type="file"
           onChange={(e) => setData('document', e.target.files?.[0] || null)}

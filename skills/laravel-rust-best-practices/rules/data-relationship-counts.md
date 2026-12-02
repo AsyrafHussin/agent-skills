@@ -69,4 +69,4 @@ pub async fn prolific() -> laravel::Result<Json<Vec<String>>> {
 - **Less memory**: the database counts; the app receives one number per returned row instead of the related rows
 - **Fewer queries**: the count rides on the main query
 
-Reference: `<docs>/model-relationships.md` (Counting related rows, Sums extremes averages and existence, Querying relationship existence) · Internal: `data-eager-load`
+Reference: `<docs>/model-relationships.md` (Counting related rows, Sums, extremes, averages, and existence, Querying related models) · Internal: `data-eager-load`

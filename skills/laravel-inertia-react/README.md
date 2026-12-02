@@ -4,7 +4,7 @@ Patterns for building modern monolithic applications with Laravel, Inertia.js, a
 
 ## Overview
 
-27 rules across 5 categories, written for Inertia v3 (Laravel 11+, React 19+). This skill provides guidance for:
+27 rules across 5 categories, written for Inertia v3 (Laravel 11.35+ on PHP 8.2+, or PHP 8.3+ for Laravel 13; React 19+). This skill provides guidance for:
 - Page component structure and typing
 - Form handling with useForm and the `<Form>` component
 - Navigation, partial reloads, deferred props and `useHttp` requests
@@ -75,4 +75,4 @@ This skill triggers automatically when:
 
 ---
 
-**Version**: 1.2.0 | **Last Updated**: December 2026
+**Version**: 1.2.1 | **Last Updated**: December 2026

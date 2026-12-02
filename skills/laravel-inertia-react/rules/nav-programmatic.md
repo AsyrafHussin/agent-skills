@@ -139,7 +139,9 @@ function advancedNavigation() {
       console.log('Navigation started');
     },
     onProgress: (progress) => {
-      console.log(`${progress.percentage}% loaded`);
+      // Upload progress: fires only when the body is FormData (files),
+      // never for a GET like this one. Use onStart/onFinish for GET feedback
+      console.log(`${progress.percentage}% uploaded`);
     },
     onSuccess: (page) => {
       console.log('Navigation successful', page);

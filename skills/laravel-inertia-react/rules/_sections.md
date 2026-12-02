@@ -17,14 +17,11 @@ Core patterns for building Inertia page components. Proper TypeScript typing, He
 ### Forms & Validation (CRITICAL)
 Complete form handling with the useForm hook and the `<Form>` component. Validation errors, file uploads, progress tracking, dirty state, and data transformation.
 
-### Navigation (CRITICAL-HIGH)
+### Navigation (HIGH)
 Inertia's Link component and router for SPA-like navigation. Programmatic navigation, state preservation, history management, external links, and `useHttp` for requests that are not page visits.
 
-### Shared Data (CRITICAL-HIGH)
+### Shared Data (HIGH)
 Global props shared across all pages via HandleInertiaRequests middleware. Authentication data, flash messages, Ziggy routes (or Wayfinder), and app configuration.
 
-### Layouts (CRITICAL)
+### Layouts (MEDIUM)
 Persistent layout patterns that maintain state across navigation. Prevents unnecessary re-renders and provides better performance.
-
-### Advanced Patterns (MEDIUM)
-Partial reloads, deferred props, polling, scroll preservation, and optimization techniques, covered inside the sections above (no `advanced-` rule files).

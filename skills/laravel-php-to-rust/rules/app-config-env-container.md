@@ -36,7 +36,7 @@ Cache::put('k', 'v'); // a facade
 ## Incorrect
 
 ```rust
-// ❌ PHP's env() at runtime: an unset or mistyped variable only fails on this request
+// ❌ PHP's env() at runtime: an unset or mistyped variable is silently replaced by a default, and nothing checks it at start-up
 pub async fn store() -> laravel::Result<String> {
     let key = std::env::var("STRIPE_KEY").unwrap_or_default();
     let timeout: u64 = std::env::var("STRIPE_TIMEOUT").ok().and_then(|v| v.parse().ok()).unwrap_or(10);

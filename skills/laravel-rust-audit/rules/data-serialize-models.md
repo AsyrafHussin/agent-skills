@@ -73,7 +73,8 @@ If a column must never leave the server on any page, mark it `#[serde(skip)]` on
 ## Why
 
 - **Allow-list, not deny-list**: A new column added to `Post` later stays private until someone adds it to the summary
+- **Columns, not records**: These handlers assume the viewer may see `post`, checked by a policy on the route or in the handler (`access-authorize-records`). The summary limits what is sent, not who can open it
 - **Provable**: `app.get(..).await.assert_inertia().missing("post.internal_note")` and `assert_json_missing_path("internal_note")` keep it that way
 - **Severity**: Grade by what the column holds and who can open the page. A leaked `internal_note` on a public page is not the same as a leaked email list
 
-Reference: `<docs>/models.md` (Serializing models) · `<docs>/responses.md` · `<docs>/inertia.md` · Internal: `audit-verdicts`
+Reference: `<docs>/models.md` (Serializing models) · `<docs>/responses.md` · `<docs>/inertia.md` · Internal: `audit-verdicts`, `access-authorize-records`

@@ -46,11 +46,14 @@ php artisan storage:link
 ## Correct
 
 ```bash
-# ✅ Build, ship the runtime files, migrate, and restart the long-running processes
+# ✅ Build, ship the runtime files, migrate, and restart the long-running processes.
+# set -e stops at the first failing step, so a failed migration never restarts the services
+set -euo pipefail
 cargo build --release
 npm run build
 # copy target/release/example-app, public/, resources/views/ and storage/ to /srv/example-app
-cd /srv/example-app && ./example-app migrate --force
+cd /srv/example-app
+./example-app migrate --force
 systemctl restart example-app example-app-queue   # the server and queue:work, on every deploy
 ```
 
@@ -68,7 +71,7 @@ KillSignal=SIGTERM
 
 ## Why
 
-- **Nothing to cache**: configuration, routes and templates are compiled or loaded at start-up, so the PHP cache commands have no counterpart
+- **Nothing to cache**: configuration and routes are compiled into the binary or loaded at start-up, and outside debug mode "Laravel compiles each view the first time it is rendered and caches it until the application restarts", so the PHP cache commands have no counterpart. A start-up alone does not render every template, so a broken view still shows up on its first request
 - **Fresh code everywhere**: the web process and every worker run the new binary after the deploy
 
-Reference: `<docs>/deployment.md` · `<docs>/installation.md` · `<docs>/queues.md` (Running workers) · `<docs>/scheduling.md` · `<docs>/packages.md` · Internal: `async-jobs-and-queues`, `data-migrations`
+Reference: `<docs>/deployment.md` · `<docs>/installation.md` · `<docs>/queues.md` (Running the worker) · `<docs>/scheduling.md` · `<docs>/packages.md` · Internal: `async-jobs-and-queues`, `data-migrations`

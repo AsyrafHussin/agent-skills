@@ -60,4 +60,4 @@ async fn published_posts_fixture_belongs_to_one_user(app: Application) -> larave
 - **Each test states its own data**, so it reads on its own and does not break when shared seeds change
 - **Counts are exact**: no rows the test did not mean to create
 
-Reference: `<docs>/factories.md` (States, Relationships, Recycling, Fake data) · `<docs>/testing.md` (Seeding) · Internal: `setup-isolation-and-ids`
+Reference: `<docs>/factories.md` (Factory states, Factory relationships, Recycling models, Fake data) · `<docs>/testing.md` (Seeding the database) · Internal: `setup-isolation-and-ids`

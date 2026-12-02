@@ -17,7 +17,8 @@ tags: laravel-rust, testing, authentication, acting-as, session, login, logout
 - **Real login**: post the login form, then carry its cookies: `app.post("/logout").with_cookies_from(&login)`. For token-guarded APIs, send the token: `.token("..")`
 - **CSRF in tests**: the test client sends `Sec-Fetch-Site: same-origin`, so CSRF protection passes without a token. If a form's token handling matters, test that path explicitly by sending `.header("sec-fetch-site", "cross-site")`
 - **Guests**: they are redirected to the page marked `#[auth::page(login)]`; "A request expecting JSON, or an application without a login page, receives a `401` instead"
-- **Tested on laravel-rust 0.1.4**: with `acting_as`, `assert_guest()` passed after a logout handler that did nothing; with a real login and `with_cookies_from`, the same assertion failed with "expected no user to be logged in"
+- **Old cookies after logout**: a browser keeps the cookie logout sent, but an attacker may hold a copy of the one login sent. Request a protected page with both. This proves revocation only on a server-side session driver: tests use `SESSION_DRIVER=memory`, and with the `cookie` driver "a copy of an old session cookie remains valid until it expires", so run the test with the driver production uses
+- **Tested on laravel-rust 0.1.4**: with `acting_as`, `assert_guest()` passed after a logout handler that did nothing; with a real login and `with_cookies_from`, the same assertion failed with "expected no user to be logged in"; after a real logout on the `memory` driver, the original login cookie was redirected to `/login`
 
 ## Incorrect
 
@@ -43,7 +44,7 @@ use app::models::User;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
-// ✅ A real login whose cookie opens a protected page, then logout, after which the same page sends the user to login
+// ✅ A real login whose cookie opens a protected page; after logout, neither the new cookie nor the original one opens it
 #[laravel::test]
 async fn users_can_log_out(app: Application) -> laravel::Result<()> {
     let user = create!(User::factory() { password: "password" }).await?;
@@ -56,6 +57,7 @@ async fn users_can_log_out(app: Application) -> laravel::Result<()> {
     logout.assert_redirect_to("/").assert_guest();
 
     app.get("/dashboard").with_cookies_from(&logout).await.assert_redirect_to("/login");
+    app.get("/dashboard").with_cookies_from(&login).await.assert_redirect_to("/login");
 
     Ok(())
 }
@@ -65,5 +67,6 @@ async fn users_can_log_out(app: Application) -> laravel::Result<()> {
 
 - **The test exercises the session**, which is what login and logout change
 - **Guards and middleware run** as they do for real users
+- **Logout is proven to revoke the session**, not only to replace the browser's cookie
 
-Reference: `<docs>/authentication.md` (Testing authentication) · `<docs>/testing.md` (Authentication) · Internal: `http-authorization-matrix`
+Reference: `<docs>/authentication.md` (Testing) · `<docs>/testing.md` (Acting as a user) · Internal: `http-authorization-matrix`

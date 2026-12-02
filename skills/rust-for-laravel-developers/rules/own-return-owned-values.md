@@ -50,7 +50,7 @@ pub fn invoice_for<'a>(customer: &'a Customer, total_cents: i64) -> Invoice<'a> 
 }
 ```
 
-It works while the customer is in scope, but an `Invoice<'a>` cannot outlive the customer: it cannot be passed to `tokio::spawn` (which needs `'static`), kept in shared state, or returned after the customer is dropped. For data that travels, owned fields are simpler.
+It works while the customer is in scope, but an `Invoice<'a>` cannot outlive the customer: one that borrows the caller's customer cannot be passed to `tokio::spawn` (which needs `'static`), kept in shared state, or returned after the customer is dropped. For data that travels, owned fields are simpler.
 
 ## Correct
 

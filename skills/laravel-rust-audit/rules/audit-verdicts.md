@@ -46,7 +46,7 @@ Correctness candidates (a listener that never runs, a fake that does not interce
 - **Medium**: a real failure with narrow reach: a non-sensitive column leaks, brute force is possible but slow, a job or listener silently never runs
 - **Low**: a reachable `500` on bad input, a plain-text error page, disclosure of non-secret internals
 
-Never give a severity above what you demonstrated. A status code alone shows that input reached a query; reading data shows what an attacker gains.
+Never give a severity above what you demonstrated. A `500` alone does not show that input reached a query: middleware, extraction or the handler can fail first. The SQL in the error, or a result that changes with the input, shows it reached the query; reading data shows what an attacker gains.
 
 ## Incorrect
 

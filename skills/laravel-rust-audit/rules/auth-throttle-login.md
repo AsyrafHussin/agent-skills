@@ -86,7 +86,7 @@ pub async fn login(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
 
 Tested on laravel-rust 0.1.4: of ten wrong passwords sent at the same moment, exactly five got `302` and five got `429`. A correct password still signs in and clears the counter.
 
-For registration and reset links, a route-level `Throttle::per_minute(..)` keyed by client is usually enough, since every request should count.
+For registration and reset links, a route-level `Throttle::per_minute(..)` is usually enough, since every request should count. Give each route its own `.bucket("..")`: routes "configured with the same limit share a counter per client", so a burst of registrations would also use up that client's reset-link quota.
 
 ## Why
 

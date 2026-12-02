@@ -49,7 +49,8 @@ import { useState } from 'react';
 interface DashboardProps {
   stats: Stat[];
   notifications: Notification[];
-  recentActivity: Activity[];
+  // Optional prop: absent until a partial reload asks for it
+  recentActivity?: Activity[];
 }
 
 export default function Dashboard({
@@ -70,9 +71,10 @@ export default function Dashboard({
 
   // Reload multiple specific props
   const refreshDashboardData = () => {
+    // By default reload() keeps scroll and component state: its options type leaves out
+    // preserveScroll and preserveState (an app-wide visitOptions callback can still set them)
     router.reload({
       only: ['stats', 'recentActivity'],
-      preserveScroll: true,
     });
   };
 
@@ -102,18 +104,24 @@ export default function Dashboard({
         isLoading={isRefreshing}
       />
       <StatsGrid stats={stats} />
-      <ActivityFeed activities={recentActivity} />
+      {recentActivity ? (
+        <ActivityFeed activities={recentActivity} />
+      ) : (
+        <button onClick={refreshDashboardData}>Load recent activity</button>
+      )}
     </div>
   );
 }
 
 // Polling with partial reloads: usePoll stops by itself when the page unmounts
-import { usePoll } from '@inertiajs/react';
+import { usePage, usePoll } from '@inertiajs/react';
 
-function NotificationBell({ count }: { count: number }) {
+function NotificationBell() {
   usePoll(30000, { only: ['notificationCount'] }); // Refresh every 30 seconds
+  // Read the same prop the poll reloads
+  const { notificationCount } = usePage<{ notificationCount: number }>().props;
 
-  return <span className="badge">{count}</span>;
+  return <span className="badge">{notificationCount}</span>;
 }
 ```
 
@@ -130,6 +138,7 @@ public function index(): Response
         // Closure: evaluated only when the prop is included in the response
         'stats' => fn () => $this->getStats(),
         'notifications' => fn () => auth()->user()->unreadNotifications,
+        'notificationCount' => fn () => auth()->user()->unreadNotifications()->count(),
         // Optional: never sent unless a partial reload asks for it with `only`
         'recentActivity' => Inertia::optional(fn () => $this->getRecentActivity()),
         // Deferred: sent in a second request right after the first render

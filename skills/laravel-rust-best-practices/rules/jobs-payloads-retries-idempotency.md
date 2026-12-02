@@ -85,4 +85,4 @@ impl PublishPost {
 - **Transient failures recover** on their own
 - **Retries are harmless**, and queued jobs survive refactors and deploys
 
-Reference: `<docs>/queues.md` (Job options, Models in jobs, Job names, Failed jobs, Testing) · Internal: `run-background-vs-queue`, `data-transactions`
+Reference: `<docs>/queues.md` (Retries and timeouts, Models in jobs, Job names, Failed jobs, Testing) · Internal: `run-background-vs-queue`, `data-transactions`

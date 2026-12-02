@@ -55,10 +55,10 @@ import { FormEventHandler, useState, useRef } from 'react';
 import InputError from '@/Components/InputError';
 
 interface ProfileForm {
+  _method: 'put';
   name: string;
   email: string;
   avatar: File | null;
-  _method?: string;
 }
 
 export default function EditProfile({ user }: { user: User }) {
@@ -66,6 +66,11 @@ export default function EditProfile({ user }: { user: User }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data, setData, post, processing, progress, errors, reset } = useForm<ProfileForm>({
+    // PHP before 8.4 does not parse multipart PUT bodies (8.4+ with Symfony 7.4
+    // does), so send POST and spoof the method: that works on every PHP version.
+    // Keep _method first: FormData follows key order, and some servers (Laravel
+    // for Rust) read only the fields before the first file
+    _method: 'put',
     name: user.name,
     email: user.email,
     avatar: null,
@@ -104,10 +109,12 @@ export default function EditProfile({ user }: { user: User }) {
 
   const submit: FormEventHandler = (e) => {
     e.preventDefault();
-    // Use post with _method for Laravel's form method spoofing
+    // POST with _method: 'put' in the data (method spoofing) reaches the PUT route
     post(route('profile.update'), {
       forceFormData: true, // Ensure FormData is used even for small payloads
       onSuccess: () => {
+        // Clear the file from the form data too, or the next save uploads it again
+        reset('avatar');
         if (fileInputRef.current) {
           fileInputRef.current.value = '';
         }

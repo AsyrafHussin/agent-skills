@@ -13,11 +13,11 @@ tags: laravel-rust, rust, inertia, props, json, serialize, responses
 
 - **Models serialize every column**: "Because `#[model]` derives `Serialize` automatically, you can return models directly ... By default, every column on your struct is included in the serialized output." `props! { post }` and `Json(post)` send them all, and Inertia embeds the first visit's props in the HTML
 - **Props are public**: "Every prop is sent to the browser and visible to anyone inspecting the page. Send only what the page needs and mark private model fields with `#[serde(skip)]`"
-- **Secrets are guarded, other columns are not**: `PasswordHash`, `RememberToken` and `Encrypted<T>` do not serialize, and `#[model]` rejects them without `#[serde(skip)]`. An `api_token: String`, an `internal_note` or an `is_admin` flag has no such protection
+- **Secrets are guarded, other columns are not**: `PasswordHash`, `RememberToken` and `Encrypted<T>` do not serialize, and `#[model]` rejects them unless they are marked `#[serde(skip)]` or `#[serde(skip_serializing)]`. An `api_token: String`, an `internal_note` or an `is_admin` flag has no such protection
 - **Loaded relationships go too**: only *unloaded* relationships are left out ("omitted from JSON unless you eager-load them with `with`"). `Post::query().with(Post::user)` followed by `props! { posts }` sends every author's columns, such as `email` and `is_admin`
 - **Shared props go to every page**: a whole `User` in `HandleInertiaRequests::share` is sent on every request
 - **API statuses**: use `Created` (201) after creating and `NoContent` (204) after deleting
-- **Tested on laravel-rust 0.1.4**: a page rendered with `props! { post }` sent every column in its props, including `user_id` and `deleted_at`; with the response struct, only its fields
+- **Tested on laravel-rust 0.1.4**: a page rendered with `props! { post }` sent every column in its props, including `user_id` and `deleted_at`; with the response struct, the `post` prop was exactly `id`, `title` and `body`, and a draft was a `404` for a guest and for a signed-in user
 
 ## Incorrect
 
@@ -57,8 +57,13 @@ impl From<Post> for PostSummary {
     }
 }
 
-pub async fn show(post: Post) -> Page {
-    inertia::render("Posts/Show", props! { post => PostSummary::from(post) })
+// ✅ A public page shows published posts only; a draft is a 404
+pub async fn show(post: Post) -> laravel::Result<Page> {
+    if post.published_at.is_none() {
+        laravel::abort!(404);
+    }
+
+    Ok(inertia::render("Posts/Show", props! { post => PostSummary::from(post) }))
 }
 
 #[laravel::input(fills = Post)]
@@ -92,4 +97,4 @@ Some other rules return `Json<Post>` to keep their examples short; in an app, ap
 - **New columns stay private by default**: adding a column to the model does not publish it
 - **Smaller pages**: props carry what the page renders, not the whole row
 
-Reference: `<docs>/models.md` (Serialization, Hiding fields) · `<docs>/inertia.md` (Props, Shared data) · `<docs>/responses.md` (Created and no content) · Internal: `auth-authorize-records`, `data-select-only-needed`
+Reference: `<docs>/models.md` (Serializing models) · `<docs>/inertia.md` (Props, Shared data) · `<docs>/responses.md` (Created and no content) · Internal: `auth-authorize-records`, `data-select-only-needed`

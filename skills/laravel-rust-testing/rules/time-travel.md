@@ -12,11 +12,12 @@ tags: laravel-rust, testing, time, travel, freeze-time, cache
 ## Why It Matters
 
 - **The tools**: `app.travel(31.days())`, `app.travel_to(timestamp)`, `app.freeze_time()`, `app.freeze_second()` ("so a time your test compares with one the database stored to the second matches exactly") and `app.travel_back()`. "After it travels, the application's time stands still until you call `travel_back`"
-- **What moves**: `laravel::now()`, model timestamps, cache expiry ("Cache expirations follow the application's clock"), rate limits and signed URL expiry
+- **What moves**: `laravel::now()`, model timestamps, cache expiry in the `memory` store tests use ("Cache expirations follow the application's clock"), rate limits and signed URL expiry. A Redis cache expires keys on the Redis server's own clock, so travel does not expire them
 - **What does not**: `SystemTime::now()`, `ZonedDateTime::now()`, `Instant::now()`, and `task::sleep`, which uses real time. Code that reads those cannot be tested with travel; read `laravel::now()` in the app
 - **Never sleep to wait for time**: travel instead. A test that sleeps for a TTL is slow and still depends on the machine
 - **Side effect**: travelling also expires cache keys the test itself wrote, so read probes before travelling
-- **Tested on laravel-rust 0.1.4**: after `travel(11.minutes())` a 10-minute cache key was gone; `laravel::now()` returned the same instant twice after travelling; `SystemTime::now()` did not move; `task::sleep(300.milliseconds())` still took 300 ms
+- **Check both sides of a lifetime**: present a second before it ends and gone exactly when it ends (the `memory` store treats a key as expired at its expiry instant), with the clock frozen before the value is written; a check at the start and one well past the end also passes for a much shorter lifetime
+- **Tested on laravel-rust 0.1.4**: with the clock frozen, a 10-minute cache key was present after `travel(599.seconds())` and gone after a further `travel(1.seconds())`, at exactly 10 minutes, while a key written with a 601-second lifetime was still present there; `laravel::now()` returned the same instant twice after travelling; `SystemTime::now()` did not move; `task::sleep(300.milliseconds())` still took 300 ms
 
 ## Incorrect
 
@@ -45,14 +46,17 @@ use app::jobs::SendReceipt;
 use laravel::cache;
 use laravel::testing::prelude::*;
 
-// ✅ The job writes its 10-minute marker; the application clock moves past it instantly
+// ✅ The clock is frozen before the job writes its 10-minute marker, then moved to a second
+// before the 10 minutes and to exactly 10 minutes: a lifetime a second shorter or longer fails
 #[laravel::test]
 async fn the_receipt_marker_expires(app: Application) -> laravel::Result<()> {
+    app.freeze_time();
     app.job(SendReceipt { order_id: 7 }).await.assert_succeeded();
+
+    app.travel(599.seconds());
     assert_eq!(cache::get::<bool>("receipt:7").await?, Some(true));
 
-    app.travel(11.minutes());
-
+    app.travel(1.seconds());
     assert_eq!(cache::get::<bool>("receipt:7").await?, None);
 
     Ok(())

@@ -67,7 +67,7 @@ pub struct AdminPolicy;
 #[policy]
 impl AdminPolicy {
     pub fn view_dashboard(user: &User) -> bool {
-        user.email.ends_with("@example.com")
+        user.is_admin
     }
 }
 

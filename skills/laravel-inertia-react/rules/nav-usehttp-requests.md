@@ -31,6 +31,7 @@ const res = await fetch('/api/products', { method: 'POST', body: JSON.stringify(
 ```tsx
 // resources/js/Components/ProductSuggest.tsx
 import { useHttp } from '@inertiajs/react';
+import { useRef, useState } from 'react';
 
 interface Suggestion {
   id: number;
@@ -38,24 +39,35 @@ interface Suggestion {
 }
 
 export default function ProductSuggest() {
-  const { data, setData, get, cancel, processing, response } = useHttp<{ q: string }, Suggestion[]>({
-    q: '',
-  });
+  const { data, setData, get } = useHttp<{ q: string }, Suggestion[]>({ q: '' });
+  // A new request does not abort the previous one, and the hook's `response`,
+  // `processing` and `cancel()` track one request at a time. Overlapping requests
+  // can finish in any order, so keep the list and loading state here and accept
+  // only the latest request's result
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [searching, setSearching] = useState(false);
+  const latest = useRef(0);
 
-  function search(value: string) {
+  async function search(value: string) {
     setData('q', value);
-    // A new request does not abort the previous one: cancel it, or an older
-    // response can arrive last and overwrite newer suggestions
-    cancel();
-    get('/api/products/suggest').catch(() => {}); // cancelled or failed: keep the last list
+    const id = ++latest.current;
+    setSearching(true);
+    try {
+      const result = await get('/api/products/suggest');
+      if (id === latest.current && result) setSuggestions(result);
+    } catch {
+      // failed: keep the last list
+    } finally {
+      if (id === latest.current) setSearching(false);
+    }
   }
 
   return (
     <div>
       <input value={data.q} onChange={(e) => search(e.target.value)} />
-      {processing && <p>Searching...</p>}
+      {searching && <p>Searching...</p>}
       <ul>
-        {response?.map((item) => (
+        {suggestions.map((item) => (
           <li key={item.id}>{item.name}</li>
         ))}
       </ul>

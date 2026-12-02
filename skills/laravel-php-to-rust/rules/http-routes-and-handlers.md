@@ -22,6 +22,8 @@ class PostController extends Controller
 {
     public function show(Post $post): Response
     {
+        Gate::authorize('view', $post);
+
         return Inertia::render('Posts/Show', ['post' => $post]);
     }
 }
@@ -64,8 +66,11 @@ use laravel::prelude::*;
 
 use crate::models::{Post, PostPolicy, User};
 
-pub async fn show(post: Post) -> Page {
-    inertia::render("Posts/Show", props! { post })
+// Gate::authorize('view', $post): signing in is not permission to read this post
+pub async fn show(Authenticated(user): Authenticated<User>, post: Post) -> laravel::Result<Page> {
+    user.authorize(PostPolicy::view, &post).await?;
+
+    Ok(inertia::render("Posts/Show", props! { post }))
 }
 
 pub async fn destroy(Authenticated(user): Authenticated<User>, post: Post) -> laravel::Result<Redirect> {

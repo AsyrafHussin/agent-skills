@@ -29,7 +29,7 @@ pub struct UploadAvatar {
     pub avatar: UploadedFile,
 }
 
-// ❌ Any type, any size, stored under the name the browser sent
+// ❌ Any type, any size up to the form limit (16 MB by default), stored under the name the browser sent
 pub async fn upload(Valid(form): Valid<UploadAvatar>) -> laravel::Result<String> {
     let name = form.avatar.client_name().to_owned();
     let path = form.avatar.store_as("avatars", &name).disk("public").await?;
@@ -67,4 +67,4 @@ pub async fn upload(Valid(form): Valid<UploadAvatar>) -> laravel::Result<String>
 - **Real type checks**: Rules read the file's bytes, not its name
 - **Private by default**: Files that are not meant to be public belong on a private disk, served through a handler that authorizes the download
 
-Reference: `<docs>/requests.md` (Files) · `<docs>/validation.md` (Files) · `<docs>/filesystem.md` · Internal: `access-authorize-records`
+Reference: `<docs>/requests.md` (Files) · `<docs>/validation.md` (Files) · `<docs>/filesystem.md` · `<docs>/responses.md` (Files) · Internal: `access-authorize-records`

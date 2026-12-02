@@ -1,5 +1,5 @@
 {
-  "version": "1.0.4",
+  "version": "1.0.5",
   "organization": "AsyrafHussin",
   "date": "December 2026",
   "laravelRustVersion": "0.1.x (tested 0.1.4)",
@@ -76,7 +76,7 @@
     "Lists what the compiler already rejects, and the framework's own routes, so neither is reported",
     "route:list --json and clippy lint recipes for finding candidates",
     "Five-part gate with Confirmed, Needs validation and Hardening verdicts",
-    "Read-only check for source files the library never compiles"
+    "Check for source files the library never compiles: it runs a build and leaves the source unchanged"
   ],
   "lastUpdated": "2026-12-02"
 }

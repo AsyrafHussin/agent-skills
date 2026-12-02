@@ -101,15 +101,16 @@ impl PaymentGateway for StripeGateway {
     }
 }
 
-// Accepts any gateway, as a PHP function typed PaymentGateway $gateway would
-pub fn checkout(gateway: &impl PaymentGateway, cents: i64) -> String {
+// Accepts any gateway, as a PHP function typed PaymentGateway $gateway would;
+// ?Sized also accepts a gateway chosen at runtime (&dyn PaymentGateway)
+pub fn checkout(gateway: &(impl PaymentGateway + ?Sized), cents: i64) -> String {
     gateway.charge(cents)
 }
 ```
 
 ## Why
 
-- **Code depends on the contract**: `checkout` accepts any type that implements the trait, as PHP type hints on an interface did
+- **Code depends on the contract**: `checkout` accepts any type that implements the trait, and a `&dyn PaymentGateway`, as PHP type hints on an interface did. Without `+ ?Sized`, `&impl PaymentGateway` rejects a `&dyn PaymentGateway` (error E0277)
 - **No fragile hierarchies**: behaviour is added by implementing traits, not by inserting a class into a chain
 
 Reference: The Rust Programming Language, chapters 10.2 (Traits), 18.1 (Characteristics of Object-Oriented Languages) · PHP manual: Interfaces, Traits · Internal: `trait-generics-and-dyn`, `trait-std-conversions`

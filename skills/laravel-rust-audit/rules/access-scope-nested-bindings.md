@@ -50,11 +50,33 @@ route.scope_bindings().group(|route| {
 
 Laravel resolves the scoped child through a relationship between the two models, such as `#[belongs_to] user: BelongsTo<User>` on `Post`. With it, the same request returns `404`.
 
+Scoping only checks that the pair matches. Anyone signed in can still request a matching pair, so the handler authorizes the post and sends a shape, not the model:
+
+```rust
+use laravel::prelude::*;
+
+use crate::http::resources::PostSummary; // the allow-list struct from data-serialize-models
+use crate::models::{Post, PostPolicy, User};
+
+// ✅ The matching pair is only shown to a user the policy allows
+pub async fn show(
+    Authenticated(viewer): Authenticated<User>,
+    _user: User,
+    post: Post,
+) -> laravel::Result<Json<PostSummary>> {
+    viewer.authorize(PostPolicy::view, &post).await?;
+
+    Ok(Json(post.into()))
+}
+```
+
+Tested on laravel-rust 0.1.4: with `scope_bindings` and this handler, another user's matching pair got `403`, a mismatched pair `404`, and the owner `200` without `internal_note`.
+
 ## Why
 
 - **Closes the hole where the URL is defined**: Every handler on the route gets the check
-- **Still authorize the parent**: Scoping proves the post belongs to `{user}`; it does not prove the signed-in user may see `{user}`. Pair it with a policy (`access-authorize-records`)
+- **Still authorize the record**: Scoping proves the post belongs to `{user}`; it does not prove the signed-in user may see either. Pair it with a policy (`access-authorize-records`)
 - **Watch opt-outs**: A route inside a scoped group can opt out with `without_scoped_bindings`
-- **Prove it**: A test like the one in `audit-prove-with-tests` that requests another parent's child should get `404`
+- **Prove it**: A test like the one in `audit-prove-with-tests` that requests another parent's child should get `404`, and another user requesting a matching pair should get `403`
 
-Reference: `<docs>/models.md` (Nested models) · `<docs>/routing.md` (Nest a resource in its parent's module) · Internal: `access-authorize-records`
+Reference: `<docs>/models.md` (Nested models) · `<docs>/routing.md` (Nest a resource in its parent's module) · Internal: `access-authorize-records`, `data-serialize-models`

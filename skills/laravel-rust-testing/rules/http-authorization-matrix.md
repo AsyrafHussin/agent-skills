@@ -80,4 +80,4 @@ async fn the_delete_policy_checks_ownership(_app: Application) -> laravel::Resul
 - **Authorization bugs fail a test** instead of reaching production
 - **Data, not just status**, proves the denial
 
-Reference: `<docs>/authorization.md` (Testing authorization) · `<docs>/authentication.md` (Redirecting guests) · Internal: `http-real-login-vs-acting-as`, `db-assertions-awaited-and-specific`
+Reference: `<docs>/authorization.md` (Testing) · `<docs>/authentication.md` (Redirecting guests) · Internal: `http-real-login-vs-acting-as`, `db-assertions-awaited-and-specific`

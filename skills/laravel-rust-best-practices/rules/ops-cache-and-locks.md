@@ -53,7 +53,8 @@ async fn send_invoices() -> laravel::Result<()> {
     Ok(())
 }
 
-// ✅ get releases the lock however the closure ends; None means another process holds it
+// ✅ get releases the lock when the closure returns Ok or Err, and in the background if the
+// caller is cancelled; None means another process holds it
 pub async fn run_invoices() -> laravel::Result<()> {
     let sent: Option<()> = cache::lock("invoices", 2.minutes())?.get(async || send_invoices().await).await?;
 
@@ -72,7 +73,7 @@ pub async fn user_count() -> laravel::Result<u64> {
 
 ## Why
 
-- **Locks are released when the work ends**, whatever path the code takes (or at their TTL if the work runs longer, so size the TTL to the work)
+- **Locks are released when the work ends**, on success or error, without a `release` call to forget. If the release itself cannot run (the store is down, or the app is shutting down when a cancelled caller's background release would start), the lock frees at its TTL, as it does when the work runs longer than the TTL, so size the TTL to the work
 - **Coordination is real** across every process that shares the store
 
-Reference: `<docs>/cache.md` (Retrieving and storing, Stale while revalidate, Atomic locks, Flushing) · `<docs>/scheduling.md` (Preventing overlaps) · Internal: `jobs-thin-schedule`, `ops-cargo-features-and-drivers`
+Reference: `<docs>/cache.md` (Retrieve and store, Stale while revalidate, Atomic locks, Removing items) · `<docs>/scheduling.md` (Preventing overlap) · Internal: `jobs-thin-schedule`, `ops-cargo-features-and-drivers`

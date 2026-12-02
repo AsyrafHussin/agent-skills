@@ -36,7 +36,7 @@ const openExternal = () => {
 
 ```tsx
 // resources/js/Components/ExternalLink.tsx
-import { AnchorHTMLAttributes, ReactNode } from 'react';
+import type { AnchorHTMLAttributes, ReactNode } from 'react';
 
 interface ExternalLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
   href: string;
@@ -80,6 +80,8 @@ export default function ExternalLink({
 }
 
 // resources/js/Components/DownloadLink.tsx
+import type { ReactNode } from 'react';
+
 interface DownloadLinkProps {
   href: string;
   filename?: string;
@@ -122,8 +124,22 @@ import { Link } from '@inertiajs/react';
 import ExternalLink from '@/Components/ExternalLink';
 import DownloadLink from '@/Components/DownloadLink';
 
+interface DownloadableFile {
+  id: number;
+  name: string;
+  url: string;
+  filename: string;
+  size: string;
+}
+
+interface SocialLink {
+  id: number;
+  platform: string;
+  url: string;
+}
+
 interface ResourcesProps {
-  documents: Document[];
+  documents: DownloadableFile[];
   socialLinks: SocialLink[];
 }
 
@@ -193,26 +209,44 @@ export default function Resources({ documents, socialLinks }: ResourcesProps) {
   );
 }
 
-// Utility function to determine link type
+// Utility function to determine link type. Anything that names its own origin is
+// external: a scheme (https:, mailto:) or a protocol-relative "//host". Resolving against
+// two placeholder origins with different schemes catches what one base would miss: a
+// "//host" link that names one of them ("//a.invalid/docs"), and "http:docs", which an
+// http: base reads as a relative path but an https: page sends to the host "docs". The URL
+// parser also normalizes what a regex misses (" https://x.com", "/\x.com"), and not
+// using `window` gives SSR and the browser the same answer. Write the app's own
+// links as paths ("/docs")
+const PLACEHOLDER_ORIGINS = ['http://a.invalid', 'https://b.invalid'];
+
 function isExternalUrl(url: string): boolean {
   try {
-    const urlObj = new URL(url, window.location.origin);
-    return urlObj.origin !== window.location.origin;
+    return PLACEHOLDER_ORIGINS.some((base) => new URL(url, base).origin !== base);
   } catch {
-    return false;
+    return true; // unparseable: let the browser handle it as a plain <a>
   }
 }
 
 // Smart Link component that auto-detects external URLs
 import { Link as InertiaLink } from '@inertiajs/react';
+import type { ReactNode } from 'react';
 
 interface SmartLinkProps {
   href: string;
   children: ReactNode;
   className?: string;
+  download?: boolean; // files on your own domain still need a full browser request
 }
 
-export function SmartLink({ href, children, className }: SmartLinkProps) {
+export function SmartLink({ href, children, className, download }: SmartLinkProps) {
+  if (download) {
+    return (
+      <a href={href} download className={className}>
+        {children}
+      </a>
+    );
+  }
+
   if (isExternalUrl(href)) {
     return (
       <a

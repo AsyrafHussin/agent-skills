@@ -21,6 +21,7 @@ tags: laravel-rust, testing, storage, uploads, feature-flags, cache
 ## Incorrect
 
 ```rust
+use app::models::User;
 use laravel::http::client::Attachment;
 use laravel::storage;
 use laravel::testing::prelude::*;
@@ -28,10 +29,16 @@ use laravel::testing::prelude::*;
 // ❌ The request resolves the disk first: the late fake errors, and the upload went to real storage
 #[laravel::test]
 async fn avatars_are_stored(app: Application) -> laravel::Result<()> {
-    app.post("/avatar").attach("avatar", Attachment::fake_image("me.png", 64, 64)).await.assert_redirect();
+    let user = User::factory().create().await?;
+
+    app.post("/avatar")
+        .acting_as(&user)
+        .attach("avatar", Attachment::fake_image("me.png", 64, 64))
+        .await
+        .assert_redirect_to("/profile");
 
     let disk = storage::fake("public")?;
-    disk.assert_exists("avatars/1.png").await;
+    disk.assert_exists(&format!("avatars/{}.png", user.id)).await;
 
     Ok(())
 }
@@ -68,4 +75,4 @@ async fn avatars_are_stored(app: Application) -> laravel::Result<()> {
 - **No files left behind** in the project
 - **Flags and storage are deterministic** for every run
 
-Reference: `<docs>/filesystem.md` (Testing) · `<docs>/feature-flags.md` (Testing) · `<docs>/cache.md` (Testing) · `<docs>/testing.md` (Fake uploads) · Internal: `fake-bind-before-use`, `time-travel`
+Reference: `<docs>/filesystem.md` (Testing) · `<docs>/feature-flags.md` (Testing) · `<docs>/cache.md` (Testing) · `<docs>/testing.md` (Uploading files) · Internal: `fake-bind-before-use`, `time-travel`

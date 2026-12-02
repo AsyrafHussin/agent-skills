@@ -173,6 +173,7 @@ export default function Contact() {
         <button
           type="button"
           onClick={resetMessageFields}
+          disabled={processing}
           className="rounded bg-gray-200 px-4 py-2 text-gray-700"
         >
           Clear Message Only
@@ -182,7 +183,7 @@ export default function Contact() {
   );
 }
 
-// Edit form with reset to original values
+// Edit form with reset to the last saved values
 interface EditPostProps {
   post: Post;
 }
@@ -199,7 +200,10 @@ function EditPost({ post }: EditPostProps) {
     put(route('posts.update', post.id));
   };
 
-  // Reset to original prop values
+  // Reset to the defaults: the initial values until the first successful save.
+  // On success useForm copies the form data as it is at that moment into the
+  // defaults, so the fields and this button are disabled while the save runs.
+  // If the server normalizes values, call setDefaults() with what it returned
   const handleRevert = () => {
     reset();
     // Or reset to specific values:
@@ -212,7 +216,7 @@ function EditPost({ post }: EditPostProps) {
 
   return (
     <form onSubmit={submit}>
-      {/* Form fields */}
+      <fieldset disabled={processing}>{/* Form fields */}</fieldset>
 
       <div className="flex items-center gap-4">
         <button type="submit" disabled={processing || !isDirty}>
@@ -223,6 +227,7 @@ function EditPost({ post }: EditPostProps) {
           <button
             type="button"
             onClick={handleRevert}
+            disabled={processing}
             className="text-gray-600 hover:text-gray-800"
           >
             Discard Changes

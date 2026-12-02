@@ -31,7 +31,7 @@ it('queues the receipt', function () {
 | `it(..)`, `test(..)`, a PHPUnit `test_..` method | `#[laravel::test] async fn ..(app: Application)` in `tests/*.rs` |
 | `actingAs($user)->post(..)`, `$this->actingAs($user)` | `app.post(..).acting_as(&user)` on every request (it does not carry over to the next one) |
 | `->post('/x', [..])` on a web route | `.form([..])`; `.json(..)` gets a `422` instead of a redirect |
-| `assertSessionHasNoErrors()` | `.assert_valid(&[..])` |
+| `assertSessionHasNoErrors()` | `.assert_valid(&[])` (the default form and JSON errors); add `.assert_session_missing("errors")` when a named form must have none either |
 | `->from('/x')->post(..)` + `assertSessionHasErrors('email')` | `.from("/x")` + `.assert_redirect_back_with_errors(&["email"])` |
 | `assertRedirect(route('profile.edit'))` | `.assert_redirect_to_route(profile::edit, ())` |
 | `assertGuest()`, `assertAuthenticatedAs($user)` | `.assert_guest()`, `.assert_authenticated_as(&user)` |
@@ -85,7 +85,8 @@ async fn placing_an_order_queues_the_receipt(_app: Application) -> laravel::Resu
 
     OrderPlaced { order_id: 1 }.dispatch().await?;
 
-    queue.assert_pushed::<SendReceipt>();
+    queue.assert_pushed_times::<SendReceipt>(1);
+    queue.assert_pushed_where::<SendReceipt>(|job| job.order_id == 1);
     assert_eq!(cache::get::<bool>("receipt:1").await?, None);
 
     Ok(())
@@ -94,7 +95,7 @@ async fn placing_an_order_queues_the_receipt(_app: Application) -> laravel::Resu
 
 ## Why
 
-- **The assertion the PHP test meant**: the job is intercepted and asserted, through the real listener
+- **The assertion the PHP test meant**: the job is intercepted and asserted, through the real listener, for the right order and exactly once
 - **Bind every fake**, even one you do not assert on: `let _mail = mail::fake();` keeps it alive; `let _ = mail::fake();` does not
 
-Reference: `<docs>/testing.md` · `<docs>/events.md` (Testing) · `<docs>/queues.md` (Testing) · Internal: `port-plan`, `http-middleware-session`
+Reference: `<docs>/testing.md` · `<docs>/events.md` (Testing events) · `<docs>/queues.md` (Testing) · Internal: `port-plan`, `http-middleware-session`

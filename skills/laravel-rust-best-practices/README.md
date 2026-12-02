@@ -2,13 +2,13 @@
 
 Best practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.1.x): the mistakes that compile and still behave wrongly (plus a few configuration and deploy mistakes), and the version to write. 30 rules across 7 categories.
 
-**Version:** 1.0.1 (December 2026)
+**Version:** 1.0.2 (December 2026)
 
 **Targets:** `laravel-rust` 0.1.x; every Rust example compiles against 0.1.4 (Rust 1.100), and rules say which claims were tested
 
 ## Overview
 
-Laravel for Rust's compiler catches a lot: input structs that do not say who may submit them, extractors in the wrong order, required columns missing from `create!`. This skill covers what it does not catch. Each of these compiles; the rules say which were tested on 0.1.4:
+Laravel for Rust's compiler catches a lot: validated input structs that do not say who may submit them, extractors in the wrong order, required columns missing from `create!`. This skill covers what it does not catch. Each of these compiles; the rules say which were tested on 0.1.4:
 
 - Reading a relationship that was not eager loaded panics, and the handler returns `500`
 - `#[validate(authenticated)]` on an update form lets any logged-in user edit any record
@@ -16,7 +16,7 @@ Laravel for Rust's compiler catches a lot: input structs that do not say who may
 - An `Option` field in a PATCH form clears that column when the client leaves it out
 - `request.parse()` skips the struct's validation rules (and, per the source, its authorization check)
 - An error type without `#[derive(Status)]` becomes a `500` server error
-- `props! { post }` sends every column of the model to the browser
+- `props! { post }` sends every column of the model to the browser by default
 - `std::env::var` ignores the test's settings, and a missing key is a `500` instead of a boot error
 - An HTTP `500` from another service comes back as `Ok` until `ensure_successful`
 - Background tasks are not retried or kept across a restart, and may not have run when the request returns

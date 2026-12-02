@@ -49,4 +49,4 @@ pub async fn connect_account(user: &User, api_token: &str) -> laravel::Result<()
 - **Searchable logs**: filter by `user.id` or `post.id` across requests
 - **No leaks** through logs, log shipping or tracing backends
 
-Reference: `<docs>/logging.md` (Writing log messages, Channels, Context) · `<docs>/tracing.md` (Instrumenting functions, Sensitive data) · Internal: `ops-cargo-features-and-drivers`
+Reference: `<docs>/logging.md` (Writing log messages, Channels, Adding context) · `<docs>/tracing.md` (Your own spans) · Internal: `ops-cargo-features-and-drivers`

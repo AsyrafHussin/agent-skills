@@ -52,7 +52,7 @@ use crate::models::Post;
 #[derive(Queueable)]
 pub struct SendWeeklyDigest;
 
-#[job]
+#[job(name = "digests.weekly", tries = 3)]
 impl SendWeeklyDigest {
     async fn handle(self) -> laravel::Result<()> {
         Ok(())
@@ -79,16 +79,16 @@ fn schedule(schedule: &mut Schedule) {
         .without_overlapping_for(30.minutes())
         .on_one_runner();
 
-    // Long work goes to the queue
-    schedule.job(SendWeeklyDigest).weekly_on(Weekday::Monday, "08:00");
+    // Long work goes to the queue, dispatched by one server only
+    schedule.job(SendWeeklyDigest).weekly_on(Weekday::Monday, "08:00").on_one_runner();
 }
 ```
 
-The bulk `delete()` here skips model events (`data-writes-with-fill-structs`); delete model by model if listeners must run.
+`on_one_runner()` stops a second server dispatching the digest in the same minute; a retried job can still send twice, so make the send itself idempotent (`jobs-payloads-retries-idempotency`). The bulk `delete()` here skips model events (`data-writes-with-fill-structs`); delete model by model if listeners must run.
 
 ## Why
 
 - **Testable**: the work is a function with a name, not a closure inside the scheduler
 - **No overlapping runs** across processes and servers, as long as each run finishes within the lock's time (`without_overlapping_for`); keep the work bounded
 
-Reference: `<docs>/scheduling.md` (Scheduling jobs, Preventing overlaps, Running on one server, Timezones, Running the scheduler) · Internal: `jobs-payloads-retries-idempotency`, `ops-cache-and-locks`
+Reference: `<docs>/scheduling.md` (Scheduling queued jobs, Preventing overlap, Running on one runner, Timezones, Running the scheduler) · Internal: `jobs-payloads-retries-idempotency`, `ops-cache-and-locks`

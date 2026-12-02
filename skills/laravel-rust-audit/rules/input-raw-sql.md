@@ -49,7 +49,7 @@ Tested on laravel-rust 0.1.4 (SQLite): a signed-in user read another user's data
 use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::models::Post;
+use crate::models::{Post, User};
 
 // ✅ The user picks a name; the code picks the column
 #[derive(Serialize, Deserialize, Enum, Default)]
@@ -66,19 +66,33 @@ pub struct PostFilters {
     pub sort: PostSort,
 }
 
-pub async fn index(Query(filters): Query<PostFilters>) -> laravel::Result<Json<Vec<Post>>> {
+#[derive(Serialize)]
+pub struct PostListItem {
+    pub id: i64,
+    pub title: String,
+}
+
+pub async fn index(
+    Authenticated(user): Authenticated<User>,
+    Query(filters): Query<PostFilters>,
+) -> laravel::Result<Json<Vec<PostListItem>>> {
     let order = match filters.sort {
         PostSort::Newest => Post::created_at.desc(),
         PostSort::Title => Post::title.asc(),
     };
 
-    let posts = Post::query().order_by(order).order_by(Post::id.desc()).get().await?;
+    let posts = Post::query()
+        .filter(Post::user_id.eq(user.id))
+        .order_by(order)
+        .order_by(Post::id.desc())
+        .get()
+        .await?;
 
-    Ok(Json(posts))
+    Ok(Json(posts.into_iter().map(|post| PostListItem { id: post.id, title: post.title }).collect()))
 }
 ```
 
-An unknown `?sort=` value falls back to the default, because `#[laravel::query]` is lenient for fields with a default. The injected request returns `200` with the newest posts.
+An unknown `?sort=` value falls back to the default, because `#[laravel::query]` is lenient for fields with a default. The injected request returns `200` with the caller's own posts, newest first. The list is limited to the caller's posts and to two columns, so fixing the sort does not leave the endpoint sending every user's rows (`data-serialize-models`).
 
 ## Why
 
@@ -87,4 +101,4 @@ An unknown `?sort=` value falls back to the default, because `#[laravel::query]`
 - **`AssertSqlSafe` is still fine** for strings built only from constants in your code, as in the docs' `max`/`min` example
 - **Plain column names are quoted, but still allow-list them**: passing user input to `order_by(..)` or `col(..)` is not SQL injection, because Laravel quotes every name. The docs warn it "can still expose columns users shouldn't be able to read or sort by", so report it as a lower-severity data exposure, not as injection
 
-Reference: `<docs>/queries.md` (Raw expressions) · `<docs>/requests.md` (query strings) · Internal: `audit-verdicts`
+Reference: `<docs>/queries.md` (Raw expressions) · `<docs>/requests.md` (Query string input) · Internal: `audit-verdicts`, `data-serialize-models`

@@ -37,6 +37,7 @@ Post::all();               // hides trashed and unpublished posts
 - **No soft deletes**: there is a `soft_deletes()` schema column, but no model trait, no `withTrashed`, and `post.delete()` removes the row. Port it as a `deleted_at` field, a scope function, and an `update!` that sets the timestamp
 - **No global scopes**: every query that PHP filtered automatically must call the scope explicitly. Filtered relationships (`#[has_many(filter = ..)]`) can carry a condition on a relationship
 - **No observer classes**: use listeners on model events: `#[listener] async fn ..(event: Event<Created<Post>>)`, with `Created`, `Updated` and `Deleted` from `laravel::model`. They wait for the transaction to commit. For changes before a write, use hooks (`#[model(hooks)]`)
+- **A soft delete is an update**: the `update!` below fires `Updated<Post>`, not `Deleted<Post>`, so a PHP observer's `deleted` (or `trashed`) method becomes an `Updated<Post>` listener that checks `event.changes.has(Post::deleted_at) && event.model.deleted_at.is_some()`. `has` alone also matches a restore, which clears `deleted_at`. `Deleted<Post>` fires only when the row is really removed (tested on 0.1.4: the soft delete below reached only the `Updated<Post>` listener; a hard delete reached the `Deleted<Post>` one; restoring the post did not pass the check above). Keep this check in an inline listener, not `#[listener(queued)]`: a queued listener reloads `event.model` when the worker runs, so a restore or a second soft delete in between flips the check. When the work is slow, make the inline listener do the check and dispatch a job for the rest
 - **Bulk writes fire no events**: query-level updates and deletes skip hooks and listeners
 
 ## Incorrect
@@ -109,4 +110,4 @@ Route model binding does not apply the scope either: a handler that takes `post:
 - **Nothing filters silently**: every place that used to rely on the trait or global scope now names the condition, so a search for `visible()` shows them all
 - **Listeners are the observer**: they run after the write commits, like `ShouldHandleEventsAfterCommit` observers in PHP
 
-Reference: `<docs>/schema.md` · `<docs>/models.md` (Query scopes, Hooks, Events) · `<docs>/model-relationships.md` (Filtered relationships) · Internal: `data-queries`, `async-events-and-scheduling`
+Reference: `<docs>/schema.md` · `<docs>/models.md` (Scopes, Hooks, Events) · `<docs>/model-relationships.md` (Filtered relationships) · Internal: `data-queries`, `async-events-and-scheduling`

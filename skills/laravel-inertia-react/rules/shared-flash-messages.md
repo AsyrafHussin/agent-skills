@@ -63,7 +63,10 @@ public function destroy(Post $post): RedirectResponse
 
 ```tsx
 // resources/js/types/index.ts
-export interface PageProps {
+import type { PageProps as InertiaPageProps } from '@inertiajs/core';
+
+// Extend Inertia's base type: usePage<T>() requires T to satisfy it
+export interface PageProps extends InertiaPageProps {
   auth: {
     user: {
       id: number
@@ -172,7 +175,7 @@ import { useEffect, useState } from 'react'
 import { Transition } from '@headlessui/react'
 
 export default function FlashMessages() {
-  const { flash } = usePage().props as { flash: { success?: string } }
+  const { flash } = usePage<{ flash: { success?: string } }>().props
   const [show, setShow] = useState(false)
 
   useEffect(() => {
@@ -206,11 +209,11 @@ export default function FlashMessages() {
 ```tsx
 // With react-hot-toast
 import { usePage } from '@inertiajs/react'
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import toast, { Toaster } from 'react-hot-toast'
 
-export default function FlashProvider({ children }) {
-  const { flash } = usePage().props as { flash: any }
+export default function FlashProvider({ children }: { children: ReactNode }) {
+  const { flash } = usePage<{ flash: { success?: string; error?: string } }>().props
 
   useEffect(() => {
     if (flash.success) toast.success(flash.success)

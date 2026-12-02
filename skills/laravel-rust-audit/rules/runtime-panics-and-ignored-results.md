@@ -105,4 +105,4 @@ pub async fn store(Authenticated(user): Authenticated<User>, Valid(input): Valid
 - **Errors where they belong**: `?` sends failures through Laravel's error rendering and logging; the docs say to "return `Result` errors for failures you anticipate and reserve panics for bugs"
 - **Severity**: A panic on input is Low or Hardening. A dropped `Result` on a write that matters (payments, permissions, audit logs) can be Medium or higher, graded by what the user believes happened
 
-Reference: `<docs>/errors.md` (Panics) · `<docs>/requests.md` (query strings) · Internal: `audit-recon`, `runtime-blocking-work`
+Reference: `<docs>/errors.md` (Panics) · `<docs>/requests.md` (Query string input) · Internal: `audit-recon`, `runtime-blocking-work`

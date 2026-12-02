@@ -44,8 +44,8 @@ pub fn register(builder: ApplicationBuilder) -> ApplicationBuilder {
 ## Correct
 
 ```rust
-use laravel::foundation::ApplicationBuilder;
 use laravel::http::{Next, Request, Response, middleware};
+use laravel::prelude::*;
 
 #[middleware]
 pub async fn only_signed_in(request: Request, next: Next) -> laravel::Result<Response> {
@@ -56,21 +56,25 @@ pub async fn only_signed_in(request: Request, next: Next) -> laravel::Result<Res
     Ok(next.run(request).await)
 }
 
-// ✅ In the web group, after StartSession; or on the routes that need it
-pub fn register(builder: ApplicationBuilder) -> ApplicationBuilder {
-    builder.with_middleware(|middleware, _| {
-        middleware.web(|web| {
-            web.append(only_signed_in);
-        });
-    })
+pub async fn dashboard() -> &'static str {
+    "Your dashboard"
+}
+
+// ✅ On the routes that need a user: they run after the web group's StartSession,
+// and the login, registration and password reset routes stay outside the group
+pub fn routes(route: &mut Router) {
+    route.middleware(only_signed_in).group(|route| {
+        route.get("/dashboard", dashboard);
+    });
 }
 ```
 
-On a group of routes: `route.middleware(only_signed_in).group(|route| { .. });`. For signing in, the framework's `laravel::auth::Authenticate` middleware already redirects guests.
+Do not append a guard like this to the whole `web` group: it would turn guests away from the login form too. The `web` group (`middleware.web(|web| { web.append(..); })` in `src/app.rs`) suits middleware that reads the user on every page without blocking guests. To send guests to the login page instead of a `403`, use the framework's `laravel::auth::Authenticate`.
 
 ## Why
 
 - **Middleware sees what it checks**: the session and the user exist when it runs
+- **Guests still reach the login form**: the guard covers only the routes that need a user
 - **Exclusions work**: route and group middleware can be skipped with `without_middleware`; global middleware cannot
 
-Reference: `<docs>/middleware.md` (Global middleware, Middleware groups, Order) · `<docs>/requests.md` (Input in middleware) · `<docs>/session.md` · Internal: `auth-authorize-records`
+Reference: `<docs>/middleware.md` (Global middleware, Assigning middleware to routes, Middleware groups, Ordering) · `<docs>/requests.md` (Input in middleware) · `<docs>/session.md` · Internal: `auth-authorize-records`

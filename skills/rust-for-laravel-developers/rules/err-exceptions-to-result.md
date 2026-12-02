@@ -84,7 +84,7 @@ pub fn checkout(cents: i64) -> String {
     match charge_card(cents) {
         Ok(id) => format!("paid {id}"),
         Err(ChargeError::Declined) => "card declined".to_owned(),
-        Err(error) => format!("failed: {error}"),
+        Err(error @ ChargeError::InvalidAmount(_)) => format!("failed: {error}"),
     }
 }
 ```
@@ -92,6 +92,6 @@ pub fn checkout(cents: i64) -> String {
 ## Why
 
 - **Callers see what can fail**: the signature lists it, and `Result` is `#[must_use]`, so ignoring one is a compiler warning; callers handle it, pass it on with `?`, or discard it visibly with `let _ =`
-- **Exhaustive handling**: matching on an error enum covers every case, like a `catch` list the compiler checks
+- **Exhaustive handling**: matching on an error enum covers every case, like a `catch` list the compiler checks. Name each variant (no `Err(_)` catch-all), so a new variant is a compile error at every `match`
 
 Reference: The Rust Programming Language, chapters 9.2 (Recoverable Errors with Result), 9.3 (To panic! or Not to panic!) · Rust API Guidelines C-GOOD-ERR · PHP manual: Errors and Exceptions · Internal: `err-panic-unwrap-expect`, `types-null-to-option`

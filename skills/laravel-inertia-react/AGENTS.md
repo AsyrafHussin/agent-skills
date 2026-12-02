@@ -4,31 +4,33 @@ This document provides guidance for AI agents on how to effectively use the Lara
 
 ## Using with Laravel for Rust
 
-A Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate) uses the same `@inertiajs/react` v3 on the frontend, so the React patterns in these rules apply: page components, `<Form>` and `useForm`, `<Link>` and `router`, layouts, `usePage`, and the client half of deferred props and partial reloads. Adapt these React details, and translate the PHP server code.
+A Laravel for Rust app (`laravel-rust` crate) whose frontend is Inertia React v3, as in both official starters (the base app and `laravel/laravel-rust-flux-react` ship `@inertiajs/react` v3), uses the React patterns in these rules: page components, `<Form>` and `useForm`, `<Link>` and `router`, layouts, `usePage`, and the client half of deferred props and partial reloads. Adapt these React details, and translate the PHP server code.
 
 **React side**
 
-- **No Ziggy**: there is no `route()` helper for the frontend. Many examples call it (16 rules, such as `nav-link-component`, `nav-programmatic` and `form-useform-basic`); write the app's URL instead, keeping parameters as path segments or query data (`route('posts.show', post.id)` becomes `` `/posts/${post.id}` ``; `route('users.index', { status: 'active' })` becomes `'/users?status=active'`). For active links, compare with `usePage().url` instead of `route().current(..)`. The official Flux starter kit (`laravel/laravel-rust-flux-react`) writes URL strings this way. `shared-ziggy-routes` does not apply
-- **Flash**: `inertia::flash(..)` "delivers the value in the page's `flash` field rather than its props", so read `usePage().flash` (or `page.flash` in a visit callback), with the key the server flashed, not `props.flash`
-- **Shared props are what the app shares**: the base starter shares `name` and `status`; the Flux starter adds `auth.user`, which is `null` for guests. Type and read only what `HandleInertiaRequests::share` sends, and guard `auth?.user`. The Flux starter declares shared props on `InertiaConfig` in `resources/js/types/inertia.d.ts`
-- **Paginators**: a Rust `Paginator` serializes `total`, `current_page` and the page URLs at the top level, with `links` as an array; there is no `meta` object. Type paginated props to match, or map them on the server
-- **Pages**: the starter resolves pages from lowercase `resources/js/pages/` through the Inertia Vite plugin; adapt the `import.meta.glob('./Pages/**')` resolver shown in `layout-persistent`
-- **File uploads**: Inertia sends real `PUT` and `PATCH` requests, so `put(url)` with files works; a form that spoofs the method must put `_method` before its file inputs
+- **No Ziggy**: there is no `route()` helper for the frontend. Many examples call it (15 rules, such as `nav-link-component`, `nav-programmatic` and `form-useform-basic`); write the app's URL instead, keeping parameters as path segments or query data (`route('posts.show', post.id)` becomes `` `/posts/${post.id}` ``; `route('users.index', { status: 'active' })` becomes `'/users?status=active'`). For active links, compare with `usePage().url` instead of `route().current(..)`. The official Flux starter kit writes URL strings this way. `shared-ziggy-routes` does not apply
+- **Flash**: `inertia::flash(..)` "delivers the value in the page's `flash` field rather than its props", so read `usePage().flash` (or `page.flash` in a visit callback), with the key the server flashed, not `props.flash`. Where `shared-flash-messages` and `nav-programmatic` read `props.flash.success`, a handler that calls `inertia::flash("toast", ..)` is read as `usePage().flash.toast`; flash values are typed `unknown`, so check the type before rendering
+- **Shared props are what the app shares**: the base starter shares `name` and `status`; the Flux starter adds `auth.user`, which is `null` for guests and carries the user's columns (`id`, `name`, `email`, `email_verified_at`, timestamps) with no roles or permissions. Type and read only what `HandleInertiaRequests::share` sends: drop `flash` and `ziggy` from the `PageProps` in `page-props-typing`, share role and permission arrays yourself before using `usePermissions` from `shared-auth-user`, and share the `app`, `config`, `features` and `settings` props before using `shared-app-config`. The examples that read `auth.user.name` (`page-component-structure`, `page-default-layout`, `layout-persistent`) assume a signed-in page in an app that shares `auth`; elsewhere guard `auth?.user`. The Flux starter declares shared props on `InertiaConfig` in `resources/js/types/inertia.d.ts`
+- **Paginators**: a Rust `Paginator` serializes `data`, `total`, `current_page` and the page URLs at the top level, with `links` as an array of `{ url, label, page, active }` entries (`page` is `null` on a disabled Previous/Next and left out of `...` gap entries); there is no `meta` object. That is the `PaginatedData<T>` type in `page-props-typing`. Its page links keep only the `page` parameter ("navigating to page 2 drops active search or sort filters"), so the filtered lists in `nav-preserve-state` and `nav-replace-history` need `.with_query_string()` or `.appends(&filters)` on the paginator
+- **Head**: the starters render head metadata on the server (`laravel::head`) and set `serverHead: true` in `app.tsx`, so crawlers see titles and social tags without JavaScript. Set the title, description, Open Graph tags and JSON-LD with `head::merge` in the handler, leave out the client `title` callback, and "reserve Inertia's `<Head>` component for tags the server doesn't render" (`page-head-management`)
+- **Pages**: the starters have no `resolve` in `app.tsx`; the Inertia Vite plugin resolves pages from lowercase `resources/js/pages/`, and the Flux starter keeps layouts in `resources/js/layouts/`. Keep that, skip the `import.meta.glob('./Pages/**')` resolvers in `layout-persistent`, and set a default layout with the `layout` option
+- **File uploads**: Inertia sends real `PUT` and `PATCH` requests, so `put(url)` with files works; a form that spoofs the method must put `_method` before its file inputs, as `form-file-uploads` does
 
 **Server side**
 
 | In this skill (Laravel PHP) | In Laravel for Rust (`laravel-rust` 0.1.x) |
 |---|---|
-| `Inertia::render('Posts/Show', [...])` | `inertia::render("Posts/Show", props! { post })` |
+| `Inertia::render('Posts/Show', [...])` | `inertia::render("Posts/Show", props! { post => PostSummary::from(post) })` with a response struct; `props! { post }` would send every column (see `laravel-rust-best-practices`, `http-responses-send-only-needed`) |
 | `HandleInertiaRequests::share()` in PHP | `impl inertia::Middleware for HandleInertiaRequests { async fn share(&self, request: &Request) -> laravel::Result<Props> }` in `src/http/middleware/` |
 | Session flash shared as `props.flash` | `inertia::flash("toast", "Saved")?` before the redirect |
 | `Inertia::defer`, `Inertia::optional`, `Inertia::merge`, `Inertia::always`, `Inertia::once` | `inertia::defer`, `inertia::optional`, `inertia::merge`, `inertia::always`, `inertia::once`, plus `inertia::lazy` |
+| `Inertia::defer(fn () => .., 'charts')` and `rescue: true` | `inertia::defer(..).group("charts")` and `.rescue()` |
 | Prop names | "Keys keep the exact casing you write, so `can_edit` stays `can_edit`"; write `canEdit => can_edit` if the frontend expects camelCase |
 | Models in props | Models serialize every column by default; skip private fields with `#[serde(skip)]` or send a response struct |
-| A controller returning JSON for `useHttp` (`nav-usehttp-requests`) | A handler returning `Json(..)`; validation errors come back as `422` JSON for JSON requests. Keep session-authenticated endpoints in the `web` group |
-| Validation errors on an Inertia form | The same contract: an invalid `Valid<T>` on a web route redirects back with errors, so `form.errors` and `<Form>` errors work unchanged |
+| A controller returning JSON for `useHttp` (`nav-usehttp-requests`) | A handler returning `Json(..)`. Invalid input comes back as `422` JSON when the request expects JSON: an `api` route, an `Accept: application/json` header (which `useHttp` sends), or a non-Inertia XHR that accepts anything. Keep session-authenticated endpoints in the `web` group |
+| Validation errors on an Inertia form | The same contract: an Inertia visit does not expect JSON, so an invalid `Valid<T>` on a web route with a session redirects back with the errors and old input, and `form.errors` and `<Form>` errors work unchanged. Only validation failures redirect this way; other errors keep their own response |
 
-For the Rust server side, also read the app's `inertia-frontend` skill in `.agents/skills/`, `<docs>/inertia.md` bundled with the crate, and `laravel-rust-best-practices`.
+For the Rust server side, also read the app's `inertia-frontend` skill in `.agents/skills/`, `<docs>/inertia.md` and `<docs>/head.md` bundled with the crate, and `laravel-rust-best-practices`.
 
 ## Overview
 
@@ -48,6 +50,8 @@ Apply this skill when:
 - Handling file uploads, validation, or flash messages
 
 ## Skill Categories
+
+Each **Priority** below is the category's level, the same as in `SKILL.md`, `README.md`, `rules/_sections.md` and `metadata.json`. Individual rules carry their own priority in their frontmatter, which can be higher or lower than their category's (`nav-link-component` is critical, `shared-app-config` is medium).
 
 ### 1. Page Components (CRITICAL)
 **Priority**: CRITICAL | **Rules**: 7
@@ -78,7 +82,7 @@ Complete form handling with Inertia's useForm hook:
 **When to reference**: Building forms, handling validation, file uploads, or managing form state.
 
 ### 3. Navigation (HIGH)
-**Priority**: CRITICAL to HIGH | **Rules**: 6
+**Priority**: HIGH | **Rules**: 6
 
 SPA-like navigation without full page reloads:
 - Link component for internal navigation
@@ -91,7 +95,7 @@ SPA-like navigation without full page reloads:
 **When to reference**: Implementing navigation, links, routing, or programmatic page transitions.
 
 ### 4. Shared Data (HIGH)
-**Priority**: CRITICAL to HIGH | **Rules**: 4
+**Priority**: HIGH | **Rules**: 4
 
 Global props shared across all pages:
 - Authentication user data
@@ -232,7 +236,9 @@ router.post(route('users.store'), data, {
 Assign layouts using the layout property:
 
 ```tsx
-Dashboard.layout = (page) => <AppLayout>{page}</AppLayout>;
+import type { ReactNode } from 'react';
+
+Dashboard.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;
 
 // v3: arrow-function layout components must be wrapped in an array
 Dashboard.layout = [AppLayout];
@@ -298,8 +304,8 @@ Explanation
 
 ## Tech Stack Requirements
 
-- **PHP**: >= 8.3
-- **Laravel**: >= 11.0 (13.x)
+- **PHP**: >= 8.2 (>= 8.3 for Laravel 13)
+- **Laravel**: >= 11.35 (13.x)
 - **inertiajs/inertia-laravel**: >= 3.0
 - **@inertiajs/react**: >= 3.0
 - **React**: >= 19.0
@@ -324,6 +330,6 @@ For issues or questions about this skill:
 
 ---
 
-**Version**: 1.2.0
+**Version**: 1.2.1
 **Last Updated**: December 2026
 **Maintainer**: Asyraf Hussin

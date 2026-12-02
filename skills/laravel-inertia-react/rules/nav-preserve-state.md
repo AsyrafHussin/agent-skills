@@ -166,7 +166,9 @@ export default function Index({ users, filters }: UsersIndexProps) {
         ))}
       </div>
 
-      {/* Pagination with state preservation */}
+      {/* Pagination with state preservation. The page links must carry the filters,
+          or page 2 comes back unfiltered: ->withQueryString() on the paginator in
+          Laravel PHP, .with_query_string() or .appends(&filters) in Laravel for Rust */}
       <Pagination
         links={users.links}
         preserveState={true}
@@ -188,6 +190,10 @@ export default function Index({ users, filters }: UsersIndexProps) {
   }
 }
 
+// Paginator labels come from the framework ("&laquo; Previous", "2", "..."). Decode
+// the two entities and render text instead of HTML, so a label is never parsed as markup
+const labelText = (label: string) => label.replace('&laquo;', '«').replace('&raquo;', '»');
+
 // Reusable Pagination component with preserveState option
 interface PaginationProps {
   links: PaginationLink[];
@@ -198,18 +204,24 @@ interface PaginationProps {
 function Pagination({ links, preserveState = false, preserveScroll = false }: PaginationProps) {
   return (
     <div className="flex gap-1">
-      {links.map((link, index) => (
-        <Link
-          key={index}
-          href={link.url || '#'}
-          preserveState={preserveState}
-          preserveScroll={preserveScroll}
-          className={`px-3 py-1 rounded ${
-            link.active ? 'bg-blue-600 text-white' : 'bg-gray-100'
-          } ${!link.url ? 'opacity-50 cursor-not-allowed' : ''}`}
-          dangerouslySetInnerHTML={{ __html: link.label }}
-        />
-      ))}
+      {links.map((link, index) =>
+        // url is null for a disabled Previous/Next and for "..." gaps: not clickable
+        link.url ? (
+          <Link
+            key={index}
+            href={link.url}
+            preserveState={preserveState}
+            preserveScroll={preserveScroll}
+            className={`px-3 py-1 rounded ${link.active ? 'bg-blue-600 text-white' : 'bg-gray-100'}`}
+          >
+            {labelText(link.label)}
+          </Link>
+        ) : (
+          <span key={index} className="px-3 py-1 rounded bg-gray-100 opacity-50">
+            {labelText(link.label)}
+          </span>
+        )
+      )}
     </div>
   );
 }

@@ -27,7 +27,7 @@ Three details for 0.1.4:
 
 - `acting_as` is a method on the test request, not on `Application`. Write `app.put(..).acting_as(&user)`; `app.acting_as(&user).put(..)` does not compile
 - Test requests send `Sec-Fetch-Site: same-origin`, which `PreventRequestForgery` lets through. To prove a CSRF finding, send the request as another site would, with `.header("sec-fetch-site", "cross-site")`
-- Cargo runs only test files directly in `tests/` (or `tests/<name>/main.rs`); a file in `tests/security/` never runs
+- Cargo discovers test targets only directly in `tests/` (and `tests/<name>/main.rs`). A file such as `tests/security/ownership.rs` runs only when a discovered target declares it as a module or `Cargo.toml` lists it as a `[[test]]` target; otherwise it never runs
 
 ## Incorrect
 
@@ -57,7 +57,20 @@ async fn another_user_cannot_update_a_post(app: Application) -> laravel::Result<
         .await
         .assert_forbidden();
 
-    app.assert_database_missing("posts", json!({ "id": post.id, "title": "hijacked" })).await;
+    // The row is still there, unchanged
+    app.assert_database_has("posts", json!({ "id": post.id, "title": post.title, "body": post.body }))
+        .await;
+
+    // The same user can update a post of their own, so the 403 is the ownership check,
+    // not a broken route or another gate (such as RequireVerifiedEmail) refusing this user
+    let own = Post::factory().for_(Post::user, &other).create().await?;
+    app.put(format!("/posts/{}", own.id))
+        .acting_as(&other)
+        .form([("title", "renamed"), ("body", "x")])
+        .await
+        .assert_redirect();
+
+    app.assert_database_has("posts", json!({ "id": own.id, "title": "renamed" })).await;
 
     Ok(())
 }
@@ -67,5 +80,6 @@ async fn another_user_cannot_update_a_post(app: Application) -> laravel::Result<
 
 - **Repeatable**: Anyone can run `cargo test another_user_cannot_update_a_post` and see the result
 - **Permanent**: The same test guards the fix from regressions
+- **Cannot pass by accident**: Checking the original values catches a denied request that still wrote or deleted the row, and the same user's update of their own post catches a route, or another gate such as `RequireVerifiedEmail`, that would refuse that user anyway
 
 Reference: `<docs>/testing.md` · `<docs>/authentication.md` (Testing) · Internal: `audit-verdicts`, `access-authorize-records`

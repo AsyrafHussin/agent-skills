@@ -22,7 +22,7 @@ collect($prices)->max();                       // works on floats
 ## What Changes
 
 - **No `group_by` on iterators**: build a map with the entry API. Laravel keeps groups in first-seen order; a `BTreeMap` sorts them by key (like `groupBy(..)->sortKeys()`), and a `HashMap`'s order is unspecified. For first-seen order, collect the keys in a `Vec` as you go, or use the `indexmap` crate. `slice::chunk_by` exists, but it only groups **neighbouring** equal items
-- **Derived `Ord` on an enum sorts by discriminant, which is declaration order unless you set values**, not by name: a `BTreeMap<Status, _>` with `Paid, Open` declared in that order lists `Paid` first, while `sortKeys()` on the strings gives `open, paid`. Key by the string (`status.as_str()`) when the PHP code sorted names. String keys sort byte by byte, so `"10"` comes before `"2"`, while Laravel's `sortKeys()` puts `2` before `10`; parse numeric keys first
+- **Derived `Ord` on an enum sorts by discriminant, which is declaration order unless you set values**, not by name: a `BTreeMap<Status, _>` with `Paid, Open` declared in that order lists `Paid` first, while `sortKeys()` on the strings gives `open, paid`. Key by the string (`status.as_str()`) when the PHP code sorted names. The `BTreeMap<&str, _>` below matches `sortKeys()` for names such as `paid` and `open`. Numeric-looking keys differ: PHP turns the key `"2"` into the integer `2` but keeps `"010"` a string, so on Laravel 13 statuses `"010"`, `"2"`, `"10"` sort as `2, "010", 10`, while string keys sort byte by byte (`"010"`, `"10"`, `"2"`) and parsing them all as integers merges `"010"` with `"10"`. Port such keys with a key type and comparison written for them
 - **Sorting is in place**: `v.sort_by_key(|u| u.age)` sorts the `Vec` itself and returns `()`; it is stable. Descending: `sort_by_key(|u| std::cmp::Reverse(u.age))`. Several keys: `sort_by(|a, b| a.x.cmp(&b.x).then_with(|| a.y.cmp(&b.y)))`
 - **Floats do not sort with `sort()`**: `f64` has no total order (`the trait bound f64: Ord is not satisfied`); use `sort_by(|a, b| a.total_cmp(b))`, and `max_by(|a, b| a.total_cmp(b))` for the maximum
 - **`dedup()` is not `unique()`**: it removes only **consecutive** duplicates: `[1, 1, 2, 1]` becomes `[1, 2, 1]`. Sort first, or keep the first of each with a `HashSet`
@@ -57,7 +57,7 @@ pub struct Order {
     pub cents: i64,
 }
 
-// ✅ groupBy('status')->sortKeys(): groups sorted by key
+// ✅ groupBy('status')->sortKeys() for named statuses (paid, open): groups sorted by key
 pub fn by_status(orders: &[Order]) -> BTreeMap<&str, Vec<&Order>> {
     let mut groups: BTreeMap<&str, Vec<&Order>> = BTreeMap::new();
     for order in orders {

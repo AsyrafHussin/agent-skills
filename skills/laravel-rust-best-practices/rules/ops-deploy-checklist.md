@@ -12,7 +12,7 @@ tags: laravel-rust, rust, deployment, release, systemd, workers, shutdown
 ## Why It Matters
 
 - **Release build, debug off**: "always deploy a release build", and "Always set `APP_DEBUG` to `false` in production"; debug pages show the error, the route and the request to anyone
-- **Runtime files**: deploy `public/`, `resources/views/` and `storage/` next to the binary, and start it from that directory (`WorkingDirectory=`) or set `APP_BASE_PATH` in the process manager. Keep uploads on S3 or Cloud storage, not local `storage/`
+- **Runtime files**: deploy `public/` and `resources/views/` next to the binary, with a writable `storage/` that stays on the server between deploys (copying a local `storage/` over it replaces its logs and files), and start it from that directory (`WorkingDirectory=`) or set `APP_BASE_PATH` in the process manager. Keep uploads on S3 or Cloud storage, not local `storage/`
 - **Every process runs the code it started with**: "A worker runs the code it was compiled with, so restart your workers on every deploy, just as you restart the server." `queue:restart` signals through the default cache store, so use a shared store
 - **Graceful shutdown**: on `SIGTERM` the server waits for in-flight requests; "`SERVER_SHUTDOWN_TIMEOUT` ... defaulting to 20 seconds. Any request still running when the timeout expires receives a `503` response. Keep this value shorter than your process manager's kill grace period." For workers: "Set your supervisor's stop timeout to more than twice your longest job's `timeout`"
 - **Production settings**: at least `APP_KEY` (its own key, not your machine's), `APP_URL`, `DATABASE_URL` and `APP_DEBUG=false`, for the services and for CLI commands such as `migrate`
@@ -33,7 +33,8 @@ APP_DEBUG=true ./target/debug/example-app
 # ✅ Build, ship, migrate once, restart the server and the workers
 cargo build --release
 npm run build
-# copy target/release/example-app, public/, resources/views/ and storage/ to /srv/example-app
+# copy target/release/example-app, public/ and resources/views/ to /srv/example-app
+# (its storage/ stays in place: the app writes there, so do not overwrite it)
 cd /srv/example-app && ./example-app migrate --force && systemctl restart example-app example-app-queue
 ```
 

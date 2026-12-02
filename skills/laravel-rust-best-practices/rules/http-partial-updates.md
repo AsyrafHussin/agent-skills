@@ -72,4 +72,4 @@ pub async fn update(mut post: Post, Valid(input): Valid<UpdatePost>) -> laravel:
 - **The write matches the request**: only the fields the client sent change, as PHP's `update($request->validated())` did
 - **Three states, not two**: "not sent", "sent as null" and "sent with a value" are different requests
 
-Reference: `<docs>/models.md` (Fill structs, Partial updates) · `<docs>/validation.md` (Optional fields) · Internal: `data-writes-with-fill-structs`, `http-input-structs`
+Reference: `<docs>/models.md` (Fill structs, Updating only the fields a request sends) · `<docs>/validation.md` (Optional fields) · Internal: `data-writes-with-fill-structs`, `http-input-structs`

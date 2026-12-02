@@ -77,4 +77,4 @@ pub async fn feed() -> laravel::Result<Json<CursorPaginator<Post>>> {
 - **Stable pages**: ties no longer reorder between requests (offset pages can still shift when rows are inserted or deleted meanwhile, which cursor pagination avoids)
 - **Fast deep pages**: a cursor resumes after the last row instead of skipping thousands
 
-Reference: `<docs>/pagination.md` (Paginating query results, Cursor pagination, Appending query strings) · Internal: `data-eager-load`, `data-indexes-and-migrations`
+Reference: `<docs>/pagination.md` (Paginating query results, Cursor pagination, Customizing pagination URLs) · Internal: `data-eager-load`, `data-indexes-and-migrations`

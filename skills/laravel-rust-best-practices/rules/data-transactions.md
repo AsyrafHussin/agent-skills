@@ -20,7 +20,7 @@ tags: laravel-rust, rust, transactions, after-commit, jobs, events, mail
   - HTTP calls and anything outside the database
   - a query from `task::spawn`, which fails ("the task could outlive the transaction")
 - **After the commit**: use `db::after_commit(..)` for in-process follow-ups. If a deferred step fails after the commit, the data stays committed and you get an `AfterCommitError`: "Avoid retrying the transaction", or the order is created twice
-- **Tested on laravel-rust 0.1.4** (with `queue::fake()`): a job dispatched inside a transaction that then failed was never pushed
+- **Tested on laravel-rust 0.1.4** (with `queue::fake()`): a job dispatched inside a transaction was not pushed while the transaction was open, and was never pushed when the transaction then failed with the closure's own error; after a commit it was pushed
 
 ## Incorrect
 
@@ -53,7 +53,7 @@ pub struct NotifyFollowers {
     pub post_id: i64,
 }
 
-#[job]
+#[job(name = "posts.notify-followers", tries = 3)]
 impl NotifyFollowers {
     async fn handle(self) -> laravel::Result<()> {
         Ok(())
@@ -80,4 +80,4 @@ pub async fn publish_first_post(user: &User, title: &str) -> laravel::Result<Pos
 - **All or nothing** for data that belongs together
 - **No messages about changes that never happened**: queued work follows the commit, so roll back and it is as if nothing was sent
 
-Reference: `<docs>/database.md` (Transactions, After commit) · `<docs>/queues.md` (Jobs and database transactions) · `<docs>/events.md` (Events and transactions) · `<docs>/mail.md` (Queueing mail) · Internal: `jobs-payloads-retries-idempotency`, `run-background-vs-queue`
+Reference: `<docs>/database.md` (Transactions, After-commit work) · `<docs>/queues.md` (Database transactions) · `<docs>/events.md` (Database transactions) · `<docs>/mail.md` (Queueing mail) · Internal: `jobs-payloads-retries-idempotency`, `run-background-vs-queue`

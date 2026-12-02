@@ -17,14 +17,14 @@ tags: laravel-rust, audit, recon, route-list, clippy, docs
 
 ## Steps
 
-1. **Confirm the stack and version.** `Cargo.toml` depends on `laravel-rust`. Read the exact version from `Cargo.lock`. Some starters do not commit a lock file; then run any `cargo` command once (it writes one), or read the version from the path that step 2 prints.
+1. **Confirm the stack and version.** `Cargo.toml` depends on `laravel-rust`. Read the exact version from `Cargo.lock`. Some starters do not commit a lock file. Then prefer the version the deployment built with (its lock file or build log); otherwise `cargo generate-lockfile` resolves one, or read the version from the path that step 2 prints. A freshly resolved version is what this checkout would build today, which may not be what production runs, so say which you used.
 2. **Read the docs for that version.** The crate bundles its guides. Run `.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh` (shipped with new apps) and read `<docs>/documentation.md`, then the guide for each area you audit. If the script is missing, the docs are in the `docs/` folder of the `laravel-rust` package that `cargo metadata` lists.
 3. **Map the routes.** `laravel route:list --json` (or `cargo run -- route:list --json`) lists every route as an object with `methods` (an array), `uri`, `handler` and `middleware`, such as `laravel::auth::middleware::Authenticate` and `laravel::session::forgery::PreventRequestForgery`. It does **not** show `scope_bindings`, so read the route files in `src/routes/` for nested routes.
 4. **Know the framework's own routes.** These appear in the list and are not findings by themselves:
    - `/_workflow/resume` has no middleware; it checks the signature of each resume and webhook link itself. Anyone holding a link can use it, so sensitive approvals sent this way are candidates for `access-signed-urls`
    - `/broadcasting/auth` runs in the `web` group and authorizes each channel with the callbacks in `src/routes/channels.rs` (see `access-broadcast-channels`)
    - `/up` is the health check
-5. **Run clippy with extra lints.** The default `cargo clippy` reports none of the patterns in this skill. These lints surface candidates for `runtime-panics-and-ignored-results` and `test-bind-fakes`:
+5. **Run clippy with extra lints.** The default `cargo clippy` warns about a bare unused `Result` or fake, but not about `unwrap()`, `expect()` or a value dropped with `let _ =`, which are the forms these rules look for. These lints surface candidates for `runtime-panics-and-ignored-results` and `test-bind-fakes`:
 
 ```bash
 cargo clippy --all-targets -- -W clippy::unwrap_used -W clippy::expect_used -W clippy::let_underscore_must_use
@@ -42,7 +42,7 @@ cargo clippy --all-targets -- -W clippy::unwrap_used -W clippy::expect_used -W c
 | `axum::extract`, `laravel::axum` | `input-laravel-extractors` |
 | `client_name`, `client_extension`, `client_content_type`, `store_as`, `File::new`, `File::download` | `input-uploads` |
 | `Process::shell`, `client::get(format!`, `client::post(format!` | `input-shell-and-http-urls` |
-| `\|safe`, `\|tojson` in `resources/views/`; `Html::raw`, `with_html` in `src/` | `input-template-escaping` |
+| `\|safe`, `\|tojson` in `resources/views/`; `Html::raw`, `with_html` in `src/`; `dangerouslySetInnerHTML` in `resources/js/` | `input-template-escaping` |
 | `props! {`, `Json(`, `data! {` with a model value; `HandleInertiaRequests::share` | `data-serialize-models` |
 | `auth.attempt`, `auth.validate`, registration, password reset and verification handlers | `auth-throttle-login` |
 | `RequireVerifiedEmail`, `MustVerifyEmail`, `email_verified_at`, `social::` | `auth-verified-email` |

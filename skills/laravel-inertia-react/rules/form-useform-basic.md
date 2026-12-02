@@ -115,7 +115,7 @@ const {
   delete: destroy,// DELETE request (renamed to avoid keyword)
   processing,     // Is form submitting?
   errors,         // Validation errors from Laravel
-  reset,          // Reset form to initial values
+  reset,          // Reset to defaults (initial values, or the form data when the last submit succeeded)
   clearErrors,    // Clear specific or all errors
   isDirty,        // Has form been modified?
   transform,      // Transform data before submit

@@ -57,19 +57,20 @@ pub async fn store(Authenticated(user): Authenticated<User>, mut post: Post) -> 
 
     Ok(redirect!(posts::show, &post))
 }
+```
 
-pub async fn destroy(Authenticated(user): Authenticated<User>, mut post: Post) -> laravel::Result<Redirect> {
-    user.authorize(PostPolicy::update, &post).await?;
+```rust
+// src/routes/web.rs: posts.rs defines show, so resource!(posts) routes the redirect target;
+// the sub-resource gets an explicit route next to it (an unpublish action would be
+// published_posts::destroy on route.delete)
+use laravel::prelude::*;
+use laravel::routing::resource;
 
-    update!(post { published_at: None }).await?;
+use crate::http::handlers::{posts, published_posts};
 
-    Ok(redirect!(posts::show, &post))
-}
-
-// src/routes/web.rs: the sub-resource gets explicit routes next to resource!(posts)
 pub fn routes(route: &mut Router) {
-    route.post("/posts/{post}/publish", store);
-    route.delete("/posts/{post}/publish", destroy);
+    resource!(posts);
+    route.post("/posts/{post}/publish", published_posts::store);
 }
 ```
 
@@ -80,4 +81,4 @@ For a folder of handlers that is not a resource, such as admin pages: `route.pre
 - **Every handler is reachable**: the module's functions match the routes `resource!` creates, or have a route of their own
 - **Small, predictable modules**: each operation has a home, instead of `posts.rs` collecting `publish`, `archive` and `export`
 
-Reference: `<docs>/routing.md` (Resource routes, Nest a resource, Prefixes) · `<docs>/urls.md` (URLs for routes) · `<docs>/handlers.md` · Internal: `auth-authorize-records`
+Reference: `<docs>/routing.md` (Resource routes, Nest a resource in its parent's module, Prefixes) · `<docs>/urls.md` (URLs for routes) · `<docs>/handlers.md` · Internal: `auth-authorize-records`

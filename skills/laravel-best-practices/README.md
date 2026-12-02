@@ -2,6 +2,8 @@
 
 Comprehensive best practices for Laravel 13 applications.
 
+**Version:** 2.2.3 (December 2026)
+
 ## Overview
 
 This skill provides guidance for:

@@ -2,6 +2,8 @@
 
 Modern PHP 8.x patterns, PSR standards, and SOLID principles for clean, maintainable code.
 
+**Version:** 2.2.0 (November 2026)
+
 ## Overview
 
 **Important:** Always detect the project's PHP version (`composer.json` or `php -v`) before giving advice. Only suggest features available in the detected version.

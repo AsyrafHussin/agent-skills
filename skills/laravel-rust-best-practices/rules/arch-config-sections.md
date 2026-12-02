@@ -61,4 +61,4 @@ In a test, set the value with an app factory: `app::testing::configure().with_en
 - **Fail fast**: a missing or invalid setting stops the deploy, not a customer's request
 - **One source of truth**: every setting has a name, a type and a default in one struct, and tests can change it
 
-Reference: `<docs>/configuration.md` (Your own configuration sections, Required variables, Configuration in tests) · `<docs>/testing.md` · Internal: `arch-container-services`
+Reference: `<docs>/configuration.md` (Your own configuration sections, Reading environment variables, Configuration in tests) · `<docs>/testing.md` · Internal: `arch-container-services`

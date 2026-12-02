@@ -22,7 +22,7 @@ export default function ProductList({ products }) {
 
   return (
     <div>
-      {products.map(product => (
+      {products.data.map(product => (
         <ProductCard key={product.id} product={product} />
       ))}
     </div>
@@ -50,9 +50,11 @@ function Pagination({ links }) {
 ```tsx
 // Preserve scroll position when filtering/sorting
 import { Link, router } from '@inertiajs/react';
+import type { PaginationLink } from '@/types';
 
 interface ProductListProps {
-  products: Product[];
+  // A paginator serializes its items under `data` and its page links under `links`
+  products: { data: Product[]; links: PaginationLink[] };
   filters: Filters;
 }
 
@@ -72,29 +74,39 @@ export default function ProductList({ products, filters }: ProductListProps) {
         <option value="price">Price</option>
       </select>
 
-      {products.map(product => (
+      {products.data.map(product => (
         <ProductCard key={product.id} product={product} />
       ))}
 
       {/* Preserve scroll for pagination */}
-      <Pagination preserveScroll />
+      <Pagination links={products.links} preserveScroll />
     </div>
   );
 }
 
+// Paginator labels come from the framework ("&laquo; Previous", "2", "..."). Decode
+// the two entities and render text instead of HTML, so a label is never parsed as markup
+const labelText = (label: string) => label.replace('&laquo;', '«').replace('&raquo;', '»');
+
 // Pagination component with scroll preservation
-function Pagination({ links, preserveScroll = false }) {
+function Pagination({ links, preserveScroll = false }: { links: PaginationLink[]; preserveScroll?: boolean }) {
   return (
     <div className="flex gap-2">
-      {links.map((link, index) => (
-        <Link
-          key={index}
-          href={link.url ?? '#'}
-          preserveScroll={preserveScroll}
-          className={link.active ? 'font-bold' : ''}
-          dangerouslySetInnerHTML={{ __html: link.label }}
-        />
-      ))}
+      {links.map((link, index) =>
+        // url is null for a disabled Previous/Next and for "..." gaps: render plain text
+        link.url ? (
+          <Link
+            key={index}
+            href={link.url}
+            preserveScroll={preserveScroll}
+            className={link.active ? 'font-bold' : ''}
+          >
+            {labelText(link.label)}
+          </Link>
+        ) : (
+          <span key={index} className="text-gray-400">{labelText(link.label)}</span>
+        )
+      )}
     </div>
   );
 }

@@ -63,4 +63,4 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
 - **Queries stay fast as tables grow**, without rewriting them
 - **The schema history is reliable**: every environment runs the same migrations in the same order
 
-Reference: `<docs>/migrations.md` (Writing migrations, Forward-only migrations) · `<docs>/schema.md` (Indexes, Foreign keys, Online indexes) · `<docs>/models.md` (first_or_create, Upserts) · Internal: `data-pagination-order`
+Reference: `<docs>/migrations.md` (Migration structure, Changing a migration that has run) · `<docs>/schema.md` (Indexes, Foreign keys, Changing large tables) · `<docs>/models.md` (Finding or creating models, Inserting many rows) · Internal: `data-pagination-order`

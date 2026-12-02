@@ -13,10 +13,10 @@ tags: laravel-rust, rust, background, queues, durability, task, jobs
 
 - **Background is not a queue**: "Background work is not a replacement for a queue. Tasks are not retried on failure and any unfinished work is lost if the process exits unexpectedly. For work that must succeed reliably, such as charging a card or sending a receipt, dispatch a queued job instead"
 - **The same holds for** `dispatch_background` events ("kept only in memory and are not retried"), `mail::send_background` ("will not retry or survive a restart"), `db::after_commit` callbacks and `task::spawn`
-- **Writing background tasks**: "Capture owned values such as IDs with `async move`, and avoid reading the request or session inside the task." Errors the task returns are reported like a handler's ("Laravel reports any errors or panics as it does for handlers"); `task::spawn` errors are not. `task::background(..)` itself returns an error once shutdown has started, so propagate it with `?`
+- **Writing background tasks**: "Capture owned values such as IDs with `async move`, and avoid reading the request or session inside the task since it may outlive the HTTP response." Errors the task returns are reported like a handler's ("Laravel reports any errors or panics as it does for handlers"); `task::spawn` errors are not. `task::background(..)` itself returns a `503` error once shutdown has started: propagate it with `?` when the task is the request's main work, but log it when the task is optional and the request has already queued its real work, so a client does not retry (and queue it twice) over a cache warm
 - **Queued means durable only on a durable driver**: `database`, `redis` or `sqs` with a running worker. `sync` runs the job inline, and `discard` drops it. Inside a transaction the job is pushed after the commit; if that push fails, `db::transaction` returns the error while the data stays committed ("retry dispatching the job rather than rerunning the transaction"), so work that must eventually happen also needs a record you can reconcile
-- **Tests race it**: the request returns before the background work runs, so asserting its side effect right after the request is flaky. Put the work in a named function and test that function, or queue it and assert with `queue::fake()`
-- **Tested on laravel-rust 0.1.4**: right after a request that started a background task, its cache write had not happened yet; it had after a short wait
+- **Tests race it**: the handler does not wait for the background work, which may or may not have run when the response arrives, so asserting its side effect right after the request is flaky. Put the work in a named function and test that function, or queue it and assert with `queue::fake()`
+- **Tested on laravel-rust 0.1.4**: a request returned its response while the background task it started was still held at a gate, before the task's cache write; the write happened only after the gate opened
 
 ## Incorrect
 
@@ -48,7 +48,7 @@ pub struct SendReceipt {
     pub order_id: i64,
 }
 
-#[job(tries = 5)]
+#[job(name = "orders.send-receipt", tries = 5)]
 impl SendReceipt {
     async fn handle(self) -> laravel::Result<()> {
         laravel::cache::put(&format!("receipt:{}", self.order_id), true, 10.minutes()).await
@@ -59,10 +59,13 @@ impl SendReceipt {
 pub async fn store(Params(order_id): Params<i64>) -> laravel::Result<Redirect> {
     SendReceipt { order_id }.dispatch().await?;
 
-    // Best-effort work, such as warming a cache, may stay in the background
-    task::background(async move {
+    // Best-effort work, such as warming a cache, may stay in the background; the receipt is
+    // already queued, so a background task refused during shutdown is logged, not returned
+    if let Err(error) = task::background(async move {
         laravel::cache::put(&format!("recent-order:{order_id}"), true, 1.minutes()).await
-    })?;
+    }) {
+        tracing::warn!(%error, order_id, "skipped warming the recent-order cache");
+    }
 
     Ok(Redirect::back())
 }
@@ -73,4 +76,4 @@ pub async fn store(Params(order_id): Params<i64>) -> laravel::Result<Redirect> {
 - **Important work survives** a deploy or crash, on a durable queue driver with a worker
 - **Failures are retried and recorded** instead of disappearing
 
-Reference: `<docs>/tasks.md` (Background work, Spawning tasks) · `<docs>/queues.md` (Dispatching jobs, Testing) · `<docs>/events.md` (Background events) · `<docs>/mail.md` · Internal: `jobs-payloads-retries-idempotency`, `data-transactions`
+Reference: `<docs>/tasks.md` (Background work, Spawned tasks) · `<docs>/queues.md` (Dispatching jobs, Testing) · `<docs>/events.md` (Background dispatch) · `<docs>/mail.md` · Internal: `jobs-payloads-retries-idempotency`, `data-transactions`

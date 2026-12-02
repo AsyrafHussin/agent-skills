@@ -83,9 +83,11 @@ impl RequestGuard for ApiTokens {
 
 Routes: `route.middleware(Authenticate::via::<ApiTokens>()).group(|route| { route.get("/me", users::me); });` in `src/routes/api.rs`. Issue a token by generating a random string (`laravel::str::random(40)`), showing it once, and storing its hash.
 
+This is a single-token design: one `api_token` column per user, so issuing a new token replaces the old one. Sanctum lets a user hold many tokens, each with a name and abilities, revoked one at a time. To keep that, store the hashes in a token model of your own (`user_id`, `name`, `token`, `abilities`), look the row up by hash in the guard, and return its user. The guard can hand only that user to the request, so nothing checks the token's abilities: without your own check, a token limited to `read` can do everything its user can. Check them in a route middleware (or the handler) that hashes the bearer token again, loads its row, and returns `403` when the row lacks the ability the route needs.
+
 ## Why
 
 - **A leaked database is not a leaked login**: the hash cannot be sent as a bearer token
 - **Explicit**: the guard is a few lines you can read, instead of a package's tables and middleware
 
-Reference: `<docs>/authentication.md` (Request guards) · `<docs>/strings.md` (Random strings) · Internal: `auth-guards-and-login`
+Reference: `<docs>/authentication.md` (Stateless authentication) · `<docs>/strings.md` (Random strings and identifiers) · Internal: `auth-guards-and-login`

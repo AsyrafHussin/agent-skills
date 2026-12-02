@@ -11,7 +11,7 @@ tags: laravel-rust, rust, authorization, policies, scope-bindings, idor
 
 ## Why It Matters
 
-- **Login is not permission**: every input struct must say who may submit it, or the handler does not compile. `#[validate(authenticated)]` satisfies that check, but it "lets any logged-in user submit it". For a record, authorize with a policy: `#[validate(authorize(PostPolicy::update, route("post")))]` on the input, or `user.authorize(PostPolicy::delete, &post).await?` in the handler
+- **Login is not permission**: every input struct a handler validates (with `Valid<T>` or `request.validate()`) must say who may submit it, or the handler does not compile (a struct nested inside it does not need its own declaration). `#[validate(authenticated)]` satisfies that check, but it "lets any logged-in user submit it". For a record, authorize with a policy: `#[validate(authorize(PostPolicy::update, route("post")))]` on the input, or `user.authorize(PostPolicy::delete, &post).await?` in the handler
 - **Nested routes bind the child on its own**: "When the child parameter binds by primary key (as in `/users/{user}/posts/{post}`), Laravel binds it independently by default." Add `scope_bindings()` so the post must belong to the user (a child bound by a custom key such as `{post:slug}` is scoped automatically). Scoping checks the URL, not the caller: still authorize the caller against the parent or the post
 - **Hide other tenants' records**: return `Access::deny_as_not_found()` from the policy to answer `404` instead of `403`
 - **A hidden button is not protection**: "the handler for the action must still call `authorize`"
@@ -88,4 +88,4 @@ For a nested `resource!`, call `resource!(users::posts).scope_bindings();`. A po
 
 For a full security review of a Laravel for Rust app, use the `laravel-rust-audit` skill.
 
-Reference: `<docs>/authorization.md` (Policies, Authorizing input, Hiding records) · `<docs>/validation.md` (Who may submit) · `<docs>/models.md` (Scoping nested bindings) · Internal: `arch-resource-handlers`, `http-input-structs`
+Reference: `<docs>/authorization.md` (Writing policies, Policy responses, Authorizing a form) · `<docs>/validation.md` (Authorizing the request, Nested objects) · `<docs>/models.md` (Nested models) · Internal: `arch-resource-handlers`, `http-input-structs`

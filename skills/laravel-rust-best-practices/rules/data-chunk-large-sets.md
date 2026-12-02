@@ -70,4 +70,4 @@ pub async fn publish_all_drafts() -> laravel::Result<u64> {
 - **Flat memory** whatever the table size
 - **No rows skipped by the loop's own changes**: paging by id is not thrown off when the loop updates the column it filters on. It is not a lock: if another worker may process the same rows, claim them with a conditional update
 
-Reference: `<docs>/models.md` (Chunking and streaming) · `<docs>/queries.md` (Chunking) · `<docs>/database.md` (Streaming raw results) · Internal: `jobs-payloads-retries-idempotency`
+Reference: `<docs>/models.md` (Chunking and streaming) · `<docs>/queries.md` (Chunking and streaming) · `<docs>/database.md` (Streaming results) · Internal: `jobs-payloads-retries-idempotency`

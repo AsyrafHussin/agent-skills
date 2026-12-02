@@ -112,18 +112,20 @@ Dashboard.layout = [ArrowLayout]
 
 ### TypeScript Declaration
 
+A function declaration accepts `.layout` without any declaration. To type a `const` page component, export a page type from your own types file (`@inertiajs/react` has no `PageComponent` type to augment).
+
 ```tsx
-// resources/js/types/inertia.d.ts
+// resources/js/types/index.d.ts
 import { ComponentType, ReactNode } from 'react'
 
 type LayoutEntry = ComponentType<any> | [ComponentType<any>, Record<string, unknown>]
 
-declare module '@inertiajs/react' {
-  interface PageComponent {
-    // v3 accepts a render function, a component, a [Layout, props] tuple, or an array of layouts
-    layout?: ((page: ReactNode) => ReactNode) | LayoutEntry | LayoutEntry[]
-  }
+export type PageComponent<P = {}> = ((props: P) => ReactNode) & {
+  // v3 accepts a render function, a component, a [Layout, props] tuple, or an array of layouts
+  layout?: ((page: ReactNode) => ReactNode) | LayoutEntry | LayoutEntry[]
 }
+
+// Usage: const Dashboard: PageComponent<Props> = (props) => ...; Dashboard.layout = [AppLayout]
 ```
 
 ### Default Layout in app.tsx

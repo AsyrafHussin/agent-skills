@@ -43,7 +43,7 @@ export default DashboardWithLayout;
 // resources/js/Pages/Dashboard.tsx
 import { Head } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { PageProps } from '@/types';
+import type { PageProps } from '@/types';
 
 export default function Dashboard({ auth }: PageProps) {
   return (
@@ -62,19 +62,26 @@ Dashboard.layout = (page: React.ReactNode) => (
   <AuthenticatedLayout children={page} />
 );
 
-// For TypeScript, extend the function type
+// TypeScript accepts `.layout` on a function declaration as is. For a `const`
+// page component, export a page type from your own types file (the same type
+// as in layout-persistent)
 // resources/js/types/index.d.ts
-import { ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 
-declare module '@inertiajs/react' {
-  interface PageComponent<P = {}> {
-    (props: P): ReactNode;
-    layout?: (page: ReactNode) => ReactNode;
-  }
-}
+type LayoutEntry = ComponentType<any> | [ComponentType<any>, Record<string, unknown>];
 
+export type PageComponent<P = {}> = ((props: P) => ReactNode) & {
+  // v3 accepts a render function, a component, a [Layout, props] tuple, or an array of layouts
+  layout?: ((page: ReactNode) => ReactNode) | LayoutEntry | LayoutEntry[];
+};
+```
+
+```tsx
 // Alternative: Typed page component
-import { PageComponent } from '@/types';
+import { Head } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import type { PageComponent, PageProps } from '@/types';
 
 const Dashboard: PageComponent<PageProps> = ({ auth }) => {
   return (
@@ -85,7 +92,8 @@ const Dashboard: PageComponent<PageProps> = ({ auth }) => {
   );
 };
 
-Dashboard.layout = (page) => <AuthenticatedLayout children={page} />;
+// Annotate `page`: the union type of `.layout` gives it no contextual type
+Dashboard.layout = (page: ReactNode) => <AuthenticatedLayout children={page} />;
 
 export default Dashboard;
 ```

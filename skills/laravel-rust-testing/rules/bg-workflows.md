@@ -54,4 +54,4 @@ async fn checkout_completes_after_three_days(app: Application) {
 - **The test proves where the run ended**, not just that something happened
 - **Stubs are verified**, so no real side effects slip into the test
 
-Reference: `<docs>/workflows.md` (Testing workflows, Retries) · Internal: `time-travel`
+Reference: `<docs>/workflows.md` (Running a workflow in a test, Retries and timeouts) · Internal: `time-travel`

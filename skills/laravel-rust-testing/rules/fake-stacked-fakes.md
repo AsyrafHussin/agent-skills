@@ -77,4 +77,4 @@ async fn placing_an_order_queues_the_receipt(app: Application) {
 - **Negative assertions mean what they say**, because no other fake intercepted the work
 - **Each test names one layer**, so a failure points at it
 
-Reference: `<docs>/events.md` (Testing) · `<docs>/notifications.md` (Testing) · `<docs>/mail.md` (Testing) · `<docs>/queues.md` (Testing) · Internal: `fake-bind-before-use`, `fake-mail-sent-vs-queued`
+Reference: `<docs>/events.md` (Testing events) · `<docs>/notifications.md` (Testing) · `<docs>/mail.md` (Testing) · `<docs>/queues.md` (Testing) · Internal: `fake-bind-before-use`, `fake-mail-sent-vs-queued`

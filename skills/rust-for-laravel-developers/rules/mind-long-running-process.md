@@ -63,7 +63,7 @@ impl Cart {
 }
 ```
 
-In a Laravel for Rust app, load the cart from the session or the database at the start of the request, and save it at the end.
+In a Laravel for Rust app, keep the cart in the database or the session, not in the process. Two requests for the same cart can run at the same time, and Laravel for Rust reads the session when a request starts and writes all of it back when the request ends, so a cart loaded at the start and saved at the end can overwrite an item the other request added. Store each item as its own row (one insert per add), or change the cart in one atomic database update.
 
 ## Why
 

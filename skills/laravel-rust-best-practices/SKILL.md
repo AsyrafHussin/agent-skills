@@ -4,7 +4,7 @@ description: Best practices for apps built with Laravel for Rust (the laravel-ru
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.0.1"
+  version: "1.0.2"
   laravelRustVersion: "0.1.x (tested 0.1.4)"
   rustVersion: "1.99+"
 ---
@@ -13,7 +13,7 @@ metadata:
 
 Best practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.1.x). Contains 30 rules across 7 categories. Every Rust example compiles against `laravel-rust` 0.1.4, and each "Tested on laravel-rust 0.1.4" note records what a test on that version showed.
 
-**Version 1.0.1 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh`, which needs `cargo` on `PATH`; otherwise the docs are in `~/.cargo/registry/src/*/laravel-rust-<version>/docs`).
+**Version 1.0.2 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh`, which needs `cargo`, `rustc`, `awk` and `python3` on `PATH`; otherwise the docs are in `~/.cargo/registry/src/*/laravel-rust-<version>/docs`).
 
 ## When to Apply
 
@@ -71,7 +71,7 @@ A new app ships seven skills in `.agents/skills/` (writing, testing, database, v
 - `http-partial-updates` - `Sometimes<T>` so a PATCH does not clear omitted columns
 - `http-errors-with-status` - `#[derive(Status)]` for expected errors; `500` only for failures
 - `http-responses-send-only-needed` - Response structs, not whole models, in props and JSON
-- `http-middleware-placement` - Middleware that needs the user or session in the `web` group, not global
+- `http-middleware-placement` - Middleware that needs the user or session on routes or in the `web` group, not global; guards on route groups
 
 ### 5. Runtime (HIGH)
 
@@ -96,7 +96,7 @@ A new app ships seven skills in `.agents/skills/` (writing, testing, database, v
 
 ## Reviewing Laravel for Rust Code
 
-1. **Build and lint**: `cargo build`, `cargo clippy --all-targets`, and `cargo test` where the environment allows. The compiler already rejects input structs without a who-may-submit declaration, extractors in the wrong order, required columns missing from `create!`, and calls into a driver module whose feature is off (but not a configured driver whose feature is off: see `ops-cargo-features-and-drivers`)
+1. **Build and lint**: `cargo build`, `cargo clippy --all-targets`, and `cargo test` where the environment allows. The compiler already rejects input structs that a handler validates (`Valid<T>`, `request.validate()`) without a who-may-submit declaration, extractors in the wrong order, required columns missing from `create!`, and calls into a driver module whose feature is off (but not a configured driver whose feature is off: see `ops-cargo-features-and-drivers`)
 2. **Search for these patterns.** A match is a place to read, not a finding
 
 | Search for | What to confirm | Rule |
@@ -116,7 +116,7 @@ A new app ships seven skills in `.agents/skills/` (writing, testing, database, v
 | `request.parse` on structs with `#[validate]`; Axum `Form`, `Json` or `Query` extractors | `Valid<T>`, `Query<T>` or `request.validate()` | `http-input-structs` |
 | `thiserror::Error` types without `Status`; `Error::msg`; `.unwrap()` on input | A status for expected outcomes | `http-errors-with-status` |
 | A model, a `Vec` of models or a paginator of models in `props!`, `Json` or shared props (including relationships loaded with `with`) | A response struct | `http-responses-send-only-needed` |
-| `middleware.append(..)` in `src/app.rs` for middleware that reads the user or session | The `web` group or route middleware | `http-middleware-placement` |
+| `middleware.append(..)` in `src/app.rs` for middleware that reads the user or session | Route middleware, or the `web` group for middleware that does not turn guests away | `http-middleware-placement` |
 | `pub async fn` in a handler module that is not one of the seven action names; `Redirect::to(format!(..))`; `resource!(folder::module)` | A sub-resource; `redirect!`; a prefix group | `arch-resource-handlers` |
 | `std::env::var` | A `Section` | `arch-config-sections` |
 | Fields with `Mutex<Option<..>>` or user data in `#[singleton]` types; `Arc<T>` registered | Shared-only state; `T` registered | `arch-container-services` |
@@ -126,7 +126,7 @@ A new app ships seven skills in `.agents/skills/` (writing, testing, database, v
 | `client::` calls without `ensure_successful` or `.timeout(`; `.retry(` on a non-idempotent call | Error statuses handled; bounded time; retries only when idempotent | `run-http-client` |
 | `SystemTime::now`, `ZonedDateTime::now`; `is_today` on a stored timestamp | `laravel::now()`; the user's timezone for dates | `run-time-and-clock` |
 | `#[job]` without `tries`; `handle` with side effects; no `name` | Retries; idempotency (a conditional update or a key); stable name | `jobs-payloads-retries-idempotency` |
-| `schedule.call(async ..` closures; `without_overlapping`, `on_one_runner`; the scheduler's cache store | Named functions; `name(..)`; a shared cache store; bounded work | `jobs-thin-schedule` |
+| `schedule.call(async ..` closures; `without_overlapping`, `on_one_runner`; the scheduler's cache store | Named functions; `name(..)`; a shared cache store; `on_one_runner()` on each task when several servers run the scheduler; bounded work | `jobs-thin-schedule` |
 | `#[listener]` that sends mail or calls APIs; `events.listen` for a `#[listener]` function | `queued`; registered once | `jobs-events-and-listeners` |
 | `tracing::*!("{}", ..)` with secrets; `#[tracing::instrument]` without `skip_all` | Structured fields, no secrets | `ops-logging-and-tracing` |
 | Production `CACHE_STORE`, `QUEUE_CONNECTION`, `MAIL_MAILER`, `FILESYSTEM_DISK`, `DB_CONNECTION` | A matching `laravel-rust` Cargo feature for each | `ops-cargo-features-and-drivers` |

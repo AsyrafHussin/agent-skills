@@ -75,4 +75,4 @@ pub async fn prices(skus: Vec<String>) -> laravel::Result<Vec<serde_json::Value>
 - **Faster pages** for free when the work is independent
 - **Context kept**: logs, tracing, config and the container work inside the concurrent tasks
 
-Reference: `<docs>/tasks.md` (Running work concurrently, Mapping over items) · `<docs>/context.md` · `<docs>/database.md` (Transactions) · Internal: `run-blocking-work`, `run-background-vs-queue`
+Reference: `<docs>/tasks.md` (Running operations concurrently, Limiting concurrency) · `<docs>/context.md` · `<docs>/database.md` (Transactions) · Internal: `run-blocking-work`, `run-background-vs-queue`

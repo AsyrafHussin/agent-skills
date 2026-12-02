@@ -36,7 +36,7 @@ Laravel's docs: "In general, collections are immutable, meaning every Collection
 | `map`, `filter`, `reject` | `map`, `filter`, `filter(\|x\| !..)` |
 | `filter()` with no callback (drops `null`, `''`, `'0'`, `0`, `[]`) | No equivalent: Rust has no truthiness. Say which values to drop: `filter(\|s\| !s.is_empty())`, `flatten()` for `Option` items |
 | `pluck('name')` | `map(\|u\| u.name.clone())` |
-| `first(fn)`, `firstWhere` | `find(\|x\| ..)` (returns `Option`) |
+| `first(fn)`, `firstWhere` | `find(\|x\| ..)` (returns `Option`). `firstWhere('id', '1')` compares loosely, so it also matches `'01'`; Rust's `==` is strict, so normalise the values if the PHP code relied on that |
 | `contains(fn)`, `every(fn)` | `any`, `all` |
 | `sum`, `count`, `isEmpty` | `sum::<i64>()`, `count()`; `is_empty()` on the `Vec` or slice, `next().is_none()` on an iterator |
 | `reduce` | `fold(init, \|acc, x\| ..)` |

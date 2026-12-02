@@ -56,7 +56,7 @@ use crate::models::User;
 pub async fn show(Params(id): Params<i64>) -> laravel::Result<Json<User>> {
     let user = User::find_or_fail(id).await?;
 
-    if user.email.ends_with("@banned.example") {
+    if user.banned {
         let _ = laravel::abort(404);
     }
 
@@ -64,24 +64,32 @@ pub async fn show(Params(id): Params<i64>) -> laravel::Result<Json<User>> {
 }
 ```
 
-Tested on laravel-rust 0.1.4: the banned user's page returned `200`.
+Tested on laravel-rust 0.1.4: the banned user's page returned `200`; with the version below it returned `404`.
 
 ## Correct
 
 ```rust
 use laravel::prelude::*;
+use serde::Serialize;
 
 use crate::models::User;
 
 // ✅ abort! returns from the handler, like PHP's abort()
-pub async fn show(Params(id): Params<i64>) -> laravel::Result<Json<User>> {
+pub async fn show(Params(id): Params<i64>) -> laravel::Result<Json<PublicUser>> {
     let user = User::find_or_fail(id).await?;
 
-    if user.email.ends_with("@banned.example") {
+    if user.banned {
         laravel::abort!(404);
     }
 
-    Ok(Json(user))
+    Ok(Json(PublicUser { id: user.id, name: user.name }))
+}
+
+// ✅ Only the fields this endpoint shows; Json(user) would send every column without #[serde(skip)], email included
+#[derive(Serialize)]
+pub struct PublicUser {
+    pub id: i64,
+    pub name: String,
 }
 ```
 

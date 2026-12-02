@@ -13,7 +13,7 @@ tags: laravel-rust, testing, http-client, fakes, external-apis
 
 - **Unmatched requests succeed**: with `client::fake()`, "every request receives an empty `200` response", and "Unmatched requests receive an empty `200` by default". A misspelled URL or host still "works"
 - **Strict mode**: `.prevent_stray_requests()` makes any request no pattern matches return an error (the app may still catch it, so assert the response too)
-- **Patterns match anywhere in the URL**: `"api.example.com/*"` also matches `wrong-api.example.com`. Register the full URL, and assert the exact URL sent
+- **Patterns are not anchored at the start of the URL**: the fake puts a `*` in front of every pattern, so `"api.example.com/*"` also matches `wrong-api.example.com`, and even a full-URL pattern matches `https://wrong.example/https://api.example.com/rates/usd`. Register the full URL, and assert the exact URL sent: that assertion, not the pattern, rejects a wrong host
 - **Order**: patterns match "in registration order", so a catch-all registered first answers everything; register specific patterns first
 - **Assert what was sent**: `http.assert_sent(|request| ..)` and `http.assert_sent_count(n)`. Faked requests "still execute client hooks and retry logic, without sleeping between retries", so retries count
 - **Sequences**: `client::sequence().push(503).push(json!(..))` for a failure then a success; an exhausted sequence fails unless `when_empty` sets a fallback
@@ -42,23 +42,24 @@ async fn the_rate_is_fetched(app: Application) {
 use laravel::http::client;
 use laravel::testing::prelude::*;
 
-// ✅ Only the expected API answers, and the test checks what was sent
+// ✅ Unmatched requests fail, the exact rate comes back, and the exact URL and method were sent
 #[laravel::test]
 async fn the_rate_is_fetched(app: Application) {
     let http = client::fake()
         .with("https://api.example.com/rates/usd", json!({ "rate": 1.08 }))
         .prevent_stray_requests();
 
-    app.get("/rates/usd").await.assert_ok().assert_see("1.08");
+    app.get("/rates/usd").await.assert_ok().assert_exact_json(json!({ "rate": 1.08 }));
 
-    http.assert_sent(|request| request.url() == "https://api.example.com/rates/usd");
+    http.assert_sent(|request| request.method() == "GET" && request.url() == "https://api.example.com/rates/usd");
     http.assert_sent_count(1);
 }
 ```
 
 ## Why
 
-- **Wrong URLs show up**, as an error and in the sent-request assertion, instead of passing on an empty 200
+- **Wrong URLs show up** instead of passing on an empty 200: strict mode turns an unmatched URL into an error, and the exact URL assertion catches one a pattern still matched
+- **A wrong value fails**: `assert_exact_json` rejects `11.08` where `assert_see("1.08")` would accept it
 - **The test documents the integration**: which endpoint, how many calls
 
-Reference: `<docs>/http-client.md` (Testing, Preventing stray requests, Sequences) · Internal: `fake-bind-before-use`
+Reference: `<docs>/http-client.md` (Testing, Stray requests, Response sequences) · Internal: `fake-bind-before-use`

@@ -2,9 +2,9 @@
 
 The agent writes Rust for Laravel and PHP developers, reviews existing Rust for PHP habits, and explains Rust errors in PHP terms. Each rule covers one PHP habit: what changes in Rust, what the habit does there (a compiler error, a panic, a wrong value or needless work), and the idiomatic version. 25 rules across 9 categories.
 
-**Version:** 1.1.2 (December 2026)
+**Version:** 1.1.3 (December 2026)
 
-**Targets:** Rust 1.85+ (edition 2024); every Rust code block compiles with rustc 1.100, and the PHP and Laravel examples were checked on PHP 8.4 and Laravel 13
+**Targets:** Rust 1.85+ (edition 2024) for the language examples, Rust 1.99+ for a Laravel for Rust 0.1.4 app; every Rust code block compiles with rustc 1.100, and the PHP and Laravel examples were checked on PHP 8.4 and Laravel 13
 
 ## Overview
 

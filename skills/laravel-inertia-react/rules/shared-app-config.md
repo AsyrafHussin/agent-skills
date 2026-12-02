@@ -75,6 +75,8 @@ class HandleInertiaRequests extends Middleware
 */
 
 // resources/js/types/index.d.ts
+import type { PageProps as InertiaPageProps } from '@inertiajs/core';
+
 export interface AppConfig {
   name: string;
   url: string;
@@ -100,7 +102,8 @@ export interface Features {
   api_access: boolean;
 }
 
-export interface PageProps {
+// Extend Inertia's base type: usePage<T>() requires T to satisfy it
+export interface PageProps extends InertiaPageProps {
   auth: { user: User | null };
   flash: FlashMessages;
   app: AppConfig;

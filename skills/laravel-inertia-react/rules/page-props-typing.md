@@ -37,6 +37,8 @@ export default function Users({
 
 ```tsx
 // resources/js/types/index.d.ts
+import type { PageProps as InertiaPageProps } from '@inertiajs/core';
+
 export interface User {
   id: number;
   name: string;
@@ -46,26 +48,34 @@ export interface User {
   updated_at: string;
 }
 
-export interface PaginatedData<T> {
-  data: T[];
-  links: {
-    first: string;
-    last: string;
-    prev: string | null;
-    next: string | null;
-  };
-  meta: {
-    current_page: number;
-    from: number;
-    last_page: number;
-    path: string;
-    per_page: number;
-    to: number;
-    total: number;
-  };
+export interface PaginationLink {
+  url: string | null; // null for a disabled Previous/Next and for "..." gaps
+  label: string;
+  page?: number | null; // target page; null for a disabled Previous/Next, absent on "..." gaps
+  active: boolean;
 }
 
-export interface PageProps {
+// What a paginator from ->paginate() sends: everything at the top level, with
+// `links` as an array. (An API resource collection instead nests the counts under
+// `meta` and the first/last/prev/next URLs under `links`: type that separately.)
+export interface PaginatedData<T> {
+  data: T[];
+  links: PaginationLink[];
+  current_page: number;
+  from: number | null;
+  last_page: number;
+  path: string;
+  per_page: number;
+  to: number | null;
+  total: number;
+  first_page_url: string;
+  last_page_url: string;
+  next_page_url: string | null;
+  prev_page_url: string | null;
+}
+
+// Extend Inertia's base type: usePage<T>() requires T to satisfy it
+export interface PageProps extends InertiaPageProps {
   auth: {
     user: User;
   };
@@ -99,7 +109,7 @@ interface UsersIndexProps extends PageProps {
 export default function Index({ auth, users, filters, roles }: UsersIndexProps) {
   return (
     <div>
-      <h1>Users ({users.meta.total})</h1>
+      <h1>Users ({users.total})</h1>
       {users.data.map((user) => (
         <UserCard key={user.id} user={user} />
       ))}

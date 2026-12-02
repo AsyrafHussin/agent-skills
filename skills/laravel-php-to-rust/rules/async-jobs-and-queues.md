@@ -35,10 +35,10 @@ Bus::chain([new A, new B])->dispatch();
 
 - **A struct and an impl**: `#[derive(Queueable)] pub struct ProcessPodcast { .. }` and `#[job(queue = "podcasts", tries = 3, backoff = [10.seconds(), 1.minutes()], timeout = 2.minutes())] impl ProcessPodcast { async fn handle(self) -> laravel::Result<()> }`. `failed` is `async fn failed(self, error: &laravel::Error) -> laravel::Result<()>`
 - **Dispatch**: `ProcessPodcast { podcast }.dispatch().await?`, with `.on_queue(..)`, `.delay(..)`, `.dispatch_sync()`. Chains and batches: `queue::chain((a, b))`, `queue::batch([..])`; their callbacks are `Queueable` structs, not closures
-- **Deleted models drop the job quietly**: "If a model's row no longer exists when the job runs, the worker deletes the job without running it." Opt out with `fail_when_missing_models`
+- **Deleted models drop the job quietly**: "If a model's row no longer exists when the job runs, the worker deletes the job without running it." It is logged at `info` level and reported as `MissingModels` on `JobProcessed`, but nothing reaches `failed_jobs`. Opt out with `fail_when_missing_models`
 - **Renaming breaks queued jobs**: the payload stores the type path, so "If you rename or move the struct, jobs already sitting on the queue will fail to resolve". Pin it with `#[job(name = "..")]`
-- **Transactions**: jobs dispatched inside `db::transaction` wait for the commit "and discards it if the transaction rolls back"
-- **Timeouts cancel only at `.await`**: blocking code keeps running; move it to `task::spawn_blocking`
+- **Transactions**: jobs dispatched inside `db::transaction` wait for the commit "and discards it if the transaction rolls back". `dispatch_sync` is the exception: "it executes immediately even inside an open database transaction"
+- **Timeouts cancel only at `.await`**: blocking code keeps running and stalls the worker; move it to `task::spawn_blocking`. That frees the worker, but it does not stop the work: "Once a blocking closure starts running, it cannot be cancelled mid-flight", so after a timeout it keeps running, and a retry of the job, if it has tries left, can start while it does. Give the blocking call its own deadline, or make its side effects safe to repeat
 - **No Horizon**: run `laravel queue:work --queue=high,default --concurrency=4` under systemd or Supervisor, and restart workers on every deploy ("workers keep running the binary they started with")
 - **No `ShouldBeUnique`**: PHP takes the lock at dispatch, so a duplicate is never queued. The closest options behave differently: `#[job(debounce_for = ..)]` keeps the **latest** dispatch and drops earlier ones; a workflow's `.unique(key)` rejects a second start while a run holds the key ("`start` returns the existing run instead of creating a new one"), which is the PHP behaviour; and a job middleware around `cache::lock` takes the lock only when the job **runs**, so it stops overlapping runs (`WithoutOverlapping`) but both jobs are still queued and both run
 - **No `afterResponse`**: `task::background(..)` "starts immediately while your handler returns its response", so it may run before the response is sent, and it is not durable or retried. Dispatch a job when the work must survive a crash
@@ -50,7 +50,7 @@ use laravel::queue::{Queueable, job};
 
 use crate::models::Post;
 
-// ❌ Ported from PHP: holding the model. If the post is deleted first, the job is dropped without a trace
+// ❌ Ported from PHP: holding the model. If the post is deleted first, the job is dropped: an info log line, no failed job
 #[derive(Queueable)]
 pub struct NotifySubscribers {
     pub post: Post,

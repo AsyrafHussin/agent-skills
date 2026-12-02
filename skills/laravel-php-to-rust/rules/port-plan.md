@@ -48,7 +48,11 @@ async fn the_post_page_shows_the_post(app: Application) -> laravel::Result<()> {
     app.get(format!("/posts/{}", post.id))
         .acting_as(&user)
         .await
-        .assert_ok();
+        .assert_ok()
+        .assert_inertia()
+        .component("Posts/Show")
+        .equals("post.id", post.id)
+        .equals("post.title", &post.title);
 
     Ok(())
 }

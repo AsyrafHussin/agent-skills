@@ -88,4 +88,4 @@ pub async fn title_of(Params(id): Params<i64>) -> laravel::Result<String> {
 
 For a security review of raw SQL across an app, use the `laravel-rust-audit` skill.
 
-Reference: `<docs>/database.md` (Running queries) · `<docs>/queries.md` (Select statements, Ordering, Raw expressions) · `<docs>/models.md` (Typed columns) · Internal: `data-pagination-order`
+Reference: `<docs>/database.md` (Running queries) · `<docs>/queries.md` (Select statements, Ordering, grouping, limit, and offset, Raw expressions) · `<docs>/models.md` (Filtering with typed columns) · Internal: `data-pagination-order`

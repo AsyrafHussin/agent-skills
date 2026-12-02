@@ -54,13 +54,14 @@ const submit = (e) => {
 interface InputErrorProps {
   message?: string;
   className?: string;
+  id?: string; // matched by the input's aria-describedby
 }
 
-export default function InputError({ message, className = '' }: InputErrorProps) {
+export default function InputError({ message, className = '', id }: InputErrorProps) {
   if (!message) return null;
 
   return (
-    <p className={`text-sm text-red-600 ${className}`}>
+    <p id={id} className={`text-sm text-red-600 ${className}`}>
       {message}
     </p>
   );
