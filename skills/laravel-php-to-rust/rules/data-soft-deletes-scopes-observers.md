@@ -1,0 +1,110 @@
+---
+title: Replace Soft Deletes, Global Scopes and Observers Explicitly
+impact: HIGH
+impactDescription: Stops deleted or out-of-scope rows from reappearing when the PHP trait or scope is not ported
+tags: laravel-rust, laravel-php, porting, soft-deletes, global-scopes, observers, events
+---
+
+## Replace Soft Deletes, Global Scopes and Observers Explicitly
+
+**Impact: HIGH (Stops deleted or out-of-scope rows from reappearing when the PHP trait or scope is not ported)**
+
+## In Laravel PHP
+
+```php
+#[ObservedBy(PostObserver::class)]
+class Post extends Model
+{
+    use SoftDeletes;
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope('published', fn ($q) => $q->whereNotNull('published_at'));
+    }
+}
+
+class PostObserver
+{
+    public function created(Post $post): void { /* ... */ }
+}
+
+$post->delete();          // sets deleted_at
+Post::all();               // hides trashed and unpublished posts
+```
+
+## What Changes
+
+- **No soft deletes**: there is a `soft_deletes()` schema column, but no model trait, no `withTrashed`, and `post.delete()` removes the row. Port it as a `deleted_at` field, a scope function, and an `update!` that sets the timestamp
+- **No global scopes**: every query that PHP filtered automatically must call the scope explicitly. Filtered relationships (`#[has_many(filter = ..)]`) can carry a condition on a relationship
+- **No observer classes**: use listeners on model events: `#[listener] async fn ..(event: Event<Created<Post>>)`, with `Created`, `Updated` and `Deleted` from `laravel::model`. They wait for the transaction to commit. For changes before a write, use hooks (`#[model(hooks)]`)
+- **Bulk writes fire no events**: query-level updates and deletes skip hooks and listeners
+
+## Incorrect
+
+```rust
+use laravel::prelude::*;
+
+use crate::models::{Post, PostPolicy, User};
+
+// ❌ PHP's $post->delete() was a soft delete; here the row is gone for good
+pub async fn destroy(Authenticated(user): Authenticated<User>, post: Post) -> laravel::Result<Redirect> {
+    user.authorize(PostPolicy::delete, &post).await?;
+
+    post.delete().await?;
+
+    Ok(Redirect::to("/"))
+}
+
+// ❌ No global scope: this now lists unpublished and trashed posts too
+pub async fn index() -> laravel::Result<Json<Vec<Post>>> {
+    Ok(Json(Post::query().get().await?))
+}
+```
+
+Tested on laravel-rust 0.1.4: the row was deleted, and the list returned the trashed post.
+
+## Correct
+
+```rust
+use laravel::db;
+use laravel::event::{Event, listener};
+use laravel::model::{Created, update};
+use laravel::prelude::*;
+
+use crate::models::{Post, PostPolicy, User};
+
+// ✅ Soft delete: set deleted_at
+pub async fn destroy(Authenticated(user): Authenticated<User>, mut post: Post) -> laravel::Result<Redirect> {
+    user.authorize(PostPolicy::delete, &post).await?;
+
+    update!(post { deleted_at: laravel::now() }).await?;
+
+    Ok(Redirect::to("/"))
+}
+
+// ✅ The old global scopes, applied explicitly
+pub fn visible() -> db::Condition {
+    Post::published_at.is_not_null() & Post::deleted_at.is_null()
+}
+
+pub async fn index() -> laravel::Result<Json<Vec<Post>>> {
+    Ok(Json(Post::query().filter(visible()).get().await?))
+}
+
+// ✅ PostObserver::created becomes a listener
+#[listener]
+pub async fn post_created(event: Event<Created<Post>>) -> laravel::Result<()> {
+    tracing::info!(post.id = event.model.id, "post created");
+
+    Ok(())
+}
+```
+
+Route model binding does not apply the scope either: a handler that takes `post: Post` loads a trashed post (tested: `200`). Check `post.deleted_at` there, or bind by ID and query with the scope.
+
+## Why
+
+- **Nothing filters silently**: every place that used to rely on the trait or global scope now names the condition, so a search for `visible()` shows them all
+- **Listeners are the observer**: they run after the write commits, like `ShouldHandleEventsAfterCommit` observers in PHP
+
+Reference: `<docs>/schema.md` · `<docs>/models.md` (Query scopes, Hooks, Events) · `<docs>/model-relationships.md` (Filtered relationships) · Internal: `data-queries`, `async-events-and-scheduling`
