@@ -1,10 +1,10 @@
 ---
 name: rust-for-laravel-developers
-description: Write Rust for Laravel and PHP developers, review existing Rust for PHP habits, and explain Rust errors in PHP terms, in Laravel for Rust or any other Rust project. Use when writing Rust for a PHP developer, reviewing Rust for PHP habits (truthy checks, default arguments, copied arrays, null and ??, throw/try-catch, associative arrays, strlen and substr, (int) casts, inheritance, __toString, Collection chains, use() closures, static state, Composer and PSR-4), or explaining an ownership, borrow, lifetime, Option, Result, iterator or async error in PHP terms. Maps each PHP behaviour to Rust and shows what the PHP habit does there: a compiler error, a panic, a wrong value or needless work. Every Rust code block compiles with rustc 1.100 (edition 2024); the PHP and Laravel examples were checked on PHP 8.4 and Laravel 13. For porting Laravel framework code use laravel-php-to-rust; for auditing a Laravel for Rust app use laravel-rust-audit.
+description: "Write Rust for Laravel and PHP developers, review existing Rust for PHP habits, and explain Rust errors in PHP terms, in Laravel for Rust or any other Rust project. Use when writing Rust for a PHP developer, reviewing Rust for PHP habits (truthy checks, default arguments, copied arrays, null and ??, throw/try-catch, associative arrays, strlen and substr, (int) casts, inheritance, __toString, Collection chains, use() closures, static state, Composer and PSR-4), or explaining an ownership, borrow, lifetime, Option, Result, iterator or async error in PHP terms. Maps each PHP behaviour to Rust and shows what the PHP habit does there: a compiler error, a panic, a wrong value or needless work. Every Rust code block compiles with rustc 1.100 (edition 2024); the PHP and Laravel examples were checked on PHP 8.4 and Laravel 13. For porting Laravel framework code use laravel-php-to-rust; for auditing a Laravel for Rust app use laravel-rust-audit."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.1.3"
+  version: "1.1.4"
   rustVersion: "1.85+ (edition 2024; tested 1.100)"
   phpVersion: "8.3+ (tested 8.4)"
 ---
