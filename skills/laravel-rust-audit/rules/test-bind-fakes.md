@@ -61,6 +61,6 @@ async fn invoices_are_queued(_app: Application) -> laravel::Result<()> {
 ## Why
 
 - **The fake intercepts**: The job is recorded, not run, and the test asserts it
-- **Same for every fake**: `mail::fake()`, `notification::fake()`, `event::fake()`, `client::fake()`, `storage::fake(..)` and the rest all return guards. Bind each one, even when the test does not assert on it (`let _mail = mail::fake();`)
+- **Same for the other fakes**: `mail::fake()`, `notification::fake()`, `event::fake()`, `client::fake()` and `workflow::fake()` all return guards. Bind each one, even when the test does not assert on it (`let _mail = mail::fake();`). Two differ: `storage::fake(..)?` stays active for the test even if its handle is dropped (call it before anything uses the disk), and `feature::fake(flag, value)` returns nothing
 
 Reference: `<docs>/testing.md` (Fakes) · `<docs>/queues.md` (Testing) · Internal: `test-deterministic`

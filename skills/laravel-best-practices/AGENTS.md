@@ -1,12 +1,12 @@
 # Laravel 13 Best Practices - Complete Guide
 
-**Version:** 2.2.2
+**Version:** 2.2.3
 **Laravel Version:** 13.x (tested 13.43+)
 **PHP Version:** 8.3+
 **Organization:** Laravel Community
 **Date:** December 2026
 
-**Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), this skill does not apply: it assumes a Laravel PHP backend. Use the agent skills the app ships in `.agents/skills/` and the version-matched docs bundled with the crate.
+**Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), this skill does not apply: it assumes a Laravel PHP backend. Use the agent skills the app ships in `.agents/skills/`, `laravel-rust-best-practices` from this repo, and the version-matched docs bundled with the crate.
 
 ## Overview
 
