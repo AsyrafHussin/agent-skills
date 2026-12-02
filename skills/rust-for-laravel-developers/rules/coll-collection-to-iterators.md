@@ -43,7 +43,7 @@ Laravel's docs: "In general, collections are immutable, meaning every Collection
 | `flatMap`, `chunk(3)` | `flat_map` (for list results), `slice.chunks(3)` |
 | `each` | a `for` loop (allows `break` and `?`) |
 | `implode(', ')` | `collect::<Vec<_>>().join(", ")` |
-| `keyBy('id')` | `map(\|u\| (u.id, u)).collect::<HashMap<_, _>>()` (last duplicate wins, as in Laravel; the map's order is unspecified, so use a `BTreeMap` when order matters) |
+| `keyBy('id')` | `map(\|u\| (u.id, u)).collect::<HashMap<_, _>>()` (last duplicate wins, as in Laravel, but Laravel keeps the first-seen key order and a `HashMap`'s order is unspecified: use the `indexmap` crate for that order, or a `BTreeMap` for sorted keys) |
 | `partition` | `partition(\|x\| ..)` into two collections |
 
 - **Collecting results**: `.map(|s| s.parse::<i64>()).collect::<Result<Vec<_>, _>>()` returns the first error; `.filter_map(|s| s.parse::<i64>().ok())` skips bad items

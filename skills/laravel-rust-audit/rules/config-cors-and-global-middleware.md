@@ -12,10 +12,10 @@ tags: laravel-rust, audit, configuration, cors, cookies, middleware, host-header
 ## Why It Matters
 
 - **CORS with credentials**: `src/config/cors.rs` decides which origins may call `paths` from the browser. New apps allow any origin with `credentials: false`. Turning `credentials` on while `origins` stays `Allowed::Any` lets any site send the user's cookies and read the response
-- **Global middleware removed in `src/app.rs`**:
-  - `TrustHosts`: "Laravel builds absolute URLs, such as password reset links, from the request's host, so a forged `Host` header could point those links at another site." In production Laravel answers only your `APP_URL` host; removing the check, or a broad `trust_hosts([..])` list, undoes that
+- **Default safety middleware removed or weakened in `src/app.rs`**:
+  - `TrustHosts`: "Laravel builds absolute URLs, such as password reset links, from the request's host, so a forged `Host` header could point those links at another site." In production Laravel answers only the `APP_URL` host and its subdomains; removing the check, or a broad `trust_hosts([..])` list, undoes that
   - `SecurityHeaders`: sets `X-Frame-Options: SAMEORIGIN` and `X-Content-Type-Options: nosniff`. The docs say to remove it only "if your reverse proxy or CDN already manages security headers"
-  - `EncryptCookies::except([..])`: "Visitors can read and modify an unencrypted cookie, so always treat its value as untrusted input"
+  - `EncryptCookies::except([..])` (a `web`-group middleware, replaced with `middleware.replace(..)`): "Visitors can read and modify an unencrypted cookie, so always treat its value as untrusted input"
 - **How to find it**: Read `src/config/cors.rs`. Grep `src/app.rs` for `remove::<`, `replace(`, `trust_hosts`, `EncryptCookies::except` and `SecurityHeaders`. For each excluded cookie, find where its value is read and what it decides
 
 ## Incorrect

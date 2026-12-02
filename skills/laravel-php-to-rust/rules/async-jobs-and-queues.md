@@ -40,7 +40,7 @@ Bus::chain([new A, new B])->dispatch();
 - **Transactions**: jobs dispatched inside `db::transaction` wait for the commit "and discards it if the transaction rolls back"
 - **Timeouts cancel only at `.await`**: blocking code keeps running; move it to `task::spawn_blocking`
 - **No Horizon**: run `laravel queue:work --queue=high,default --concurrency=4` under systemd or Supervisor, and restart workers on every deploy ("workers keep running the binary they started with")
-- **No `ShouldBeUnique`**: the closest options behave differently. `#[job(debounce_for = ..)]` keeps the **latest** dispatch and drops earlier ones, while `ShouldBeUnique` keeps the **first** and rejects duplicates while it holds its lock. A workflow's `.unique(key)` or a job middleware around `cache::lock` keeps the first, as PHP did
+- **No `ShouldBeUnique`**: PHP takes the lock at dispatch, so a duplicate is never queued. The closest options behave differently: `#[job(debounce_for = ..)]` keeps the **latest** dispatch and drops earlier ones; a workflow's `.unique(key)` rejects a second start while a run holds the key ("`start` returns the existing run instead of creating a new one"), which is the PHP behaviour; and a job middleware around `cache::lock` takes the lock only when the job **runs**, so it stops overlapping runs (`WithoutOverlapping`) but both jobs are still queued and both run
 - **No `afterResponse`**: `task::background(..)` "starts immediately while your handler returns its response", so it may run before the response is sent, and it is not durable or retried. Dispatch a job when the work must survive a crash
 
 ## Incorrect

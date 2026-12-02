@@ -4,7 +4,7 @@ description: Write Rust for Laravel and PHP developers, review existing Rust for
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.1.0"
+  version: "1.1.1"
   rustVersion: "1.85+ (edition 2024; tested 1.100)"
   phpVersion: "8.3+ (tested 8.4)"
 ---
@@ -13,7 +13,7 @@ metadata:
 
 Write Rust for Laravel and PHP developers, review existing Rust for PHP habits, and explain Rust in terms of the PHP they already know. Contains 25 rules across 9 categories. Every Rust code block compiles with rustc 1.100 (edition 2024; the examples use `serde`, `thiserror` and `tokio`). The PHP examples were checked on PHP 8.4, and the Collection examples on Laravel 13 (`illuminate/collections` 13.45). Claims that something panics, returns a value or fails to compile were checked with a test or the compiler.
 
-**Version 1.1.0 (December 2026).** This skill is about the language. For the framework (routes, Eloquent, queues, Blade) in Laravel for Rust, use `laravel-php-to-rust`; for auditing a Laravel for Rust app, use `laravel-rust-audit`.
+**Version 1.1.1 (December 2026).** This skill is about the language. For the framework (routes, Eloquent, queues, Blade) in Laravel for Rust, use `laravel-php-to-rust`; for auditing a Laravel for Rust app, use `laravel-rust-audit`.
 
 ## When to Apply
 
@@ -60,7 +60,7 @@ Each rule shows the PHP behaviour (checked on PHP 8.4), what changes in Rust wit
 | A `std::sync` `Mutex` or `RwLock` guard still alive at an `.await` (not `tokio::sync::Mutex::lock().await`) | A std guard held across an await | `async-shared-state` |
 | `static`, `static mut`, `OnceLock`, `LazyLock`, `thread_local!`, singletons | Per-user data in process-wide state | `mind-long-running-process` |
 | `#![allow(`, `#[allow(`, `[lints]` in `Cargo.toml` | A lint silenced more widely than one item, or without a reason | `tool-clippy-fmt-check` |
-| `.rs` files that no `mod` declares, and files in `tests/` subfolders | Code Cargo never compiles: a PSR-4 or `tests/Unit` habit | `mod-namespaces-to-modules`, `tool-tests` |
+| `.rs` files that no `mod` declares, and files in `tests/` subfolders | Code Cargo never compiles: a PSR-4 or `tests/Unit` habit. Report it only after checking it is not a target Cargo finds itself (`src/main.rs`, `src/bin/`, `tests/name.rs`, `tests/name/main.rs`, `examples/`, `benches/`) or one declared in `Cargo.toml` (`[[bin]]`, `[[test]]`) | `mod-namespaces-to-modules`, `tool-tests` |
 
 3. **Report each finding** with the file and line, the PHP habit, the rule that explains it, and the fix the rule describes (its Correct example when it fits). Say which findings came from clippy and which from reading the code.
 

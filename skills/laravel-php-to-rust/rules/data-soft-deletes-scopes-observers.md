@@ -73,8 +73,10 @@ use laravel::prelude::*;
 
 use crate::models::{Post, PostPolicy, User};
 
-// ✅ Soft delete: set deleted_at
-pub async fn destroy(Authenticated(user): Authenticated<User>, mut post: Post) -> laravel::Result<Redirect> {
+// ✅ Soft delete: load through the old global scopes (404 for trashed or unpublished), then set deleted_at
+pub async fn destroy(Authenticated(user): Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Redirect> {
+    let mut post = Post::query().filter(Post::id.eq(id) & visible()).first_or_fail().await?;
+
     user.authorize(PostPolicy::delete, &post).await?;
 
     update!(post { deleted_at: laravel::now() }).await?;
@@ -100,7 +102,7 @@ pub async fn post_created(event: Event<Created<Post>>) -> laravel::Result<()> {
 }
 ```
 
-Route model binding does not apply the scope either: a handler that takes `post: Post` loads a trashed post (tested: `200`). Check `post.deleted_at` there, or bind by ID and query with the scope.
+Route model binding does not apply the scope either: a handler that takes `post: Post` loads a trashed post (tested: `200`). That is why `destroy` above takes the ID and loads the post through `visible()`; do the same in every handler that PHP's global scopes protected. Tested on laravel-rust 0.1.4: deleting an already trashed post and deleting an unpublished post both return `404`, and the unpublished post is left unchanged.
 
 ## Why
 

@@ -85,6 +85,8 @@ pub struct Login {
     pub email: String,
     #[validate(required)]
     pub password: Password,
+    #[serde(default)]
+    pub remember: bool,
 }
 
 #[laravel::auth::page(login)]
@@ -92,11 +94,16 @@ pub async fn show_login() -> &'static str {
     "login form"
 }
 
-// ✅ `?` returns attempt's validation error: the form gets the message, JSON gets 422
-pub async fn login(auth: Auth<User>, form: Valid<Login>) -> laravel::Result<Redirect> {
-    auth.attempt(&form.email, &form.password).await?;
+pub async fn dashboard() -> &'static str {
+    "dashboard"
+}
 
-    Ok(Redirect::to("/dashboard"))
+// ✅ `?` returns attempt's validation error: the form gets the message, JSON gets 422.
+// remember() and Redirect::intended keep PHP's "remember me" and intended URL
+pub async fn login(auth: Auth<User>, form: Valid<Login>) -> laravel::Result<Redirect> {
+    auth.attempt(&form.email, &form.password).remember(form.remember).await?;
+
+    Ok(Redirect::intended(dashboard, ()))
 }
 ```
 

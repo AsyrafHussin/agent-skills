@@ -1,6 +1,6 @@
 # Rust for Laravel Developers - Complete Guide
 
-**Version:** 1.1.0
+**Version:** 1.1.1
 **Rust:** 1.85+ (edition 2024; tested 1.100)
 **PHP:** 8.3+ (tested 8.4)
 **Organization:** AsyrafHussin
@@ -57,7 +57,7 @@ This guide is organized into 9 categories:
 | A `std::sync` `Mutex` or `RwLock` guard still alive at an `.await` (not `tokio::sync::Mutex::lock().await`) | A std guard held across an await | `async-shared-state` |
 | `static`, `static mut`, `OnceLock`, `LazyLock`, `thread_local!`, singletons | Per-user data in process-wide state | `mind-long-running-process` |
 | `#![allow(`, `#[allow(`, `[lints]` in `Cargo.toml` | A lint silenced more widely than one item, or without a reason | `tool-clippy-fmt-check` |
-| `.rs` files that no `mod` declares, and files in `tests/` subfolders | Code Cargo never compiles: a PSR-4 or `tests/Unit` habit | `mod-namespaces-to-modules`, `tool-tests` |
+| `.rs` files that no `mod` declares, and files in `tests/` subfolders | Code Cargo never compiles: a PSR-4 or `tests/Unit` habit. Report it only after checking it is not a target Cargo finds itself (`src/main.rs`, `src/bin/`, `tests/name.rs`, `tests/name/main.rs`, `examples/`, `benches/`) or one declared in `Cargo.toml` (`[[bin]]`, `[[test]]`) | `mod-namespaces-to-modules`, `tool-tests` |
 
 3. **Report each finding** with the file and line, the PHP habit, the rule that explains it, and the fix the rule describes (its Correct example when it fits). Say which findings came from clippy and which from reading the code.
 
@@ -983,7 +983,7 @@ Exceptions travel up the stack invisibly. "`catch (Exception)`" misses `Error`, 
 ## What Changes
 
 - **Errors are return values**: a function that can fail returns `Result<T, E>`. "Returning `Result` is a good default choice when you're defining a function that might fail"
-- **`?` is the propagation PHP did implicitly**: on a `Result`, it returns the error early, converting it with `From`: "error values that have the `?` operator called on them go through the `from` function". `?` on a `Result` needs an enclosing function (or closure, or async block) that returns a `Result`, and `?` on an `Option` one that returns an `Option`; cross between them with `ok_or(..)?` or `.ok()?`
+- **`?` is the propagation PHP did implicitly**: on a `Result`, it returns the error early, converting it with `From`: "error values that have the `?` operator called on them go through the `from` function". in app code, `?` on a `Result` needs an enclosing function (or closure, or async block) that returns a `Result`, and `?` on an `Option` one that returns an `Option`; cross between them with `ok_or(..)?` or `.ok()?`
 - **Add the error crate**: `cargo add thiserror` (the examples below use it); the derive is `#[derive(thiserror::Error)]`
 - **`catch` becomes `match`, `if let Err(..)`, or a combinator**: `map_err` to convert, `unwrap_or_else` to recover, `inspect_err` to log and keep the error
 - **Error types**: in app code, an enum of failures with `#[derive(thiserror::Error)]` (or the framework's error type, such as `laravel::Error`). "Error types should always implement the `std::error::Error` trait"
@@ -1439,7 +1439,7 @@ Laravel's docs: "In general, collections are immutable, meaning every Collection
 | `flatMap`, `chunk(3)` | `flat_map` (for list results), `slice.chunks(3)` |
 | `each` | a `for` loop (allows `break` and `?`) |
 | `implode(', ')` | `collect::<Vec<_>>().join(", ")` |
-| `keyBy('id')` | `map(\|u\| (u.id, u)).collect::<HashMap<_, _>>()` (last duplicate wins, as in Laravel; the map's order is unspecified, so use a `BTreeMap` when order matters) |
+| `keyBy('id')` | `map(\|u\| (u.id, u)).collect::<HashMap<_, _>>()` (last duplicate wins, as in Laravel, but Laravel keeps the first-seen key order and a `HashMap`'s order is unspecified: use the `indexmap` crate for that order, or a `BTreeMap` for sorted keys) |
 | `partition` | `partition(\|x\| ..)` into two collections |
 
 - **Collecting results**: `.map(|s| s.parse::<i64>()).collect::<Result<Vec<_>, _>>()` returns the first error; `.filter_map(|s| s.parse::<i64>().ok())` skips bad items

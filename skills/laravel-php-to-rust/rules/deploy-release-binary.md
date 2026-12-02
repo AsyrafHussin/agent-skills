@@ -49,11 +49,22 @@ php artisan storage:link
 # ✅ Build, ship the runtime files, migrate, and restart the long-running processes
 cargo build --release
 npm run build
-# copy target/release/example-app, public/, resources/views/ and storage/ to the server
-./example-app migrate --force
-SERVER_HOST=0.0.0.0 ./example-app           # under systemd, with APP_ENV=production
-systemctl restart example-app-queue          # queue:work, restarted on every deploy
+# copy target/release/example-app, public/, resources/views/ and storage/ to /srv/example-app
+cd /srv/example-app && ./example-app migrate --force
+systemctl restart example-app example-app-queue   # the server and queue:work, on every deploy
 ```
+
+```ini
+# /etc/systemd/system/example-app.service (the worker unit is the same with `queue:work`)
+[Service]
+WorkingDirectory=/srv/example-app
+Environment=APP_ENV=production SERVER_HOST=0.0.0.0
+ExecStart=/srv/example-app/example-app
+Restart=always
+KillSignal=SIGTERM
+```
+
+`WorkingDirectory` matters: "Laravel looks for these directories in the directory your application starts from", and `.env` is read from there too.
 
 ## Why
 

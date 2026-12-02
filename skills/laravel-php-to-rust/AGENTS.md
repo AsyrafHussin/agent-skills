@@ -1,6 +1,6 @@
 # Laravel PHP to Laravel for Rust - Complete Guide
 
-**Version:** 1.0.1
+**Version:** 1.0.2
 **Laravel for Rust:** 0.1.x (tested 0.1.4)
 **Laravel PHP:** 13.x
 **Rust:** 1.99+
@@ -124,7 +124,7 @@ Reference: `<docs>/installation.md` · `<docs>/development.md` (Developing with 
 | `@can` in Blade | None | Evaluate abilities in the handler and pass booleans | `auth-policies` |
 | Blade | None | MiniJinja templates in `resources/views/*.html` | `view-blade-to-templates` |
 | Horizon | None | `queue:work`, and `queue::manager().sizes(..)` for queue depth | `async-jobs-and-queues` |
-| `ShouldBeUnique` | None | A lock middleware or a workflow `.unique(key)` (first wins, as in PHP); `#[job(debounce_for = ..)]` keeps the latest instead | `async-jobs-and-queues` |
+| `ShouldBeUnique` | None | A workflow `.unique(key)` (first wins, as in PHP); a lock middleware only prevents overlapping runs; `#[job(debounce_for = ..)]` keeps the latest instead | `async-jobs-and-queues` |
 | `dispatch()->afterResponse()` | None | `task::background(..)` or `dispatch_background()`: they start immediately, and are not durable | `async-jobs-and-queues` |
 | Cache tags | None | Key prefixes you manage | `app-cache-storage-http` |
 | Markdown mail | None | The `laravel::mail.message` layout and its components | `async-mail-notifications-broadcasting` |
@@ -788,8 +788,10 @@ use laravel::prelude::*;
 
 use crate::models::{Post, PostPolicy, User};
 
-// ✅ Soft delete: set deleted_at
-pub async fn destroy(Authenticated(user): Authenticated<User>, mut post: Post) -> laravel::Result<Redirect> {
+// ✅ Soft delete: load through the old global scopes (404 for trashed or unpublished), then set deleted_at
+pub async fn destroy(Authenticated(user): Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Redirect> {
+    let mut post = Post::query().filter(Post::id.eq(id) & visible()).first_or_fail().await?;
+
     user.authorize(PostPolicy::delete, &post).await?;
 
     update!(post { deleted_at: laravel::now() }).await?;
@@ -815,7 +817,7 @@ pub async fn post_created(event: Event<Created<Post>>) -> laravel::Result<()> {
 }
 ```
 
-Route model binding does not apply the scope either: a handler that takes `post: Post` loads a trashed post (tested: `200`). Check `post.deleted_at` there, or bind by ID and query with the scope.
+Route model binding does not apply the scope either: a handler that takes `post: Post` loads a trashed post (tested: `200`). That is why `destroy` above takes the ID and loads the post through `visible()`; do the same in every handler that PHP's global scopes protected. Tested on laravel-rust 0.1.4: deleting an already trashed post and deleting an unpublished post both return `404`, and the unpublished post is left unchanged.
 
 ## Why
 
@@ -1206,11 +1208,11 @@ Reference: `<docs>/responses.md` · `<docs>/errors.md` · `<docs>/inertia.md` (F
 ## In Laravel PHP
 
 ```php
-class EnsureTokenIsValid
+class EnsureUserIsSignedIn
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->header('X-Api-Token') !== config('services.api.token')) {
+        if (! $request->user()) {
             abort(403);
         }
 
@@ -1219,13 +1221,13 @@ class EnsureTokenIsValid
 }
 
 // bootstrap/app.php
-$middleware->alias(['token' => EnsureTokenIsValid::class]);
+$middleware->alias(['signed-in' => EnsureUserIsSignedIn::class]);
 ```
 
 ## What Changes
 
 - **A function, not a class**: `#[middleware] pub async fn ..(request: Request, next: Next) -> laravel::Result<Response>`, from `laravel::http`. Extractors such as `Auth<User>`, `Inject<T>` or `Section<T>` go **before** `request`; route parameters such as a required role (`.middleware(ensure_role(Role::Admin))`) go **after** `next`
-- **No aliases**: refer to middleware by name or type: `.middleware(ensure_token_is_valid)`. Groups are `MiddlewareGroup::new().with(a).with(b)`
+- **No aliases**: refer to middleware by name or type: `.middleware(only_signed_in)`. Groups are `MiddlewareGroup::new().with(a).with(b)`
 - **Global middleware is different**: "`without_middleware` can't exclude a global middleware", and global middleware "can't see the session or the logged-in user". Add middleware that needs them to the `web` group or the route
 - **Form input is not loaded yet**: middleware "won't see the fields of a form or JSON body at first"; call `load_input` first
 - **Sessions only on web routes**: "Taking `Session` on a route that doesn't run `StartSession`, such as an `api` route, fails the request with a server error". The default `SESSION_DRIVER` is `cookie`, limited to 4 KB
@@ -1238,7 +1240,7 @@ use laravel::http::{Next, Request, Response, middleware};
 
 // ❌ Reads the signed-in user from a global middleware: it is never there
 #[middleware]
-pub async fn only_admins(request: Request, next: Next) -> laravel::Result<Response> {
+pub async fn only_signed_in(request: Request, next: Next) -> laravel::Result<Response> {
     if !request.authenticated().await? {
         laravel::abort!(403);
     }
@@ -1247,7 +1249,7 @@ pub async fn only_admins(request: Request, next: Next) -> laravel::Result<Respon
 }
 ```
 
-Registered with `middleware.append(only_admins)` in `src/app.rs`, this runs before the session starts, so every request looks like a guest. Tested on laravel-rust 0.1.4 with a real session login: a global middleware saw no user, and the same middleware in the `web` group saw the user. A test using `acting_as` hides this, because `acting_as` puts the user on the request directly, without the session.
+Registered with `middleware.append(only_signed_in)` in `src/app.rs`, this runs before the session starts, so every request looks like a guest. Tested on laravel-rust 0.1.4 with a real session login: a global middleware saw no user, and the same middleware in the `web` group saw the user. A test using `acting_as` hides this, because `acting_as` puts the user on the request directly, without the session.
 
 ## Correct
 
@@ -1356,6 +1358,8 @@ pub struct Login {
     pub email: String,
     #[validate(required)]
     pub password: Password,
+    #[serde(default)]
+    pub remember: bool,
 }
 
 #[laravel::auth::page(login)]
@@ -1363,11 +1367,16 @@ pub async fn show_login() -> &'static str {
     "login form"
 }
 
-// ✅ `?` returns attempt's validation error: the form gets the message, JSON gets 422
-pub async fn login(auth: Auth<User>, form: Valid<Login>) -> laravel::Result<Redirect> {
-    auth.attempt(&form.email, &form.password).await?;
+pub async fn dashboard() -> &'static str {
+    "dashboard"
+}
 
-    Ok(Redirect::to("/dashboard"))
+// ✅ `?` returns attempt's validation error: the form gets the message, JSON gets 422.
+// remember() and Redirect::intended keep PHP's "remember me" and intended URL
+pub async fn login(auth: Auth<User>, form: Valid<Login>) -> laravel::Result<Redirect> {
+    auth.attempt(&form.email, &form.password).remember(form.remember).await?;
+
+    Ok(Redirect::intended(dashboard, ()))
 }
 ```
 
@@ -1798,7 +1807,7 @@ config('app.timezone'); // 'Asia/Kuala_Lumpur'
 
 - **Commands are functions**: `#[command("posts:publish")] pub async fn publish_post(id: i64, #[arg(long)] force: bool, console: &mut Console)`. Arguments and options are typed clap arguments; there is no `$signature` string. The doc comment becomes the description. Like jobs and listeners, they are discovered only in modules Rust compiles
 - **Generators**: only `make:migration` and `make:user` exist; write other files by hand, following sibling files
-- **Logging is `tracing`**: `tracing::info!(post.id = post.id, "Post published")`. Channels are `stderr`, `stdout` and `daily` (`LOG_CHANNEL=stderr,daily`); "Files aren't written unless `daily` is enabled". Other destinations need a `tracing` layer
+- **Logging is `tracing`**: `tracing::info!(post.id = post.id, "Post published")`. Channels are `stderr`, `stdout` and `daily` (`LOG_CHANNEL=stderr,daily`); "Laravel doesn't write log files unless you enable the `daily` channel". Other destinations need a `tracing` layer
 - **Time is Jiff, in UTC**: `laravel::now()` returns a `ZonedDateTime`. "Laravel has no application-wide timezone setting"; convert with `in_tz("Asia/Kuala_Lumpur")` when displaying. Formats use strftime (`%Y-%m-%d`), not PHP's letters; an invalid format panics
 - **Read the time through Laravel**: `laravel::now()`, not `ZonedDateTime::now()` or `SystemTime::now()`, so tests can travel
 
@@ -1872,7 +1881,7 @@ Bus::chain([new A, new B])->dispatch();
 - **Transactions**: jobs dispatched inside `db::transaction` wait for the commit "and discards it if the transaction rolls back"
 - **Timeouts cancel only at `.await`**: blocking code keeps running; move it to `task::spawn_blocking`
 - **No Horizon**: run `laravel queue:work --queue=high,default --concurrency=4` under systemd or Supervisor, and restart workers on every deploy ("workers keep running the binary they started with")
-- **No `ShouldBeUnique`**: the closest options behave differently. `#[job(debounce_for = ..)]` keeps the **latest** dispatch and drops earlier ones, while `ShouldBeUnique` keeps the **first** and rejects duplicates while it holds its lock. A workflow's `.unique(key)` or a job middleware around `cache::lock` keeps the first, as PHP did
+- **No `ShouldBeUnique`**: PHP takes the lock at dispatch, so a duplicate is never queued. The closest options behave differently: `#[job(debounce_for = ..)]` keeps the **latest** dispatch and drops earlier ones; a workflow's `.unique(key)` rejects a second start while a run holds the key ("`start` returns the existing run instead of creating a new one"), which is the PHP behaviour; and a job middleware around `cache::lock` takes the lock only when the job **runs**, so it stops overlapping runs (`WithoutOverlapping`) but both jobs are still queued and both run
 - **No `afterResponse`**: `task::background(..)` "starts immediately while your handler returns its response", so it may run before the response is sent, and it is not durable or retried. Dispatch a job when the work must survive a crash
 
 ## Incorrect
@@ -2224,11 +2233,22 @@ php artisan storage:link
 # ✅ Build, ship the runtime files, migrate, and restart the long-running processes
 cargo build --release
 npm run build
-# copy target/release/example-app, public/, resources/views/ and storage/ to the server
-./example-app migrate --force
-SERVER_HOST=0.0.0.0 ./example-app           # under systemd, with APP_ENV=production
-systemctl restart example-app-queue          # queue:work, restarted on every deploy
+# copy target/release/example-app, public/, resources/views/ and storage/ to /srv/example-app
+cd /srv/example-app && ./example-app migrate --force
+systemctl restart example-app example-app-queue   # the server and queue:work, on every deploy
 ```
+
+```ini
+# /etc/systemd/system/example-app.service (the worker unit is the same with `queue:work`)
+[Service]
+WorkingDirectory=/srv/example-app
+Environment=APP_ENV=production SERVER_HOST=0.0.0.0
+ExecStart=/srv/example-app/example-app
+Restart=always
+KillSignal=SIGTERM
+```
+
+`WorkingDirectory` matters: "Laravel looks for these directories in the directory your application starts from", and `.env` is read from there too.
 
 ## Why
 

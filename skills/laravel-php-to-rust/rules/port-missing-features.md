@@ -33,7 +33,7 @@ tags: laravel-rust, laravel-php, porting, missing-features, migration
 | `@can` in Blade | None | Evaluate abilities in the handler and pass booleans | `auth-policies` |
 | Blade | None | MiniJinja templates in `resources/views/*.html` | `view-blade-to-templates` |
 | Horizon | None | `queue:work`, and `queue::manager().sizes(..)` for queue depth | `async-jobs-and-queues` |
-| `ShouldBeUnique` | None | A lock middleware or a workflow `.unique(key)` (first wins, as in PHP); `#[job(debounce_for = ..)]` keeps the latest instead | `async-jobs-and-queues` |
+| `ShouldBeUnique` | None | A workflow `.unique(key)` (first wins, as in PHP); a lock middleware only prevents overlapping runs; `#[job(debounce_for = ..)]` keeps the latest instead | `async-jobs-and-queues` |
 | `dispatch()->afterResponse()` | None | `task::background(..)` or `dispatch_background()`: they start immediately, and are not durable | `async-jobs-and-queues` |
 | Cache tags | None | Key prefixes you manage | `app-cache-storage-http` |
 | Markdown mail | None | The `laravel::mail.message` layout and its components | `async-mail-notifications-broadcasting` |
