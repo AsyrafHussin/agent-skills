@@ -4,7 +4,7 @@ description: Security and correctness audit for Laravel for Rust apps (the larav
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.0.2"
+  version: "1.0.3"
   laravelRustVersion: "0.1.x (tested 0.1.4)"
   rustVersion: "1.99+"
 ---
@@ -13,13 +13,13 @@ metadata:
 
 Audit a [Laravel for Rust](https://laravel.com/rust) application for security holes and silent correctness bugs. Contains 26 rules across 9 categories. Every Rust example compiles against `laravel-rust` 0.1.4. Each "Tested" note in a rule records what a test, build or clippy run on that version showed.
 
-**Version 1.0.2 (December 2026).** Laravel for Rust is in beta, and releases before 1.0 may change APIs. Read the docs bundled with the app's installed version before you report an API as wrong or missing.
+**Version 1.0.3 (December 2026).** Laravel for Rust is in beta, and releases before 1.0 may change APIs. Read the docs bundled with the app's installed version before you report an API as wrong or missing.
 
 ## What This Skill Is For
 
 New Laravel for Rust apps ship `AGENTS.md` and seven skills in `.agents/skills/` that teach agents how to **write** the app. None of them reviews or audits it. This skill does that: it finds what the compiler lets through.
 
-- **Writing or changing features**: use the app's own skills (`writing-laravel-rust-apps` and the rest)
+- **Writing or changing features**: use the app's own skills (`writing-laravel-rust-apps` and the rest), with `laravel-rust-best-practices` for the mistakes that compile but behave wrongly
 - **Laravel on PHP**: use `laravel-owasp-security`
 - **Auditing a Laravel for Rust app or pull request**: use this skill
 

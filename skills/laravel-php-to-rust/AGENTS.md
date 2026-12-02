@@ -1,6 +1,6 @@
 # Laravel PHP to Laravel for Rust - Complete Guide
 
-**Version:** 1.0.2
+**Version:** 1.0.3
 **Laravel for Rust:** 0.1.x (tested 0.1.4)
 **Laravel PHP:** 13.x
 **Rust:** 1.99+

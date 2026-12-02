@@ -1,6 +1,6 @@
 # Rust for Laravel Developers - Complete Guide
 
-**Version:** 1.1.1
+**Version:** 1.1.2
 **Rust:** 1.85+ (edition 2024; tested 1.100)
 **PHP:** 8.3+ (tested 8.4)
 **Organization:** AsyrafHussin

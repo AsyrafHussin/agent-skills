@@ -1,6 +1,6 @@
 # Laravel for Rust Audit - Complete Guide
 
-**Version:** 1.0.2
+**Version:** 1.0.3
 **Laravel for Rust:** 0.1.x (tested 0.1.4)
 **Rust:** 1.99+
 **Organization:** AsyrafHussin

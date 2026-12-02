@@ -4,7 +4,7 @@ description: Port a Laravel PHP (Laravel 13) application, or Laravel PHP habits,
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.0.2"
+  version: "1.0.3"
   laravelRustVersion: "0.1.x (tested 0.1.4)"
   laravelPhpVersion: "13.x"
   rustVersion: "1.99+"
@@ -14,7 +14,7 @@ metadata:
 
 Port a Laravel PHP application, or the habits of a Laravel PHP developer, to [Laravel for Rust](https://laravel.com/rust). Contains 28 rules across 9 categories. Every Rust example compiles against `laravel-rust` 0.1.4, and each "Tested" note records what a test or command run on that version showed.
 
-**Version 1.0.2 (December 2026).** Laravel for Rust is in beta, and releases before 1.0 may change APIs. The bundled docs never mention PHP, so there is no official porting guide; check every API against the docs bundled with the version you install.
+**Version 1.0.3 (December 2026).** Laravel for Rust is in beta, and releases before 1.0 may change APIs. The bundled docs never mention PHP, so there is no official porting guide; check every API against the docs bundled with the version you install.
 
 ## When to Apply
 
@@ -22,7 +22,7 @@ Port a Laravel PHP application, or the habits of a Laravel PHP developer, to [La
 - A Laravel PHP developer starting a Laravel for Rust app
 - Reviewing Rust code that looks like PHP: facades, route names, `$fillable`, `save()`, `down()`, `Inertia::lazy`, `'Y-m-d'`
 
-Not for: auditing a Laravel for Rust app (`laravel-rust-audit`), or writing new features without a PHP original (the app's own `.agents/skills/`).
+Not for: auditing a Laravel for Rust app (`laravel-rust-audit`), or writing new features without a PHP original (the app's own `.agents/skills/`, and `laravel-rust-best-practices`).
 
 ## How to Port
 
