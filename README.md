@@ -12,13 +12,13 @@ Skills follow the [Agent Skills](https://agentskills.io/) specification. Discove
 |---|---|
 | **Laravel & PHP** | [laravel-best-practices](#laravel-best-practices) · [php-best-practices](#php-best-practices) · [laravel-inertia-react](#laravel-inertia-react) · [laravel-owasp-security](#laravel-owasp-security) · [laravel-database-optimization](#laravel-database-optimization) · [laravel-testing](#laravel-testing) · [laravel-queues](#laravel-queues) · [laravel-ai-sdk](#laravel-ai-sdk) · [laravel-mcp](#laravel-mcp) |
 | **Laravel for Rust** | [laravel-rust-best-practices](#laravel-rust-best-practices) · [laravel-rust-testing](#laravel-rust-testing) · [laravel-php-to-rust](#laravel-php-to-rust) · [laravel-rust-audit](#laravel-rust-audit) · [rust-for-laravel-developers](#rust-for-laravel-developers) |
-| **Laravel for Go** | [laravel-go-best-practices](#laravel-go-best-practices) |
+| **Laravel for Go** | [laravel-go-best-practices](#laravel-go-best-practices) · [laravel-go-testing](#laravel-go-testing) |
 | **React & Frontend** | [typescript-react-patterns](#typescript-react-patterns) · [react-vite-best-practices](#react-vite-best-practices) · [state-management](#state-management) · [tailwind-best-practices](#tailwind-best-practices) · [web-design-guidelines](#web-design-guidelines) |
 | **Testing** | [testing-best-practices](#testing-best-practices) · [e2e-playwright-testing](#e2e-playwright-testing) · [test-slop](#test-slop) |
 | **Code Quality** | [code-slop](#code-slop) · [technical-debt](#technical-debt) · [clean-code-principles](#clean-code-principles) |
 | **API, SEO & Workflow** | [api-design-patterns](#api-design-patterns) · [seo-best-practices](#seo-best-practices) · [git-workflow](#git-workflow) · [project-docs](#project-docs) · [prd-writing](#prd-writing) |
 
-31 skills. Install all with `npx skills add AsyrafHussin/agent-skills`, or pick one with `--skill <name>`.
+32 skills. Install all with `npx skills add AsyrafHussin/agent-skills`, or pick one with `--skill <name>`.
 
 ## Installation
 
@@ -308,6 +308,18 @@ Best practices for apps built with Laravel for Go (`go.laravel.com` 0.1.x, in be
 
 ```bash
 npx skills add AsyrafHussin/agent-skills --skill laravel-go-best-practices
+```
+
+---
+
+#### [laravel-go-testing](skills/laravel-go-testing)
+
+Testing Laravel for Go apps with `go test` and `laraveltest` (`go.laravel.com` 0.1.x). Contains 28 rules across 6 categories covering fakes, HTTP, setup, database, background work and time. Each rule shows a test that passes while the app is broken (or fails for the wrong reason, or is flaky), such as the sync queue hiding a missing delay, a fake installed after the request, `ActingAs` hiding a broken logout or API guard, `AssertValid` passing on a `500`, a followed redirect hiding a `500`, a hard-coded ID on SQLite, or `AssertSucceeded` on a job that did nothing, and the test to write. Includes a review checklist for test suites. Every example compiles against `go.laravel.com` v0.1.0, and the examples were run against a working and a deliberately broken test app (two rules are proved by repeated runs instead).
+
+**Example:** `Review these Laravel for Go tests for ones that pass while the app is broken`
+
+```bash
+npx skills add AsyrafHussin/agent-skills --skill laravel-go-testing
 ```
 
 ---

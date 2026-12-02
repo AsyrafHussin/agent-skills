@@ -4,7 +4,7 @@ description: "Best practices for apps built with Laravel for Go (the go.laravel.
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.0.0"
+  version: "1.0.1"
   laravelGoVersion: "0.1.x (tested 0.1.0)"
   goVersion: "1.27+"
 ---
@@ -13,7 +13,7 @@ metadata:
 
 Best practices for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.1.x). Contains 42 rules across 7 categories. Every Go example compiles against `go.laravel.com` v0.1.0, and each "Tested on go.laravel.com v0.1.0" note records what a test on that version showed.
 
-**Version 1.0.0 (December 2026).** Laravel for Go is in beta, and a minor version before 1.0 may change the API; check APIs against the docs bundled with the version you install (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`, which runs `go list -m -f '{{.Dir}}/docs' go.laravel.com`).
+**Version 1.0.1 (December 2026).** Laravel for Go is in beta, and a minor version before 1.0 may change the API; check APIs against the docs bundled with the version you install (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`, which runs `go list -m -f '{{.Dir}}/docs' go.laravel.com`).
 
 ## When to Apply
 
@@ -27,7 +27,7 @@ A new app ships seven skills in `.agents/skills/` (writing, database, validation
 
 - **Writing**: before writing code in an area below, read its rules and follow their Correct examples
 - **Reviewing**: follow "Reviewing Laravel for Go Code" below
-- Related skills: `laravel-inertia-react` (the React side of an Inertia app), `laravel-best-practices` (Laravel on PHP), `laravel-rust-best-practices` (Laravel for Rust)
+- Related skills: `laravel-go-testing` (tests), `laravel-inertia-react` (the React side of an Inertia app), `laravel-best-practices` (Laravel on PHP), `laravel-rust-best-practices` (Laravel for Rust)
 
 ## Rule Categories by Priority
 

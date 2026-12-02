@@ -1,6 +1,6 @@
 # Laravel for Go Best Practices - Complete Guide
 
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Laravel for Go:** 0.1.x (tested 0.1.0)
 **Go:** 1.27+
 **Organization:** AsyrafHussin
