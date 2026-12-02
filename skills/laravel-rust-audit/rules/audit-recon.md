@@ -1,0 +1,94 @@
+---
+title: Recon Before Hunting, and Skip What the Compiler Already Rejects
+impact: CRITICAL
+impactDescription: Points the audit at the routes and patterns that can actually fail, using the docs for the installed version
+tags: laravel-rust, audit, recon, route-list, clippy, docs
+---
+
+## Recon Before Hunting, and Skip What the Compiler Already Rejects
+
+**Impact: CRITICAL (Points the audit at the routes and patterns that can actually fail, using the docs for the installed version)**
+
+## Why It Matters
+
+- **Risk**: Laravel for Rust is pre-1.0 and changes between 0.x releases. An audit that relies on memory, on Laravel PHP habits or on another Rust framework reports APIs that do not exist and misses the ones that do
+- **Impact**: False findings, and real ones dismissed along with them
+- **The compiler is already a reviewer**: Some mistakes cannot reach production because they do not compile. Reporting them wastes the owner's time
+
+## Steps
+
+1. **Confirm the stack and version.** `Cargo.toml` depends on `laravel-rust`. Read the exact version from `Cargo.lock`. Some starters do not commit a lock file; then run any `cargo` command once (it writes one), or read the version from the path that step 2 prints.
+2. **Read the docs for that version.** The crate bundles its guides. Run `.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh` (shipped with new apps) and read `<docs>/documentation.md`, then the guide for each area you audit. If the script is missing, the docs are in the `docs/` folder of the `laravel-rust` package that `cargo metadata` lists.
+3. **Map the routes.** `laravel route:list --json` (or `cargo run -- route:list --json`) lists every route as an object with `methods` (an array), `uri`, `handler` and `middleware`, such as `laravel::auth::middleware::Authenticate` and `laravel::session::forgery::PreventRequestForgery`. It does **not** show `scope_bindings`, so read the route files in `src/routes/` for nested routes.
+4. **Know the framework's own routes.** These appear in the list and are not findings by themselves:
+   - `/_workflow/resume` has no middleware; it checks the signature of each resume and webhook link itself. Anyone holding a link can use it, so sensitive approvals sent this way are candidates for `access-signed-urls`
+   - `/broadcasting/auth` runs in the `web` group and authorizes each channel with the callbacks in `src/routes/channels.rs` (see `access-broadcast-channels`)
+   - `/up` is the health check
+5. **Run clippy with extra lints.** The default `cargo clippy` reports none of the patterns in this skill. These lints surface candidates for `runtime-panics-and-ignored-results` and `test-bind-fakes`:
+
+```bash
+cargo clippy --all-targets -- -W clippy::unwrap_used -W clippy::expect_used -W clippy::let_underscore_must_use
+```
+
+6. **Grep for the rest.** Each rule lists its own search. The short list:
+
+| Search | Rule |
+|---|---|
+| Handlers taking a model (`post: Post`) without `authorize`; `#[validate(authenticated)]` on update forms | `access-authorize-records` |
+| Routes with two `{model}` parameters | `access-scope-nested-bindings` |
+| `src/routes/channels.rs`, `channel.private`, `channel.presence` | `access-broadcast-channels` |
+| `ValidateSignature`, `has_valid_signature`, `signed_route`, `resume_url`, `webhook_url`, `Resume<` | `access-signed-urls` |
+| `AssertSqlSafe`, `db::raw!` with `format!`, user input in `order_by` or `col(..)` | `input-raw-sql` |
+| `axum::extract`, `laravel::axum` | `input-laravel-extractors` |
+| `client_name`, `client_extension`, `client_content_type`, `store_as`, `File::new`, `File::download` | `input-uploads` |
+| `Process::shell`, `client::get(format!`, `client::post(format!` | `input-shell-and-http-urls` |
+| `\|safe`, `\|tojson` in `resources/views/`; `Html::raw`, `with_html` in `src/` | `input-template-escaping` |
+| `props! {`, `Json(`, `data! {` with a model value; `HandleInertiaRequests::share` | `data-serialize-models` |
+| `auth.attempt`, `auth.validate`, registration, password reset and verification handlers | `auth-throttle-login` |
+| `RequireVerifiedEmail`, `MustVerifyEmail`, `email_verified_at`, `social::` | `auth-verified-email` |
+| `APP_DEBUG`, `APP_KEY`, tracked `.env` files | `config-debug-and-secrets` |
+| `trust_proxies` | `config-trusted-proxies` |
+| `PreventRequestForgery`, `except(`, `allow_same_site`, `without_middleware` | `config-csrf-exclusions` |
+| `CacheHeaders` | `config-public-cache-headers` |
+| `src/config/cors.rs`; `remove::<`, `trust_hosts`, `EncryptCookies::except` in `src/app.rs` | `config-cors-and-global-middleware` |
+| `#[job]`, `#[listener]`, `#[schedule::tasks]`, `#[command]`, `#[workflow]` files vs `mod` lines | `background-declare-modules` |
+| `#[workflow]` | `background-workflow-replay` |
+| `std::fs::`, `std::thread::sleep`, `spawn_blocking` | `runtime-blocking-work` |
+
+## Do Not Report (the compiler rejects these in 0.1.4)
+
+- A `#[laravel::input]` struct validated from a request with no `#[validate(anyone)]`, `#[validate(authenticated)]` or `authorize` hook: it fails to compile
+- `PasswordHash`, `RememberToken` or `Encrypted<T>` on a model without `#[serde(skip)]`: `#[model]` rejects it at compile time
+- A misspelled policy method or a policy called with the wrong model type in `user.authorize(..)`
+- Lazy-loaded relationships: Laravel for Rust never lazy-loads, so classic N+1 through property access cannot happen (a query inside a loop still can)
+
+## Incorrect
+
+```markdown
+### Findings
+- HIGH `src/http/handlers/posts.rs` — `StorePost` has no authorization
+  (It has `#[validate(authenticated)]`; without it the crate would not compile.)
+- MEDIUM `src/models/user.rs` — `password` may leak in JSON
+  (`PasswordHash` cannot be serialized; `#[model]` forces `#[serde(skip)]`.)
+- HIGH `/_workflow/resume` has no middleware
+  (It is the framework's resume endpoint and checks each link's signature.)
+```
+
+## Correct
+
+```markdown
+### Scope
+- laravel-rust 0.1.4 (Cargo.lock), docs read from the bundled `docs/` for 0.1.4
+- 23 routes from `route:list --json`; 3 nested routes read in `src/routes/web.rs`
+- `cargo clippy` with `unwrap_used` and `let_underscore_must_use`: 4 candidates
+
+### Confirmed
+- HIGH: any signed-in user can edit another user's post (`access-authorize-records`) ...
+```
+
+## Why
+
+- **Version-true**: Every API you name in a finding exists in the version the app runs
+- **Faster**: The route map and the greps give you the candidates; the compiler list and the framework routes remove the noise
+
+Reference: `<docs>/development.md` (Developing with AI agents) · `<docs>/routing.md` (Listing your routes) · Internal: `audit-verdicts`, `audit-prove-with-tests`

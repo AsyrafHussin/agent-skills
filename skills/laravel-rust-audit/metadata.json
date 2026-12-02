@@ -1,0 +1,82 @@
+{
+  "version": "1.0.0",
+  "organization": "AsyrafHussin",
+  "date": "December 2026",
+  "laravelRustVersion": "0.1.x (tested 0.1.4)",
+  "rustVersion": "1.99+",
+  "rulesTotal": 26,
+  "abstract": "Security and correctness audit for Laravel for Rust applications (the laravel-rust crate). Contains 26 rules across 9 categories: audit method, access control, input and queries, data exposure, authentication, configuration, background work, runtime, and tests. Complements the seven writing skills that new Laravel for Rust apps ship in .agents/skills/ by finding what the compiler lets through: records any signed-in user can read or change, unscoped nested route bindings, broadcast channels any visitor can join, signed links that trust the request body, raw SQL from user input, shell commands and HTTP URLs built with format!, unescaped template output, models serialized whole to Inertia and JSON, login limits a burst of requests can pass, email verification that gates nothing, debug mode and leaked keys, trusted proxies, CSRF exclusions, public cache headers on per-user responses, CORS that lets any origin send cookies, removed global middleware, job and listener files never compiled, workflows unsafe to replay, blocking work, panics and dropped results, and dropped test fakes. Every Rust example compiles against laravel-rust 0.1.4, and the main claims were tested on that version.",
+  "references": [
+    "https://laravel.com/rust",
+    "https://laravel.com/rust/docs",
+    "https://github.com/laravel/rust",
+    "https://crates.io/crates/laravel-rust",
+    "https://top10.owasp.org/2025/",
+    "https://owasp.org/www-community/OWASP_Risk_Rating_Methodology"
+  ],
+  "categories": [
+    {
+      "name": "Audit Method",
+      "prefix": "audit",
+      "impact": "CRITICAL",
+      "description": "Recon with the bundled docs, route:list and clippy lints; verdicts and severity; proof with #[laravel::test]"
+    },
+    {
+      "name": "Access Control",
+      "prefix": "access",
+      "impact": "CRITICAL",
+      "description": "Record authorization with policies, scope_bindings on nested routes, broadcast channel callbacks, signed and resume links"
+    },
+    {
+      "name": "Input and Queries",
+      "prefix": "input",
+      "impact": "CRITICAL",
+      "description": "AssertSqlSafe with user input, Axum extractors, uploads, shell commands and HTTP client URLs, template escaping"
+    },
+    {
+      "name": "Data Exposure",
+      "prefix": "data",
+      "impact": "HIGH",
+      "description": "Models serialized whole to Inertia props and JSON"
+    },
+    {
+      "name": "Authentication",
+      "prefix": "auth",
+      "impact": "HIGH",
+      "description": "Atomic login throttling, limits on registration, reset and verification, email verification gates"
+    },
+    {
+      "name": "Configuration",
+      "prefix": "config",
+      "impact": "HIGH",
+      "description": "APP_DEBUG and leaked APP_KEY rotation, trusted proxies, CSRF exclusions, public cache headers, CORS with credentials, removed global middleware"
+    },
+    {
+      "name": "Background Work",
+      "prefix": "background",
+      "impact": "HIGH",
+      "description": "Undeclared job and listener modules, workflow replay safety"
+    },
+    {
+      "name": "Runtime",
+      "prefix": "runtime",
+      "impact": "MEDIUM",
+      "description": "Blocking work on the async runtime, panics on input, dropped Results"
+    },
+    {
+      "name": "Tests",
+      "prefix": "test",
+      "impact": "MEDIUM",
+      "description": "Dropped fakes, hardcoded IDs, the real clock"
+    }
+  ],
+  "keyFeatures": [
+    "Every Rust example compiles against laravel-rust 0.1.4",
+    "Main claims tested on 0.1.4, including a SQL injection that reads another user's data and a login limit a burst of requests passes",
+    "Lists what the compiler already rejects, and the framework's own routes, so neither is reported",
+    "route:list --json and clippy lint recipes for finding candidates",
+    "Five-part gate with Confirmed, Needs validation and Hardening verdicts",
+    "Read-only check for source files the library never compiles"
+  ],
+  "lastUpdated": "2026-12-02"
+}

@@ -11,12 +11,13 @@ Skills follow the [Agent Skills](https://agentskills.io/) specification. Discove
 | Area | Skills |
 |---|---|
 | **Laravel & PHP** | [laravel-best-practices](#laravel-best-practices) · [php-best-practices](#php-best-practices) · [laravel-inertia-react](#laravel-inertia-react) · [laravel-owasp-security](#laravel-owasp-security) · [laravel-database-optimization](#laravel-database-optimization) · [laravel-testing](#laravel-testing) · [laravel-queues](#laravel-queues) · [laravel-ai-sdk](#laravel-ai-sdk) · [laravel-mcp](#laravel-mcp) |
+| **Laravel for Rust** | [laravel-rust-audit](#laravel-rust-audit) |
 | **React & Frontend** | [typescript-react-patterns](#typescript-react-patterns) · [react-vite-best-practices](#react-vite-best-practices) · [state-management](#state-management) · [tailwind-best-practices](#tailwind-best-practices) · [web-design-guidelines](#web-design-guidelines) |
 | **Testing** | [testing-best-practices](#testing-best-practices) · [e2e-playwright-testing](#e2e-playwright-testing) · [test-slop](#test-slop) |
 | **Code Quality** | [code-slop](#code-slop) · [technical-debt](#technical-debt) · [clean-code-principles](#clean-code-principles) |
 | **API, SEO & Workflow** | [api-design-patterns](#api-design-patterns) · [seo-best-practices](#seo-best-practices) · [git-workflow](#git-workflow) · [project-docs](#project-docs) · [prd-writing](#prd-writing) |
 
-25 skills. Install all with `npx skills add AsyrafHussin/agent-skills`, or pick one with `--skill <name>`.
+26 skills. Install all with `npx skills add AsyrafHussin/agent-skills`, or pick one with `--skill <name>`.
 
 ## Installation
 
@@ -72,7 +73,7 @@ npx skills update            # Update all skills to latest
 
 ### Using with Laravel Boost
 
-[Laravel Boost](https://laravel.com/docs/boost) ships two skills with the same names as skills in this repo: `laravel-best-practices` and `testing-best-practices`. Both tools write the skill to the same folder (for Claude Code, `.claude/skills/<name>/`), so the last one to install or update wins. The other 23 skills here do not clash.
+[Laravel Boost](https://laravel.com/docs/boost) ships two skills with the same names as skills in this repo: `laravel-best-practices` and `testing-best-practices`. Both tools write the skill to the same folder (for Claude Code, `.claude/skills/<name>/`), so the last one to install or update wins. The other 24 skills here do not clash.
 
 Pick one of these (each was tested with Laravel 13 and Boost 2.10):
 
@@ -114,7 +115,7 @@ php artisan boost:update
 
 ### Using with Laravel for Rust
 
-[Laravel for Rust](https://laravel.com/rust) (in beta) ships its own agent skills: every new app has `AGENTS.md`, `CLAUDE.md` and seven skills in `.agents/skills/`, and the `laravel-rust` crate bundles docs that match the installed version. Use those for the Rust side. The `laravel-*` skills and `test-slop` here are for Laravel on PHP, and each one says it does not apply when `Cargo.toml` depends on `laravel-rust`. `code-slop` and `technical-debt` still review the frontend, and say the Rust code was not reviewed.
+[Laravel for Rust](https://laravel.com/rust) (in beta) ships its own agent skills: every new app has `AGENTS.md`, `CLAUDE.md` and seven skills in `.agents/skills/`, and the `laravel-rust` crate bundles docs that match the installed version. Use those to write the Rust side. None of the seven audits an app, so use [laravel-rust-audit](#laravel-rust-audit) for that. The other `laravel-*` skills and `test-slop` here are for Laravel on PHP, and each one says it does not apply when `Cargo.toml` depends on `laravel-rust`. `code-slop` and `technical-debt` still review the frontend, and say the Rust code was not reviewed.
 
 A new Laravel for Rust app comes with Inertia, React, TypeScript and Tailwind, so these skills, which are not tied to PHP, still fit its frontend: [typescript-react-patterns](#typescript-react-patterns), [tailwind-best-practices](#tailwind-best-practices), [web-design-guidelines](#web-design-guidelines) and [e2e-playwright-testing](#e2e-playwright-testing). Skip their few Laravel PHP examples, such as the Sanctum auth check in e2e-playwright-testing and the Blade path in the Tailwind v3 config. [api-design-patterns](#api-design-patterns) is not tied to a language either.
 
@@ -228,6 +229,20 @@ Laravel MCP server development (`laravel/mcp` 1.x, MCP revision 2026-07-28). Con
 
 ```bash
 npx skills add AsyrafHussin/agent-skills --skill laravel-mcp
+```
+
+---
+
+### Laravel for Rust
+
+#### [laravel-rust-audit](skills/laravel-rust-audit)
+
+Security and correctness audit for Laravel for Rust apps (`laravel-rust` 0.1.x). Contains 26 rules across 9 categories, covering authorization, nested routes, broadcast channels, signed links, raw SQL, shell commands, templates, data sent to the browser, uploads, login throttling, email verification, configuration and CORS, background jobs and workflows, runtime errors and tests. Every code example compiles against `laravel-rust` 0.1.4, and the main claims were tested on that version.
+
+**Example:** `Audit this Laravel for Rust app for security issues`
+
+```bash
+npx skills add AsyrafHussin/agent-skills --skill laravel-rust-audit
 ```
 
 ---

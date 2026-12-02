@@ -4,6 +4,7 @@ This repository contains comprehensive skills for AI coding agents, optimized fo
 - React + Vite
 - React + TypeScript
 - Laravel 13 + Inertia.js 3 + React 19
+- Laravel for Rust (audit)
 - Tailwind CSS
 - React Query + Zustand
 - PHP 8.x (to 8.6)
@@ -25,6 +26,7 @@ This repository contains comprehensive skills for AI coding agents, optimized fo
 | laravel-mcp | 8 | laravel/mcp 1.x servers, tools, prompts, resources |
 | laravel-owasp-security | 12 | OWASP Top 10:2025, secure coding, gated and test-proved audits |
 | laravel-queues | 22 | Jobs, retries, batches, workers, Horizon |
+| laravel-rust-audit | 26 | Laravel for Rust (laravel-rust 0.1.x) security and correctness audit |
 | laravel-testing | 24 | Pest 4/5 and PHPUnit 12/13, HTTP tests, factories, faking |
 | php-best-practices | 57 | PHP 8.x (8.0–8.6), PSR, SOLID |
 | prd-writing | 25 | PRD workflow, feature specs, requirements |

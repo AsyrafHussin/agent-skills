@@ -1,0 +1,97 @@
+---
+title: Throttle Login, Registration, Password Reset and Verification
+impact: HIGH
+impactDescription: Stops unlimited password guessing, mass sign-ups and floods of reset emails
+tags: laravel-rust, audit, authentication, rate-limiting, brute-force, race-condition
+---
+
+## Throttle Login, Registration, Password Reset and Verification
+
+**Impact: HIGH (Stops unlimited password guessing, mass sign-ups and floods of reset emails)**
+
+## Why It Matters
+
+- **No limit by default**: New apps leave login, registration and logout routes to you, and neither `auth.attempt` nor `auth.validate` plus `auth.login` counts failures. A login handler written from the basic example has no limit at all
+- **Check-then-hit is not a ceiling**: The docs' "counting only some attempts" pattern calls `rate_limit::check`, then `hit` after a failure. Each request checks before any failure is counted, so a burst of parallel requests all pass. `rate_limit::attempt` counts and checks in one compare-and-swap
+- **Other endpoints**: A registration route without a limit accepts any number of accounts from one client. `send_reset_link` skips a second email to the same address within 60 seconds, but nothing stops one client from requesting links for many addresses
+- **The limit must also hold in production**:
+  - Counters live in the default cache store. The docs say the memory store "is local to a single process and resets on restart"; use the database or Redis store in production
+  - Behind a load balancer the app does not trust, `request().ip()` is the load balancer's address for everyone. A key of email and IP then becomes a key of email alone, so anyone can lock any user out by failing on purpose (see `config-trusted-proxies`)
+- **How to find it**: Grep for `auth.attempt`, `auth.validate`, `#[laravel::auth::page(`, `send_reset_link` and the registration handler. Check each for `rate_limit::attempt` or `check` / `hit`, or `Throttle` middleware on its route or group. Check `CACHE_STORE` in production
+
+## Incorrect
+
+```rust
+use laravel::auth::Auth;
+use laravel::hash::Password;
+use laravel::prelude::*;
+
+use crate::models::User;
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct Login {
+    #[transform(lowercase)]
+    #[validate(required, email)]
+    pub email: String,
+    #[validate(required)]
+    pub password: Password,
+}
+
+// ❌ No limit: every wrong password costs the attacker nothing
+pub async fn login(auth: Auth<User>, form: Valid<Login>) -> laravel::Result<Redirect> {
+    auth.attempt(&form.email, &form.password).await?;
+
+    Ok(Redirect::to("/"))
+}
+```
+
+Tested on laravel-rust 0.1.4: eight wrong passwords in a row each got the normal `302` back to the form. With the docs' `check` / `hit` version and a limit of five per minute, ten wrong passwords sent at the same moment all got `302`.
+
+## Correct
+
+```rust
+use laravel::auth::Auth;
+use laravel::hash::Password;
+use laravel::prelude::*;
+use laravel::rate_limit::{self, Limit};
+use laravel::validation::ValidRequest;
+
+use crate::models::User;
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct Login {
+    #[transform(lowercase)]
+    #[validate(required, email)]
+    pub email: String,
+    #[validate(required)]
+    pub password: Password,
+}
+
+// ✅ Counted and checked atomically before the password check, cleared on success
+pub async fn login(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Result<Redirect> {
+    let limit = Limit::per_minute(5);
+    let key = format!("login:{}|{}", login.email, login.request().ip());
+
+    rate_limit::attempt(&key, limit).await??;
+
+    auth.attempt(&login.email, &login.password).await?;
+
+    rate_limit::clear(&key).await?;
+
+    Ok(Redirect::to("/"))
+}
+```
+
+Tested on laravel-rust 0.1.4: of ten wrong passwords sent at the same moment, exactly five got `302` and five got `429`. A correct password still signs in and clears the counter.
+
+For registration and reset links, a route-level `Throttle::per_minute(..)` keyed by client is usually enough, since every request should count.
+
+## Why
+
+- **A real ceiling**: `attempt` takes from the bucket in one step, so parallel requests cannot all slip past the check
+- **Successful logins do not pile up**: `clear` resets the counter once the password is right
+- **Per email and IP**: An attacker failing from their own IP cannot lock the real user out. It does not stop guessing one account from many IPs; add a second, per-email limit when that matters
+
+Reference: `<docs>/authentication.md` (Throttling login attempts) · `<docs>/rate-limiting.md` (Limiting your own code) · `<docs>/passwords.md` · `<docs>/middleware.md` (Trusting proxies) · Internal: `config-trusted-proxies`
