@@ -12,12 +12,13 @@ Skills follow the [Agent Skills](https://agentskills.io/) specification. Discove
 |---|---|
 | **Laravel & PHP** | [laravel-best-practices](#laravel-best-practices) · [php-best-practices](#php-best-practices) · [laravel-inertia-react](#laravel-inertia-react) · [laravel-owasp-security](#laravel-owasp-security) · [laravel-database-optimization](#laravel-database-optimization) · [laravel-testing](#laravel-testing) · [laravel-queues](#laravel-queues) · [laravel-ai-sdk](#laravel-ai-sdk) · [laravel-mcp](#laravel-mcp) |
 | **Laravel for Rust** | [laravel-rust-best-practices](#laravel-rust-best-practices) · [laravel-rust-testing](#laravel-rust-testing) · [laravel-php-to-rust](#laravel-php-to-rust) · [laravel-rust-audit](#laravel-rust-audit) · [rust-for-laravel-developers](#rust-for-laravel-developers) |
+| **Laravel for Go** | [laravel-go-best-practices](#laravel-go-best-practices) |
 | **React & Frontend** | [typescript-react-patterns](#typescript-react-patterns) · [react-vite-best-practices](#react-vite-best-practices) · [state-management](#state-management) · [tailwind-best-practices](#tailwind-best-practices) · [web-design-guidelines](#web-design-guidelines) |
 | **Testing** | [testing-best-practices](#testing-best-practices) · [e2e-playwright-testing](#e2e-playwright-testing) · [test-slop](#test-slop) |
 | **Code Quality** | [code-slop](#code-slop) · [technical-debt](#technical-debt) · [clean-code-principles](#clean-code-principles) |
 | **API, SEO & Workflow** | [api-design-patterns](#api-design-patterns) · [seo-best-practices](#seo-best-practices) · [git-workflow](#git-workflow) · [project-docs](#project-docs) · [prd-writing](#prd-writing) |
 
-30 skills. Install all with `npx skills add AsyrafHussin/agent-skills`, or pick one with `--skill <name>`.
+31 skills. Install all with `npx skills add AsyrafHussin/agent-skills`, or pick one with `--skill <name>`.
 
 ## Installation
 
@@ -293,6 +294,20 @@ Write Rust for Laravel and PHP developers, review existing Rust for PHP habits, 
 
 ```bash
 npx skills add AsyrafHussin/agent-skills --skill rust-for-laravel-developers
+```
+
+---
+
+### Laravel for Go
+
+#### [laravel-go-best-practices](skills/laravel-go-best-practices)
+
+Best practices for apps built with Laravel for Go (`go.laravel.com` 0.1.x, in beta). Contains 42 rules across 7 categories covering data, authorization, architecture, HTTP, runtime, background work and operations. Each rule shows the common version, usually code that compiles but behaves wrongly, such as `model.Save` zeroing columns a form did not send, `r` inside `db.Transaction` escaping the transaction, `r.Bind` skipping a form's `Authorize`, a bare goroutine that dies with the request, or a job that runs once and is never retried, and the version to write. Includes a review checklist. Every Go example compiles against `go.laravel.com` v0.1.0, and the main claims were tested on that version.
+
+**Example:** `Review this Laravel for Go handler package for bugs that compile`
+
+```bash
+npx skills add AsyrafHussin/agent-skills --skill laravel-go-best-practices
 ```
 
 ---
