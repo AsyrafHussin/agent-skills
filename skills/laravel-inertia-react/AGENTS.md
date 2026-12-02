@@ -2,6 +2,8 @@
 
 This document provides guidance for AI agents on how to effectively use the Laravel + Inertia.js + React skill patterns.
 
+**Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), do not use this skill. The app uses the same `@inertiajs/react` package, but this skill assumes a PHP backend. Use the `inertia-frontend` skill the app ships in `.agents/skills/` and the version-matched docs bundled with the crate.
+
 ## Overview
 
 This skill provides comprehensive patterns for building modern monolithic applications with Laravel backend, Inertia.js adapter, and React frontend. It covers 27 rules across 5 categories, written for Inertia v3.
@@ -296,6 +298,6 @@ For issues or questions about this skill:
 
 ---
 
-**Version**: 1.1.0
-**Last Updated**: November 2026
+**Version**: 1.1.1
+**Last Updated**: December 2026
 **Maintainer**: Asyraf Hussin

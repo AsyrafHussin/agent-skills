@@ -1,7 +1,7 @@
 {
-  "version": "2.2.1",
+  "version": "2.2.2",
   "organization": "Laravel Community",
-  "date": "November 2026",
+  "date": "December 2026",
   "laravelVersion": "13.x (tested 13.43+)",
   "phpVersion": "8.3+",
   "rulesTotal": 32,

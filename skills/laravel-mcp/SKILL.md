@@ -1,10 +1,10 @@
 ---
 name: laravel-mcp
-description: Laravel MCP server development. Use when building MCP servers, tools, prompts, or resources for AI client integration. Triggers on tasks involving laravel/mcp, MCP tools, MCP prompts, MCP resources, or AI client protocols.
+description: Laravel MCP server development. Use when building MCP servers, tools, prompts, or resources for AI client integration. Triggers on tasks involving laravel/mcp, MCP tools, MCP prompts, MCP resources, or AI client protocols. Not for Laravel for Rust apps (laravel-rust crate).
 license: MIT
 metadata:
   author: Laravel Community
-  version: "1.1.0"
+  version: "1.1.1"
   laravelVersion: "13.x"
   phpVersion: "8.3+"
 ---
@@ -13,7 +13,7 @@ metadata:
 
 Comprehensive guide for building MCP (Model Context Protocol) servers with Laravel. Contains 8 rules across 5 categories for exposing tools, prompts, and resources to AI clients.
 
-**Version 1.1.0 (November 2026).** Targets `laravel/mcp` ^1.0, tested on 1.3 (1.3.0), MCP protocol revision `2026-07-28` (`server/discover`, no sessions; legacy `initialize` clients still served).
+**Version 1.1.1 (December 2026).** Targets `laravel/mcp` ^1.0, tested on 1.3 (1.3.0), MCP protocol revision `2026-07-28` (`server/discover`, no sessions; legacy `initialize` clients still served).
 
 ## When to Apply
 
@@ -25,6 +25,8 @@ Reference these guidelines when:
 - Protecting MCP servers with OAuth or Sanctum
 - Testing MCP servers, tools, prompts, and resources
 - Servers with many tools (searchable catalogs) or long-running tools (progress)
+
+**Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), this skill does not apply: it assumes a Laravel PHP backend. Use the agent skills the app ships in `.agents/skills/` and the version-matched docs bundled with the crate.
 
 ## Rule Categories by Priority
 

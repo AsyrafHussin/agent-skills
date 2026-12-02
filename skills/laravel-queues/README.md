@@ -2,7 +2,7 @@
 
 Production-grade queue patterns for **Laravel 13 (MySQL + Redis)**. Covers driver choice, job design, retry/failure, worker scaling, batching/chaining, and testing. 22 rules across 6 categories. Laravel 13.x (tested 13.43+).
 
-**Version:** 1.1.0 (November 2026)
+**Version:** 1.1.1 (December 2026)
 
 ## Overview
 

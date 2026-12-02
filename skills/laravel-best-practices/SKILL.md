@@ -1,10 +1,10 @@
 ---
 name: laravel-best-practices
-description: Laravel 13 conventions and best practices. Use when creating controllers, models, migrations, validation, services, or structuring Laravel applications. Triggers on tasks involving Laravel architecture, Eloquent, database, API development, or PHP patterns.
+description: Laravel 13 conventions and best practices. Use when creating controllers, models, migrations, validation, services, or structuring Laravel applications. Triggers on tasks involving Laravel architecture, Eloquent, database, API development, or PHP patterns. Not for Laravel for Rust apps (laravel-rust crate).
 license: MIT
 metadata:
   author: Laravel Community
-  version: "2.2.1"
+  version: "2.2.2"
   laravelVersion: "13.x (tested 13.43+)"
   phpVersion: "8.3+"
 ---
@@ -21,6 +21,8 @@ Reference these guidelines when:
 - Implementing validation and form requests
 - Building APIs with Laravel
 - Structuring Laravel applications
+
+**Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), this skill does not apply: it assumes a Laravel PHP backend. Use the agent skills the app ships in `.agents/skills/` and the version-matched docs bundled with the crate.
 
 ## Rule Categories by Priority
 

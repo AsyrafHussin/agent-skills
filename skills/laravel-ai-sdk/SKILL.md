@@ -1,10 +1,10 @@
 ---
 name: laravel-ai-sdk
-description: Laravel AI SDK for building AI-powered features. Use when creating agents, generating images or audio, working with embeddings, vector search, or testing AI features. Triggers on tasks involving laravel/ai, AI agents, tool-calling, structured output, streaming, embeddings, reranking, or AI faking in tests.
+description: Laravel AI SDK for building AI-powered features. Use when creating agents, generating images or audio, working with embeddings, vector search, or testing AI features. Triggers on tasks involving laravel/ai, AI agents, tool-calling, structured output, streaming, embeddings, reranking, or AI faking in tests. Not for Laravel for Rust apps (laravel-rust crate).
 license: MIT
 metadata:
   author: Laravel Community
-  version: "1.1.0"
+  version: "1.1.1"
   laravelVersion: "13.x"
   phpVersion: "8.3+"
 ---
@@ -13,7 +13,7 @@ metadata:
 
 Comprehensive guide for building AI-powered features with the Laravel AI SDK (`laravel/ai`). Contains 19 rules across 7 categories covering agents, tools, tool approval, media generation, embeddings, vector stores, and testing.
 
-**Version 1.1.0 (November 2026).** Targets `laravel/ai` ^1.0, tested on 1.4 (1.4.2).
+**Version 1.1.1 (December 2026).** Targets `laravel/ai` ^1.0, tested on 1.4 (1.4.2).
 
 ## When to Apply
 
@@ -27,6 +27,8 @@ Reference these guidelines when:
 - Creating and querying vector embeddings
 - Building RAG (retrieval-augmented generation) features
 - Testing AI features with fakes and assertions
+
+**Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), this skill does not apply: it assumes a Laravel PHP backend. Use the agent skills the app ships in `.agents/skills/` and the version-matched docs bundled with the crate.
 
 ## Rule Categories by Priority
 

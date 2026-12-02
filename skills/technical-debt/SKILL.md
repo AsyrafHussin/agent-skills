@@ -4,7 +4,7 @@ description: Technical debt inventory, prioritization, and audit for PHP/Laravel
 license: MIT
 metadata:
   author: agent-skills
-  version: "1.1.0"
+  version: "1.1.1"
 ---
 
 # Technical Debt
@@ -13,7 +13,7 @@ Technical debt audit and prioritization framework for **PHP/Laravel (MySQL) and 
 
 ## Metadata
 
-- **Version:** 1.1.0
+- **Version:** 1.1.1
 - **Scope:** PHP / Laravel (MySQL) + Node / TypeScript / React
 - **Rule Count:** 42 rules across 10 categories
 - **License:** MIT
@@ -29,7 +29,7 @@ When the user asks to "audit technical debt", "find tech debt", or "what should 
 
 ### Audit Step 2: Detect Project Stack
 
-Inspect `composer.json` and `package.json` to determine which of the supported stacks (PHP/Laravel, Node/TypeScript/React, or both) is in use. Tooling commands (`composer outdated`, `npm outdated`, `phpstan`, `eslint`, `knip`, etc.) are chosen based on this detection.
+Inspect `composer.json` and `package.json` to determine which of the supported stacks (PHP/Laravel, Node/TypeScript/React, or both) is in use. Tooling commands (`composer outdated`, `npm outdated`, `phpstan`, `eslint`, `knip`, etc.) are chosen based on this detection. Rust code (`Cargo.toml`, for example a Laravel for Rust app) is not covered: list it as not reviewed.
 
 ### Audit Step 3: Run Debt Checklist
 
@@ -153,6 +153,7 @@ Reference these guidelines when:
 | `package.json` present | Node / JS / TS / React | `npm outdated`, `npm audit`, `eslint`, `tsc --noEmit`, `knip`, `madge` |
 | MySQL connection available | Database | `EXPLAIN`, `sys.schema_tables_with_full_table_scans`, `sys.schema_unused_indexes`, `sys.statement_analysis` |
 | any repo | Secrets scan | `gitleaks git`, `trufflehog` |
+| `Cargo.toml` present (for example Laravel for Rust) | Rust | Not covered: audit only the other stacks and list the Rust code as not reviewed |
 
 If both stacks are present (e.g., Laravel + Inertia + React), run audits for each.
 

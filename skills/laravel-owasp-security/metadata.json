@@ -1,7 +1,7 @@
 {
-  "version": "1.2.0",
+  "version": "1.2.1",
   "organization": "AsyrafHussin",
-  "date": "November 2026",
+  "date": "December 2026",
   "laravelVersion": "13.x",
   "phpVersion": "8.3+",
   "abstract": "OWASP Top 10:2025 security audit checklist and secure coding reference for Laravel 13 + React/Inertia.js applications. Dual-purpose: run an OWASP-mapped security audit that reports Confirmed findings (with calibrated severity), Needs-validation items (missing fact plus a safe check, no severity) and Hardening notes, using a candidate gate (actor, input, control, boundary, result) and Pest tests as proof, or use as a secure coding reference when building features. Covers all 10 OWASP Top 10:2025 categories (A01–A10) plus additional Laravel-specific checks and 6 React/Inertia.js-specific security checks including initial page data exposure in View Source, dangerouslySetInnerHTML XSS, CSRF in Inertia v3, and sensitive props in shared state. Auto-detects React + Inertia.js stack and applies extended checks. Each rule includes incorrect vs. correct PHP/TypeScript code examples using Laravel 13 and PHP 8.3+ patterns.",

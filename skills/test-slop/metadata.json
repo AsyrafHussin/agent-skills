@@ -1,6 +1,6 @@
 {
   "name": "Test Slop",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Audit and safely prune a bloated Laravel test suite (Pest or PHPUnit), especially one grown by AI agents. Every removal is gated on mutation testing (no mutant the old tests killed may survive), work goes one folder at a time against a stated target, and an authoring gate stops the slop growing back. Ships a scanner, a slowest-tests report and a Pest / Infection mutation gate.",
   "framework": "Laravel 10+ / Pest 3-5 / PHPUnit 10-13 (+ Vitest / Jest / Playwright in Inertia or Livewire apps)",
   "license": "MIT",
@@ -116,6 +116,6 @@
     "ai-slop",
     "code-review"
   ],
-  "lastUpdated": "2026-11-30",
+  "lastUpdated": "2026-12-02",
   "rulesTotal": 34
 }

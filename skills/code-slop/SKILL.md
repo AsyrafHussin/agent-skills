@@ -4,7 +4,7 @@ description: Detect AI-generated code patterns ("slop") in PHP/Laravel and TypeS
 license: MIT
 metadata:
   author: agent-skills
-  version: "1.0.1"
+  version: "1.0.2"
 ---
 
 # Code Slop Detection
@@ -13,7 +13,7 @@ Taste-level review of code for AI-generated patterns. Contains 24 rules across 6
 
 ## Metadata
 
-- **Version:** 1.0.1
+- **Version:** 1.0.2
 - **Scope:** PHP / Laravel + TypeScript / React (Node)
 - **Rule Count:** 24 rules across 6 categories
 - **License:** MIT
@@ -50,6 +50,7 @@ When the user asks "review for AI slop", "audit code-quality taste", or "find AI
 | `composer.json` + `artisan` | PHP / Laravel |
 | `package.json` (with TypeScript/React deps) | Node / TypeScript / React |
 | Both present | Laravel + Inertia + React |
+| `Cargo.toml` (for example Laravel for Rust) | Rust: not covered. Review only the TypeScript/React side and say the Rust code was not reviewed |
 
 ### Audit Step 3: Run the Slop Checklist
 
@@ -133,6 +134,7 @@ Most rules are stack-agnostic in concept, but examples and detection commands di
 |--------|-------|---------|
 | `composer.json` | PHP / Laravel | `phpstan`, `phpcs`, `phpmd`, manual grep |
 | `package.json` | Node / TS / React | `eslint`, `tsc --noEmit`, `knip`, manual grep |
+| `Cargo.toml` (for example Laravel for Rust) | Rust | Not covered: review only the TypeScript/React side and say the Rust code was not reviewed |
 
 ## Rule Categories by Priority
 

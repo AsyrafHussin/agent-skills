@@ -1,9 +1,11 @@
 # Laravel Queues & Jobs - Complete Reference
 
-**Version:** 1.1.0
+**Version:** 1.1.1
 **Organization:** Agent Skills Contributors
-**Date:** November 2026
+**Date:** December 2026
 **License:** MIT
+
+**Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), this skill does not apply: it assumes a Laravel PHP backend. Use the agent skills the app ships in `.agents/skills/` and the version-matched docs bundled with the crate.
 
 ## Abstract
 

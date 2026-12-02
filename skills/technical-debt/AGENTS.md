@@ -1,8 +1,8 @@
 # Technical Debt - Complete Reference
 
-**Version:** 1.1.0
+**Version:** 1.1.1
 **Organization:** Agent Skills Contributors
-**Date:** November 2026
+**Date:** December 2026
 **License:** MIT
 
 ## Abstract
@@ -37,6 +37,7 @@ When asked to "audit technical debt", "find tech debt", or "what should we refac
 | `package.json` present | Node / JS / TS / React | `npm outdated`, `npm audit`, `eslint`, `tsc --noEmit`, `knip`, `madge` |
 | MySQL connection available | Database | `EXPLAIN`, `sys.schema_tables_with_full_table_scans`, `sys.schema_unused_indexes`, `sys.statement_analysis` |
 | any repo | Secrets scan | `gitleaks git`, `trufflehog` |
+| `Cargo.toml` present (for example Laravel for Rust) | Rust | Not covered: audit only the other stacks and list the Rust code as not reviewed |
 
 If both stacks are present (e.g., Laravel + Inertia + React), run audits for each.
 

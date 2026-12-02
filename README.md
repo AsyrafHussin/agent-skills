@@ -112,6 +112,12 @@ php artisan boost:update
 
 `npx skills update` does not refresh `.ai/skills`; copy the folders again to update them.
 
+### Using with Laravel for Rust
+
+[Laravel for Rust](https://laravel.com/rust) (in beta) ships its own agent skills: every new app has `AGENTS.md`, `CLAUDE.md` and seven skills in `.agents/skills/`, and the `laravel-rust` crate bundles docs that match the installed version. Use those for the Rust side. The `laravel-*` skills and `test-slop` here are for Laravel on PHP, and each one says it does not apply when `Cargo.toml` depends on `laravel-rust`. `code-slop` and `technical-debt` still review the frontend, and say the Rust code was not reviewed.
+
+A new Laravel for Rust app comes with Inertia, React, TypeScript and Tailwind, so these skills, which are not tied to PHP, still fit its frontend: [typescript-react-patterns](#typescript-react-patterns), [tailwind-best-practices](#tailwind-best-practices), [web-design-guidelines](#web-design-guidelines) and [e2e-playwright-testing](#e2e-playwright-testing). Skip their few Laravel PHP examples, such as the Sanctum auth check in e2e-playwright-testing and the Blade path in the Tailwind v3 config. [api-design-patterns](#api-design-patterns) is not tied to a language either.
+
 ## Available Skills
 
 ### Laravel & PHP

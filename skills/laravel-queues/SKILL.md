@@ -1,10 +1,10 @@
 ---
 name: laravel-queues
-description: Laravel 13 queue and job patterns — driver choice, job design (idempotency, ShouldQueue, model serialisation), retry and failure handling, worker scaling, Bus batching and chaining, Horizon when warranted, queue testing. Use when designing async jobs, scheduling background work, configuring Horizon, debugging stuck jobs, or auditing queue health. Triggers on "Laravel queue", "Laravel job", "background job", "Horizon setup", "failed jobs", "Bus batch", "queue worker tuning".
+description: Laravel 13 queue and job patterns — driver choice, job design (idempotency, ShouldQueue, model serialisation), retry and failure handling, worker scaling, Bus batching and chaining, Horizon when warranted, queue testing. Use when designing async jobs, scheduling background work, configuring Horizon, debugging stuck jobs, or auditing queue health. Triggers on "Laravel queue", "Laravel job", "background job", "Horizon setup", "failed jobs", "Bus batch", "queue worker tuning". Not for Laravel for Rust apps (laravel-rust crate).
 license: MIT
 metadata:
   author: agent-skills
-  version: "1.1.0"
+  version: "1.1.1"
 ---
 
 # Laravel Queues & Jobs
@@ -13,10 +13,10 @@ Production-grade queue patterns for Laravel 13 (MySQL + Redis). Contains 22 rule
 
 ## Metadata
 
-- **Version:** 1.1.0
+- **Version:** 1.1.1
 - **Scope:** PHP / Laravel 13.x (tested 13.43+) + MySQL + Redis (queues), optional Horizon
 - **Rule Count:** 22 rules across 6 categories
-- **Updated:** November 2026
+- **Updated:** December 2026
 - **License:** MIT
 
 ## How to Use
@@ -41,6 +41,8 @@ Reference this skill when:
 - Choosing between `dispatch()`, `dispatchSync()`, `dispatchAfterResponse()`, `Bus::batch()`, `Bus::chain()`
 - Adding queue testing (`Queue::fake()`, `Bus::fake()`)
 - Deciding whether to adopt Horizon
+
+**Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), this skill does not apply: it assumes a Laravel PHP backend. Use the agent skills the app ships in `.agents/skills/` and the version-matched docs bundled with the crate.
 
 ## Step 1: Detect Queue Setup
 

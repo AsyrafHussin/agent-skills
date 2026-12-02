@@ -1,10 +1,10 @@
 ---
 name: laravel-database-optimization
-description: Laravel database optimization patterns. Use when writing Eloquent queries, creating migrations, configuring caching, debugging slow queries, or optimizing database performance. Triggers on tasks involving N+1 queries, indexing, Redis caching, pagination, or database transactions.
+description: Laravel database optimization patterns. Use when writing Eloquent queries, creating migrations, configuring caching, debugging slow queries, or optimizing database performance. Triggers on tasks involving N+1 queries, indexing, Redis caching, pagination, or database transactions. Not for Laravel for Rust apps (laravel-rust crate).
 license: MIT
 metadata:
   author: agent-skills
-  version: "1.2.0"
+  version: "1.2.1"
 ---
 
 # Laravel Database Optimization
@@ -13,9 +13,9 @@ Comprehensive database optimization guide for Laravel 13 applications. Contains 
 
 ## Metadata
 
-- **Version:** 1.2.0
+- **Version:** 1.2.1
 - **Framework:** Laravel 13.x (tested 13.43+)
-- **Updated:** November 2026
+- **Updated:** December 2026
 - **PHP:** 8.3+
 
 ## When to Apply
@@ -29,6 +29,8 @@ Reference these guidelines when:
 - Wrapping operations in database transactions
 - Creating or modifying migrations for production databases
 - Debugging slow queries with EXPLAIN or Laravel Debugbar
+
+**Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), this skill does not apply: it assumes a Laravel PHP backend. Use the agent skills the app ships in `.agents/skills/` and the version-matched docs bundled with the crate.
 
 ## Rule Categories by Priority
 

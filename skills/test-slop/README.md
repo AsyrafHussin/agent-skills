@@ -2,7 +2,7 @@
 
 Audit and safely prune a bloated **Laravel** test suite (Pest or PHPUnit), especially one grown by AI agents. Finds copy-pasted tests, status-only checks, circular expectations, change-detectors, silent skips and slow setup, and removes a test only when mutation testing proves nothing it caught is lost.
 
-**Version:** 1.0.1
+**Version:** 1.0.2
 
 ## Overview
 

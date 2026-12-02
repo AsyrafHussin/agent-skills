@@ -2,7 +2,7 @@
 
 Taste-level review of code for AI-generated patterns ("slop") in **PHP/Laravel and TypeScript/React** projects. Catches code that passes every metric but reads like a tutorial blog post — not what a human teammate would write.
 
-**Version:** 1.0.1
+**Version:** 1.0.2
 
 ## Overview
 

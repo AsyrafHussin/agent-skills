@@ -1,10 +1,10 @@
 ---
 name: test-slop
-description: Audit and safely prune a bloated Laravel test suite (Pest or PHPUnit), especially one grown by AI agents — copy-pasted tests, status-only checks, circular expectations, change-detectors, silent skips, slow setup. Every removal is gated on mutation testing (no mutant the old tests killed may survive), work goes one folder at a time, and an authoring gate stops the slop growing back. Use when a suite has thousands of tests nobody trusts, CI is slow, or AI-written tests need a cleanup. Triggers on "clean up tests", "prune test suite", "test slop", "too many tests", "remove useless tests", "audit tests", "tests are slow".
+description: Audit and safely prune a bloated Laravel test suite (Pest or PHPUnit), especially one grown by AI agents — copy-pasted tests, status-only checks, circular expectations, change-detectors, silent skips, slow setup. Every removal is gated on mutation testing (no mutant the old tests killed may survive), work goes one folder at a time, and an authoring gate stops the slop growing back. Use when a suite has thousands of tests nobody trusts, CI is slow, or AI-written tests need a cleanup. Triggers on "clean up tests", "prune test suite", "test slop", "too many tests", "remove useless tests", "audit tests", "tests are slow". Not for Laravel for Rust apps (laravel-rust crate).
 license: MIT
 metadata:
   author: agent-skills
-  version: "1.0.1"
+  version: "1.0.2"
 ---
 
 # Test Slop: Audit and Prune a Laravel Test Suite
@@ -13,7 +13,7 @@ Cleans a test suite without losing protection. Contains 34 rules across 9 catego
 
 ## Metadata
 
-- **Version:** 1.0.1
+- **Version:** 1.0.2
 - **Scope:** Laravel 10+ with Pest 3–5 or PHPUnit 10–13; frontend tests (Vitest / Jest / Playwright) in Inertia or Livewire apps are scanned too
 - **Rule Count:** 34 rules across 9 categories
 - **Scripts:** `$TEST_SLOP/scripts/scan.py`, `$TEST_SLOP/scripts/slowest.py` (Python 3.9+, standard library only), `$TEST_SLOP/scripts/mutate-gate.sh` (bash)
@@ -27,6 +27,8 @@ Cleans a test suite without losing protection. Contains 34 rules across 9 catego
 - **Smell names are weak evidence.** Several classic smells (Assertion Roulette, Eager Test) are contested and detected inaccurately (Panichella et al., 2022), so a smell is a lead, not a verdict.
 
 The core rule: **a test leaves the suite only when the tests that remain still kill every mutant it killed.**
+
+**Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), this skill does not apply: its workflow and mutation gate assume a Pest or PHPUnit suite. Use the agent skills the app ships in `.agents/skills/` and the version-matched docs bundled with the crate.
 
 ## Modes
 

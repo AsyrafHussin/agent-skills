@@ -1,6 +1,6 @@
 {
   "name": "Laravel Queues & Jobs",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Production-grade queue patterns for Laravel 13 (MySQL + Redis). Covers driver choice, job design (ShouldQueue, idempotency, serialisation), retry and failure handling, worker scaling and Supervisor config, Bus batching and chaining, queue testing, and when to adopt Horizon.",
   "framework": "Laravel 13.x (tested 13.43+, PHP 8.3+) + MySQL + Redis",
   "license": "MIT",
@@ -106,6 +106,6 @@
     "supervisor",
     "production"
   ],
-  "lastUpdated": "2026-11-30",
+  "lastUpdated": "2026-12-02",
   "rulesTotal": 22
 }

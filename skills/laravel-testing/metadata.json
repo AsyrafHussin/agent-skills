@@ -1,7 +1,7 @@
 {
-  "version": "1.2.0",
+  "version": "1.2.1",
   "organization": "Laravel Community",
-  "date": "November 2026",
+  "date": "December 2026",
   "laravelVersion": "13.x",
   "phpVersion": "8.3+ (8.4+ for Pest 5 / PHPUnit 13)",
   "pestVersion": "4.x | 5.x",

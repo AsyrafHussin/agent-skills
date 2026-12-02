@@ -1,9 +1,11 @@
 # Laravel Database Optimization - Complete Reference
 
-**Version:** 1.2.0
+**Version:** 1.2.1
 **Framework:** Laravel 13.x (tested 13.43+) / PHP 8.3+
-**Date:** November 2026
+**Date:** December 2026
 **License:** MIT
+
+**Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), this skill does not apply: it assumes a Laravel PHP backend. Use the agent skills the app ships in `.agents/skills/` and the version-matched docs bundled with the crate.
 
 ## Abstract
 

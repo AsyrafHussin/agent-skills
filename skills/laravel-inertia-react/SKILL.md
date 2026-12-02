@@ -1,10 +1,10 @@
 ---
 name: laravel-inertia-react
-description: Laravel + Inertia.js + React integration patterns. Use when building Inertia page components, handling forms with useForm, managing shared data, or implementing persistent layouts. Triggers on tasks involving Inertia.js, page props, form handling, or Laravel React integration.
+description: Laravel + Inertia.js + React integration patterns. Use when building Inertia page components, handling forms with useForm, managing shared data, or implementing persistent layouts. Triggers on tasks involving Inertia.js, page props, form handling, or Laravel React integration. Not for Laravel for Rust apps (laravel-rust crate).
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.1.0"
+  version: "1.1.1"
   laravelVersion: "13.x"
   phpVersion: "8.3+"
 ---
@@ -21,6 +21,8 @@ Reference these guidelines when:
 - Managing shared data and authentication
 - Implementing persistent layouts
 - Navigating between pages
+
+**Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), do not use this skill. The app uses the same `@inertiajs/react` package, but this skill assumes a PHP backend. Use the `inertia-frontend` skill the app ships in `.agents/skills/` and the version-matched docs bundled with the crate.
 
 ## Rule Categories by Priority
 
@@ -475,8 +477,8 @@ MIT License. This skill is provided as-is for educational and development purpos
 
 ## Metadata
 
-- **Version**: 1.1.0
-- **Last Updated**: November 2026
+- **Version**: 1.1.1
+- **Last Updated**: December 2026
 - **Maintainer**: Asyraf Hussin
 - **Rule Count**: 27 rules across 5 categories
 - **Tech Stack**: Laravel 11+ (13.x), Inertia.js 3.x, React 19+, Vite 8, TypeScript 6+

@@ -1,10 +1,10 @@
 ---
 name: laravel-testing
-description: Laravel 13 testing with Pest PHP 4/5 or PHPUnit 12/13. Use when writing feature tests, unit tests, or any test code in a Laravel application. Triggers on tasks involving HTTP tests, model factories, database assertions, mocking facades, authentication testing, or test organisation patterns.
+description: Laravel 13 testing with Pest PHP 4/5 or PHPUnit 12/13. Use when writing feature tests, unit tests, or any test code in a Laravel application. Triggers on tasks involving HTTP tests, model factories, database assertions, mocking facades, authentication testing, or test organisation patterns. Not for Laravel for Rust apps (laravel-rust crate).
 license: MIT
 metadata:
   author: Laravel Community
-  version: "1.2.0"
+  version: "1.2.1"
   laravelVersion: "13.x"
   phpVersion: "8.3+ (8.4+ for Pest 5 / PHPUnit 13)"
   pestVersion: "4.x | 5.x"
@@ -23,8 +23,10 @@ metadata:
 
 Comprehensive testing guide for Laravel 13 applications. Contains 24 rules across 6 categories for writing fast, readable, and reliable tests. Supports **Pest PHP 4 or 5** and **PHPUnit 12 or 13** (Laravel 13 default: PHPUnit 12).
 
-- **Version:** 1.2.0
-- **Last Updated:** November 2026
+- **Version:** 1.2.1
+- **Last Updated:** December 2026
+
+**Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), this skill does not apply: it assumes a Laravel PHP backend. Use the agent skills the app ships in `.agents/skills/` and the version-matched docs bundled with the crate.
 
 ## Framework Detection
 

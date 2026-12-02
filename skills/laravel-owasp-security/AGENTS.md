@@ -2,9 +2,11 @@
 
 OWASP Top 10:2025 security audit checklist and secure coding reference for Laravel 13 + React/Inertia.js applications.
 
-**Version:** 1.2.0 | **Updated:** November 2026 | **OWASP:** Top 10:2025 | **Laravel:** 13.x | **PHP:** 8.3+ | **Author:** AsyrafHussin
+**Version:** 1.2.1 | **Updated:** December 2026 | **OWASP:** Top 10:2025 | **Laravel:** 13.x | **PHP:** 8.3+ | **Author:** AsyrafHussin
 
 ---
+
+**Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), neither mode applies: the checklist assumes a Laravel PHP backend. Say so and stop. Use the agent skills the app ships in `.agents/skills/` and the version-matched docs bundled with the crate.
 
 ## How to Run an Audit
 

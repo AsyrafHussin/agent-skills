@@ -2,7 +2,7 @@
 
 Technical debt inventory, prioritization, and audit framework for **PHP/Laravel (MySQL) and Node/TypeScript/React** projects. Produces a ranked debt ledger (effort × impact) so teams know what to pay down first — not just what's broken. Supports both coding reference and audit mode with PASS/FAIL/N/A output.
 
-**Version:** 1.1.0
+**Version:** 1.1.1
 
 ## Overview
 

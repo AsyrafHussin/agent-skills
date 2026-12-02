@@ -1,10 +1,10 @@
 ---
 name: laravel-owasp-security
-description: OWASP Top 10 security audit and secure coding guidelines for Laravel + React/Inertia.js applications. Use when auditing for vulnerabilities ("run OWASP audit", "security review", "check my app security") or writing secure Laravel code involving auth, payments, file uploads, or API design. Triggers on security-related tasks, payment handling, authentication, or any request to audit a Laravel codebase.
+description: OWASP Top 10 security audit and secure coding guidelines for Laravel + React/Inertia.js applications. Use when auditing for vulnerabilities ("run OWASP audit", "security review", "check my app security") or writing secure Laravel code involving auth, payments, file uploads, or API design. Triggers on security-related tasks, payment handling, authentication, or any request to audit a Laravel codebase. Not for Laravel for Rust apps (laravel-rust crate).
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.2.0"
+  version: "1.2.1"
   laravelVersion: "13.x"
   phpVersion: "8.3+"
 ---
@@ -12,6 +12,8 @@ metadata:
 # Laravel OWASP Security
 
 Dual-purpose security skill for Laravel 13 + React/Inertia.js applications. Run an OWASP Top 10:2025 audit against a codebase, or use as a secure coding reference when building features.
+
+**Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), neither mode applies: the checklist assumes a Laravel PHP backend. Say so and stop. Use the agent skills the app ships in `.agents/skills/` and the version-matched docs bundled with the crate.
 
 ## Modes
 
@@ -380,8 +382,8 @@ Each rule file contains:
 
 ## Metadata
 
-- **Version**: 1.2.0
-- **Last Updated**: November 2026
+- **Version**: 1.2.1
+- **Last Updated**: December 2026
 - **Rule Count**: 12 rules
 - **OWASP Mapping**: Top 10:2025
 
