@@ -40,13 +40,13 @@ Laravel's docs: "In general, collections are immutable, meaning every Collection
 | `contains(fn)`, `every(fn)` | `any`, `all` |
 | `sum`, `count`, `isEmpty` | `sum::<i64>()`, `count()`; `is_empty()` on the `Vec` or slice, `next().is_none()` on an iterator |
 | `reduce` | `fold(init, \|acc, x\| ..)` |
-| `flatMap`, `chunk(3)` | `flat_map`, `slice.chunks(3)` |
+| `flatMap`, `chunk(3)` | `flat_map` (for list results), `slice.chunks(3)` |
 | `each` | a `for` loop (allows `break` and `?`) |
 | `implode(', ')` | `collect::<Vec<_>>().join(", ")` |
-| `keyBy('id')` | `map(\|u\| (u.id, u)).collect::<HashMap<_, _>>()` (last duplicate wins, as in Laravel) |
+| `keyBy('id')` | `map(\|u\| (u.id, u)).collect::<HashMap<_, _>>()` (last duplicate wins, as in Laravel; the map's order is unspecified, so use a `BTreeMap` when order matters) |
 | `partition` | `partition(\|x\| ..)` into two collections |
 
-- **Collecting results**: `.map(\|s\| s.parse::<i64>()).collect::<Result<Vec<_>, _>>()` returns the first error; `.filter_map(\|s\| s.parse().ok())` skips bad items
+- **Collecting results**: `.map(|s| s.parse::<i64>()).collect::<Result<Vec<_>, _>>()` returns the first error; `.filter_map(|s| s.parse::<i64>().ok())` skips bad items
 
 ## Incorrect
 

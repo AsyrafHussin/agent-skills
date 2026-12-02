@@ -1,6 +1,6 @@
 # Rust for Laravel Developers - Complete Guide
 
-**Version:** 1.0.0
+**Version:** 1.1.0
 **Rust:** 1.85+ (edition 2024; tested 1.100)
 **PHP:** 8.3+ (tested 8.4)
 **Organization:** AsyrafHussin
@@ -8,7 +8,7 @@
 
 ## Overview
 
-The Rust language explained for Laravel and PHP developers. Contains 25 rules across 9 categories. Each rule shows the PHP behaviour (run on PHP 8.4; Collections on Laravel 13), what changes in Rust with quotes from the official documentation, Rust written with the PHP habit and what it does, and the idiomatic version. Every Rust code block compiles with rustc 1.100 (edition 2024; the examples use serde, thiserror and tokio).
+Write Rust for Laravel and PHP developers, review existing Rust for PHP habits, and explain Rust errors in PHP terms: the agent reads these rules before writing Rust, checks existing Rust against them (see Reviewing Rust for PHP Habits below), and uses them to explain compiler errors. Contains 25 rules across 9 categories. Each rule shows the PHP behaviour (checked on PHP 8.4; Collections on Laravel 13), what changes in Rust with quotes from the official documentation, Rust written with the PHP habit and what it does, and the idiomatic version. Every Rust code block compiles with rustc 1.100 (edition 2024; the examples use serde, thiserror and tokio).
 
 This guide is about the language. For porting Laravel framework code to Laravel for Rust, use `laravel-php-to-rust`; for auditing a Laravel for Rust app, use `laravel-rust-audit`.
 
@@ -16,15 +16,50 @@ This guide is about the language. For porting Laravel framework code to Laravel 
 
 This guide is organized into 9 categories:
 
-1. **Mindset** (CRITICAL) — The compiler finds what PHP found at runtime; the process never restarts between requests; truthiness, mutability, expressions and default arguments
+1. **Mindset** (CRITICAL) — Compiler errors as early bug reports, process-wide state kept across requests, and PHP syntax habits
 2. **Ownership** (CRITICAL) — Moves, borrowing before cloning, closure capture, owned values
 3. **Types** (CRITICAL) — `Option`, structs and maps, strings, numbers, enums and `match`
-4. **Errors** (CRITICAL) — `Result` and `?`; panics only for bugs
+4. **Errors** (CRITICAL) — `Result` and `?`; panics for bugs, not for input
 5. **Traits** (HIGH) — Traits and composition, generics and `dyn`, standard traits
 6. **Collections** (HIGH) — Lazy iterators; grouping, sorting and deduplicating
 7. **Async** (HIGH) — Futures, `.await`, blocking work, shared state
 8. **Modules and Cargo** (MEDIUM) — The module tree; Cargo instead of Composer
 9. **Tooling** (MEDIUM) — `cargo check`, clippy, rustfmt; Rust tests
+
+## Reviewing Rust for PHP Habits
+
+1. **Run the compiler and clippy.** The default lints already catch some habits (unused futures, iterators and `Result`s, `&String` parameters, a std mutex guard held across `.await`). Then turn on the lints for the rest, on the app code without the tests, where `unwrap()` is fine:
+
+   ```bash
+   cargo clippy --all-targets
+   cargo clippy --lib --bins -- -W clippy::unwrap_used -W clippy::expect_used -W clippy::indexing_slicing -W clippy::string_slice -W clippy::cast_possible_truncation -W clippy::cast_sign_loss -W clippy::cast_possible_wrap
+   ```
+
+2. **Search for the patterns below.** A match is a place to read, not a finding: an `expect()` on a value the code guarantees, a `clone()` of a value that is needed twice, or a `.dedup()` on sorted data is fine.
+
+| Search for | The habit to confirm | Rule |
+|---|---|---|
+| `.clone()`, and `String` or `Vec<T>` parameters | Cloned to end a move or borrow error, or a parameter that takes ownership only to read | `own-borrow-before-clone`, `mind-compiler-errors` |
+| `.unwrap()`, `.expect(` | Panics on input, configuration, rows or responses | `err-panic-unwrap-expect` |
+| `panic!(` | Used as `throw` for an expected failure | `err-exceptions-to-result` |
+| `.unwrap_or(` with a function call or `to_owned()` | A default built eagerly; PHP's `??` evaluates it only when needed | `types-null-to-option` |
+| `as` casts between number types | A cast that can truncate, wrap or lose the sign | `types-numbers` |
+| `f64`, `f32` or `parse::<f64>` for money | Floats for amounts | `types-numbers` |
+| `HashMap<String, _>` or `serde_json::Value` with fixed keys | A map where a struct belongs | `types-arrays-to-structs-and-maps` |
+| A `HashMap` iterated into output, JSON or snapshots | Order that is unspecified where the output needs one | `types-arrays-to-structs-and-maps` |
+| Indexing `x[..]` on maps, vectors and strings | Panics on a missing key, index or character boundary | `types-arrays-to-structs-and-maps`, `types-strings-bytes-chars`, `err-panic-unwrap-expect` |
+| `.len()` on user text | Bytes counted as characters | `types-strings-bytes-chars` |
+| `_ =>` in a `match` on the app's own enum | New variants silently swallowed | `types-enums-and-match` |
+| `.dedup()` | Used as `unique()` on unsorted data | `coll-group-sort-unique` |
+| `let _ =`, and calls whose result is not used | A future, iterator or `Result` thrown away | `async-futures-await`, `coll-collection-to-iterators`, `err-exceptions-to-result` |
+| `std::thread::sleep`, `std::fs::`, heavy loops in `async fn` or `async` blocks (and the functions they call) | Blocking the runtime | `async-futures-await` |
+| `tokio::spawn` whose handle is dropped | Work that must survive a restart, which belongs on a queue | `async-futures-await` |
+| A `std::sync` `Mutex` or `RwLock` guard still alive at an `.await` (not `tokio::sync::Mutex::lock().await`) | A std guard held across an await | `async-shared-state` |
+| `static`, `static mut`, `OnceLock`, `LazyLock`, `thread_local!`, singletons | Per-user data in process-wide state | `mind-long-running-process` |
+| `#![allow(`, `#[allow(`, `[lints]` in `Cargo.toml` | A lint silenced more widely than one item, or without a reason | `tool-clippy-fmt-check` |
+| `.rs` files that no `mod` declares, and files in `tests/` subfolders | Code Cargo never compiles: a PSR-4 or `tests/Unit` habit | `mod-namespaces-to-modules`, `tool-tests` |
+
+3. **Report each finding** with the file and line, the PHP habit, the rule that explains it, and the fix the rule describes (its Correct example when it fits). Say which findings came from clippy and which from reading the code.
 
 ### References
 
@@ -181,13 +216,13 @@ Reference: Laravel 13 docs (Octane) · The Edition Guide, Rust 2024 (static mut 
 ## In PHP
 
 ```php
-function paginate(array $items, int $perPage = 15, int $page = 1): array
+function paginate(array $items, int $perPage = 15, int $page = 1, ?string $search = null): array
 {
     $total = 0;                       // every variable can change
     $total += count($items);
 
     if ($items) { /* ... */ }         // truthy: non-empty array
-    if ($request->input('name')) {}   // falsy for null, '', and '0'
+    if ($search) { /* ... */ }        // falsy for null, '', and '0'
 
     return array_slice($items, ($page - 1) * $perPage, $perPage);
 }
@@ -221,7 +256,7 @@ pub fn paginate(items: &[String], per_page: usize, page: usize) -> Vec<String> {
 }
 ```
 
-Tested with rustc 1.100: `paginate(&posts, 0, 0)` panics in a debug build with "attempt to subtract with overflow" (`page - 1` on a `usize`), and in release it wraps and returns an empty page. The `0` that means "default" for `per_page` is just a crash for `page`.
+Tested with rustc 1.100: `paginate(&posts, 0, 0)` panics in a debug build with "attempt to subtract with overflow" (`page - 1` on a `usize`), and in release it wraps and returns an empty page. The `0` that means "default" for `per_page` is a panic or an empty page for `page`.
 
 ## Correct
 
@@ -358,7 +393,7 @@ function count_words(string $text): int   // by value: PHP copies on write if ne
 ## Incorrect
 
 ```rust
-// ❌ Takes ownership just to read, so every caller has to clone
+// ❌ Takes ownership just to read, so callers that still need the value must clone it
 pub fn word_count(text: String) -> usize {
     text.split_whitespace().count()
 }
@@ -415,7 +450,7 @@ The manual: "Inherited variable's value is from when the function is defined, no
 ## What Changes
 
 - **Capture is inferred from the body**: "Closures can capture values from their environment in three ways ... borrowing immutably, borrowing mutably, and taking ownership." A closure that only reads borrows; one that pushes to a `Vec` borrows mutably
-- **A borrowing closure must not outlive what it borrows**: `thread::spawn`, `tokio::spawn` and callbacks that run after the function returns need closures that own what they use (`'static`); `move` makes the closure take ownership. Closures that run before the borrow ends (`thread::scope`, an awaited `join!`, iterator adapters) can borrow. `move` on a reference moves the reference, not the value, so it does not make the borrow last longer
+- **A borrowing closure must not outlive what it borrows**: `thread::spawn` and `tokio::spawn` need closures and futures that own what they use (`'static`), and a closure returned or stored for later can borrow only what outlives it; `move` makes the closure take ownership. Closures that run before the borrow ends (`thread::scope`, an awaited `join!`, iterator adapters) can borrow. `move` on a reference moves the reference, not the value, so it does not make the borrow last longer
 - **`move` moves**: after `move || ..`, the captured values belong to the closure. Copy what the rest of the function still needs before the closure (an ID, a cloned `String`)
 - **Laravel for Rust callbacks run later**: Inertia prop callbacks "can't borrow local variables from the handler. Capture owned values with `async move`"
 
@@ -562,7 +597,7 @@ $user->name();   // Error: Call to a member function name() on null
 |---|---|
 | `?User $user` | `user: Option<User>` (or `Option<&User>`) |
 | `$a ?? 'guest'` | `a.unwrap_or("guest")`; computed default: `unwrap_or_else(\|\| ..)`; type's default: `unwrap_or_default()` |
-| `$user?->nickname` | `user.map(\|u\| u.nickname)`, or `user.and_then(\|u\| u.nickname)` when the field is itself optional |
+| `$user?->nickname` | `user.map(\|u\| u.email)` for a field that is always set, `user.and_then(\|u\| u.nickname)` when the field is itself optional (for an owned `Option<User>`; with `Option<&User>`, borrow: `user.and_then(\|u\| u.nickname.as_deref())`) |
 | `if ($x !== null) { .. }` | `if let Some(x) = x { .. }` |
 | early `return` on null | `let Some(x) = x else { return .. };`, or `x?` in a function that returns `Option` |
 | `$x ?? throw new ..` | `x.ok_or(MyError::Missing)?` in a function that returns `Result` |
@@ -618,7 +653,7 @@ Reference: The Rust Programming Language, chapters 6.1 (Option), 6.3 (if let, le
 
 ## Turn PHP Arrays Into Structs, Vec and Maps, and Mind the Order
 
-**Impact: CRITICAL (Avoids random iteration order, panics on missing keys, and untyped maps where a struct belongs)**
+**Impact: CRITICAL (Avoids unpredictable iteration order, panics on missing keys, and untyped maps where a struct belongs)**
 
 ## In PHP
 
@@ -780,7 +815,7 @@ intdiv(-7, 2);     // -3
 ## What Changes
 
 - **Many integer types**: `i64` for IDs and counts that may be negative, `u32`/`u64` for sizes, `usize` for lengths and indexes. Mixing them needs an explicit conversion
-- **Overflow does not become a float**: "When you're compiling in debug mode, Rust includes checks for integer overflow that cause your program to panic." In release builds, by default, it "performs two's complement wrapping" (`overflow-checks` in the Cargo profile changes this). Use `checked_add` (returns `Option`), `saturating_sub`, or a wider type
+- **Overflow does not become a float**: "When you're compiling in debug mode, Rust includes checks for integer overflow that cause your program to panic." In release builds, by default, it "performs two's complement wrapping" (`overflow-checks` in the Cargo profile changes this); `i64::MIN / -1` still panics. Use `checked_add` (returns `Option`), `saturating_sub`, or a wider type
 - **Integer division truncates**: `7 / 2` is `3`; `-7 / 2` is `-3`, like `intdiv`. Division by zero panics in every build
 - **Parsing is strict**: `"12abc".parse::<i64>()` is an `Err`, and so is `" 42"`. It returns a `Result` to handle, not a best guess
 - **`as` never fails, and can silently change the value**: `300_i32 as u8` is `44` (high bits dropped); `3.9_f64 as i64` is `3`; `f64::NAN as i64` is `0`; `1e30 as i64` is `i64::MAX`. Use `u8::try_from(x)` when the value may not fit
@@ -868,7 +903,7 @@ PHP's `match` "must be exhaustive", but a missing arm is found at runtime: "an `
 - **Variants can carry data**: the tracking number lives inside the `Shipped` variant, so a pending order cannot have one and a shipped order cannot lack one
 - **`match` is checked at compile time**: "The arms' patterns must cover all possibilities." Adding a variant makes every `match` that misses it a compile error
 - **Avoid a catch-all `_ =>`** on your own enums: it compiles today and silently swallows the variant added tomorrow
-- **Backed enums**: string-backed values for storage map to serde's `#[serde(rename_all = "snake_case")]`, or to a model column type in Laravel for Rust (`#[derive(Enum)]`)
+- **Backed enums**: a PHP backed enum stored as `'shipped'` maps to a Rust enum of unit variants with serde's `#[serde(rename_all = "snake_case")]` (in Laravel for Rust, also `#[derive(Enum)]` for a model column). An enum whose variants carry data, like the one below, serializes as an object (`{"shipped":{"tracking":".."}}`), so keep a separate unit enum for the stored status, or convert between the two
 - **`if let` for one case**: `if let Status::Shipped { tracking } = &order.status { .. }`; it does not check the others
 
 ## Incorrect
@@ -948,7 +983,7 @@ Exceptions travel up the stack invisibly. "`catch (Exception)`" misses `Error`, 
 ## What Changes
 
 - **Errors are return values**: a function that can fail returns `Result<T, E>`. "Returning `Result` is a good default choice when you're defining a function that might fail"
-- **`?` is the propagation PHP did implicitly**: on a `Result`, it returns the error early, converting it with `From`: "error values that have the `?` operator called on them go through the `from` function". It works only where the enclosing function (or closure, or async block) returns a compatible type, such as `Result` or `Option`
+- **`?` is the propagation PHP did implicitly**: on a `Result`, it returns the error early, converting it with `From`: "error values that have the `?` operator called on them go through the `from` function". `?` on a `Result` needs an enclosing function (or closure, or async block) that returns a `Result`, and `?` on an `Option` one that returns an `Option`; cross between them with `ok_or(..)?` or `.ok()?`
 - **Add the error crate**: `cargo add thiserror` (the examples below use it); the derive is `#[derive(thiserror::Error)]`
 - **`catch` becomes `match`, `if let Err(..)`, or a combinator**: `map_err` to convert, `unwrap_or_else` to recover, `inspect_err` to log and keep the error
 - **Error types**: in app code, an enum of failures with `#[derive(thiserror::Error)]` (or the framework's error type, such as `laravel::Error`). "Error types should always implement the `std::error::Error` trait"
@@ -958,7 +993,7 @@ Exceptions travel up the stack invisibly. "`catch (Exception)`" misses `Error`, 
 ## Incorrect
 
 ```rust
-// ❌ PHP's throw ported as panic!: callers get no Result to handle, and in a Laravel for Rust handler it becomes a 500
+// ❌ PHP's throw ported as panic!: callers get no Result to handle, and in a Laravel for Rust handler the framework catches the unwinding panic and returns a 500
 pub fn charge_card(cents: i64) -> String {
     if cents <= 0 {
         panic!("Amount must be positive");
@@ -1029,7 +1064,7 @@ $port = (int) env('PORT');        // silently 0 if missing
 - **When panicking is right**: "In situations such as examples, prototype code, and tests, it's more appropriate to write code that panics", and when a failure means a bug: a value the code itself guarantees, or a broken invariant
 - **When it is not**: "when failure is expected, it's more appropriate to return a `Result`": user input, a row that may be missing, a network call, a file
 - **Prefer `expect` with a reason over `unwrap`**: "In production-quality code, most Rustaceans choose `expect` rather than `unwrap` and give more context." Write the reason as what you expected: `.expect("the regex is a valid literal")`
-- **Let clippy find them**: `clippy::unwrap_used` and `clippy::expect_used` are in the restriction group (off by default); turn them on with `cargo clippy -- -W clippy::unwrap_used` to list every one
+- **Let clippy find them**: `clippy::unwrap_used` and `clippy::expect_used` are in the restriction group (off by default); turn them on with `cargo clippy -- -W clippy::unwrap_used -W clippy::expect_used` to list every call in the checked code
 - **Indexing panics too**: `v[i]`, `map[key]` and string slicing all panic out of range; prefer `get`
 
 ## Incorrect
@@ -1401,13 +1436,13 @@ Laravel's docs: "In general, collections are immutable, meaning every Collection
 | `contains(fn)`, `every(fn)` | `any`, `all` |
 | `sum`, `count`, `isEmpty` | `sum::<i64>()`, `count()`; `is_empty()` on the `Vec` or slice, `next().is_none()` on an iterator |
 | `reduce` | `fold(init, \|acc, x\| ..)` |
-| `flatMap`, `chunk(3)` | `flat_map`, `slice.chunks(3)` |
+| `flatMap`, `chunk(3)` | `flat_map` (for list results), `slice.chunks(3)` |
 | `each` | a `for` loop (allows `break` and `?`) |
 | `implode(', ')` | `collect::<Vec<_>>().join(", ")` |
-| `keyBy('id')` | `map(\|u\| (u.id, u)).collect::<HashMap<_, _>>()` (last duplicate wins, as in Laravel) |
+| `keyBy('id')` | `map(\|u\| (u.id, u)).collect::<HashMap<_, _>>()` (last duplicate wins, as in Laravel; the map's order is unspecified, so use a `BTreeMap` when order matters) |
 | `partition` | `partition(\|x\| ..)` into two collections |
 
-- **Collecting results**: `.map(\|s\| s.parse::<i64>()).collect::<Result<Vec<_>, _>>()` returns the first error; `.filter_map(\|s\| s.parse().ok())` skips bad items
+- **Collecting results**: `.map(|s| s.parse::<i64>()).collect::<Result<Vec<_>, _>>()` returns the first error; `.filter_map(|s| s.parse::<i64>().ok())` skips bad items
 
 ## Incorrect
 
@@ -1455,7 +1490,7 @@ Reference: The Rust Programming Language, chapter 13.2 (Processing a Series of I
 
 ## Group, Sort and Deduplicate Without Laravel's Helpers
 
-**Impact: MEDIUM (Avoids dedup that only removes neighbours, sorts that do not compile on floats, and groups in random order)**
+**Impact: MEDIUM (Avoids dedup that only removes neighbours, sorts that do not compile on floats, and groups in an unexpected order)**
 
 ## In PHP
 
@@ -1470,7 +1505,7 @@ collect($prices)->max();                       // works on floats
 ## What Changes
 
 - **No `group_by` on iterators**: build a map with the entry API. Laravel keeps groups in first-seen order; a `BTreeMap` sorts them by key (like `groupBy(..)->sortKeys()`), and a `HashMap`'s order is unspecified. For first-seen order, collect the keys in a `Vec` as you go, or use the `indexmap` crate. `slice::chunk_by` exists, but it only groups **neighbouring** equal items
-- **Derived `Ord` on an enum sorts by declaration order**, not by name: a `BTreeMap<Status, _>` with `Paid, Open` declared in that order lists `Paid` first, while `sortKeys()` on the strings gives `open, paid`. Key by the string (`status.as_str()`) when the PHP code sorted names
+- **Derived `Ord` on an enum sorts by discriminant, which is declaration order unless you set values**, not by name: a `BTreeMap<Status, _>` with `Paid, Open` declared in that order lists `Paid` first, while `sortKeys()` on the strings gives `open, paid`. Key by the string (`status.as_str()`) when the PHP code sorted names. String keys sort byte by byte, so `"10"` comes before `"2"`, while Laravel's `sortKeys()` puts `2` before `10`; parse numeric keys first
 - **Sorting is in place**: `v.sort_by_key(|u| u.age)` sorts the `Vec` itself and returns `()`; it is stable. Descending: `sort_by_key(|u| std::cmp::Reverse(u.age))`. Several keys: `sort_by(|a, b| a.x.cmp(&b.x).then_with(|| a.y.cmp(&b.y)))`
 - **Floats do not sort with `sort()`**: `f64` has no total order (`the trait bound f64: Ord is not satisfied`); use `sort_by(|a, b| a.total_cmp(b))`, and `max_by(|a, b| a.total_cmp(b))` for the maximum
 - **`dedup()` is not `unique()`**: it removes only **consecutive** duplicates: `[1, 1, 2, 1]` becomes `[1, 2, 1]`. Sort first, or keep the first of each with a `HashSet`
@@ -1602,7 +1637,7 @@ Cache::increment('page_views');                         // shared state lives ou
 Cache::lock('report', 10)->get(fn () => buildReport());
 ```
 
-Each PHP request has its own memory, so shared state goes through Redis, the database or the cache.
+Under PHP-FPM, each request starts with fresh memory, so shared state goes through Redis, the database or the cache.
 
 ## What Changes
 
@@ -1625,8 +1660,8 @@ Each PHP request has its own memory, so shared state goes through Redis, the dat
 ```rust
 use std::sync::{Arc, Mutex};
 
-async fn fetch_price(id: i64) -> i64 {
-    id * 100
+async fn fetch_price(_id: i64) -> i64 {
+    1250
 }
 
 // ❌ The std Mutex guard is held while awaiting: clippy::await_holding_lock
@@ -1643,8 +1678,8 @@ pub async fn refresh(prices: Arc<Mutex<Vec<i64>>>, id: i64) {
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-async fn fetch_price(id: i64) -> i64 {
-    id * 100
+async fn fetch_price(_id: i64) -> i64 {
+    1250
 }
 
 // ✅ Await first, then lock briefly
@@ -1689,7 +1724,7 @@ Composer generates `vendor/autoload.php`, and any class in a mapped folder is fo
 
 ## What Changes
 
-- **No autoloading**: apart from the crate roots Cargo finds itself (`src/lib.rs`, `src/main.rs`, `src/bin/*.rs`, `tests/*.rs`), a file is compiled only when a parent module declares it: `mod billing;` in `src/lib.rs` loads `src/billing.rs` or `src/billing/mod.rs`. "`mod` is not an 'include' operation", and "you only need to load a file using a `mod` declaration once in your module tree". A file nobody declares is ignored without a warning
+- **No autoloading**: apart from the targets Cargo finds itself (`src/lib.rs`, `src/main.rs`, `src/bin/`, `tests/`, `examples/`, `benches/`), a file is compiled only when a parent module declares it: `mod billing;` in `src/lib.rs` loads `src/billing.rs` or `src/billing/mod.rs`. "`mod` is not an 'include' operation", and "you only need to load a file using a `mod` declaration once in your module tree". A file nobody declares is ignored without a warning
 - **Private by default**: "code within a module is private by default." Mark items `pub` to use them outside the module. A `pub struct` still has private fields unless each is `pub`; a `pub enum` makes all its variants public
 - **Paths**: `crate::billing::Invoice` is absolute (like a fully qualified class name); `self::` and `super::` are relative. `use` creates a shortcut, but only "for the particular scope in which the `use` occurs"
 - **No one-class-per-file rule**: a module may hold several types; split by responsibility, not by count. Frameworks have their own layout (Laravel for Rust: `src/http/handlers/`, `src/models/`)
@@ -1824,7 +1859,7 @@ Reference: The Rust Programming Language, chapters 1.3 (Hello, Cargo!), 14 (More
 
 ```bash
 ./vendor/bin/pint            # formatting
-./vendor/bin/phpstan analyse # static analysis, level 8
+./vendor/bin/phpstan analyse --level=8   # static analysis
 ./vendor/bin/pest            # tests
 ```
 
@@ -1907,8 +1942,8 @@ PHPUnit and Pest run the test suites in `phpunit.xml`; in a Laravel app, every `
 ## What Changes
 
 - **Unit tests live beside the code**: a `#[cfg(test)] mod tests` at the bottom of the file, which "tells Rust to compile and run the test code only when you run cargo test". They can test private functions
-- **Integration tests are in `tests/`, top level only**: "Each file in the tests directory is a separate crate." "Files in subdirectories of the tests directory don't get compiled as separate crates", so `tests/unit/money.rs` never runs on its own; use `tests/money.rs` (or `tests/money/main.rs`), `tests/common/mod.rs` for shared helpers, or declare a custom path with `[[test]]` in `Cargo.toml`
-- **Integration tests need a library**: they import your crate like any other user, so logic must be in `src/lib.rs` (not only `src/main.rs`): "Only library crates expose functions". In a Laravel for Rust app the library is always named `app`, so tests write `use app::models::User;`
+- **Integration tests are top-level files in `tests/`**: "Each file in the tests directory is a separate crate." "Files in subdirectories of the tests directory don't get compiled as separate crates", so `tests/unit/money.rs` never runs on its own; use `tests/money.rs` (or `tests/money/main.rs`), `tests/common/mod.rs` for shared helpers, or declare a custom path with `[[test]]` in `Cargo.toml`
+- **Integration tests that call your code need a library**: they import your crate like any other user, so logic must be in `src/lib.rs` (not only `src/main.rs`): "Only library crates expose functions". (A binary can still be tested by running it, through the `CARGO_BIN_EXE_<name>` path Cargo provides.) In a Laravel for Rust app the library is always named `app`, so tests write `use app::models::User;`
 - **Doc tests**: code blocks in `///` comments run with `cargo test` ("Running cargo test will run the code examples in your documentation as tests!"). Like integration tests, they use the crate by its name (`my_app` below stands for your package name, with `-` written as `_`)
 - **Assertions**: `assert_eq!(left, right)`, `assert!(cond)`, `#[should_panic]`, and tests that return `Result` so `?` works
 - **Filtering**: `cargo test money` runs tests whose names contain `money`. Tests run in parallel by default

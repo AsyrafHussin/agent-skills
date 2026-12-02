@@ -4,7 +4,7 @@ This repository contains comprehensive skills for AI coding agents, optimized fo
 - React + Vite
 - React + TypeScript
 - Laravel 13 + Inertia.js 3 + React 19
-- Laravel for Rust (porting from Laravel PHP, and audit)
+- Laravel for Rust (porting from Laravel PHP, audit, and the Rust language for Laravel developers)
 - Tailwind CSS
 - React Query + Zustand
 - PHP 8.x (to 8.6)
@@ -33,7 +33,7 @@ This repository contains comprehensive skills for AI coding agents, optimized fo
 | prd-writing | 25 | PRD workflow, feature specs, requirements |
 | project-docs | 25 | README, docs structure, freshness, AI-slop in docs |
 | react-vite-best-practices | 24 | Vite 8 build optimization, code splitting |
-| rust-for-laravel-developers | 25 | The Rust language for Laravel and PHP developers (Rust 1.85+, edition 2024) |
+| rust-for-laravel-developers | 25 | Write Rust for PHP developers, review Rust for PHP habits, explain Rust errors in PHP terms (edition 2024) |
 | seo-best-practices | 32 | Meta tags, structured data, Core Web Vitals, SEO audit |
 | state-management | 27 | TanStack Query v5, Zustand v5 |
 | tailwind-best-practices | 30 | Tailwind v4 (3.4 legacy), responsive, dark mode |

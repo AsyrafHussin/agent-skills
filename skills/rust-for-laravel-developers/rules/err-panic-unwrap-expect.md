@@ -22,7 +22,7 @@ $port = (int) env('PORT');        // silently 0 if missing
 - **When panicking is right**: "In situations such as examples, prototype code, and tests, it's more appropriate to write code that panics", and when a failure means a bug: a value the code itself guarantees, or a broken invariant
 - **When it is not**: "when failure is expected, it's more appropriate to return a `Result`": user input, a row that may be missing, a network call, a file
 - **Prefer `expect` with a reason over `unwrap`**: "In production-quality code, most Rustaceans choose `expect` rather than `unwrap` and give more context." Write the reason as what you expected: `.expect("the regex is a valid literal")`
-- **Let clippy find them**: `clippy::unwrap_used` and `clippy::expect_used` are in the restriction group (off by default); turn them on with `cargo clippy -- -W clippy::unwrap_used` to list every one
+- **Let clippy find them**: `clippy::unwrap_used` and `clippy::expect_used` are in the restriction group (off by default); turn them on with `cargo clippy -- -W clippy::unwrap_used -W clippy::expect_used` to list every call in the checked code
 - **Indexing panics too**: `v[i]`, `map[key]` and string slicing all panic out of range; prefer `get`
 
 ## Incorrect

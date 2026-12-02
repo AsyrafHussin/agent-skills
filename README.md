@@ -115,7 +115,7 @@ php artisan boost:update
 
 ### Using with Laravel for Rust
 
-[Laravel for Rust](https://laravel.com/rust) (in beta) ships its own agent skills: every new app has `AGENTS.md`, `CLAUDE.md` and seven skills in `.agents/skills/`, and the `laravel-rust` crate bundles docs that match the installed version. Use those to write the Rust side. To move an existing Laravel PHP app over, use [laravel-php-to-rust](#laravel-php-to-rust); for the Rust language itself, explained against PHP, use [rust-for-laravel-developers](#rust-for-laravel-developers). None of the seven audits an app, so use [laravel-rust-audit](#laravel-rust-audit) for that. The other `laravel-*` skills and `test-slop` here are for Laravel on PHP, and each one says it does not apply when `Cargo.toml` depends on `laravel-rust`. `code-slop` and `technical-debt` still review the frontend, and say the Rust code was not reviewed.
+[Laravel for Rust](https://laravel.com/rust) (in beta) ships its own agent skills: every new app has `AGENTS.md`, `CLAUDE.md` and seven skills in `.agents/skills/`, and the `laravel-rust` crate bundles docs that match the installed version. Use those to write the Rust side. To move an existing Laravel PHP app over, use [laravel-php-to-rust](#laravel-php-to-rust); to write, review or explain the Rust language itself in PHP terms, use [rust-for-laravel-developers](#rust-for-laravel-developers). None of the seven audits an app, so use [laravel-rust-audit](#laravel-rust-audit) for that. The other `laravel-*` skills and `test-slop` here are for Laravel on PHP, and each one says it does not apply when `Cargo.toml` depends on `laravel-rust`. `code-slop` and `technical-debt` still review the frontend, and say the Rust code was not reviewed.
 
 A new Laravel for Rust app comes with Inertia, React, TypeScript and Tailwind, so these skills, which are not tied to PHP, still fit its frontend: [typescript-react-patterns](#typescript-react-patterns), [tailwind-best-practices](#tailwind-best-practices), [web-design-guidelines](#web-design-guidelines) and [e2e-playwright-testing](#e2e-playwright-testing). Skip their few Laravel PHP examples, such as the Sanctum auth check in e2e-playwright-testing and the Blade path in the Tailwind v3 config. [api-design-patterns](#api-design-patterns) is not tied to a language either.
 
@@ -261,9 +261,9 @@ npx skills add AsyrafHussin/agent-skills --skill laravel-rust-audit
 
 #### [rust-for-laravel-developers](skills/rust-for-laravel-developers)
 
-The Rust language explained for Laravel and PHP developers, in Laravel for Rust or any other Rust project. Contains 25 rules across 9 categories covering truthiness and mutability, ownership, `Option` instead of null, PHP arrays to structs and maps, strings and numbers, `Result` instead of exceptions, traits instead of inheritance, iterators instead of Collection chains, async, modules, Cargo and tooling. Each rule shows the PHP behaviour (checked on PHP 8.4), what the PHP habit does in Rust, and the idiomatic version. Every Rust code block compiles with rustc 1.100 (edition 2024).
+Write Rust for Laravel and PHP developers, review existing Rust for PHP habits, and explain Rust errors in PHP terms, in Laravel for Rust or any other Rust project. Contains 25 rules across 9 categories covering truthiness and mutability, ownership, `Option` instead of null, PHP arrays to structs and maps, strings and numbers, `Result` instead of exceptions, traits instead of inheritance, iterators instead of Collection chains, async, modules, Cargo and tooling. Each rule shows the PHP behaviour (checked on PHP 8.4, and on Laravel 13 for Collections), what the PHP habit does in Rust, and the idiomatic version. Every Rust code block compiles with rustc 1.100 (edition 2024).
 
-**Example:** `I know Laravel; explain this Rust borrow error and fix it`
+**Example:** `Review this Rust module for PHP habits` or `I know Laravel; explain this Rust borrow error`
 
 ```bash
 npx skills add AsyrafHussin/agent-skills --skill rust-for-laravel-developers

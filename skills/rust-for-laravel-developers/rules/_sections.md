@@ -8,7 +8,7 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 ## 1. Mindset (mind)
 
 **Impact:** CRITICAL
-**Description:** The compiler finds what PHP found at runtime, a Rust server never restarts between requests, and PHP syntax habits (truthiness, mutability, semicolons, default arguments) do not carry over.
+**Description:** Compiler errors as early bug reports, process-wide state that a running server keeps across requests, and PHP syntax habits (truthiness, mutability, semicolons, default arguments) that do not carry over.
 
 ## 2. Ownership (own)
 

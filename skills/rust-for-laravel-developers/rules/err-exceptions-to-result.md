@@ -34,7 +34,7 @@ Exceptions travel up the stack invisibly. "`catch (Exception)`" misses `Error`, 
 ## What Changes
 
 - **Errors are return values**: a function that can fail returns `Result<T, E>`. "Returning `Result` is a good default choice when you're defining a function that might fail"
-- **`?` is the propagation PHP did implicitly**: on a `Result`, it returns the error early, converting it with `From`: "error values that have the `?` operator called on them go through the `from` function". It works only where the enclosing function (or closure, or async block) returns a compatible type, such as `Result` or `Option`
+- **`?` is the propagation PHP did implicitly**: on a `Result`, it returns the error early, converting it with `From`: "error values that have the `?` operator called on them go through the `from` function". `?` on a `Result` needs an enclosing function (or closure, or async block) that returns a `Result`, and `?` on an `Option` one that returns an `Option`; cross between them with `ok_or(..)?` or `.ok()?`
 - **Add the error crate**: `cargo add thiserror` (the examples below use it); the derive is `#[derive(thiserror::Error)]`
 - **`catch` becomes `match`, `if let Err(..)`, or a combinator**: `map_err` to convert, `unwrap_or_else` to recover, `inspect_err` to log and keep the error
 - **Error types**: in app code, an enum of failures with `#[derive(thiserror::Error)]` (or the framework's error type, such as `laravel::Error`). "Error types should always implement the `std::error::Error` trait"
@@ -44,7 +44,7 @@ Exceptions travel up the stack invisibly. "`catch (Exception)`" misses `Error`, 
 ## Incorrect
 
 ```rust
-// ❌ PHP's throw ported as panic!: callers get no Result to handle, and in a Laravel for Rust handler it becomes a 500
+// ❌ PHP's throw ported as panic!: callers get no Result to handle, and in a Laravel for Rust handler the framework catches the unwinding panic and returns a 500
 pub fn charge_card(cents: i64) -> String {
     if cents <= 0 {
         panic!("Amount must be positive");

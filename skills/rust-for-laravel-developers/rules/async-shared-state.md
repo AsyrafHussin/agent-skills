@@ -16,7 +16,7 @@ Cache::increment('page_views');                         // shared state lives ou
 Cache::lock('report', 10)->get(fn () => buildReport());
 ```
 
-Each PHP request has its own memory, so shared state goes through Redis, the database or the cache.
+Under PHP-FPM, each request starts with fresh memory, so shared state goes through Redis, the database or the cache.
 
 ## What Changes
 
@@ -39,8 +39,8 @@ Each PHP request has its own memory, so shared state goes through Redis, the dat
 ```rust
 use std::sync::{Arc, Mutex};
 
-async fn fetch_price(id: i64) -> i64 {
-    id * 100
+async fn fetch_price(_id: i64) -> i64 {
+    1250
 }
 
 // ❌ The std Mutex guard is held while awaiting: clippy::await_holding_lock
@@ -57,8 +57,8 @@ pub async fn refresh(prices: Arc<Mutex<Vec<i64>>>, id: i64) {
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-async fn fetch_price(id: i64) -> i64 {
-    id * 100
+async fn fetch_price(_id: i64) -> i64 {
+    1250
 }
 
 // ✅ Await first, then lock briefly

@@ -22,7 +22,7 @@ intdiv(-7, 2);     // -3
 ## What Changes
 
 - **Many integer types**: `i64` for IDs and counts that may be negative, `u32`/`u64` for sizes, `usize` for lengths and indexes. Mixing them needs an explicit conversion
-- **Overflow does not become a float**: "When you're compiling in debug mode, Rust includes checks for integer overflow that cause your program to panic." In release builds, by default, it "performs two's complement wrapping" (`overflow-checks` in the Cargo profile changes this). Use `checked_add` (returns `Option`), `saturating_sub`, or a wider type
+- **Overflow does not become a float**: "When you're compiling in debug mode, Rust includes checks for integer overflow that cause your program to panic." In release builds, by default, it "performs two's complement wrapping" (`overflow-checks` in the Cargo profile changes this); `i64::MIN / -1` still panics. Use `checked_add` (returns `Option`), `saturating_sub`, or a wider type
 - **Integer division truncates**: `7 / 2` is `3`; `-7 / 2` is `-3`, like `intdiv`. Division by zero panics in every build
 - **Parsing is strict**: `"12abc".parse::<i64>()` is an `Err`, and so is `" 42"`. It returns a `Result` to handle, not a best guess
 - **`as` never fails, and can silently change the value**: `300_i32 as u8` is `44` (high bits dropped); `3.9_f64 as i64` is `3`; `f64::NAN as i64` is `0`; `1e30 as i64` is `i64::MAX`. Use `u8::try_from(x)` when the value may not fit

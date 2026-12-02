@@ -12,13 +12,13 @@ tags: rust, php, laravel, truthiness, mutability, shadowing, expressions, defaul
 ## In PHP
 
 ```php
-function paginate(array $items, int $perPage = 15, int $page = 1): array
+function paginate(array $items, int $perPage = 15, int $page = 1, ?string $search = null): array
 {
     $total = 0;                       // every variable can change
     $total += count($items);
 
     if ($items) { /* ... */ }         // truthy: non-empty array
-    if ($request->input('name')) {}   // falsy for null, '', and '0'
+    if ($search) { /* ... */ }        // falsy for null, '', and '0'
 
     return array_slice($items, ($page - 1) * $perPage, $perPage);
 }
@@ -52,7 +52,7 @@ pub fn paginate(items: &[String], per_page: usize, page: usize) -> Vec<String> {
 }
 ```
 
-Tested with rustc 1.100: `paginate(&posts, 0, 0)` panics in a debug build with "attempt to subtract with overflow" (`page - 1` on a `usize`), and in release it wraps and returns an empty page. The `0` that means "default" for `per_page` is just a crash for `page`.
+Tested with rustc 1.100: `paginate(&posts, 0, 0)` panics in a debug build with "attempt to subtract with overflow" (`page - 1` on a `usize`), and in release it wraps and returns an empty page. The `0` that means "default" for `per_page` is a panic or an empty page for `page`.
 
 ## Correct
 

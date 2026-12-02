@@ -13,7 +13,7 @@ tags: rust, php, laravel, clippy, rustfmt, phpstan, pint, ci
 
 ```bash
 ./vendor/bin/pint            # formatting
-./vendor/bin/phpstan analyse # static analysis, level 8
+./vendor/bin/phpstan analyse --level=8   # static analysis
 ./vendor/bin/pest            # tests
 ```
 

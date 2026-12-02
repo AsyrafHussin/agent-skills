@@ -1,13 +1,13 @@
 ---
 title: Turn PHP Arrays Into Structs, Vec and Maps, and Mind the Order
 impact: CRITICAL
-impactDescription: Avoids random iteration order, panics on missing keys, and untyped maps where a struct belongs
+impactDescription: Avoids unpredictable iteration order, panics on missing keys, and untyped maps where a struct belongs
 tags: rust, php, laravel, arrays, vec, hashmap, btreemap, structs
 ---
 
 ## Turn PHP Arrays Into Structs, Vec and Maps, and Mind the Order
 
-**Impact: CRITICAL (Avoids random iteration order, panics on missing keys, and untyped maps where a struct belongs)**
+**Impact: CRITICAL (Avoids unpredictable iteration order, panics on missing keys, and untyped maps where a struct belongs)**
 
 ## In PHP
 

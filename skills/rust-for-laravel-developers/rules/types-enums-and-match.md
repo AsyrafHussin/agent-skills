@@ -37,7 +37,7 @@ PHP's `match` "must be exhaustive", but a missing arm is found at runtime: "an `
 - **Variants can carry data**: the tracking number lives inside the `Shipped` variant, so a pending order cannot have one and a shipped order cannot lack one
 - **`match` is checked at compile time**: "The arms' patterns must cover all possibilities." Adding a variant makes every `match` that misses it a compile error
 - **Avoid a catch-all `_ =>`** on your own enums: it compiles today and silently swallows the variant added tomorrow
-- **Backed enums**: string-backed values for storage map to serde's `#[serde(rename_all = "snake_case")]`, or to a model column type in Laravel for Rust (`#[derive(Enum)]`)
+- **Backed enums**: a PHP backed enum stored as `'shipped'` maps to a Rust enum of unit variants with serde's `#[serde(rename_all = "snake_case")]` (in Laravel for Rust, also `#[derive(Enum)]` for a model column). An enum whose variants carry data, like the one below, serializes as an object (`{"shipped":{"tracking":".."}}`), so keep a separate unit enum for the stored status, or convert between the two
 - **`if let` for one case**: `if let Status::Shipped { tracking } = &order.status { .. }`; it does not check the others
 
 ## Incorrect

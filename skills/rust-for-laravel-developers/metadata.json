@@ -1,12 +1,12 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "organization": "AsyrafHussin",
   "date": "December 2026",
   "rustVersion": "1.85+ (edition 2024; tested 1.100)",
   "phpVersion": "8.3+ (tested 8.4)",
   "laravelPhpVersion": "13.x",
   "rulesTotal": 25,
-  "abstract": "The Rust language explained for Laravel and PHP developers. Contains 25 rules across 9 categories: mindset, ownership, types, errors, traits, collections, async, modules and Cargo, and tooling. Each rule shows the PHP behaviour (run on PHP 8.4; Collections on Laravel 13), what changes in Rust with quotes from the official documentation, Rust written with the PHP habit and what it does, and the idiomatic version. Covers truthiness, mutability and default arguments, moves instead of copied arrays, borrowing before cloning, closure capture, null to Option, PHP arrays to structs and maps (HashMap order is random), strings as UTF-8 bytes, integer overflow and as casts, exhaustive enums, exceptions to Result and ?, unwrap and panics, traits instead of inheritance, generics and dyn, magic methods to standard traits, lazy iterators instead of Collection chains, dedup versus unique, lazy futures and blocking in async code, shared state, modules instead of PSR-4, Cargo instead of Composer, clippy and rustfmt, and Rust tests. Every Rust code block compiles with rustc 1.100 (edition 2024).",
+  "abstract": "Write Rust for Laravel and PHP developers, review existing Rust for PHP habits, and explain Rust errors in PHP terms: the agent reads the rules before writing Rust, checks existing Rust against them with clippy and a list of search patterns, and uses them to explain compiler errors. Contains 25 rules across 9 categories: mindset, ownership, types, errors, traits, collections, async, modules and Cargo, and tooling. Each rule shows the PHP behaviour (checked on PHP 8.4; Collections on Laravel 13), what changes in Rust with quotes from the official documentation, Rust written with the PHP habit and what it does, and the idiomatic version. Covers truthiness, mutability and default arguments, moves instead of copied arrays, borrowing before cloning, closure capture, null to Option, PHP arrays to structs and maps (HashMap order is unspecified), strings as UTF-8 bytes, integer overflow and as casts, exhaustive enums, exceptions to Result and ?, unwrap and panics, traits instead of inheritance, generics and dyn, magic methods to standard traits, lazy iterators instead of Collection chains, dedup versus unique, lazy futures and blocking in async code, shared state, modules instead of PSR-4, Cargo instead of Composer, clippy and rustfmt, and Rust tests. Every Rust code block compiles with rustc 1.100 (edition 2024).",
   "references": [
     "https://doc.rust-lang.org/book/",
     "https://doc.rust-lang.org/edition-guide/",
@@ -22,7 +22,7 @@
       "name": "Mindset",
       "prefix": "mind",
       "impact": "CRITICAL",
-      "description": "The compiler finds what PHP found at runtime; a Rust server never restarts between requests; truthiness, mutability, expressions and default arguments"
+      "description": "Compiler errors as early bug reports; process-wide state kept across requests; truthiness, mutability, expressions and default arguments"
     },
     {
       "name": "Ownership",

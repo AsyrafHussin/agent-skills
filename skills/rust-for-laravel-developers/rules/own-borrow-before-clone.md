@@ -33,7 +33,7 @@ function count_words(string $text): int   // by value: PHP copies on write if ne
 ## Incorrect
 
 ```rust
-// ❌ Takes ownership just to read, so every caller has to clone
+// ❌ Takes ownership just to read, so callers that still need the value must clone it
 pub fn word_count(text: String) -> usize {
     text.split_whitespace().count()
 }

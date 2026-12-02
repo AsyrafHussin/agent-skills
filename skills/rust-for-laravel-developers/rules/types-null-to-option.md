@@ -32,7 +32,7 @@ $user->name();   // Error: Call to a member function name() on null
 |---|---|
 | `?User $user` | `user: Option<User>` (or `Option<&User>`) |
 | `$a ?? 'guest'` | `a.unwrap_or("guest")`; computed default: `unwrap_or_else(\|\| ..)`; type's default: `unwrap_or_default()` |
-| `$user?->nickname` | `user.map(\|u\| u.nickname)`, or `user.and_then(\|u\| u.nickname)` when the field is itself optional |
+| `$user?->nickname` | `user.map(\|u\| u.email)` for a field that is always set, `user.and_then(\|u\| u.nickname)` when the field is itself optional (for an owned `Option<User>`; with `Option<&User>`, borrow: `user.and_then(\|u\| u.nickname.as_deref())`) |
 | `if ($x !== null) { .. }` | `if let Some(x) = x { .. }` |
 | early `return` on null | `let Some(x) = x else { return .. };`, or `x?` in a function that returns `Option` |
 | `$x ?? throw new ..` | `x.ok_or(MyError::Missing)?` in a function that returns `Result` |

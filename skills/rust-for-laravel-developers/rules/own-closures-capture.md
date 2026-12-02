@@ -25,7 +25,7 @@ The manual: "Inherited variable's value is from when the function is defined, no
 ## What Changes
 
 - **Capture is inferred from the body**: "Closures can capture values from their environment in three ways ... borrowing immutably, borrowing mutably, and taking ownership." A closure that only reads borrows; one that pushes to a `Vec` borrows mutably
-- **A borrowing closure must not outlive what it borrows**: `thread::spawn`, `tokio::spawn` and callbacks that run after the function returns need closures that own what they use (`'static`); `move` makes the closure take ownership. Closures that run before the borrow ends (`thread::scope`, an awaited `join!`, iterator adapters) can borrow. `move` on a reference moves the reference, not the value, so it does not make the borrow last longer
+- **A borrowing closure must not outlive what it borrows**: `thread::spawn` and `tokio::spawn` need closures and futures that own what they use (`'static`), and a closure returned or stored for later can borrow only what outlives it; `move` makes the closure take ownership. Closures that run before the borrow ends (`thread::scope`, an awaited `join!`, iterator adapters) can borrow. `move` on a reference moves the reference, not the value, so it does not make the borrow last longer
 - **`move` moves**: after `move || ..`, the captured values belong to the closure. Copy what the rest of the function still needs before the closure (an ID, a cloned `String`)
 - **Laravel for Rust callbacks run later**: Inertia prop callbacks "can't borrow local variables from the handler. Capture owned values with `async move`"
 
