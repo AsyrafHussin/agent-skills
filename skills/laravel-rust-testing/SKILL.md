@@ -1,10 +1,10 @@
 ---
 name: laravel-rust-testing
-description: Testing apps built with Laravel for Rust (the laravel-rust crate, 0.1.x) with #[laravel::test]. Use when writing, reviewing or fixing tests — fakes for the queue, mail, events, notifications, the HTTP client and storage; acting_as and real logins; authorization; response, Inertia, validation and error assertions; database assertions; factories; jobs, commands, workflows and background tasks; time travel. Each rule shows a test that passes while the app is broken, fails for the wrong reason or is flaky (a dropped fake, acting_as hiding a broken logout, assert_valid passing on a 500, a lenient Inertia assertion, an unawaited database assertion, an unasserted job, stacked fakes, the sync queue running delayed jobs at once) and the test to write. Every example compiles against laravel-rust 0.1.4, and the main claims were tested on that version. Complements the testing skill a new app ships; for writing app code use laravel-rust-best-practices.
+description: "Testing apps built with Laravel for Rust (the laravel-rust crate, 0.1.x) with #[laravel::test]. Use when writing, reviewing or fixing tests — fakes for the queue, mail, events, notifications, the HTTP client and storage; acting_as and real logins; authorization; response, Inertia, validation and error assertions; database assertions; factories; jobs, commands, workflows and background tasks; time travel. Each rule shows a test that passes while the app is broken, fails for the wrong reason or is flaky (a dropped fake, acting_as hiding a broken logout, assert_valid passing on a 500, a lenient Inertia assertion, an unawaited database assertion, an unasserted job, stacked fakes, the sync queue running delayed jobs at once) and the test to write. Every example compiles against laravel-rust 0.1.4, and the main claims were tested on that version. Complements the testing skill a new app ships; for writing app code use laravel-rust-best-practices."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.0.1"
+  version: "1.0.2"
   laravelRustVersion: "0.1.x (tested 0.1.4)"
   rustVersion: "1.99+"
 ---
