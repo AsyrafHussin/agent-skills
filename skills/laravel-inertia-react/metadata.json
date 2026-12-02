@@ -1,7 +1,7 @@
 {
   "name": "laravel-inertia-react",
   "displayName": "Laravel + Inertia.js + React",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "phpVersion": "8.3+",
   "laravelVersion": "13.x",
   "description": "Comprehensive patterns for building modern monolithic applications with Laravel, Inertia.js v3, and React. Covers page components, deferred props, forms (useForm and the Form component), navigation and useHttp requests, shared data, and persistent layouts.",

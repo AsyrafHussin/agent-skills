@@ -2,7 +2,33 @@
 
 This document provides guidance for AI agents on how to effectively use the Laravel + Inertia.js + React skill patterns.
 
-**Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), do not use this skill. The app uses the same `@inertiajs/react` package, but this skill assumes a PHP backend. Use the `inertia-frontend` skill the app ships in `.agents/skills/` and the version-matched docs bundled with the crate.
+## Using with Laravel for Rust
+
+A Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate) uses the same `@inertiajs/react` v3 on the frontend, so the React patterns in these rules apply: page components, `<Form>` and `useForm`, `<Link>` and `router`, layouts, `usePage`, and the client half of deferred props and partial reloads. Adapt these React details, and translate the PHP server code.
+
+**React side**
+
+- **No Ziggy**: there is no `route()` helper for the frontend. Many examples call it (16 rules, such as `nav-link-component`, `nav-programmatic` and `form-useform-basic`); write the app's URL instead, keeping parameters as path segments or query data (`route('posts.show', post.id)` becomes `` `/posts/${post.id}` ``; `route('users.index', { status: 'active' })` becomes `'/users?status=active'`). For active links, compare with `usePage().url` instead of `route().current(..)`. The official Flux starter kit (`laravel/laravel-rust-flux-react`) writes URL strings this way. `shared-ziggy-routes` does not apply
+- **Flash**: `inertia::flash(..)` "delivers the value in the page's `flash` field rather than its props", so read `usePage().flash` (or `page.flash` in a visit callback), with the key the server flashed, not `props.flash`
+- **Shared props are what the app shares**: the base starter shares `name` and `status`; the Flux starter adds `auth.user`, which is `null` for guests. Type and read only what `HandleInertiaRequests::share` sends, and guard `auth?.user`. The Flux starter declares shared props on `InertiaConfig` in `resources/js/types/inertia.d.ts`
+- **Paginators**: a Rust `Paginator` serializes `total`, `current_page` and the page URLs at the top level, with `links` as an array; there is no `meta` object. Type paginated props to match, or map them on the server
+- **Pages**: the starter resolves pages from lowercase `resources/js/pages/` through the Inertia Vite plugin; adapt the `import.meta.glob('./Pages/**')` resolver shown in `layout-persistent`
+- **File uploads**: Inertia sends real `PUT` and `PATCH` requests, so `put(url)` with files works; a form that spoofs the method must put `_method` before its file inputs
+
+**Server side**
+
+| In this skill (Laravel PHP) | In Laravel for Rust (`laravel-rust` 0.1.x) |
+|---|---|
+| `Inertia::render('Posts/Show', [...])` | `inertia::render("Posts/Show", props! { post })` |
+| `HandleInertiaRequests::share()` in PHP | `impl inertia::Middleware for HandleInertiaRequests { async fn share(&self, request: &Request) -> laravel::Result<Props> }` in `src/http/middleware/` |
+| Session flash shared as `props.flash` | `inertia::flash("toast", "Saved")?` before the redirect |
+| `Inertia::defer`, `Inertia::optional`, `Inertia::merge`, `Inertia::always`, `Inertia::once` | `inertia::defer`, `inertia::optional`, `inertia::merge`, `inertia::always`, `inertia::once`, plus `inertia::lazy` |
+| Prop names | "Keys keep the exact casing you write, so `can_edit` stays `can_edit`"; write `canEdit => can_edit` if the frontend expects camelCase |
+| Models in props | Models serialize every column by default; skip private fields with `#[serde(skip)]` or send a response struct |
+| A controller returning JSON for `useHttp` (`nav-usehttp-requests`) | A handler returning `Json(..)`; validation errors come back as `422` JSON for JSON requests. Keep session-authenticated endpoints in the `web` group |
+| Validation errors on an Inertia form | The same contract: an invalid `Valid<T>` on a web route redirects back with errors, so `form.errors` and `<Form>` errors work unchanged |
+
+For the Rust server side, also read the app's `inertia-frontend` skill in `.agents/skills/`, `<docs>/inertia.md` bundled with the crate, and `laravel-rust-best-practices`.
 
 ## Overview
 
@@ -215,7 +241,7 @@ Dashboard.layout = [AppLayout];
 ## Best Practices for AI Agents
 
 1. **Always Type Props**: Use TypeScript interfaces extending PageProps
-2. **Use Named Routes**: Never hardcode URLs; use Ziggy's `route()` or Wayfinder, whichever the project uses
+2. **Use Named Routes**: In a Laravel PHP app, never hardcode URLs; use Ziggy's `route()` or Wayfinder, whichever the project uses (a Laravel for Rust app has neither: see Using with Laravel for Rust)
 3. **Handle Errors**: Display validation errors inline with proper UX
 4. **Preserve State**: Use preserveState for filters and preserveScroll for pagination
 5. **Load on Demand**: Use `Inertia::optional()` or `Inertia::defer()` for expensive props (`Inertia::lazy()` was removed in v3)
@@ -298,6 +324,6 @@ For issues or questions about this skill:
 
 ---
 
-**Version**: 1.1.1
+**Version**: 1.2.0
 **Last Updated**: December 2026
 **Maintainer**: Asyraf Hussin
