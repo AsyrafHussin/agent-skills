@@ -4,7 +4,7 @@ description: Port a Laravel PHP (Laravel 13) application, or Laravel PHP habits,
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.0.0"
+  version: "1.0.1"
   laravelRustVersion: "0.1.x (tested 0.1.4)"
   laravelPhpVersion: "13.x"
   rustVersion: "1.99+"
@@ -14,7 +14,7 @@ metadata:
 
 Port a Laravel PHP application, or the habits of a Laravel PHP developer, to [Laravel for Rust](https://laravel.com/rust). Contains 28 rules across 9 categories. Every Rust example compiles against `laravel-rust` 0.1.4, and each "Tested" note records what a test or command run on that version showed.
 
-**Version 1.0.0 (December 2026).** Laravel for Rust is in beta, and releases before 1.0 may change APIs. The bundled docs never mention PHP, so there is no official porting guide; check every API against the docs bundled with the version you install.
+**Version 1.0.1 (December 2026).** Laravel for Rust is in beta, and releases before 1.0 may change APIs. The bundled docs never mention PHP, so there is no official porting guide; check every API against the docs bundled with the version you install.
 
 ## When to Apply
 

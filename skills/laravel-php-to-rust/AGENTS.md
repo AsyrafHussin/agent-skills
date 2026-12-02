@@ -1,6 +1,6 @@
 # Laravel PHP to Laravel for Rust - Complete Guide
 
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Laravel for Rust:** 0.1.x (tested 0.1.4)
 **Laravel PHP:** 13.x
 **Rust:** 1.99+
@@ -50,7 +50,7 @@ This guide is organized into 9 categories:
 
 ## Steps
 
-1. **Start from a new Laravel for Rust app**, not from an empty crate: `laravel new example-app --rust`. It comes with `AGENTS.md`, the seven skills in `.agents/skills/`, Inertia, React, TypeScript and Tailwind. The React pages of an Inertia app usually move over with few changes; the PHP side is rewritten.
+1. **Start from a new Laravel for Rust app**, not from an empty crate: `laravel new example-app --rust`. The `laravel` command must be the one from `https://laravel.com/install.sh` (installed in `~/.laravel/bin`): Herd and the Composer `laravel/installer` also provide a `laravel` command, which does not offer `--rust`. Check with `which -a laravel` and put `~/.laravel/bin` first in `PATH`. It comes with `AGENTS.md`, the seven skills in `.agents/skills/`, Inertia, React, TypeScript and Tailwind. The React pages of an Inertia app usually move over with few changes; the PHP side is rewritten.
 2. **Read the docs for the installed version.** Run `.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh` (after a first `cargo build`, so the crate is fetched) and keep `<docs>/documentation.md` open. Before writing each piece, read the guide for it.
 3. **Inventory the PHP app.** List routes (`php artisan route:list --json`), models and relationships, form requests, policies, jobs, listeners, scheduled tasks, mail, notifications, commands, config files and packages (`composer.json`). Mark each with the rule in this skill that covers it, and with `port-missing-features` when Laravel for Rust has no equivalent.
 4. **Port in layers**: migrations and models first, then policies, then routes with their handlers and input structs, then jobs, events and the schedule, then mail and notifications.
@@ -669,6 +669,7 @@ class DatabaseSeeder extends Seeder
 ## What Changes
 
 - **A factory is a struct**: `#[factory(Post)] pub struct PostFactory;` with `fn definition(fake: &mut Faker) -> impl IntoCreate<Post>` returning a `create!` expression. It lives in the model's file
+- **`Faker` is not PHP's Faker**: check the docs' Fake data table. `sentence()` and `paragraph()` take no arguments, so PHP's `fake()->sentence(5)` ported as `fake.sentence(5)` does not compile; `words(5)` and `paragraphs(3)` take a count
 - **States are methods** that call `self.state(..)`, and "Always call custom factory state methods before `count`": `Post::factory().count(3).published()` does not compile
 - **Relationships**: `.for_(Post::user, &user)` and `.has(User::posts, Post::factory().count(3))`; `.sequence(..)` for varying rows
 - **A seeder is a function**: `#[seeder(default)] pub async fn database() -> laravel::Result<()>`, from `laravel::db::seeder`. Other seeders are called as functions: `roles().await?`
@@ -2202,6 +2203,8 @@ npm run build
 - **Migrate with the binary**: `./example-app migrate --force`
 - **Workers**: run `./example-app queue:work` under systemd or Supervisor, and restart them on every deploy, because "workers keep running the binary they started with"
 - **Scheduler**: one cron entry, `* * * * * cd /path && ./example-app schedule:run`
+- **Graceful shutdown**: on `SIGTERM` the server stops accepting connections and waits for in-flight requests; "`SERVER_SHUTDOWN_TIMEOUT` controls how long the server waits, defaulting to 20 seconds. Any request still running when the timeout expires receives a `503` response." Keep it shorter than the process manager's kill timeout
+- **Build time**: a release build compiles every dependency, so a cold build takes minutes where a PHP deploy takes seconds. Cache `~/.cargo/registry` and `target/` in CI
 - **No `storage:link`**: the `public` disk is served at `/storage`
 - **Packages**: no auto-discovery or `vendor:publish`; register providers with `with_providers` and override package config in code
 - **Laravel Cloud**: the app listens on the address Cloud gives it (no `SERVER_HOST`), and "each environment gets its own `APP_KEY`". You add `cargo build --release` and `npm ci && npm run build` to the build commands and `example-app migrate --force` to the deploy commands. Queues use the `sqs` feature with `QUEUE_CONNECTION=cloud`, and the scheduler is a toggle on the environment

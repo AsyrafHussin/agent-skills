@@ -28,6 +28,8 @@ npm run build
 - **Migrate with the binary**: `./example-app migrate --force`
 - **Workers**: run `./example-app queue:work` under systemd or Supervisor, and restart them on every deploy, because "workers keep running the binary they started with"
 - **Scheduler**: one cron entry, `* * * * * cd /path && ./example-app schedule:run`
+- **Graceful shutdown**: on `SIGTERM` the server stops accepting connections and waits for in-flight requests; "`SERVER_SHUTDOWN_TIMEOUT` controls how long the server waits, defaulting to 20 seconds. Any request still running when the timeout expires receives a `503` response." Keep it shorter than the process manager's kill timeout
+- **Build time**: a release build compiles every dependency, so a cold build takes minutes where a PHP deploy takes seconds. Cache `~/.cargo/registry` and `target/` in CI
 - **No `storage:link`**: the `public` disk is served at `/storage`
 - **Packages**: no auto-discovery or `vendor:publish`; register providers with `with_providers` and override package config in code
 - **Laravel Cloud**: the app listens on the address Cloud gives it (no `SERVER_HOST`), and "each environment gets its own `APP_KEY`". You add `cargo build --release` and `npm ci && npm run build` to the build commands and `example-app migrate --force` to the deploy commands. Queues use the `sqs` feature with `QUEUE_CONNECTION=cloud`, and the scheduler is a toggle on the environment

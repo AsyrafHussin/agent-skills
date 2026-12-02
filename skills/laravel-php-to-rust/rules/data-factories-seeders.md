@@ -39,6 +39,7 @@ class DatabaseSeeder extends Seeder
 ## What Changes
 
 - **A factory is a struct**: `#[factory(Post)] pub struct PostFactory;` with `fn definition(fake: &mut Faker) -> impl IntoCreate<Post>` returning a `create!` expression. It lives in the model's file
+- **`Faker` is not PHP's Faker**: check the docs' Fake data table. `sentence()` and `paragraph()` take no arguments, so PHP's `fake()->sentence(5)` ported as `fake.sentence(5)` does not compile; `words(5)` and `paragraphs(3)` take a count
 - **States are methods** that call `self.state(..)`, and "Always call custom factory state methods before `count`": `Post::factory().count(3).published()` does not compile
 - **Relationships**: `.for_(Post::user, &user)` and `.has(User::posts, Post::factory().count(3))`; `.sequence(..)` for varying rows
 - **A seeder is a function**: `#[seeder(default)] pub async fn database() -> laravel::Result<()>`, from `laravel::db::seeder`. Other seeders are called as functions: `roles().await?`
