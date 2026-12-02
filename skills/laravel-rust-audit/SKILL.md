@@ -1,10 +1,10 @@
 ---
 name: laravel-rust-audit
-description: Security and correctness audit for Laravel for Rust apps (the laravel-rust crate). Use when asked to audit, security-review or check a Laravel for Rust codebase or pull request, covering record authorization, nested route scoping, broadcast channels, signed and resume links, raw SQL, shell commands and HTTP URLs, template escaping, models serialized to Inertia or JSON, uploads and file paths, login throttling, email verification, debug mode and secrets, trusted proxies, CSRF exclusions, public cache headers, CORS, undeclared job and listener modules, workflow replay, blocking work, panics and dropped test fakes. Every example compiles against laravel-rust 0.1.4, and the main claims were tested on that version. Not for writing new features (use the skills the app ships in .agents/skills/) or Laravel on PHP (use laravel-owasp-security).
+description: Security and correctness audit for Laravel for Rust apps (the laravel-rust crate). Use when asked to audit, security-review or check a Laravel for Rust codebase or pull request, covering record authorization, nested route scoping, broadcast channels, signed and resume links, raw SQL, shell commands and HTTP URLs, template escaping, models serialized to Inertia or JSON, uploads and file paths, login throttling, email verification, debug mode and secrets, trusted proxies, CSRF exclusions, public cache headers, CORS, undeclared job and listener modules, workflow replay, blocking work, panics and dropped test fakes. Every Rust example compiles against laravel-rust 0.1.4, and the main claims were tested on that version. Not for writing new features (use the skills the app ships in .agents/skills/) or Laravel on PHP (use laravel-owasp-security).
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.0.0"
+  version: "1.0.1"
   laravelRustVersion: "0.1.x (tested 0.1.4)"
   rustVersion: "1.99+"
 ---
@@ -13,7 +13,7 @@ metadata:
 
 Audit a [Laravel for Rust](https://laravel.com/rust) application for security holes and silent correctness bugs. Contains 26 rules across 9 categories. Every Rust example compiles against `laravel-rust` 0.1.4. Each "Tested" note in a rule records what a test, build or clippy run on that version showed.
 
-**Version 1.0.0 (December 2026).** Laravel for Rust is in beta, and releases before 1.0 may change APIs. Read the docs bundled with the app's installed version before you report an API as wrong or missing.
+**Version 1.0.1 (December 2026).** Laravel for Rust is in beta, and releases before 1.0 may change APIs. Read the docs bundled with the app's installed version before you report an API as wrong or missing.
 
 ## What This Skill Is For
 
