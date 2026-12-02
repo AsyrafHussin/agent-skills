@@ -1,6 +1,6 @@
 # Laravel for Rust Best Practices - Complete Guide
 
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Laravel for Rust:** 0.1.x (tested 0.1.4)
 **Rust:** 1.99+
 **Organization:** AsyrafHussin

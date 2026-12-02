@@ -1,0 +1,69 @@
+---
+title: Test Login, Logout and Session Middleware With a Real Login, Not acting_as
+impact: CRITICAL
+impactDescription: Prevents logout, session and guard tests that pass while the feature is broken
+tags: laravel-rust, testing, authentication, acting-as, session, login, logout
+---
+
+## Test Login, Logout and Session Middleware With a Real Login, Not acting_as
+
+**Impact: CRITICAL (Prevents logout, session and guard tests that pass while the feature is broken)**
+
+## Why It Matters
+
+- **What `acting_as` does**: it sets the user on one request. "The user isn't stored in the session, and `Authenticate::via` doesn't run its guard. Redirects that the request follows are sent as the same user, even after a handler logs the user out." It is a method on the request: `app.get(..).acting_as(&user)`, not `app.acting_as(&user)` (which does not compile)
+- **What that hides**: a logout that never logs out still passes `assert_guest()`, because the session never held the user. A token guard never runs, so a broken token check still passes. Global middleware that reads the user (`request.user()`, `Auth<User>`) sees it under `acting_as`, although in production global middleware runs before the session starts and sees no user
+- **Use it for**: ordinary pages and actions where who the user is matters, not how they signed in
+- **Real login**: post the login form, then carry its cookies: `app.post("/logout").with_cookies_from(&login)`. For token-guarded APIs, send the token: `.token("..")`
+- **CSRF in tests**: the test client sends `Sec-Fetch-Site: same-origin`, so CSRF protection passes without a token. If a form's token handling matters, test that path explicitly by sending `.header("sec-fetch-site", "cross-site")`
+- **Guests**: they are redirected to the page marked `#[auth::page(login)]`; "A request expecting JSON, or an application without a login page, receives a `401` instead"
+- **Tested on laravel-rust 0.1.4**: with `acting_as`, `assert_guest()` passed after a logout handler that did nothing; with a real login and `with_cookies_from`, the same assertion failed with "expected no user to be logged in"
+
+## Incorrect
+
+```rust
+use app::models::User;
+use laravel::testing::prelude::*;
+
+// ❌ Passes even if logout does nothing: acting_as never put the user in the session
+#[laravel::test]
+async fn users_can_log_out(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.post("/logout").acting_as(&user).await.assert_redirect().assert_guest();
+
+    Ok(())
+}
+```
+
+## Correct
+
+```rust
+use app::models::User;
+use laravel::model::create;
+use laravel::testing::prelude::*;
+
+// ✅ A real login whose cookie opens a protected page, then logout, after which the same page sends the user to login
+#[laravel::test]
+async fn users_can_log_out(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { password: "password" }).await?;
+
+    let login = app.post("/login").form([("email", user.email.as_str()), ("password", "password")]).await;
+    login.assert_authenticated_as(&user);
+    app.get("/dashboard").with_cookies_from(&login).await.assert_ok();
+
+    let logout = app.post("/logout").with_cookies_from(&login).await;
+    logout.assert_redirect_to("/").assert_guest();
+
+    app.get("/dashboard").with_cookies_from(&logout).await.assert_redirect_to("/login");
+
+    Ok(())
+}
+```
+
+## Why
+
+- **The test exercises the session**, which is what login and logout change
+- **Guards and middleware run** as they do for real users
+
+Reference: `<docs>/authentication.md` (Testing authentication) · `<docs>/testing.md` (Authentication) · Internal: `http-authorization-matrix`

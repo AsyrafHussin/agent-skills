@@ -1,0 +1,60 @@
+{
+  "version": "1.0.0",
+  "organization": "AsyrafHussin",
+  "date": "December 2026",
+  "laravelRustVersion": "0.1.x (tested 0.1.4)",
+  "rustVersion": "1.99+",
+  "rulesTotal": 20,
+  "abstract": "Testing apps built with Laravel for Rust (the laravel-rust crate, 0.1.x) with #[laravel::test]. Contains 20 rules across 6 categories: fakes, HTTP, setup, database, background work and time. Each rule shows a test that passes while the app is broken (or fails for the wrong reason, or is flaky), and the test to write: a fake dropped with let _ =; acting_as hiding a broken logout or guard; assert_valid passing on a 500; lenient Inertia and JSON assertions; database assertions without .await; unasserted job attempts; stacked fakes hiding queued work; an HTTP client fake answering any URL; the sync test queue running delayed jobs at once; misspelled workflow stubs; error messages visible only because tests run with APP_DEBUG=true. Also covers the authorization matrix, validation and error assertions, IDs and isolation, app factories, factories and seeding, mail, storage and feature flags, commands and scheduled work, background tasks and time travel, with a review checklist for test suites. Every example compiles against laravel-rust 0.1.4, and the main claims were tested on that version.",
+  "references": [
+    "https://laravel.com/rust",
+    "https://laravel.com/rust/docs",
+    "https://github.com/laravel/rust"
+  ],
+  "categories": [
+    {
+      "name": "Fakes",
+      "prefix": "fake",
+      "impact": "CRITICAL",
+      "description": "Binding fakes and installing them before use, the sync queue, stacked fakes, the HTTP client, mail, storage and feature flags"
+    },
+    {
+      "name": "HTTP",
+      "prefix": "http",
+      "impact": "CRITICAL",
+      "description": "Real logins versus acting_as, the authorization matrix, exhaustive response assertions, validation and error assertions"
+    },
+    {
+      "name": "Setup",
+      "prefix": "setup",
+      "impact": "HIGH",
+      "description": "Isolation and IDs, app factories and production-like settings, factories and seeding"
+    },
+    {
+      "name": "Database",
+      "prefix": "db",
+      "impact": "HIGH",
+      "description": "Awaited database assertions that check the changed values"
+    },
+    {
+      "name": "Background Work",
+      "prefix": "bg",
+      "impact": "HIGH",
+      "description": "Job outcomes, commands and scheduled work, workflows, background tasks"
+    },
+    {
+      "name": "Time",
+      "prefix": "time",
+      "impact": "MEDIUM",
+      "description": "Time travel, and what it moves"
+    }
+  ],
+  "keyFeatures": [
+    "Tests that pass while the app is broken, each with the test to write",
+    "Behaviour claims tested on laravel-rust 0.1.4",
+    "Every example compiles against laravel-rust 0.1.4",
+    "A review checklist for test suites",
+    "Corrections to the testing skill a new app ships"
+  ],
+  "lastUpdated": "2026-12-02"
+}

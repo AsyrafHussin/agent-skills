@@ -4,7 +4,7 @@ description: Best practices for apps built with Laravel for Rust (the laravel-ru
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.0.0"
+  version: "1.0.1"
   laravelRustVersion: "0.1.x (tested 0.1.4)"
   rustVersion: "1.99+"
 ---
@@ -13,7 +13,7 @@ metadata:
 
 Best practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.1.x). Contains 30 rules across 7 categories. Every Rust example compiles against `laravel-rust` 0.1.4, and each "Tested on laravel-rust 0.1.4" note records what a test on that version showed.
 
-**Version 1.0.0 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh`, which needs `cargo` on `PATH`; otherwise the docs are in `~/.cargo/registry/src/*/laravel-rust-<version>/docs`).
+**Version 1.0.1 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh`, which needs `cargo` on `PATH`; otherwise the docs are in `~/.cargo/registry/src/*/laravel-rust-<version>/docs`).
 
 ## When to Apply
 
@@ -27,7 +27,7 @@ A new app ships seven skills in `.agents/skills/` (writing, testing, database, v
 
 - **Writing**: before writing code in an area below, read its rules and follow their Correct examples
 - **Reviewing**: follow "Reviewing Laravel for Rust Code" below
-- Related skills: `laravel-rust-audit` (security audit), `laravel-php-to-rust` (porting from Laravel PHP), `rust-for-laravel-developers` (the Rust language)
+- Related skills: `laravel-rust-testing` (tests), `laravel-rust-audit` (security audit), `laravel-php-to-rust` (porting from Laravel PHP), `rust-for-laravel-developers` (the Rust language)
 
 ## Rule Categories by Priority
 

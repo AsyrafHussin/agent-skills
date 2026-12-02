@@ -2,7 +2,7 @@
 
 Best practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.1.x): the mistakes that compile and still behave wrongly (plus a few configuration and deploy mistakes), and the version to write. 30 rules across 7 categories.
 
-**Version:** 1.0.0 (December 2026)
+**Version:** 1.0.1 (December 2026)
 
 **Targets:** `laravel-rust` 0.1.x; every Rust example compiles against 0.1.4 (Rust 1.100), and rules say which claims were tested
 

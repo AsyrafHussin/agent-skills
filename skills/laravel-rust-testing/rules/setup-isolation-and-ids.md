@@ -1,0 +1,68 @@
+---
+title: Take the Application When a Test Touches the App, and Never Hard-Code IDs
+impact: HIGH
+impactDescription: Avoids tests that panic outside the application, and tests that pass on SQLite and fail on PostgreSQL or MySQL
+tags: laravel-rust, testing, isolation, ids, parallel, database
+---
+
+## Take the Application When a Test Touches the App, and Never Hard-Code IDs
+
+**Impact: HIGH (Avoids tests that panic outside the application, and tests that pass on SQLite and fail on PostgreSQL or MySQL)**
+
+## Why It Matters
+
+- **Two kinds of test**: "a test with no parameters runs as a lightweight unit test without booting an application". A test that uses models, factories, `laravel::config()` or the cache takes `app: Application` (or `_app` when it only needs the app to exist). An `async` test without it that calls a factory panics: "`a model factory` can only be used inside the application"
+- **Isolation**: "Each test runs with isolated services, clock, and memoized values so concurrent tests never interfere", and "Cargo runs your tests in parallel". With `refresh_database()` (in the starter's `src/testing.rs`), each test's work on the default connection runs in a transaction that is never committed. Other connections are not isolated, and a separate process (a worker you start yourself) cannot see the test's rows
+- **IDs keep counting**: "Auto-increment IDs keep counting from one test to the next" on PostgreSQL and MySQL. On SQLite they restart at 1 in every test, so `"/posts/1"` passes locally and fails in CI. Use the IDs of the models the test created
+- **Tables come from migrations**: "Create tables in migrations, not in tests. On MySQL, a statement such as `CREATE TABLE` commits the transaction"
+- **Test files in subfolders do not run**: Cargo runs `tests/*.rs` and `tests/<folder>/main.rs`; `tests/jobs/receipt.rs` is never compiled unless `tests/jobs/main.rs` declares it (`mod receipt;`). The shipped testing skill suggests such paths, so check that every test file is reached
+- **The library is `app`**: `#[laravel::test]` builds the app with `app::testing::create`, so keep `[lib] name = "app"`
+- **Tested on laravel-rust 0.1.4**: an `async` test without `Application` that called `User::factory()` panicked with the message above; on SQLite, parallel tests each saw IDs starting at 1
+
+## Incorrect
+
+```rust
+use app::models::Post;
+use laravel::testing::prelude::*;
+
+// ❌ Hard-coded ID: passes on SQLite (IDs restart per test), fails where IDs keep counting
+#[laravel::test]
+async fn the_first_post_page_loads(app: Application) -> laravel::Result<()> {
+    Post::factory().create().await?;
+
+    app.get("/posts/1").await.assert_ok();
+
+    Ok(())
+}
+```
+
+## Correct
+
+```rust
+use app::models::{Post, User};
+use laravel::testing::prelude::*;
+
+// ✅ The test uses the ID of the post it created
+#[laravel::test]
+async fn the_post_page_loads(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let post = Post::factory().for_(Post::user, &user).create().await?;
+
+    app.get(format!("/posts/{}", post.id)).acting_as(&user).await.assert_ok();
+
+    Ok(())
+}
+
+// ✅ Pure logic: no application, a plain unit test
+#[laravel::test]
+fn slugs_are_lowercase() {
+    assert_eq!("Hello World".to_lowercase().replace(' ', "-"), "hello-world");
+}
+```
+
+## Why
+
+- **Tests pass for the right reason** on every database engine
+- **Fast unit tests** where no app is needed, isolated app tests where it is
+
+Reference: `<docs>/testing.md` (Writing tests, Isolation, The test database) · Internal: `setup-app-factories-and-config`

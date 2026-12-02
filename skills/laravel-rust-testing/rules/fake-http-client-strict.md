@@ -1,0 +1,64 @@
+---
+title: Make the HTTP Client Fake Strict, Specific First, and Assert the Requests
+impact: HIGH
+impactDescription: Prevents tests that pass with a wrong URL because every unmatched request gets an empty 200
+tags: laravel-rust, testing, http-client, fakes, external-apis
+---
+
+## Make the HTTP Client Fake Strict, Specific First, and Assert the Requests
+
+**Impact: HIGH (Prevents tests that pass with a wrong URL because every unmatched request gets an empty 200)**
+
+## Why It Matters
+
+- **Unmatched requests succeed**: with `client::fake()`, "every request receives an empty `200` response", and "Unmatched requests receive an empty `200` by default". A misspelled URL or host still "works"
+- **Strict mode**: `.prevent_stray_requests()` makes any request no pattern matches return an error (the app may still catch it, so assert the response too)
+- **Patterns match anywhere in the URL**: `"api.example.com/*"` also matches `wrong-api.example.com`. Register the full URL, and assert the exact URL sent
+- **Order**: patterns match "in registration order", so a catch-all registered first answers everything; register specific patterns first
+- **Assert what was sent**: `http.assert_sent(|request| ..)` and `http.assert_sent_count(n)`. Faked requests "still execute client hooks and retry logic, without sleeping between retries", so retries count
+- **Sequences**: `client::sequence().push(503).push(json!(..))` for a failure then a success; an exhausted sequence fails unless `when_empty` sets a fallback
+- **Processes too**: `process::fake()` answers every unmatched command with success and empty output, the same trap; add `.prevent_stray_processes()`
+- **The fake's limits**: "Third-party SDKs that create their own internal HTTP client bypass this fake"; test them behind a swapped service (`fake-bind-before-use`)
+- **Tested on laravel-rust 0.1.4**: a bare `client::fake()` answered an unfaked URL with `200` and an empty body; a catch-all registered before a specific pattern won; with `prevent_stray_requests`, the stray request made the handler fail with `500`
+
+## Incorrect
+
+```rust
+use laravel::http::client;
+use laravel::testing::prelude::*;
+
+// ❌ Any URL gets an empty 200: a typo in the API host still passes
+#[laravel::test]
+async fn the_rate_is_fetched(app: Application) {
+    let _http = client::fake();
+
+    app.get("/rates/usd").await.assert_ok();
+}
+```
+
+## Correct
+
+```rust
+use laravel::http::client;
+use laravel::testing::prelude::*;
+
+// ✅ Only the expected API answers, and the test checks what was sent
+#[laravel::test]
+async fn the_rate_is_fetched(app: Application) {
+    let http = client::fake()
+        .with("https://api.example.com/rates/usd", json!({ "rate": 1.08 }))
+        .prevent_stray_requests();
+
+    app.get("/rates/usd").await.assert_ok().assert_see("1.08");
+
+    http.assert_sent(|request| request.url() == "https://api.example.com/rates/usd");
+    http.assert_sent_count(1);
+}
+```
+
+## Why
+
+- **Wrong URLs show up**, as an error and in the sent-request assertion, instead of passing on an empty 200
+- **The test documents the integration**: which endpoint, how many calls
+
+Reference: `<docs>/http-client.md` (Testing, Preventing stray requests, Sequences) · Internal: `fake-bind-before-use`
