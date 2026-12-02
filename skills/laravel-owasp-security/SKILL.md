@@ -4,7 +4,7 @@ description: OWASP Top 10 security audit and secure coding guidelines for Larave
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.2.1"
+  version: "1.2.2"
   laravelVersion: "13.x"
   phpVersion: "8.3+"
 ---
@@ -13,7 +13,7 @@ metadata:
 
 Dual-purpose security skill for Laravel 13 + React/Inertia.js applications. Run an OWASP Top 10:2025 audit against a codebase, or use as a secure coding reference when building features.
 
-**Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), neither mode applies: the checklist assumes a Laravel PHP backend. Say so and stop. Use the agent skills the app ships in `.agents/skills/` and the version-matched docs bundled with the crate.
+**Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), neither mode applies: the checklist assumes a Laravel PHP backend. Say so and stop. To audit the app, use the `laravel-rust-audit` skill; to write code, use the agent skills the app ships in `.agents/skills/` and the version-matched docs bundled with the crate.
 
 ## Modes
 
@@ -382,7 +382,7 @@ Each rule file contains:
 
 ## Metadata
 
-- **Version**: 1.2.1
+- **Version**: 1.2.2
 - **Last Updated**: December 2026
 - **Rule Count**: 12 rules
 - **OWASP Mapping**: Top 10:2025
