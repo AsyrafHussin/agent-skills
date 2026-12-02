@@ -1,0 +1,2210 @@
+# Laravel for Rust Best Practices - Complete Guide
+
+**Version:** 1.0.0
+**Laravel for Rust:** 0.1.x (tested 0.1.4)
+**Rust:** 1.99+
+**Organization:** AsyrafHussin
+**Date:** December 2026
+
+## Overview
+
+Best practices for apps built with Laravel for Rust (the `laravel-rust` crate). Contains 30 rules across 7 categories. Each rule shows the common version, usually code that compiles but behaves wrongly, and the version to write. Every Rust example compiles against `laravel-rust` 0.1.4, and each "Tested on laravel-rust 0.1.4" note records what a test on that version showed.
+
+Laravel for Rust is in beta: check APIs against the docs bundled with the installed version (`.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh`). This guide complements the seven skills a new app ships in `.agents/skills/`. For a security audit use `laravel-rust-audit`; for porting from Laravel PHP, `laravel-php-to-rust`; for the Rust language itself, `rust-for-laravel-developers`.
+
+## Categories
+
+This guide is organized into 7 categories:
+
+1. **Data** (CRITICAL) — Eager loading, transactions, typed queries, writes, pagination, chunking, indexes
+2. **Authorization** (CRITICAL) — Policies for every record action, scoped nested routes
+3. **Architecture** (HIGH) — Resource handlers, config sections, container services
+4. **HTTP** (HIGH) — Input extractors, partial updates, errors with a status, responses, middleware placement
+5. **Runtime** (HIGH) — Concurrency, blocking work, background tasks versus queues, the HTTP client, the clock
+6. **Background Work** (HIGH) — Job retries and idempotency, the scheduler, listeners
+7. **Operations** (MEDIUM) — Logging, Cargo features, cache and locks, deployment
+
+## Reviewing Laravel for Rust Code
+
+1. **Build and lint**: `cargo build`, `cargo clippy --all-targets`, and `cargo test` where the environment allows. The compiler already rejects input structs without a who-may-submit declaration, extractors in the wrong order, required columns missing from `create!`, and calls into a driver module whose feature is off (but not a configured driver whose feature is off: see `ops-cargo-features-and-drivers`)
+2. **Search for these patterns.** A match is a place to read, not a finding
+
+| Search for | What to confirm | Rule |
+|---|---|---|
+| `#[validate(authenticated)]` or `anyone` on update or delete input; handlers that take a model and write or delete it | A policy check for the record | `auth-authorize-records` |
+| Nested routes `/{a}/.../{b}` and nested `resource!` | The child is scoped to the parent (`scope_bindings()`, or a custom key), and the caller is authorized | `auth-authorize-records` |
+| Reads of relationship fields (`post.user`, `post.comments`) | The query has `.with(..)`, or the code calls `load` or `load_missing` first; counts need `with_count` | `data-eager-load` |
+| `.await` on a query inside a `for` loop | A `with`, `with_count`, `is_in` or single query instead | `data-eager-load`, `data-relationship-counts` |
+| `paginate`, `simple_paginate`, `cursor_paginate` | An `order_by` whose columns together are unique | `data-pagination-order` |
+| `.get()` or `::all()` in jobs and commands | `chunk_by_id` for large tables | `data-chunk-large-sets` |
+| Several writes in one handler, `.send(` of mail, HTTP calls next to writes | `db::transaction`, and what runs before the commit | `data-transactions` |
+| `AssertSqlSafe`, `order_by(` with a `String` | Only constants become SQL; sort keys are allow-listed | `data-typed-queries-and-raw-sql` |
+| `user_id`, `is_admin` in an input struct; `x: post.x + 1`; `.tags().delete()`; query `update!` or `delete` | Server-side ownership; `+=`; `detach` or `sync`; events not needed | `data-writes-with-fill-structs` |
+| `foreign_id(..).constrained()` without an index; new filters or sorts on large tables; edited old migrations | Indexes for the queries; a new migration instead of an edit | `data-indexes-and-migrations` |
+| `.get()` followed by `.is_empty()`, `[0]` or a single-field `map` | `exists`, `first`, `pluck` | `data-select-only-needed` |
+| `Option<T>` fields (and required `String` fields) in update or PATCH input | `Sometimes<T>`, unless every client always sends every field (a plain HTML form) | `http-partial-updates` |
+| `request.parse` on structs with `#[validate]`; Axum `Form`, `Json` or `Query` extractors | `Valid<T>`, `Query<T>` or `request.validate()` | `http-input-structs` |
+| `thiserror::Error` types without `Status`; `Error::msg`; `.unwrap()` on input | A status for expected outcomes | `http-errors-with-status` |
+| A model, a `Vec` of models or a paginator of models in `props!`, `Json` or shared props (including relationships loaded with `with`) | A response struct | `http-responses-send-only-needed` |
+| `middleware.append(..)` in `src/app.rs` for middleware that reads the user or session | The `web` group or route middleware | `http-middleware-placement` |
+| `pub async fn` in a handler module that is not one of the seven action names; `Redirect::to(format!(..))`; `resource!(folder::module)` | A sub-resource; `redirect!`; a prefix group | `arch-resource-handlers` |
+| `std::env::var` | A `Section` | `arch-config-sections` |
+| Fields with `Mutex<Option<..>>` or user data in `#[singleton]` types; `Arc<T>` registered | Shared-only state; `T` registered | `arch-container-services` |
+| `tokio::spawn`; sequential awaits of independent queries or calls; loops of API calls | `task::try_join!`, `task::map` (not inside a transaction), `task::spawn` | `run-concurrent-work` |
+| `std::thread::sleep`, `std::fs::`, heavy loops in async code | `spawn_blocking` | `run-blocking-work` |
+| `task::background`, `dispatch_background`, `send_background`; `QUEUE_CONNECTION` in production | Only best-effort work in the background; a durable queue driver with a worker | `run-background-vs-queue` |
+| `client::` calls without `ensure_successful` or `.timeout(`; `.retry(` on a non-idempotent call | Error statuses handled; bounded time; retries only when idempotent | `run-http-client` |
+| `SystemTime::now`, `ZonedDateTime::now`; `is_today` on a stored timestamp | `laravel::now()`; the user's timezone for dates | `run-time-and-clock` |
+| `#[job]` without `tries`; `handle` with side effects; no `name` | Retries; idempotency (a conditional update or a key); stable name | `jobs-payloads-retries-idempotency` |
+| `schedule.call(async ..` closures; `without_overlapping`, `on_one_runner`; the scheduler's cache store | Named functions; `name(..)`; a shared cache store; bounded work | `jobs-thin-schedule` |
+| `#[listener]` that sends mail or calls APIs; `events.listen` for a `#[listener]` function | `queued`; registered once | `jobs-events-and-listeners` |
+| `tracing::*!("{}", ..)` with secrets; `#[tracing::instrument]` without `skip_all` | Structured fields, no secrets | `ops-logging-and-tracing` |
+| Production `CACHE_STORE`, `QUEUE_CONNECTION`, `MAIL_MAILER`, `FILESYSTEM_DISK`, `DB_CONNECTION` | A matching `laravel-rust` Cargo feature for each | `ops-cargo-features-and-drivers` |
+| `acquire()` on cache locks; `CACHE_STORE=memory` with several processes | `get`; a shared store | `ops-cache-and-locks` |
+| Deploy scripts and process-manager units | Release build, `APP_DEBUG=false`, migrate once, restart server and workers, stop timeouts | `ops-deploy-checklist` |
+| `#[job]`, `#[listener]`, `#[singleton]`, `#[schedule::tasks]` in files no `mod` declares | The module is declared, or the item is never registered | `laravel-rust-audit` (`background-declare-modules`) |
+
+3. **Report each finding** with the file and line, what happens (with the status code or the data affected), the rule, and the fix from the rule's Correct example. For a security audit, use `laravel-rust-audit`.
+
+### References
+
+- [Laravel for Rust](https://laravel.com/rust)
+- [Laravel for Rust documentation](https://laravel.com/rust/docs)
+- [laravel/rust skeleton](https://github.com/laravel/rust)
+- [laravel-rust on crates.io](https://crates.io/crates/laravel-rust)
+
+
+---
+
+## Eager Load Every Relationship a List Reads
+
+**Impact: CRITICAL (Prevents handlers that panic into a 500 on an unloaded relationship, and N+1 query loops)**
+
+## Why It Matters
+
+- **No lazy loading**: "Relationships are never lazy-loaded behind the scenes. Load the relationships you need up front with `with`." Reading `post.user` on a post loaded without `.with(Post::user)` **panics**: "`Post::user isn't loaded; add `.with(Post::user)` to the query`". In a handler the panic becomes a `500`
+- **The loop workaround is N+1**: querying each post's author in a loop "would run 26 queries" for 25 posts; "Eager loading reduces this to two queries"
+- **Nested and constrained**: `User::posts.with(Post::comments)` loads two levels; `User::posts.query(|q| ..)` filters or limits the related rows. "`limit` and `offset` inside an eager load apply per parent record ... Always include an `order_by` when limiting an eager load"
+- **Models you already have**: `posts.load(Post::user)` always queries; `load_missing` skips models that already have it
+- **Reading defensively**: `post.user.try_loaded()` returns an `Option` instead of panicking, for code that may receive either
+- **Tested on laravel-rust 0.1.4**: a list handler that read `post.user` without `with` returned `500`; with `with(Post::user)` it returned `200`
+
+## Incorrect
+
+```rust
+use laravel::prelude::*;
+
+use crate::models::Post;
+
+// ❌ Panics ("Post::user isn't loaded") on the first post: a 500 for every request
+pub async fn index() -> laravel::Result<Json<Vec<String>>> {
+    let posts = Post::query().order_by(Post::id.desc()).limit(20).get().await?;
+
+    Ok(Json(posts.iter().map(|post| format!("{} by {}", post.title, post.user.name)).collect()))
+}
+```
+
+## Correct
+
+```rust
+use laravel::prelude::*;
+
+use crate::models::{Post, User};
+
+// ✅ Two queries in total, whatever the number of posts
+pub async fn index() -> laravel::Result<Json<Vec<String>>> {
+    let posts = Post::query().with(Post::user).order_by(Post::id.desc()).limit(20).get().await?;
+
+    Ok(Json(posts.iter().map(|post| format!("{} by {}", post.title, post.user.name)).collect()))
+}
+
+// ✅ A page of authors, each with their three latest published posts and those posts' comments
+pub async fn authors() -> laravel::Result<Json<Vec<(String, Vec<(String, usize)>)>>> {
+    let users = User::query()
+        .with(
+            User::posts
+                .query(|posts| {
+                    posts
+                        .filter(Post::published_at.is_not_null())
+                        .order_by(Post::published_at.desc())
+                        .order_by(Post::id.desc())
+                        .limit(3)
+                })
+                .with(Post::comments),
+        )
+        .order_by(User::id.asc())
+        .limit(20)
+        .get()
+        .await?;
+
+    Ok(Json(
+        users
+            .iter()
+            .map(|user| (user.name.clone(), user.posts.iter().map(|p| (p.title.clone(), p.comments.len())).collect()))
+            .collect(),
+    ))
+}
+```
+
+## Why
+
+- **No surprise 500s**: every relationship a template or serializer reads is loaded
+- **Predictable query counts**: one query per relationship, not one per row
+
+Reference: `<docs>/model-relationships.md` (Eager loading, Nested eager loading, Constraining eager loads, Lazy eager loading) · Internal: `data-relationship-counts`, `data-pagination-order`
+
+---
+
+## Wrap Related Writes in a Transaction, and Know What Waits for the Commit
+
+**Impact: CRITICAL (Prevents half-written data, and emails or calls that go out for changes that were rolled back)**
+
+## Why It Matters
+
+- **The practice**: writes that must succeed together go in `db::transaction`; "Laravel commits automatically when the closure returns `Ok` and rolls back on error". Every query on the transaction's connection joins it, "even queries that don't go through `tx`"
+- **Deferred until commit, dropped on rollback**: jobs ("discards it if the transaction rolls back"), events and model-event listeners, queued mail and notifications, broadcasts, workflow starts and search syncs
+- **Not deferred**:
+  - `mail::to(..).send(..)`, which sends at once
+  - `dispatch_sync`, which "executes immediately even inside an open database transaction"
+  - `#[listener(at_dispatch)]` listeners
+  - HTTP calls and anything outside the database
+  - a query from `task::spawn`, which fails ("the task could outlive the transaction")
+- **After the commit**: use `db::after_commit(..)` for in-process follow-ups. If a deferred step fails after the commit, the data stays committed and you get an `AfterCommitError`: "Avoid retrying the transaction", or the order is created twice
+- **Tested on laravel-rust 0.1.4** (with `queue::fake()`): a job dispatched inside a transaction that then failed was never pushed
+
+## Incorrect
+
+```rust
+use laravel::model::{create, update};
+
+use crate::models::{Post, User};
+
+// ❌ Two writes without a transaction: if the second fails, the post exists without the counter change
+pub async fn publish_first_post(user: &User, title: &str) -> laravel::Result<Post> {
+    let mut post = create!(Post { user: user, title: title, body: "" }).await?;
+
+    update!(post { published_at: laravel::now(), views += 1 }).await?;
+
+    Ok(post)
+}
+```
+
+## Correct
+
+```rust
+use laravel::db;
+use laravel::model::{create, update};
+use laravel::queue::{Queueable, job};
+
+use crate::models::{Post, User};
+
+#[derive(Queueable)]
+pub struct NotifyFollowers {
+    pub post_id: i64,
+}
+
+#[job]
+impl NotifyFollowers {
+    async fn handle(self) -> laravel::Result<()> {
+        Ok(())
+    }
+}
+
+// ✅ Both writes commit together; the job is pushed only after the commit, and dropped on rollback
+pub async fn publish_first_post(user: &User, title: &str) -> laravel::Result<Post> {
+    db::transaction(async |_tx| {
+        let mut post = create!(Post { user: user, title: title, body: "" }).await?;
+
+        update!(post { published_at: laravel::now(), views += 1 }).await?;
+
+        NotifyFollowers { post_id: post.id }.dispatch().await?;
+
+        Ok(post)
+    })
+    .await
+}
+```
+
+## Why
+
+- **All or nothing** for data that belongs together
+- **No messages about changes that never happened**: queued work follows the commit, so roll back and it is as if nothing was sent
+
+Reference: `<docs>/database.md` (Transactions, After commit) · `<docs>/queues.md` (Jobs and database transactions) · `<docs>/events.md` (Events and transactions) · `<docs>/mail.md` (Queueing mail) · Internal: `jobs-payloads-retries-idempotency`, `run-background-vs-queue`
+
+---
+
+## Query With Typed Columns; Bind Raw SQL; Allow-List User Sort Columns
+
+**Impact: CRITICAL (Prevents SQL injection through formatted SQL, and users sorting or filtering by columns they should not see)**
+
+## Why It Matters
+
+- **Typed columns first**: `Post::title.contains(&term)` and `Post::created_at.desc()` are checked when you compile: "comparing a column against the wrong type fails at compile time", and a misspelled column does not exist
+- **Raw SQL binds its variables**: `db::query!("... WHERE id = {id}")` "binds each one as a query parameter, so a variable can never inject SQL". The macro takes only a string literal, so `db::query!(format!(..))` does not compile. Its SQL is not checked against the schema: "a misspelled column is an error when the query runs"
+- **The escape hatch is the hole**: `AssertSqlSafe(format!(..))` "embeds the string verbatim". Use it only for SQL built from your own constants
+- **Sorting by request input**: `order_by` also accepts a `String`, so `order_by(request_value)` compiles. The name is quoted, so it is not injection, but "passing untrusted request input as a column name can still expose columns users shouldn't be able to read or sort by" (sorting by `password` reveals its order), and an unknown name is a `500`. Map the input to typed orders with a `match`
+- **Searching**: `contains`, `starts_with` and `ends_with` escape `%` and `_` in the value, so user input matches literally
+
+## Incorrect
+
+```rust
+use laravel::prelude::*;
+
+use crate::models::Post;
+
+#[laravel::query]
+pub struct PostFilters {
+    #[default]
+    pub sort: String,
+}
+
+// ❌ Any column name the user sends becomes the sort order
+pub async fn index(Query(filters): Query<PostFilters>) -> laravel::Result<Json<Vec<Post>>> {
+    let posts = Post::query().order_by(filters.sort).get().await?;
+
+    Ok(Json(posts))
+}
+```
+
+## Correct
+
+```rust
+use laravel::db::{self, Order};
+use laravel::prelude::*;
+
+use crate::models::Post;
+
+#[laravel::query]
+pub struct PostFilters {
+    #[default]
+    pub sort: Option<String>,
+    #[default]
+    pub search: String,
+}
+
+// ✅ User input chooses among typed orders; the search value is matched literally
+pub async fn index(Query(filters): Query<PostFilters>) -> laravel::Result<Json<Vec<Post>>> {
+    let order: Order = match filters.sort.as_deref() {
+        Some("title") => Post::title.asc(),
+        Some("oldest") => Post::created_at.asc(),
+        _ => Post::created_at.desc(),
+    };
+
+    let posts = Post::query()
+        .filter(Post::title.contains(&filters.search))
+        .order_by(order)
+        .order_by(Post::id.desc())
+        .limit(50)
+        .get()
+        .await?;
+
+    Ok(Json(posts))
+}
+
+// ✅ Raw SQL with bound variables
+pub async fn title_of(Params(id): Params<i64>) -> laravel::Result<String> {
+    let row = db::query!("SELECT title FROM posts WHERE id = {id}").select_one().await?.or_abort(404)?;
+
+    Ok(row.try_get("title")?)
+}
+```
+
+## Why
+
+- **No injection path**: values are always bound; only constants become SQL
+- **Users sort by what the UI offers**, and an unknown value falls back to a default instead of a `500`
+
+For a security review of raw SQL across an app, use the `laravel-rust-audit` skill.
+
+Reference: `<docs>/database.md` (Running queries) · `<docs>/queries.md` (Select statements, Ordering, Raw expressions) · `<docs>/models.md` (Typed columns) · Internal: `data-pagination-order`
+
+---
+
+## Write Through Fill Structs, Increment Atomically, and Know Which Writes Skip Events
+
+**Impact: CRITICAL (Prevents mass assignment, lost concurrent updates, deleted tags, and bulk writes that silently skip hooks, events and search)**
+
+## Why It Matters
+
+- **One fill struct per form**: "Because a fill struct only writes the fields you declare on it, columns like `user_id` cannot be tampered with ... Define a dedicated fill struct for each form." Put ownership and flags (`user`, `is_admin`) in `create!` from the server side, never in the struct
+- **Increment in the database**: "Using `+=` or `-=` inside `update!` emits an atomic database update ... so concurrent increments never overwrite each other, and updates the in-memory model afterward." `update!(post { views: post.views + 1 })` reads, adds and writes, and loses concurrent updates
+- **Bulk writes skip model events**: "bulk query updates never instantiate models, they do not run hooks or dispatch events". Query `update!`, `update`, `delete`, `insert` and `upsert` skip hooks, listeners and search syncing. Save models one at a time when listeners or search depend on the change
+- **`tags().delete()` deletes tags**: "calling `post.tags().delete()` on a `#[belongs_to_many]` relationship deletes the `Tag` rows themselves; to only unlink tags ... call `detach`"
+- **Required columns are a compile error**: leaving one out of `create!` fails with "can't create a `Post` without `user` (or `user_id`)"
+- **Tested on laravel-rust 0.1.4**: `post.tags().delete()` removed the `Tag` row itself; detaching left the tag and removed only the link
+
+## Incorrect
+
+```rust
+use laravel::model::update;
+use laravel::prelude::*;
+
+use crate::models::Post;
+
+// ❌ Read-add-write: two concurrent views both write the same number
+pub async fn show(mut post: Post) -> laravel::Result<Json<Post>> {
+    let views = post.views + 1;
+    update!(post { views: views }).await?;
+
+    Ok(Json(post))
+}
+
+// ❌ Deletes the Tag rows for every post, not just this post's links
+pub async fn clear_tags(post: Post) -> laravel::Result<()> {
+    post.tags().delete().await?;
+
+    Ok(())
+}
+```
+
+## Correct
+
+```rust
+use laravel::model::{create, update};
+use laravel::prelude::*;
+
+use crate::models::{Post, User};
+
+#[laravel::input(fills = Post)]
+#[validate(authenticated)]
+pub struct NewPost {
+    #[validate(required, max_length(255))]
+    pub title: String,
+    #[validate(required)]
+    pub body: String,
+}
+
+// ✅ The owner comes from the session, not from the form
+pub async fn store(Authenticated(user): Authenticated<User>, Valid(input): Valid<NewPost>) -> laravel::Result<Json<Post>> {
+    Ok(Json(create!(Post { user: &user, ..input }).await?))
+}
+
+// ✅ An atomic increment
+pub async fn show(mut post: Post) -> laravel::Result<Json<Post>> {
+    update!(post { views += 1 }).await?;
+
+    Ok(Json(post))
+}
+
+// ✅ Unlink all of this post's tags in one call; the tags stay
+pub async fn clear_tags(post: Post) -> laravel::Result<()> {
+    post.tags().sync(&Vec::<i64>::new()).await?;
+
+    Ok(())
+}
+```
+
+## Why
+
+- **Clients write only what the form allows**
+- **Counters are correct under load**, and related rows survive an unlink
+
+Reference: `<docs>/models.md` (Fill structs, Incrementing a column, Bulk updates, Events) · `<docs>/model-relationships.md` (Attaching and detaching) · `<docs>/search.md` · Internal: `http-partial-updates`, `auth-authorize-records`
+
+---
+
+## Paginate With a Unique, Deterministic Order
+
+**Impact: HIGH (Prevents rows that repeat or vanish between pages, and slow deep pages)**
+
+## Why It Matters
+
+- **Always order**: "Always include an explicit `order_by` clause so rows stay on consistent pages across requests." `paginate` and `simple_paginate` add no order of their own (only `cursor_paginate` falls back to the primary key), so without `order_by` the database may return rows in any order on each page
+- **Make the order unique**: ordering only by `created_at` leaves ties in an undefined order. "Order by a combination of columns that uniquely identifies every row, such as a timestamp followed by the primary key"
+- **Pick the paginator**: `paginate` runs a second query to count all rows; `simple_paginate` skips the count (next and previous only); `cursor_paginate` "We recommend cursor pagination for feeds, infinite scroll, and large tables", because offset pages scan and discard every skipped row, and rows inserted meanwhile shift and "may appear twice"
+- **Cursor columns cannot be NULL**: ordering a cursor page by an `Option` column returns an error before any query runs
+- **Keep filters in links**: call `.with_query_string()` (or `.appends(..)`) so page 2 keeps the search and sort
+
+## Incorrect
+
+```rust
+use laravel::prelude::*;
+use laravel::pagination::Paginator;
+
+use crate::models::Post;
+
+// ❌ No order: pages are whatever order the database picks, so rows repeat or go missing
+pub async fn index() -> laravel::Result<Json<Paginator<Post>>> {
+    Ok(Json(Post::query().paginate(15).await?))
+}
+```
+
+## Correct
+
+```rust
+use laravel::prelude::*;
+use laravel::pagination::{CursorPaginator, Paginator};
+use serde::Serialize;
+
+use crate::models::Post;
+
+#[derive(Serialize)]
+pub struct PostRow {
+    pub id: i64,
+    pub title: String,
+    pub author: String,
+}
+
+// ✅ Newest first, with the id as the tie-breaker; each row mapped to what the page shows
+pub async fn index() -> laravel::Result<Json<Paginator<PostRow>>> {
+    let posts = Post::query()
+        .with(Post::user)
+        .order_by(Post::created_at.desc())
+        .order_by(Post::id.desc())
+        .paginate(15)
+        .await?
+        .map(|post| PostRow { id: post.id, author: post.user.name.clone(), title: post.title });
+
+    Ok(Json(posts))
+}
+
+// ✅ A feed: cursor pagination, no count query, no deep-page scans
+pub async fn feed() -> laravel::Result<Json<CursorPaginator<Post>>> {
+    let posts = Post::query()
+        .order_by(Post::created_at.desc())
+        .order_by(Post::id.desc())
+        .cursor_paginate(15)
+        .await?;
+
+    Ok(Json(posts))
+}
+```
+
+## Why
+
+- **Stable pages**: ties no longer reorder between requests (offset pages can still shift when rows are inserted or deleted meanwhile, which cursor pagination avoids)
+- **Fast deep pages**: a cursor resumes after the last row instead of skipping thousands
+
+Reference: `<docs>/pagination.md` (Paginating query results, Cursor pagination, Appending query strings) · Internal: `data-eager-load`, `data-indexes-and-migrations`
+
+---
+
+## Count and Aggregate Related Rows Without Loading Them
+
+**Impact: HIGH (Avoids loading every related row into memory to count it, and N+1 count queries)**
+
+## Why It Matters
+
+- **The practice**: "To retrieve the number of related records without loading the records themselves, call `with_count`", and read it with `post.comments.count()`. The same works for `with_exists`, `with_sum`, `with_max`, `with_min` and `with_avg`
+- **Filter and sort by a count** in the query: `User::posts.count().ge(3)` and `order_by(User::posts.count().desc())`
+- **What goes wrong**: `.with(Post::comments)` only to call `.len()` loads every comment; `post.comments().count().await` in a loop is one query per post
+- **Counts are not loads**: "Having a count from `with_count` does not mark the relationship itself as loaded", so iterating `post.comments` after `with_count` panics, and reading a count that was not requested panics too ("`Post::comments isn't counted; add `.with_count(Post::comments)` to the query`")
+- **In JSON** the count is serialized as `comments_count`
+
+## Incorrect
+
+```rust
+use laravel::prelude::*;
+
+use crate::models::Post;
+
+// ❌ One count query per post
+pub async fn index() -> laravel::Result<Json<Vec<(String, u64)>>> {
+    let posts = Post::query().order_by(Post::id.desc()).limit(20).get().await?;
+
+    let mut rows = Vec::new();
+    for post in &posts {
+        rows.push((post.title.clone(), post.comments().count().await?));
+    }
+
+    Ok(Json(rows))
+}
+```
+
+## Correct
+
+```rust
+use laravel::prelude::*;
+
+use crate::models::{Post, User};
+
+// ✅ One query, with the count computed by the database
+pub async fn index() -> laravel::Result<Json<Vec<(String, u64)>>> {
+    let posts = Post::query().with_count(Post::comments).order_by(Post::id.desc()).limit(20).get().await?;
+
+    Ok(Json(posts.iter().map(|post| (post.title.clone(), post.comments.count())).collect()))
+}
+
+// ✅ Filter and sort by the count in SQL
+pub async fn prolific() -> laravel::Result<Json<Vec<String>>> {
+    let users = User::query()
+        .filter(User::posts.count().ge(3))
+        .order_by(User::posts.count().desc())
+        .limit(20)
+        .get()
+        .await?;
+
+    Ok(Json(users.into_iter().map(|user| user.name).collect()))
+}
+```
+
+## Why
+
+- **Less memory**: the database counts; the app receives one number per returned row instead of the related rows
+- **Fewer queries**: the count rides on the main query
+
+Reference: `<docs>/model-relationships.md` (Counting related rows, Sums extremes averages and existence, Querying relationship existence) · Internal: `data-eager-load`
+
+---
+
+## Stream Large Tables With chunk_by_id, Not get()
+
+**Impact: HIGH (Prevents jobs and commands loading whole tables into memory, and offset chunks that skip rows the loop changes)**
+
+## Why It Matters
+
+- **The practice**: "When a console command or background job needs to process tens of thousands of models, loading them all into memory at once is impractical. Instead, stream models in pages with `chunk_by_id`, which paginates by primary key so it remains safe even if your loop updates or deletes rows as it goes"
+- **Which method**: `chunk_by_id` (pages) and `lazy_by_id` (one model at a time) page by primary key and eager-load `with` relationships per page. `chunk` pages by limit and offset, "so the query needs an `order_by`. Use it only when the loop doesn't change which rows match." `cursor` streams one query and "cannot eager-load relationships"
+- **What goes wrong**:
+  - `.get()` or `Post::all()` over a large table holds every row in memory at once
+  - `chunk` while the loop changes the filtered column skips rows, because the offset moves past rows that shifted
+  - `chunk` without `order_by`, or `cursor` with `with`, returns an error as the stream's first item
+- **Raw queries**: `db::query!(..)` with `.each(..)` or `.cursor()` instead of `.select()`, which "loads every matching row into memory at once"
+
+## Incorrect
+
+```rust
+use laravel::model::update;
+
+use crate::models::Post;
+
+// ❌ Loads every draft into memory before touching the first one
+pub async fn publish_all_drafts() -> laravel::Result<u64> {
+    let drafts = Post::query().filter(Post::published_at.is_null()).get().await?;
+
+    let mut published = 0;
+    for mut post in drafts {
+        update!(post { published_at: laravel::now() }).await?;
+        published += 1;
+    }
+
+    Ok(published)
+}
+```
+
+## Correct
+
+```rust
+use laravel::model::update;
+use laravel::stream::TryStreamExt;
+
+use crate::models::Post;
+
+// ✅ 500 posts in memory at a time; safe although the loop changes published_at,
+// the column the query filters on
+pub async fn publish_all_drafts() -> laravel::Result<u64> {
+    let mut pages = Post::query().filter(Post::published_at.is_null()).chunk_by_id(500);
+
+    let mut published = 0;
+    while let Some(posts) = pages.try_next().await? {
+        for mut post in posts {
+            update!(post { published_at: laravel::now() }).await?;
+            published += 1;
+        }
+    }
+
+    Ok(published)
+}
+```
+
+## Why
+
+- **Flat memory** whatever the table size
+- **No rows skipped by the loop's own changes**: paging by id is not thrown off when the loop updates the column it filters on. It is not a lock: if another worker may process the same rows, claim them with a conditional update
+
+Reference: `<docs>/models.md` (Chunking and streaming) · `<docs>/queries.md` (Chunking) · `<docs>/database.md` (Streaming raw results) · Internal: `jobs-payloads-retries-idempotency`
+
+---
+
+## Index What You Filter, Sort and Join On, and Never Edit a Migration That Ran
+
+**Impact: HIGH (Prevents full-table scans behind every list and lookup, duplicate rows from first_or_create, and schema changes that never apply)**
+
+## Why It Matters
+
+- **Indexes**: "Indexes let the database locate matching rows without scanning the entire table." Add one for each column set your queries filter and sort on together, in that order, such as `["user_id", "published_at"]` for a list of one user's posts, newest first
+- **A foreign key is not an index**: `foreign_id("user_id").constrained()` adds the column and the constraint; it does not add an index. MySQL (InnoDB) creates one for a foreign key itself; PostgreSQL and SQLite do not. Add `table.index([..])` (or `.index()` on the column) for the joins and lookups you run
+- **Unique indexes behind uniqueness**: for `first_or_create` and `upsert`, "Add a unique index on the lookup columns ... so concurrent requests cannot insert duplicate rows"; on PostgreSQL and SQLite `upsert` requires one
+- **Forward only**: "Migrations are forward-only: there is no `down` function or rollback command". After a migration has run anywhere, "never edit or rename it: an edited migration will not run again, and a renamed migration will run a second time." Write a new migration instead
+- **Large PostgreSQL tables**: build indexes with `.online()` in a migration that takes `&AnyConnection` instead of `&mut AnyTransaction<'_>` (it cannot run inside a transaction)
+
+## Incorrect
+
+```rust
+use laravel::db::AnyTransaction;
+
+// ❌ The foreign key has no index, and the list query (user's posts, newest first) has none either
+pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+    tx.schema()
+        .create("articles", |table| {
+            table.id();
+            table.foreign_id("user_id").constrained().cascade_on_delete();
+            table.string("title");
+            table.timestamp("published_at").nullable();
+            table.timestamps();
+        })
+        .await
+}
+```
+
+## Correct
+
+```rust
+use laravel::db::AnyTransaction;
+
+// ✅ One composite index serves "this user's articles, newest first" and the user_id lookup
+pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+    tx.schema()
+        .create("articles", |table| {
+            table.id();
+            table.foreign_id("user_id").constrained().cascade_on_delete();
+            table.string("slug").unique();
+            table.string("title");
+            table.timestamp("published_at").nullable();
+            table.timestamps();
+
+            table.index(["user_id", "published_at"]);
+        })
+        .await
+}
+```
+
+## Why
+
+- **Queries stay fast as tables grow**, without rewriting them
+- **The schema history is reliable**: every environment runs the same migrations in the same order
+
+Reference: `<docs>/migrations.md` (Writing migrations, Forward-only migrations) · `<docs>/schema.md` (Indexes, Foreign keys, Online indexes) · `<docs>/models.md` (first_or_create, Upserts) · Internal: `data-pagination-order`
+
+---
+
+## Load Only What You Use: pluck, exists, first and Projections
+
+**Impact: MEDIUM (Avoids loading whole rows and whole tables to read one column, check existence or take one record)**
+
+## Why It Matters
+
+- **Model queries select every column**: "model queries always select all columns and do not expose `select` or `add_select` ... To select only a subset of columns into a custom struct, use `db::table` instead." `Post::query().select(..)` does not compile
+- **One column**: "To retrieve a single column's values without hydrating full models, pass a typed column to `pluck` ... or `value`"
+- **Yes or no**: `.exists()` runs an `EXISTS` query; `.get().await?.is_empty()` fetches every matching row first
+- **One row**: `.first()` adds a limit; `.get()` followed by indexing `[0]` loads every match and panics on an empty result
+- **Aggregates in the database**: `Post::query().count()`, `.sum(Post::views)`, and relationship counts (`data-relationship-counts`)
+- **Large text columns in lists**: project the list columns with `db::table("posts").select([..])`, and load the full model only on the detail page
+
+## Incorrect
+
+```rust
+use laravel::prelude::*;
+
+use crate::models::Post;
+
+// ❌ Loads every draft (all columns) to answer yes or no, and every post to list titles
+pub async fn summary() -> laravel::Result<Json<(bool, Vec<String>)>> {
+    let has_drafts = !Post::query().filter(Post::published_at.is_null()).get().await?.is_empty();
+    let titles = Post::query().order_by(Post::title.asc()).get().await?.into_iter().map(|p| p.title).collect();
+
+    Ok(Json((has_drafts, titles)))
+}
+```
+
+## Correct
+
+```rust
+use laravel::db;
+use laravel::prelude::*;
+
+use crate::models::Post;
+
+// ✅ EXISTS and a single-column query
+pub async fn summary() -> laravel::Result<Json<(bool, Vec<String>)>> {
+    let has_drafts = Post::query().filter(Post::published_at.is_null()).exists().await?;
+    let titles = Post::query().order_by(Post::title.asc()).pluck(Post::title).await?;
+
+    Ok(Json((has_drafts, titles)))
+}
+
+// ✅ A list without the body column
+pub async fn list() -> laravel::Result<Json<Vec<(i64, String)>>> {
+    let rows = db::table("posts").select(["id", "title"]).order_by("id").limit(50).get::<(i64, String)>().await?;
+
+    Ok(Json(rows))
+}
+```
+
+## Why
+
+- **Less memory and bandwidth** between the database and the app
+- **Queries say what they need**, which also keeps private columns out of responses
+
+Reference: `<docs>/models.md` (Retrieving single columns, Aggregates, Existence) · `<docs>/queries.md` (Select statements) · Internal: `data-relationship-counts`, `http-responses-send-only-needed`
+
+---
+
+## Authorize Every Record Action, and Scope Nested Routes
+
+**Impact: CRITICAL (Prevents any logged-in user from reading, changing or deleting another user's records)**
+
+## Why It Matters
+
+- **Login is not permission**: every input struct must say who may submit it, or the handler does not compile. `#[validate(authenticated)]` satisfies that check, but it "lets any logged-in user submit it". For a record, authorize with a policy: `#[validate(authorize(PostPolicy::update, route("post")))]` on the input, or `user.authorize(PostPolicy::delete, &post).await?` in the handler
+- **Nested routes bind the child on its own**: "When the child parameter binds by primary key (as in `/users/{user}/posts/{post}`), Laravel binds it independently by default." Add `scope_bindings()` so the post must belong to the user (a child bound by a custom key such as `{post:slug}` is scoped automatically). Scoping checks the URL, not the caller: still authorize the caller against the parent or the post
+- **Hide other tenants' records**: return `Access::deny_as_not_found()` from the policy to answer `404` instead of `403`
+- **A hidden button is not protection**: "the handler for the action must still call `authorize`"
+- **Tested on laravel-rust 0.1.4**: with `#[validate(authenticated)]` on the update input, another user's request changed the post's title; with the policy it got `403` and the row was unchanged. A nested route without `scope_bindings` returned another user's post with `200`, and `404` with it; with the caller check, a user requesting another owner's matching URL got `404` and the owner `200`
+
+## Incorrect
+
+```rust
+use laravel::model::update;
+use laravel::prelude::*;
+
+use crate::models::Post;
+
+// ❌ Compiles: "authenticated" satisfies the who-may-submit check, but any user can edit any post
+#[laravel::input(fills = Post)]
+#[validate(authenticated)]
+pub struct UpdatePost {
+    #[validate(required, max_length(255))]
+    pub title: String,
+}
+
+pub async fn update(mut post: Post, Valid(input): Valid<UpdatePost>) -> laravel::Result<Redirect> {
+    update!(post { ..input }).await?;
+
+    Ok(Redirect::back())
+}
+```
+
+## Correct
+
+```rust
+use laravel::model::update;
+use laravel::prelude::*;
+
+use crate::models::{Post, PostPolicy, User};
+
+// ✅ The input checks the policy for the post in the route before validating
+#[laravel::input(fills = Post)]
+#[validate(authorize(PostPolicy::update, route("post")))]
+pub struct UpdatePost {
+    #[validate(required, max_length(255))]
+    pub title: String,
+}
+
+pub async fn update(mut post: Post, Valid(input): Valid<UpdatePost>) -> laravel::Result<Redirect> {
+    update!(post { ..input }).await?;
+
+    Ok(Redirect::back())
+}
+
+// ✅ A nested route requires the post to belong to the user in the URL,
+// and the caller must be that user
+pub fn routes(route: &mut Router) {
+    route.middleware(laravel::auth::Authenticate).scope_bindings().group(|route| {
+        route.get("/users/{user}/posts/{post}", show);
+    });
+}
+
+pub async fn show(Authenticated(viewer): Authenticated<User>, user: User, post: Post) -> laravel::Result<Json<String>> {
+    if viewer.id != user.id {
+        laravel::abort!(404);
+    }
+
+    Ok(Json(post.title))
+}
+```
+
+For a nested `resource!`, call `resource!(users::posts).scope_bindings();`. A policy method that should hide the record returns `Access::deny_as_not_found()`.
+
+## Why
+
+- **Every write is checked against the record**, not only against being logged in
+- **Nested URLs mean ownership**: `/users/1/posts/9` cannot show user 2's post
+
+For a full security review of a Laravel for Rust app, use the `laravel-rust-audit` skill.
+
+Reference: `<docs>/authorization.md` (Policies, Authorizing input, Hiding records) · `<docs>/validation.md` (Who may submit) · `<docs>/models.md` (Scoping nested bindings) · Internal: `arch-resource-handlers`, `http-input-structs`
+
+---
+
+## Keep Handlers to the Seven Actions, and Make Other Operations Their Own Resource
+
+**Impact: HIGH (Avoids handlers that resource! never routes, and modules that grow into controllers with a dozen verbs)**
+
+## Why It Matters
+
+- **The practice**: one module per resource under `src/http/handlers/`, using only the action names `index`, `create`, `store`, `show`, `edit`, `update` and `destroy`. An operation that is not one of them, such as publishing a post, becomes a resource of its own (`published_posts::store` and `published_posts::destroy`)
+- **What goes wrong**: `resource!(posts)` routes only functions with an action's name: "Each public function in `photos` that has an action's name gets that action's route". A `pub async fn publish` in `posts.rs` compiles, and no route reaches it. Nothing warns
+- **Folders are not parents**: `resource!(admin::users)` treats `admin` as a parent resource and routes `/admin/{admin}/users`. Import the module and add the prefix with a group instead
+- **Typed links**: link and redirect with `route!` and `redirect!` and the handler function, not a string URL: "renaming or removing a handler produces a compile-time error instead of a broken link". `route!` can still fail at runtime (a `500`) when the handler has no route, for example one excluded from `resource!`
+
+## Incorrect
+
+```rust
+// src/http/handlers/posts.rs
+use laravel::model::update;
+use laravel::prelude::*;
+
+use crate::models::{Post, PostPolicy, User};
+
+pub async fn show(post: Post) -> Json<Post> {
+    Json(post)
+}
+
+// ❌ A custom verb next to the actions: resource!(posts) never routes it,
+// and a string URL breaks silently when the route changes
+pub async fn publish(Authenticated(user): Authenticated<User>, mut post: Post) -> laravel::Result<Redirect> {
+    user.authorize(PostPolicy::update, &post).await?;
+
+    update!(post { published_at: laravel::now() }).await?;
+
+    Ok(Redirect::to(format!("/posts/{}", post.id)))
+}
+```
+
+## Correct
+
+```rust
+// src/http/handlers/published_posts.rs: publishing is a resource with the standard action names
+use laravel::model::update;
+use laravel::prelude::*;
+
+use crate::http::handlers::posts;
+use crate::models::{Post, PostPolicy, User};
+
+pub async fn store(Authenticated(user): Authenticated<User>, mut post: Post) -> laravel::Result<Redirect> {
+    user.authorize(PostPolicy::update, &post).await?;
+
+    update!(post { published_at: laravel::now() }).await?;
+
+    Ok(redirect!(posts::show, &post))
+}
+
+pub async fn destroy(Authenticated(user): Authenticated<User>, mut post: Post) -> laravel::Result<Redirect> {
+    user.authorize(PostPolicy::update, &post).await?;
+
+    update!(post { published_at: None }).await?;
+
+    Ok(redirect!(posts::show, &post))
+}
+
+// src/routes/web.rs: the sub-resource gets explicit routes next to resource!(posts)
+pub fn routes(route: &mut Router) {
+    route.post("/posts/{post}/publish", store);
+    route.delete("/posts/{post}/publish", destroy);
+}
+```
+
+For a folder of handlers that is not a resource, such as admin pages: `route.prefix("/admin").group(|route| { resource!(users); });` after `use crate::http::handlers::admin::users;`.
+
+## Why
+
+- **Every handler is reachable**: the module's functions match the routes `resource!` creates, or have a route of their own
+- **Small, predictable modules**: each operation has a home, instead of `posts.rs` collecting `publish`, `archive` and `export`
+
+Reference: `<docs>/routing.md` (Resource routes, Nest a resource, Prefixes) · `<docs>/urls.md` (URLs for routes) · `<docs>/handlers.md` · Internal: `auth-authorize-records`
+
+---
+
+## Read Settings Through Config Sections, Never std::env::var
+
+**Impact: HIGH (Catches missing settings at boot instead of as a 500, and keeps tests' settings visible to the code)**
+
+## Why It Matters
+
+- **The practice**: give each service's settings a struct that derives `Section`, with each field naming its variable: "a struct that derives `Section`, with each field naming the environment variable it reads". Handlers take `Section<T>`; jobs and commands read `laravel::config().section::<T>()`
+- **Checked at boot**: with `required`, "your application won't start without it", and an invalid value such as `APP_DEBUG=maybe` lists every problem before the server starts
+- **What goes wrong with `std::env::var`**: it works in production, but a missing key surfaces only when a request reaches it, as a panic or an error and a `500`. In tests it ignores the test's settings: the framework's environment loader "leaves the process's environment unchanged, so applications created in tests don't change the environment that they share", so `with_env` and `.env.testing` never reach `std::env::var`
+- **Not every value**: framework settings (database, cache, mail) already have sections; add your own for your services
+- **Tested on laravel-rust 0.1.4**: in a test app built with `.with_env("STRIPE_KEY", ..)`, the `std::env::var` handler returned `500` and the `Section` handler saw the test's key
+
+## Incorrect
+
+```rust
+// ❌ Read from the process environment: unchecked at boot, invisible to the test's settings
+pub async fn store() -> laravel::Result<String> {
+    let key = std::env::var("STRIPE_KEY").expect("STRIPE_KEY is set");
+
+    Ok(format!("charging with a key of {} characters", key.len()))
+}
+```
+
+## Correct
+
+```rust
+// src/config/services.rs
+use laravel::config::Section;
+use laravel::time::ExactDuration;
+
+#[derive(Clone, Section)]
+pub struct Stripe {
+    #[env("STRIPE_KEY", required)]
+    pub key: String,
+    #[env("STRIPE_TIMEOUT", seconds, default = 10)]
+    pub timeout: ExactDuration,
+}
+
+// ✅ A handler takes the section; the app refuses to start without STRIPE_KEY
+pub async fn store(stripe: Section<Stripe>) -> laravel::Result<String> {
+    Ok(format!("charging with {} (timeout {:?})", stripe.key.len(), stripe.timeout))
+}
+
+// ✅ A job or command reads the same section
+pub fn stripe_key() -> String {
+    laravel::config().section::<Stripe>().key.clone()
+}
+```
+
+In a test, set the value with an app factory: `app::testing::configure().with_env("STRIPE_KEY", "sk_test").create()`, and the handler sees it.
+
+## Why
+
+- **Fail fast**: a missing or invalid setting stops the deploy, not a customer's request
+- **One source of truth**: every setting has a name, a type and a default in one struct, and tests can change it
+
+Reference: `<docs>/configuration.md` (Your own configuration sections, Required variables, Configuration in tests) · `<docs>/testing.md` · Internal: `arch-container-services`
+
+---
+
+## Register Clients as Container Services, and Keep Domain Actions as Plain Functions
+
+**Impact: HIGH (Prevents per-user data leaking through shared services, 500s from services registered under the wrong type, and empty service structs)**
+
+## Why It Matters
+
+- **What belongs in the container**: "Reserve the container for types that hold configuration, external clients, shared state, or a trait contract you want to swap in tests." Register them with `#[singleton]` (one instance) or `#[bind]` (a fresh one each time) next to their code, and take them as `Inject<T>`
+- **What does not**: "Stateless domain logic, such as placing an order or building an export, doesn't need an empty struct registered as a singleton. Write plain `pub async fn` functions", in `src/actions/` or a domain module
+- **A singleton is shared by every request**: "a service's fields hold what every request shares, never anything about one request. Pass the current user and other per-request values to its methods instead." A field set by one request is read by another, from another user
+- **Register `T`, not `Arc<T>`**: "`Inject<Stripe>` looks for it under `Stripe`." Registered as `Arc<Stripe>`, every request that injects `Stripe` fails with a server error
+- **Built on first use**: "If a factory fails, such as when its server is down, the first request that needs the service fails", and the next request tries again
+
+## Incorrect
+
+```rust
+use std::sync::Mutex;
+
+use laravel::container::singleton;
+
+use crate::models::User;
+
+// ❌ Per-request data in a singleton: concurrent requests overwrite each other's user
+pub struct Checkout {
+    current_user: Mutex<Option<User>>,
+}
+
+#[singleton]
+async fn checkout() -> laravel::Result<Checkout> {
+    Ok(Checkout { current_user: Mutex::new(None) })
+}
+
+impl Checkout {
+    pub fn set_user(&self, user: User) {
+        *self.current_user.lock().expect("checkout lock") = Some(user);
+    }
+
+    pub fn customer_email(&self) -> Option<String> {
+        self.current_user.lock().expect("checkout lock").as_ref().map(|u| u.email.clone())
+    }
+}
+```
+
+## Correct
+
+```rust
+use laravel::container::singleton;
+use laravel::prelude::*;
+
+use crate::models::User;
+
+// ✅ The singleton holds only what every request shares; the user is an argument
+pub struct Checkout {
+    currency: String,
+}
+
+#[singleton]
+async fn checkout() -> laravel::Result<Checkout> {
+    Ok(Checkout { currency: "usd".to_owned() })
+}
+
+impl Checkout {
+    pub fn describe(&self, user: &User, cents: i64) -> String {
+        format!("{} pays {cents} {}", user.email, self.currency)
+    }
+}
+
+pub async fn store(Authenticated(user): Authenticated<User>, checkout: Inject<Checkout>) -> String {
+    checkout.describe(&user, 2_000)
+}
+
+// ✅ Stateless domain logic is a plain function, not a service
+pub async fn publish(mut post: crate::models::Post) -> laravel::Result<crate::models::Post> {
+    laravel::model::update!(post { published_at: laravel::now() }).await?;
+
+    Ok(post)
+}
+```
+
+In tests, replace a service before the first request that uses it: `let checkout = app.swap(FakeCheckout::new());`.
+
+## Why
+
+- **No cross-user leaks**: shared state holds only shared things
+- **Less ceremony**: plain functions for domain steps can be called from handlers, jobs and commands, and tested directly
+
+Reference: `<docs>/container.md` (Singletons and shared state, Registering next to the code, Building a fresh service each time) · `<docs>/testing.md` (Swapping services) · Internal: `arch-config-sections`
+
+---
+
+## Read Input Through Valid<T> and Query<T>, Never parse for Validated Structs
+
+**Impact: HIGH (Prevents validation and authorization being skipped silently, and handlers that do not compile for argument order)**
+
+## Why It Matters
+
+- **The practice**: a request body goes through a `#[laravel::input]` struct with `#[validate(..)]` rules, taken as `Valid<T>`; a query string goes through `#[laravel::query]` and `Query<T>`
+- **Who may submit is required**: "a handler that validates a type without `anyone`, `authenticated`, or an `authorize` function doesn't compile." Choose deliberately: `authenticated` is not authorization (`auth-authorize-records`)
+- **Argument order**: "`Valid<T>` and `Request` both read the request's body, and a body can only be read once. So a handler may take only one of them, and it must be the handler's last argument." In the wrong place, the route fails to compile with "this function can't handle requests". Take `ValidRequest<T>` when you also need the request
+- **`parse` skips the rules**: `request.parse::<T>()` only deserializes, for structs "When you don't need validation rules". On a struct with `#[validate]` rules and an `authorize` check, it compiles and runs **neither**. Use `request.validate::<T>()` when you need the request first
+- **Not Axum's extractors**: Axum's `Form`, `Json` and `Query` "respond with plain text and skip your application's error handling, so the user never sees their errors"
+- **Query errors are `400`**: a missing or invalid required query field returns `400 Bad Request`, not `422`
+- **Tested on laravel-rust 0.1.4**: a 600-character body passed through `parse` despite `max_length(500)` (`200`); through `request.validate()` it got `422`
+
+## Incorrect
+
+```rust
+use laravel::prelude::*;
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct StoreComment {
+    #[validate(required, max_length(500))]
+    pub body: String,
+}
+
+// ❌ parse deserializes only: max_length never runs, and neither would an authorize check
+pub async fn store(request: Request) -> laravel::Result<String> {
+    let comment: StoreComment = request.parse()?;
+
+    Ok(format!("saved {} characters", comment.body.len()))
+}
+```
+
+## Correct
+
+```rust
+use laravel::prelude::*;
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct StoreComment {
+    #[validate(required, max_length(500))]
+    pub body: String,
+}
+
+#[laravel::query]
+pub struct CommentFilters {
+    #[default = 1]
+    #[validate(min_value(1))]
+    pub page: u32,
+}
+
+// ✅ Valid<T> runs the rules and the who-may-submit check, and comes last
+pub async fn store(Query(filters): Query<CommentFilters>, Valid(comment): Valid<StoreComment>) -> String {
+    format!("saved {} characters from page {}", comment.body.len(), filters.page)
+}
+
+// ✅ When the handler needs the request first, validate through it
+pub async fn store_with_request(request: Request) -> laravel::Result<String> {
+    let comment: StoreComment = request.validate().await?;
+
+    Ok(format!("saved {} characters", comment.body.len()))
+}
+```
+
+## Why
+
+- **Rules always run**: every body that reaches the handler passed validation and the access check
+- **Users see their errors**: failed validation redirects back with errors and old input, or returns `422` JSON
+
+Reference: `<docs>/validation.md` (Who may submit, Validating in a handler) · `<docs>/handlers.md` (Extractors) · `<docs>/requests.md` (Input, Query string input) · Internal: `auth-authorize-records`, `http-partial-updates`
+
+---
+
+## Use Sometimes<T> for Partial Updates
+
+**Impact: HIGH (Prevents a PATCH or a changed-fields-only form from clearing every column the client did not send)**
+
+## Why It Matters
+
+- **What goes wrong**: "An `Option` field writes `NULL` when omitted from the request. This matches HTML forms, which submit every field ... A JSON `PATCH` request or an Inertia form sending only changed fields omits untouched fields, so an `Option` field would clear those columns." It compiles and returns success
+- **The fix**: declare those fields `Sometimes<T>`. "Omitted fields decode as `Sometimes::Missing` and are skipped by `..input`, preserving their existing column values." For a nullable column, `Sometimes<Option<T>>`: an explicit `null` "decodes as `Present(None)` and clears the column"
+- **`required` changes meaning**: on a `Sometimes` field it means "not empty, if sent". So a PATCH input makes required fields `Sometimes<String>` too; a plain `String` field would reject a PATCH that leaves it out with `422`
+- **When `Option` is right**: a classic HTML form that always submits every field
+- **Not for create forms**: "`create!` also skips missing `Sometimes` fields so their columns receive database defaults. Omit `Sometimes` on fields that a creation form must always supply"
+- **Tested on laravel-rust 0.1.4**: a PATCH with `{"title": "new"}` cleared the omitted `Option` column (`summary`) and kept the `Sometimes` one
+
+## Incorrect
+
+```rust
+use laravel::model::update;
+use laravel::prelude::*;
+
+use crate::models::{Post, PostPolicy};
+
+// ❌ An Option field: a PATCH that sends only the title sets summary to NULL
+#[laravel::input(fills = Post)]
+#[validate(authorize(PostPolicy::update, route("post")))]
+pub struct UpdatePost {
+    #[validate(required, max_length(255))]
+    pub title: String,
+    pub summary: Option<String>,
+}
+
+pub async fn update(mut post: Post, Valid(input): Valid<UpdatePost>) -> laravel::Result<Json<Post>> {
+    update!(post { ..input }).await?;
+
+    Ok(Json(post))
+}
+```
+
+## Correct
+
+```rust
+use laravel::model::update;
+use laravel::prelude::*;
+use laravel::validation::Sometimes;
+
+use crate::models::{Post, PostPolicy};
+
+// ✅ Omitted fields are left alone; an explicit null clears summary
+#[laravel::input(fills = Post)]
+#[validate(authorize(PostPolicy::update, route("post")))]
+pub struct UpdatePost {
+    #[validate(required, max_length(255))]
+    pub title: Sometimes<String>,
+    pub summary: Sometimes<Option<String>>,
+}
+
+pub async fn update(mut post: Post, Valid(input): Valid<UpdatePost>) -> laravel::Result<Json<Post>> {
+    update!(post { ..input }).await?;
+
+    Ok(Json(post))
+}
+```
+
+## Why
+
+- **The write matches the request**: only the fields the client sent change, as PHP's `update($request->validated())` did
+- **Three states, not two**: "not sent", "sent as null" and "sent with a value" are different requests
+
+Reference: `<docs>/models.md` (Fill structs, Partial updates) · `<docs>/validation.md` (Optional fields) · Internal: `data-writes-with-fill-structs`, `http-input-structs`
+
+---
+
+## Give Expected Errors a Status, and Keep 500 for Failures
+
+**Impact: HIGH (Stops expected outcomes such as conflicts and missing records being reported as server errors and shown as "Server Error")**
+
+## Why It Matters
+
+- **Default is 500**: "Unless the error specifies a status code, Laravel responds with `500 Internal Server Error`." A domain error returned with `?` without a status is logged and reported as a failure, and with `APP_DEBUG=false` "Laravel replaces failure messages with `"Server Error"`", so the user never sees "This time slot is already booked"
+- **The fix**: "derive `Status` and add `#[status(..)]`". Expected outcomes, "any non-`5xx` status", are not reported, and JSON responses include the error's message
+- **Missing records**: `find_or_fail` and `first_or_fail` return `ModelNotFound`, which "carries a status of `404`"; on an `Option`, use `.or_abort(404)?`
+- **Panics**: `.unwrap()` on request data "catches the panic, logs the file and line where it happened, and renders a `500`". Return an error instead
+- **Tests hide the difference**: the test configuration runs with `APP_DEBUG=true`, so assert the status (`assert_status(409)`), not only the message
+- **Tested on laravel-rust 0.1.4**: the error without `Status` returned `500`; with `#[status(409)]`, `409`
+
+## Incorrect
+
+```rust
+use laravel::prelude::*;
+
+// ❌ No status: a double booking is a 500 server error, reported and logged as a failure
+#[derive(Debug, thiserror::Error)]
+#[error("This time slot is already booked")]
+pub struct BookingConflict;
+
+pub async fn store(Params(slot): Params<u32>) -> laravel::Result<String> {
+    if slot == 9 {
+        return Err(BookingConflict.into());
+    }
+
+    Ok(format!("booked {slot}"))
+}
+```
+
+## Correct
+
+```rust
+use laravel::errors::Status;
+use laravel::prelude::*;
+
+use crate::models::Post;
+
+// ✅ The status travels with the error: a 409 with its message, not reported as a failure
+#[derive(Debug, thiserror::Error, Status)]
+#[error("This time slot is already booked")]
+#[status(409)]
+pub struct BookingConflict;
+
+pub async fn store(Params(slot): Params<u32>) -> laravel::Result<String> {
+    if slot == 9 {
+        return Err(BookingConflict.into());
+    }
+
+    Ok(format!("booked {slot}"))
+}
+
+// ✅ A missing record is a 404, from find_or_fail or or_abort
+pub async fn show(Params(id): Params<i64>) -> laravel::Result<Json<Post>> {
+    Ok(Json(Post::find_or_fail(id).await?))
+}
+
+pub async fn latest() -> laravel::Result<Json<Post>> {
+    let post = Post::query().order_by(Post::id.desc()).first().await?.or_abort(404)?;
+
+    Ok(Json(post))
+}
+```
+
+## Why
+
+- **Users see the right message**: a conflict says so, with a `409`
+- **Error reports mean bugs**: only real failures reach the logs and your error tracker
+
+Reference: `<docs>/errors.md` (Errors with their own status, Aborting, Panics, Debug mode) · `<docs>/models.md` (find_or_fail) · `<docs>/testing.md` (Response assertions) · Internal: `http-input-structs`
+
+---
+
+## Send Pages and API Clients Only the Fields They Need
+
+**Impact: HIGH (Prevents every model column, including private ones, reaching the browser through props or JSON)**
+
+## Why It Matters
+
+- **Models serialize every column**: "Because `#[model]` derives `Serialize` automatically, you can return models directly ... By default, every column on your struct is included in the serialized output." `props! { post }` and `Json(post)` send them all, and Inertia embeds the first visit's props in the HTML
+- **Props are public**: "Every prop is sent to the browser and visible to anyone inspecting the page. Send only what the page needs and mark private model fields with `#[serde(skip)]`"
+- **Secrets are guarded, other columns are not**: `PasswordHash`, `RememberToken` and `Encrypted<T>` do not serialize, and `#[model]` rejects them without `#[serde(skip)]`. An `api_token: String`, an `internal_note` or an `is_admin` flag has no such protection
+- **Loaded relationships go too**: only *unloaded* relationships are left out ("omitted from JSON unless you eager-load them with `with`"). `Post::query().with(Post::user)` followed by `props! { posts }` sends every author's columns, such as `email` and `is_admin`
+- **Shared props go to every page**: a whole `User` in `HandleInertiaRequests::share` is sent on every request
+- **API statuses**: use `Created` (201) after creating and `NoContent` (204) after deleting
+- **Tested on laravel-rust 0.1.4**: a page rendered with `props! { post }` sent every column in its props, including `user_id` and `deleted_at`; with the response struct, only its fields
+
+## Incorrect
+
+```rust
+use laravel::inertia::{self, Page, props};
+
+use crate::models::Post;
+
+// ❌ The whole model: every column, now and any added later, goes to the browser
+pub async fn show(post: Post) -> Page {
+    inertia::render("Posts/Show", props! { post })
+}
+```
+
+## Correct
+
+```rust
+use laravel::http::{Created, NoContent};
+use laravel::inertia::{self, Page, props};
+use laravel::model::create;
+use laravel::prelude::*;
+use serde::Serialize;
+
+use crate::models::{Post, User};
+
+// ✅ A response struct names exactly what the page and the API send
+#[derive(Serialize)]
+pub struct PostSummary {
+    pub id: i64,
+    pub title: String,
+    pub body: String,
+}
+
+impl From<Post> for PostSummary {
+    fn from(post: Post) -> Self {
+        Self { id: post.id, title: post.title, body: post.body }
+    }
+}
+
+pub async fn show(post: Post) -> Page {
+    inertia::render("Posts/Show", props! { post => PostSummary::from(post) })
+}
+
+#[laravel::input(fills = Post)]
+#[validate(authenticated)]
+pub struct NewPost {
+    #[validate(required, max_length(255))]
+    pub title: String,
+    #[validate(required)]
+    pub body: String,
+}
+
+pub async fn store(Authenticated(user): Authenticated<User>, Valid(input): Valid<NewPost>) -> laravel::Result<Created<PostSummary>> {
+    let post = create!(Post { user: &user, ..input }).await?;
+
+    Ok(Created(post.into()))
+}
+
+pub async fn destroy(Authenticated(user): Authenticated<User>, post: Post) -> laravel::Result<NoContent> {
+    user.authorize(crate::models::PostPolicy::delete, &post).await?;
+
+    post.delete().await?;
+
+    Ok(NoContent)
+}
+```
+
+Some other rules return `Json<Post>` to keep their examples short; in an app, apply this rule to them too.
+
+## Why
+
+- **New columns stay private by default**: adding a column to the model does not publish it
+- **Smaller pages**: props carry what the page renders, not the whole row
+
+Reference: `<docs>/models.md` (Serialization, Hiding fields) · `<docs>/inertia.md` (Props, Shared data) · `<docs>/responses.md` (Created and no content) · Internal: `auth-authorize-records`, `data-select-only-needed`
+
+---
+
+## Put Middleware That Needs the User or Session in the Web Group or on Routes
+
+**Impact: MEDIUM (Avoids middleware that fails every request, or never sees the user, because it runs before the session starts)**
+
+## Why It Matters
+
+- **Order**: global middleware, then the `web` or `api` group, then route-group middleware, then route middleware
+- **Global runs too early**: "Global middleware run before Laravel matches a route ... They also run before the `web` group starts the session, so they can't see the session or the logged-in user. A middleware that needs either one belongs on your routes, or in the `web` group, where it runs after `StartSession`"
+- **What goes wrong**: a global middleware that takes `Auth<User>` fails every request with a server error ("can't authenticate the user: this route has no request guard and no session"). One that calls `request.authenticated()` sees a guest every time
+- **Global cannot be skipped**: "`without_middleware` can't exclude a global middleware"
+- **Body input**: middleware "won't see the fields of a form or JSON body at first"; call `request.load_input().await?` before `parse`
+- **Tests can hide it**: `acting_as` puts the user on the request directly, so even a global middleware sees it in a test. Test with a real login when the middleware depends on the session
+
+## Incorrect
+
+```rust
+use laravel::foundation::ApplicationBuilder;
+use laravel::http::{Next, Request, Response, middleware};
+
+#[middleware]
+pub async fn only_signed_in(request: Request, next: Next) -> laravel::Result<Response> {
+    if !request.authenticated().await? {
+        laravel::abort!(403);
+    }
+
+    Ok(next.run(request).await)
+}
+
+// ❌ Appended as global middleware: it runs before the session starts, so every visitor is a guest
+pub fn register(builder: ApplicationBuilder) -> ApplicationBuilder {
+    builder.with_middleware(|middleware, _| {
+        middleware.append(only_signed_in);
+    })
+}
+```
+
+## Correct
+
+```rust
+use laravel::foundation::ApplicationBuilder;
+use laravel::http::{Next, Request, Response, middleware};
+
+#[middleware]
+pub async fn only_signed_in(request: Request, next: Next) -> laravel::Result<Response> {
+    if !request.authenticated().await? {
+        laravel::abort!(403);
+    }
+
+    Ok(next.run(request).await)
+}
+
+// ✅ In the web group, after StartSession; or on the routes that need it
+pub fn register(builder: ApplicationBuilder) -> ApplicationBuilder {
+    builder.with_middleware(|middleware, _| {
+        middleware.web(|web| {
+            web.append(only_signed_in);
+        });
+    })
+}
+```
+
+On a group of routes: `route.middleware(only_signed_in).group(|route| { .. });`. For signing in, the framework's `laravel::auth::Authenticate` middleware already redirects guests.
+
+## Why
+
+- **Middleware sees what it checks**: the session and the user exist when it runs
+- **Exclusions work**: route and group middleware can be skipped with `without_middleware`; global middleware cannot
+
+Reference: `<docs>/middleware.md` (Global middleware, Middleware groups, Order) · `<docs>/requests.md` (Input in middleware) · `<docs>/session.md` · Internal: `auth-authorize-records`
+
+---
+
+## Run Independent Queries and Calls Concurrently With laravel::task
+
+**Impact: HIGH (Cuts handler latency from the sum of its calls to the slowest one, without losing the application context)**
+
+## Why It Matters
+
+- **The practice**: when a handler needs several independent results, run them together with `task::try_join!` (stops at the first error) or `task::join!`. "Pass the futures without `.await`, since the macro awaits them for you." For a list of items, `task::map(items, limit, ..)` caps how many run at once and "returns the results in the order of the input items"
+- **Sequential awaits**: `a.await?; b.await?;` works, but takes the sum of both latencies
+- **Not `tokio::spawn`**: "Prefer these helpers over `tokio::spawn`: they propagate the application's context and tracing span." Code in a raw `tokio::spawn` that touches `laravel::config()`, the container or the cache panics: "`laravel::config()` can only be used inside the application"
+- **Not inside a transaction**: a transaction holds one connection, so joined queries inside it still take turns (in the crate source, the connection sits behind a lock), and "A query from a task started with `task::spawn` fails, because the task could outlive the transaction"
+- **`map` limit**: a limit of `0` panics
+
+## Incorrect
+
+```rust
+use laravel::prelude::*;
+
+use crate::models::{Post, User};
+
+// ❌ Three independent queries, one after the other
+pub async fn dashboard() -> laravel::Result<Json<(u64, u64, u64)>> {
+    let users = User::query().count().await?;
+    let posts = Post::query().count().await?;
+    let drafts = Post::query().filter(Post::published_at.is_null()).count().await?;
+
+    Ok(Json((users, posts, drafts)))
+}
+```
+
+## Correct
+
+```rust
+use laravel::prelude::*;
+use laravel::task;
+
+use crate::models::{Post, User};
+
+// ✅ The three queries run concurrently; the handler waits for the slowest
+pub async fn dashboard() -> laravel::Result<Json<(u64, u64, u64)>> {
+    let (users, posts, drafts) = task::try_join!(
+        User::query().count(),
+        Post::query().count(),
+        Post::query().filter(Post::published_at.is_null()).count(),
+    )?;
+
+    Ok(Json((users, posts, drafts)))
+}
+
+// ✅ Many independent API calls, at most 5 at a time, results in input order
+// (for many rows from your own database, one query with is_in is better than many)
+pub async fn prices(skus: Vec<String>) -> laravel::Result<Vec<serde_json::Value>> {
+    let prices = task::map(skus, 5, async |sku| {
+        laravel::http::client::get("https://api.example.com/prices/{sku}")
+            .url_parameters([("sku", sku)])
+            .timeout(2.seconds())
+            .ensure_successful()
+            .await?
+            .json::<serde_json::Value>()
+    })
+    .await?;
+
+    Ok(prices)
+}
+```
+
+## Why
+
+- **Faster pages** for free when the work is independent
+- **Context kept**: logs, tracing, config and the container work inside the concurrent tasks
+
+Reference: `<docs>/tasks.md` (Running work concurrently, Mapping over items) · `<docs>/context.md` · `<docs>/database.md` (Transactions) · Internal: `run-blocking-work`, `run-background-vs-queue`
+
+---
+
+## Move Blocking and CPU-Heavy Work to spawn_blocking
+
+**Impact: HIGH (Stops one slow request or job from stalling every other request on the same thread, and blocking code that ignores job timeouts)**
+
+## Why It Matters
+
+- **What blocks**: "CPU-intensive work or synchronous libraries (such as image resizing or building a large export) block their OS thread until finished, delaying other requests sharing that thread." So do `std::thread::sleep`, `std::fs` and blocking clients inside async code
+- **The fix**: `task::spawn_blocking(move || ..)` "runs the closure on a dedicated blocking thread pool while preserving your application context". Wait with `task::sleep(..)`, never `std::thread::sleep`
+- **Not needed for I/O**: "Database queries and HTTP client requests are already async and do not need `spawn_blocking`"
+- **Jobs**: a timeout cancels a job "at its next `.await` point", so blocking code keeps running past its timeout; move it into `spawn_blocking`
+- **It cannot be cancelled**: "Once a blocking closure starts running, it cannot be cancelled mid-flight; wrapping its handle in `task::timeout` stops waiting ... but the closure itself still runs to completion", and server shutdown does not wait for it
+
+## Incorrect
+
+```rust
+use crate::models::Post;
+
+fn build_csv(titles: &[String]) -> String {
+    titles.iter().map(|t| format!("\"{}\"\n", t.replace('"', "\"\""))).collect()
+}
+
+// ❌ Building a large export on the async thread: every request on this thread waits
+pub async fn export() -> laravel::Result<String> {
+    let titles = Post::query().order_by(Post::id.asc()).pluck(Post::title).await?;
+
+    Ok(build_csv(&titles))
+}
+```
+
+## Correct
+
+```rust
+use laravel::task;
+
+use crate::models::Post;
+
+fn build_csv(titles: &[String]) -> String {
+    titles.iter().map(|t| format!("\"{}\"\n", t.replace('"', "\"\""))).collect()
+}
+
+// ✅ The query is async and bounded; the CPU work runs on the blocking pool
+pub async fn export() -> laravel::Result<String> {
+    let titles = Post::query().order_by(Post::id.asc()).limit(10_000).pluck(Post::title).await?;
+
+    let csv = task::spawn_blocking(move || build_csv(&titles)).await?;
+
+    Ok(csv)
+}
+```
+
+For complete exports, dispatch a job that reads the rows with `chunk_by_id` and writes the file to storage as it goes, instead of building it in the request.
+
+## Why
+
+- **One slow request stays one slow request**
+- **Job timeouts mean something** when blocking work is off the async thread
+
+Reference: `<docs>/tasks.md` (Blocking work, Sleeping, Timeouts) · `<docs>/queues.md` (Timeouts) · Internal: `run-concurrent-work`, `jobs-payloads-retries-idempotency`
+
+---
+
+## Use Background Tasks Only for Best-Effort Work; Queue What Must Happen
+
+**Impact: HIGH (Prevents receipts, charges and webhooks being lost on a crash or deploy, and tests that race the work they assert)**
+
+## Why It Matters
+
+- **Background is not a queue**: "Background work is not a replacement for a queue. Tasks are not retried on failure and any unfinished work is lost if the process exits unexpectedly. For work that must succeed reliably, such as charging a card or sending a receipt, dispatch a queued job instead"
+- **The same holds for** `dispatch_background` events ("kept only in memory and are not retried"), `mail::send_background` ("will not retry or survive a restart"), `db::after_commit` callbacks and `task::spawn`
+- **Writing background tasks**: "Capture owned values such as IDs with `async move`, and avoid reading the request or session inside the task." Errors the task returns are reported like a handler's ("Laravel reports any errors or panics as it does for handlers"); `task::spawn` errors are not. `task::background(..)` itself returns an error once shutdown has started, so propagate it with `?`
+- **Queued means durable only on a durable driver**: `database`, `redis` or `sqs` with a running worker. `sync` runs the job inline, and `discard` drops it. Inside a transaction the job is pushed after the commit; if that push fails, `db::transaction` returns the error while the data stays committed ("retry dispatching the job rather than rerunning the transaction"), so work that must eventually happen also needs a record you can reconcile
+- **Tests race it**: the request returns before the background work runs, so asserting its side effect right after the request is flaky. Put the work in a named function and test that function, or queue it and assert with `queue::fake()`
+- **Tested on laravel-rust 0.1.4**: right after a request that started a background task, its cache write had not happened yet; it had after a short wait
+
+## Incorrect
+
+```rust
+use laravel::prelude::*;
+use laravel::task;
+
+async fn send_receipt(order_id: i64) -> laravel::Result<()> {
+    laravel::cache::put(&format!("receipt:{order_id}"), true, 10.minutes()).await
+}
+
+// ❌ The receipt is lost if the process restarts before it runs, and never retried on failure
+pub async fn store(Params(order_id): Params<i64>) -> laravel::Result<Redirect> {
+    task::background(async move { send_receipt(order_id).await })?;
+
+    Ok(Redirect::back())
+}
+```
+
+## Correct
+
+```rust
+use laravel::prelude::*;
+use laravel::queue::{Queueable, job};
+use laravel::task;
+
+#[derive(Queueable)]
+pub struct SendReceipt {
+    pub order_id: i64,
+}
+
+#[job(tries = 5)]
+impl SendReceipt {
+    async fn handle(self) -> laravel::Result<()> {
+        laravel::cache::put(&format!("receipt:{}", self.order_id), true, 10.minutes()).await
+    }
+}
+
+// ✅ Must-happen work is queued: retried, and visible in failed jobs
+pub async fn store(Params(order_id): Params<i64>) -> laravel::Result<Redirect> {
+    SendReceipt { order_id }.dispatch().await?;
+
+    // Best-effort work, such as warming a cache, may stay in the background
+    task::background(async move {
+        laravel::cache::put(&format!("recent-order:{order_id}"), true, 1.minutes()).await
+    })?;
+
+    Ok(Redirect::back())
+}
+```
+
+## Why
+
+- **Important work survives** a deploy or crash, on a durable queue driver with a worker
+- **Failures are retried and recorded** instead of disappearing
+
+Reference: `<docs>/tasks.md` (Background work, Spawning tasks) · `<docs>/queues.md` (Dispatching jobs, Testing) · `<docs>/events.md` (Background events) · `<docs>/mail.md` · Internal: `jobs-payloads-retries-idempotency`, `data-transactions`
+
+---
+
+## Treat HTTP Error Statuses as Errors, and Bound Every Outgoing Call
+
+**Impact: HIGH (Prevents 500 responses from other services being handled as success, and slow APIs holding requests for 30 seconds or more)**
+
+## Why It Matters
+
+- **Error statuses are `Ok`**: "HTTP error statuses such as `404` or `500` still return `Ok(response)`; `?` fails only when the request could not be sent or timed out." Call `ensure_successful()` "to convert any non-2xx status into `Error::Status`"
+- **Timeouts**: the defaults are 30 seconds per request and 10 seconds to connect. Set `.timeout(..)` to what the caller can afford. With retries, "each attempt uses its own timeout", so add `.total_timeout(..)` for the whole call
+- **Retry only what is safe to repeat**: "Retrying resends the same HTTP request. Only retry idempotent operations or requests protected by an idempotency key"
+- **Tests**: `client::fake()` intercepts requests made through `laravel::http::client`, and `.prevent_stray_requests()` fails any request you did not fake. Bind the fake to a variable: `let _ = client::fake()` drops it at once. "Third-party SDKs that create their own internal HTTP client bypass this fake"
+- **Tested on laravel-rust 0.1.4**: a faked `500` came back as `Ok` with status 500; with `ensure_successful` it was an error
+
+## Incorrect
+
+```rust
+use laravel::http::client;
+use serde_json::Value;
+
+// ❌ A 500 from the API is Ok: json() then fails on the error page, or parses an error body as data
+pub async fn exchange_rate() -> laravel::Result<Value> {
+    let rate: Value = client::get("https://api.example.com/rates/usd").await?.json()?;
+
+    Ok(rate)
+}
+```
+
+## Correct
+
+```rust
+use laravel::http::client::{self, Backoff};
+use laravel::prelude::*;
+use serde_json::Value;
+
+// ✅ Bounded in time, retried with backoff (a GET is safe to repeat), and non-2xx is an error
+pub async fn exchange_rate() -> laravel::Result<Value> {
+    let rate: Value = client::get("https://api.example.com/rates/usd")
+        .timeout(2.seconds())
+        .retry(3, Backoff::exponential(200.milliseconds()))
+        .total_timeout(5.seconds())
+        .ensure_successful()
+        .await?
+        .json()?;
+
+    Ok(rate)
+}
+```
+
+## Why
+
+- **Failures are failures**: a broken dependency surfaces as an error you handle, not as wrong data
+- **Bounded latency**: a slow API cannot hold your request open indefinitely
+
+Reference: `<docs>/http-client.md` (Error handling, Timeouts, Retries, Testing) · `<docs>/testing.md` (Fakes) · Internal: `run-background-vs-queue`, `http-errors-with-status`
+
+---
+
+## Read Time From laravel::now(), Store UTC, and Convert Only to Display
+
+**Impact: MEDIUM (Keeps time-based logic testable with app.travel, and avoids off-by-a-day bugs around midnight)**
+
+## Why It Matters
+
+- **One clock**: "Always read the time with `laravel::now()`, not Jiff's `ZonedDateTime::now()` or the standard library's `SystemTime::now()`, so your tests can move the clock." `app.travel(..)`, `travel_to` and `freeze_time` move the application clock (`laravel::now()`, cache expiry, signed URL expiry), not `SystemTime::now()` or `ZonedDateTime::now()`
+- **UTC everywhere**: "Laravel has no application-wide timezone setting. Its clock, time travel in tests, and scheduled tasks all use UTC." Store `Timestamp`s as they are; convert with `in_tz(..)` only for display
+- **Durations**: "Whenever a Laravel API accepts a duration, such as a cache TTL or a job delay, pass a span like `10.minutes()`"
+- **Day boundaries**: `is_today()` on a UTC timestamp is wrong for a user in Chicago shortly after midnight UTC; convert to the user's zone before comparing dates
+- **Workflows**: "Read the current time and random values inside steps", so replays see the recorded value
+- **Tested on laravel-rust 0.1.4**: after `app.travel(31.days())`, the `laravel::now()` version of the trial check returned expired and the `SystemTime` version did not
+
+## Incorrect
+
+```rust
+use std::time::{Duration, SystemTime};
+
+// ❌ The system clock: app.travel cannot move it, so a test for the 30-day trial cannot pass
+pub fn trial_expired(created_at: SystemTime) -> bool {
+    SystemTime::now().duration_since(created_at).unwrap_or_default() > Duration::from_secs(30 * 24 * 3600)
+}
+```
+
+## Correct
+
+```rust
+use laravel::prelude::*;
+use laravel::time::Timestamp;
+
+// ✅ The application clock and a span: a test moves time with app.travel(31.days())
+pub fn trial_expired(created_at: &Timestamp) -> bool {
+    created_at.plus(30.days()).is_past()
+}
+
+// ✅ UTC stored, converted only to show it
+pub fn local_label(at: &Timestamp, zone: &str) -> laravel::Result<String> {
+    Ok(at.in_tz(zone)?.format("%Y-%m-%d %H:%M"))
+}
+```
+
+## Why
+
+- **Tests control time**, so expiry, trial and TTL logic is actually tested
+- **No double conversions**: one stored form, converted at the edge
+
+Reference: `<docs>/time.md` (The current time, Timezones, Lengths of time, Testing) · `<docs>/testing.md` (Time travel) · `<docs>/workflows.md` · Internal: `jobs-thin-schedule`
+
+---
+
+## Give Jobs Small Payloads, Explicit Retries and an Idempotent handle
+
+**Impact: HIGH (Prevents jobs that fail permanently on the first error, charge twice on a retry, or break when the struct is renamed)**
+
+## Why It Matters
+
+- **Retries are off by default**: "By default, a job that returns an error or panics is attempted once and not retried." Set `tries`, `backoff` and `timeout` (default 60 seconds) in `#[job(..)]`, or `retry_for` for a time window
+- **Retries repeat `handle`**, and if a worker dies mid-job, "The interrupted run counts as one attempt", so `handle` must be safe to run twice: check state before acting, and pass an idempotency key to external APIs
+- **Payloads**: "a job should carry plain data or models rather than database connections or open file handles". A model is stored as its primary key and reloaded before `handle`; "Relationships are not serialized". If the row is gone, "the worker deletes the job without running it" unless `fail_when_missing_models`
+- **Payloads outlive deploys**: the stored name defaults to the type's path, so renaming or moving the struct breaks jobs already queued. Set `#[job(name = "..")]`, and give new fields `#[serde(default)]`
+- **`failed`** runs after the last attempt for cleanup, and "receives a fresh instance deserialized from the stored payload"
+- **Testing**: `queue::fake()` serializes each job, so payload problems fail the test; `app.job(job).await` runs one attempt and asserts on it
+
+## Incorrect
+
+```rust
+use laravel::queue::{Queueable, job};
+
+use crate::models::Post;
+
+#[derive(Queueable)]
+pub struct PublishPost {
+    pub post: Post,
+}
+
+// ❌ One attempt only, a name tied to the module path, and a handle that repeats its side effect on a retry
+#[job]
+impl PublishPost {
+    async fn handle(mut self) -> laravel::Result<()> {
+        laravel::model::update!(self.post { published_at: laravel::now(), views += 1 }).await?;
+
+        Ok(())
+    }
+}
+```
+
+## Correct
+
+```rust
+use laravel::queue::{Queueable, job};
+
+use crate::models::Post;
+
+#[derive(Queueable)]
+pub struct PublishPost {
+    pub post: Post,
+}
+
+// ✅ A stable name, retries with backoff, and a handle that does nothing the second time:
+// one conditional UPDATE, so two runs cannot both publish (a bulk update skips model events)
+#[job(name = "posts.publish", tries = 3, backoff = [10.seconds(), 1.minutes()], timeout = 30.seconds())]
+impl PublishPost {
+    async fn handle(self) -> laravel::Result<()> {
+        let published = laravel::model::update!(
+            Post::query().filter(Post::id.eq(self.post.id) & Post::published_at.is_null()) {
+                published_at: laravel::now(),
+            }
+        )
+        .await?;
+
+        if published == 0 {
+            tracing::info!(post.id = self.post.id, "already published");
+        }
+
+        Ok(())
+    }
+
+    async fn failed(self, error: &laravel::Error) -> laravel::Result<()> {
+        tracing::error!(post.id = self.post.id, %error, "publishing failed");
+
+        Ok(())
+    }
+}
+```
+
+## Why
+
+- **Transient failures recover** on their own
+- **Retries are harmless**, and queued jobs survive refactors and deploys
+
+Reference: `<docs>/queues.md` (Job options, Models in jobs, Job names, Failed jobs, Testing) · Internal: `run-background-vs-queue`, `data-transactions`
+
+---
+
+## Keep Scheduled Tasks Thin, Named and Protected From Overlap
+
+**Impact: MEDIUM (Prevents scheduled work lost on deploys, untestable inline closures, and tasks that run twice at once)**
+
+## Why It Matters
+
+- **Point at a job or a function**: "Because callbacks run inside the `schedule:run` process, a deploy or crash can interrupt long-running work. For tasks that take more than a few seconds, schedule a queued job with `job`." Short work calls a named `pub async fn`, which a test can call directly
+- **Overlap**: "By default, scheduled tasks run even if the previous instance is still executing." Use `without_overlapping_for(..)`; a callback that uses it "must specify a `name`". On several servers, add `on_one_runner()`
+- **Locks need a shared cache**: "the default `memory` store is local to a single process and cannot coordinate across invocations", so `without_overlapping` on `memory` prevents nothing across minutes. Use `schedule.use_cache("database")` or Redis
+- **UTC**: "all frequencies are evaluated in UTC"
+- **One cron line**: `* * * * * cd /path/to/your-app && ./your-app schedule:run >> /dev/null 2>&1`. "The scheduler does not backfill missed minutes"
+
+## Incorrect
+
+```rust
+use laravel::schedule::{self, Schedule};
+
+use crate::models::Post;
+
+// ❌ Inline work in the scheduler process, no name, and runs overlap if one is slow
+#[schedule::tasks]
+fn schedule(schedule: &mut Schedule) {
+    schedule
+        .call(async || {
+            let drafts = Post::query().filter(Post::published_at.is_null()).get().await?;
+            for post in drafts {
+                post.delete().await?;
+            }
+
+            Ok(())
+        })
+        .hourly();
+}
+```
+
+## Correct
+
+```rust
+use laravel::prelude::*;
+use laravel::queue::{Queueable, job};
+use laravel::schedule::{self, Schedule, Weekday};
+
+use crate::models::Post;
+
+#[derive(Queueable)]
+pub struct SendWeeklyDigest;
+
+#[job]
+impl SendWeeklyDigest {
+    async fn handle(self) -> laravel::Result<()> {
+        Ok(())
+    }
+}
+
+// ✅ A named function a test can call directly
+pub async fn prune_stale_drafts() -> laravel::Result<()> {
+    let cutoff = laravel::now().minus(30.days());
+
+    Post::query().filter(Post::published_at.is_null() & Post::created_at.lt(cutoff)).delete().await?;
+
+    Ok(())
+}
+
+#[schedule::tasks]
+fn schedule(schedule: &mut Schedule) {
+    schedule.use_cache("database");
+
+    schedule
+        .call(prune_stale_drafts)
+        .name("prune-stale-drafts")
+        .hourly()
+        .without_overlapping_for(30.minutes())
+        .on_one_runner();
+
+    // Long work goes to the queue
+    schedule.job(SendWeeklyDigest).weekly_on(Weekday::Monday, "08:00");
+}
+```
+
+The bulk `delete()` here skips model events (`data-writes-with-fill-structs`); delete model by model if listeners must run.
+
+## Why
+
+- **Testable**: the work is a function with a name, not a closure inside the scheduler
+- **No overlapping runs** across processes and servers, as long as each run finishes within the lock's time (`without_overlapping_for`); keep the work bounded
+
+Reference: `<docs>/scheduling.md` (Scheduling jobs, Preventing overlaps, Running on one server, Timezones, Running the scheduler) · Internal: `jobs-payloads-retries-idempotency`, `ops-cache-and-locks`
+
+---
+
+## Queue Slow Listeners, and Know That Listener Errors Fail the Dispatch
+
+**Impact: MEDIUM (Prevents slow side effects blocking responses, one failing listener failing the request, and listeners that run twice)**
+
+## Why It Matters
+
+- **Listeners run inline by default**: "`dispatch` invokes the event's listeners sequentially and resolves once all of them finish." A listener that sends mail or calls an API makes the request wait for it
+- **One error stops the rest**: "If a listener returns an error, any remaining listeners are skipped and `dispatch` returns that error." With `?` in a handler, the user gets an error response for a failed side effect. Report instead when the side effect is optional: `if let Err(error) = event.dispatch().await { laravel::report(error); }`
+- **Queue the slow ones**: `#[listener(queued)]` pushes a job; "the event must also derive `Queueable`", and job options such as `tries` apply
+- **Transactions**: events "dispatched inside a database transaction wait until the outermost transaction commits ... If the transaction rolls back, the pending events are discarded". `#[listener(at_dispatch)]` runs inside the transaction instead; keep those fast
+- **Register once**: a `#[listener]` function is discovered automatically. "Do not also pass a `#[listener]` function to `events.listen`, or it will run twice"
+- **Testing**: `event::fake()` stops listeners from running; to test a queued listener, use `queue::fake()` alone, since with both fakes "nothing reaches the queue"
+
+## Incorrect
+
+```rust
+use laravel::event::{Event, listener};
+
+#[derive(Event)]
+pub struct PostPublished {
+    pub post_id: i64,
+}
+
+// ❌ A slow external call inline: the publishing request waits for it, and fails if it fails
+#[listener]
+pub async fn notify_search_engine(event: Event<PostPublished>) -> laravel::Result<()> {
+    laravel::http::client::post("https://search.example.com/ping")
+        .json(&serde_json::json!({ "post": event.post_id }))
+        .ensure_successful()
+        .await?;
+
+    Ok(())
+}
+```
+
+## Correct
+
+```rust
+use laravel::event::{Event, listener};
+use laravel::queue::Queueable;
+
+#[derive(Event, Queueable)]
+pub struct PostPublished {
+    pub post_id: i64,
+}
+
+// ✅ Queued (on a durable driver with a worker): the request does not wait, and a failure is retried, not shown to the user
+#[listener(queued, tries = 3)]
+pub async fn notify_search_engine(event: Event<PostPublished>) -> laravel::Result<()> {
+    laravel::http::client::post("https://search.example.com/ping")
+        .json(&serde_json::json!({ "post": event.post_id }))
+        .ensure_successful()
+        .await?;
+
+    Ok(())
+}
+```
+
+## Why
+
+- **Fast responses**: side effects run on the queue
+- **Failures are contained** and retried, instead of failing the action that caused them
+
+Reference: `<docs>/events.md` (Dispatching events, Failures, Queued listeners, Database transactions, Testing) · Internal: `data-transactions`, `run-http-client`
+
+---
+
+## Log Structured Fields, Never Secrets
+
+**Impact: MEDIUM (Makes logs searchable by ID, and keeps passwords, tokens and personal data out of logs and traces)**
+
+## Why It Matters
+
+- **Fields, not formatting**: "pass its IDs as structured fields rather than interpolating them into the message string": `tracing::info!(post.id = post.id, "Post published")`. Other types need a prefix: `%` for `Display`, `?` for `Debug`; "Without a prefix, types such as `Timestamp` won't compile"
+- **Context is automatic**: "Each message automatically includes the context of the active request, command, or job", and the request ID is returned in `X-Request-Id`. Do not log it by hand
+- **Never secrets**: "Don't put secrets in paths, cache keys, or your own log messages." `#[tracing::instrument]` "records every function argument" unless you pass `skip_all`, so a function taking a `User` or a password logs it. Context values appear on every line; add secrets with `add_hidden`
+- **Files and levels**: "Laravel doesn't write log files unless you enable the `daily` channel" (`LOG_CHANNEL=stderr,daily`). Use `LOG_FORMAT=json` in production. A `RUST_LOG` variable in the process environment overrides `LOG_LEVEL`
+
+## Incorrect
+
+```rust
+use crate::models::User;
+
+// ❌ The token in the message, and every argument recorded by instrument
+#[tracing::instrument]
+pub async fn connect_account(user: &User, api_token: &str) -> laravel::Result<()> {
+    tracing::info!("connecting {} with token {}", user.email, api_token);
+
+    Ok(())
+}
+```
+
+## Correct
+
+```rust
+use crate::models::User;
+
+// ✅ IDs as fields; arguments skipped; no secret in any message
+#[tracing::instrument(skip_all, fields(user.id = user.id))]
+pub async fn connect_account(user: &User, api_token: &str) -> laravel::Result<()> {
+    tracing::info!(user.id = user.id, token.len = api_token.len(), "connecting account");
+
+    Ok(())
+}
+```
+
+## Why
+
+- **Searchable logs**: filter by `user.id` or `post.id` across requests
+- **No leaks** through logs, log shipping or tracing backends
+
+Reference: `<docs>/logging.md` (Writing log messages, Channels, Context) · `<docs>/tracing.md` (Instrumenting functions, Sensitive data) · Internal: `ops-cargo-features-and-drivers`
+
+---
+
+## Match laravel-rust Cargo Features to the Drivers You Configure
+
+**Impact: MEDIUM (Prevents an app that boots in production and then fails on its first cache call, dispatch or email)**
+
+## Why It Matters
+
+- **Optional drivers are Cargo features** on `laravel-rust`: the database drivers (`database-postgres`, `database-mysql`, `database-sqlite`), `redis`, `sqs`, `s3`, `ses`, `opentelemetry` and others. A new app enables `database-postgres`
+- **Code that uses a missing feature does not compile**: "Without the feature, the `laravel::redis` module is not compiled"
+- **Configuration that names a missing driver does compile**: with `CACHE_STORE=redis` in production and no `redis` feature, the app starts and the cache fails when it is first used. The `redis` queue driver and the SES mail transport also need their features (the crate source returns errors such as "the `redis` queue driver needs the `redis` feature")
+- **Tests hide it**: the test configuration forces `CACHE_STORE=memory`, `QUEUE_CONNECTION=sync` and `MAIL_MAILER=log`, so a feature mismatch only shows up with production settings
+- **Tested on laravel-rust 0.1.4**: an app built with `CACHE_STORE=redis` and no `redis` feature started, and its first `cache::put` failed with "failed to create cache store `redis`: the redis cache store needs the `redis` feature"
+- **Check**: compare `Cargo.toml` features with the production `CACHE_STORE`, `QUEUE_CONNECTION`, `MAIL_MAILER`, `FILESYSTEM_DISK` and `DB_CONNECTION`, and smoke-test a release build with the production environment
+
+## Incorrect
+
+```toml
+# Cargo.toml
+# ❌ Production uses CACHE_STORE=redis and QUEUE_CONNECTION=redis, but the redis feature is off:
+# the app boots, then the first cache call or dispatch fails
+[dependencies]
+laravel-rust = { version = "0.1", features = ["database-postgres"] }
+```
+
+## Correct
+
+```toml
+# Cargo.toml
+# ✅ Every driver the production environment names is compiled in
+[dependencies]
+laravel-rust = { version = "0.1", features = ["database-postgres", "redis"] }
+```
+
+## Why
+
+- **Failures at build time**, not on a customer's first checkout
+- **Small binaries**: unused drivers stay out
+
+Reference: `<docs>/installation.md` (Cargo features) · `<docs>/cache.md` · `<docs>/queues.md` (Drivers) · `<docs>/redis.md` · `<docs>/testing.md` (Test configuration) · Internal: `ops-deploy-checklist`
+
+---
+
+## Cache With remember, Lock With get, and Share the Store Across Processes
+
+**Impact: MEDIUM (Prevents stampedes on cache misses, locks held until they expire, and locks that coordinate nothing across servers)**
+
+## Why It Matters
+
+- **Read-through**: `cache::remember(key, ttl, async || ..)` returns the cached value or computes and stores it. "If several concurrent requests miss the cache at the same time, each runs the closure"; `cache::flexible` serves a stale value while one background refresh runs, but a cold or fully expired key still runs the closure for each request, so guard expensive cold values with a lock
+- **Locks release themselves only with `get`**: "Locks acquired via `acquire` or by awaiting `block` must be released explicitly ... Dropping a lock or panicking does not release it ... Using `get` releases the lock automatically." An early `?` between `acquire` and `release` holds the lock until its TTL ends
+- **Shared store**: "Locks on the `memory` store only coordinate within a single process." With more than one process (web plus workers, or several servers), use `database` or `redis` for locks, the scheduler and `queue:restart`
+- **Transactions**: "acquire the lock before starting the transaction"
+- **Flushing**: "Flushing ignores `CACHE_PREFIX`", and flushing the Redis store deletes the whole Redis database. Forget keys instead
+- **Keys**: no secrets in keys (they appear in logs and traces); namespace them, such as `users:{id}:stats`
+
+## Incorrect
+
+```rust
+use laravel::cache;
+use laravel::prelude::*;
+
+async fn send_invoices() -> laravel::Result<()> {
+    Ok(())
+}
+
+// ❌ acquire then ?: an error from send_invoices returns before release, and the lock stays held for 2 minutes
+pub async fn run_invoices() -> laravel::Result<()> {
+    let lock = cache::lock("invoices", 2.minutes())?;
+
+    if lock.acquire().await? {
+        send_invoices().await?;
+        lock.release().await?;
+    }
+
+    Ok(())
+}
+```
+
+## Correct
+
+```rust
+use laravel::cache;
+use laravel::prelude::*;
+
+use crate::models::User;
+
+async fn send_invoices() -> laravel::Result<()> {
+    Ok(())
+}
+
+// ✅ get releases the lock however the closure ends; None means another process holds it
+pub async fn run_invoices() -> laravel::Result<()> {
+    let sent: Option<()> = cache::lock("invoices", 2.minutes())?.get(async || send_invoices().await).await?;
+
+    if sent.is_none() {
+        tracing::info!("invoices already running elsewhere");
+    }
+
+    Ok(())
+}
+
+// ✅ Read-through cache with a span TTL
+pub async fn user_count() -> laravel::Result<u64> {
+    cache::remember("users:count", 10.minutes(), async || User::query().count().await).await
+}
+```
+
+## Why
+
+- **Locks are released when the work ends**, whatever path the code takes (or at their TTL if the work runs longer, so size the TTL to the work)
+- **Coordination is real** across every process that shares the store
+
+Reference: `<docs>/cache.md` (Retrieving and storing, Stale while revalidate, Atomic locks, Flushing) · `<docs>/scheduling.md` (Preventing overlaps) · Internal: `jobs-thin-schedule`, `ops-cargo-features-and-drivers`
+
+---
+
+## Deploy a Release Build, and Restart Every Long-Running Process
+
+**Impact: MEDIUM (Prevents debug pages in production, workers running the old binary, and requests cut off mid-flight on restart)**
+
+## Why It Matters
+
+- **Release build, debug off**: "always deploy a release build", and "Always set `APP_DEBUG` to `false` in production"; debug pages show the error, the route and the request to anyone
+- **Runtime files**: deploy `public/`, `resources/views/` and `storage/` next to the binary, and start it from that directory (`WorkingDirectory=`) or set `APP_BASE_PATH` in the process manager. Keep uploads on S3 or Cloud storage, not local `storage/`
+- **Every process runs the code it started with**: "A worker runs the code it was compiled with, so restart your workers on every deploy, just as you restart the server." `queue:restart` signals through the default cache store, so use a shared store
+- **Graceful shutdown**: on `SIGTERM` the server waits for in-flight requests; "`SERVER_SHUTDOWN_TIMEOUT` ... defaulting to 20 seconds. Any request still running when the timeout expires receives a `503` response. Keep this value shorter than your process manager's kill grace period." For workers: "Set your supervisor's stop timeout to more than twice your longest job's `timeout`"
+- **Production settings**: at least `APP_KEY` (its own key, not your machine's), `APP_URL`, `DATABASE_URL` and `APP_DEBUG=false`, for the services and for CLI commands such as `migrate`
+- **Migrations once**: run `migrate --force` from one server only, and restart only if it succeeds. Apps with sub-minute scheduled tasks also run `schedule:interrupt` on deploy
+- **Health**: point load balancer checks at `/up`, which "responds with a `200` once your application has started"
+
+## Incorrect
+
+```bash
+# ❌ A debug build, run in the foreground from wherever the shell is, workers never restarted
+cargo build
+APP_DEBUG=true ./target/debug/example-app
+```
+
+## Correct
+
+```bash
+# ✅ Build, ship, migrate once, restart the server and the workers
+cargo build --release
+npm run build
+# copy target/release/example-app, public/, resources/views/ and storage/ to /srv/example-app
+cd /srv/example-app && ./example-app migrate --force && systemctl restart example-app example-app-queue
+```
+
+```ini
+# /etc/systemd/system/example-app.service (the worker unit runs `queue:work`, with TimeoutStopSec above 2x the longest job timeout)
+[Service]
+WorkingDirectory=/srv/example-app
+Environment=APP_ENV=production APP_DEBUG=false SERVER_HOST=0.0.0.0
+ExecStart=/srv/example-app/example-app
+Restart=always
+KillSignal=SIGTERM
+TimeoutStopSec=30
+```
+
+## Why
+
+- **Every process runs the new code** after a deploy
+- **Restarts are graceful**: in-flight requests get up to `SERVER_SHUTDOWN_TIMEOUT` to finish (run several instances and restart them in turn for no gap at all)
+
+For porting a Laravel PHP deployment, `laravel-php-to-rust` covers the PHP steps that no longer apply.
+
+Reference: `<docs>/deployment.md` (Building for production, Running the server, Stopping gracefully, Health checks, Queue workers and the scheduler) · `<docs>/configuration.md` (The base path) · `<docs>/queues.md` (Running workers in production) · Internal: `ops-cargo-features-and-drivers`

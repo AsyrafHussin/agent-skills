@@ -1,0 +1,67 @@
+{
+  "version": "1.0.0",
+  "organization": "AsyrafHussin",
+  "date": "December 2026",
+  "laravelRustVersion": "0.1.x (tested 0.1.4)",
+  "rustVersion": "1.99+",
+  "rulesTotal": 30,
+  "abstract": "Best practices for apps built with Laravel for Rust (the laravel-rust crate, 0.1.x). Contains 30 rules across 7 categories: data, authorization, architecture, HTTP, runtime, background work and operations. Each rule shows the common version, usually code that compiles but behaves wrongly, and the version to write: relationships read without eager loading panic into a 500; authenticated input lets any user edit any record; nested routes without scope_bindings serve other users' records; Option fields in a PATCH clear omitted columns; request.parse skips validation and authorization; errors without a Status become 500s; whole models in props send every column; std::env::var ignores test settings; HTTP error statuses come back as Ok; background tasks are lost on restart; SystemTime does not move with app.travel; tags().delete() deletes tags; a configured driver without its Cargo feature fails on first use. Also covers transactions and what waits for the commit, typed queries and raw SQL, pagination order, chunking, indexes, config sections, container services, concurrency, blocking work, job retries and idempotency, the scheduler, listeners, logging, cache locks and deployment. Includes a review checklist of search patterns mapped to rules. Every Rust example compiles against laravel-rust 0.1.4, and the main claims were tested on that version.",
+  "references": [
+    "https://laravel.com/rust",
+    "https://laravel.com/rust/docs",
+    "https://github.com/laravel/rust",
+    "https://crates.io/crates/laravel-rust"
+  ],
+  "categories": [
+    {
+      "name": "Data",
+      "prefix": "data",
+      "impact": "CRITICAL",
+      "description": "Eager loading, counts, pagination order, chunking, transactions, typed queries and raw SQL, fill-struct writes, indexes and migrations, loading only what is needed"
+    },
+    {
+      "name": "Authorization",
+      "prefix": "auth",
+      "impact": "CRITICAL",
+      "description": "Policies for every record action, scoped nested routes, hiding other tenants' records"
+    },
+    {
+      "name": "Architecture",
+      "prefix": "arch",
+      "impact": "HIGH",
+      "description": "Resource handlers and sub-resources, typed config sections, container services and plain functions"
+    },
+    {
+      "name": "HTTP",
+      "prefix": "http",
+      "impact": "HIGH",
+      "description": "Input extractors, partial updates, errors with a status, responses with only the needed fields, middleware placement"
+    },
+    {
+      "name": "Runtime",
+      "prefix": "run",
+      "impact": "HIGH",
+      "description": "Concurrent and blocking work, background tasks versus queues, the HTTP client, the application clock"
+    },
+    {
+      "name": "Background Work",
+      "prefix": "jobs",
+      "impact": "HIGH",
+      "description": "Job retries, idempotency and payloads, the scheduler, events and listeners"
+    },
+    {
+      "name": "Operations",
+      "prefix": "ops",
+      "impact": "MEDIUM",
+      "description": "Logging and tracing, Cargo features for drivers, cache and locks, deployment"
+    }
+  ],
+  "keyFeatures": [
+    "Mistakes that compile and still behave wrongly, each with the version to write",
+    "Behaviour claims tested on laravel-rust 0.1.4 with #[laravel::test]",
+    "Every Rust example compiles against laravel-rust 0.1.4",
+    "A review checklist of search patterns mapped to rules",
+    "Complements the seven skills a new Laravel for Rust app ships"
+  ],
+  "lastUpdated": "2026-12-02"
+}

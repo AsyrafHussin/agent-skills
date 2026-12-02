@@ -4,7 +4,7 @@ This repository contains comprehensive skills for AI coding agents, optimized fo
 - React + Vite
 - React + TypeScript
 - Laravel 13 + Inertia.js 3 + React 19
-- Laravel for Rust (porting from Laravel PHP, audit, and the Rust language for Laravel developers)
+- Laravel for Rust (best practices, porting from Laravel PHP, audit, and the Rust language for Laravel developers)
 - Tailwind CSS
 - React Query + Zustand
 - PHP 8.x (to 8.6)
@@ -28,6 +28,7 @@ This repository contains comprehensive skills for AI coding agents, optimized fo
 | laravel-php-to-rust | 28 | Port Laravel PHP apps to Laravel for Rust (laravel-rust 0.1.x) |
 | laravel-queues | 22 | Jobs, retries, batches, workers, Horizon |
 | laravel-rust-audit | 26 | Laravel for Rust (laravel-rust 0.1.x) security and correctness audit |
+| laravel-rust-best-practices | 30 | Laravel for Rust (laravel-rust 0.1.x) best practices: bugs that compile, with the fix |
 | laravel-testing | 24 | Pest 4/5 and PHPUnit 12/13, HTTP tests, factories, faking |
 | php-best-practices | 57 | PHP 8.x (8.0–8.6), PSR, SOLID |
 | prd-writing | 25 | PRD workflow, feature specs, requirements |

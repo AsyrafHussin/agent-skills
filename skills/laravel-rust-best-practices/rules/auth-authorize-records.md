@@ -1,0 +1,91 @@
+---
+title: Authorize Every Record Action, and Scope Nested Routes
+impact: CRITICAL
+impactDescription: Prevents any logged-in user from reading, changing or deleting another user's records
+tags: laravel-rust, rust, authorization, policies, scope-bindings, idor
+---
+
+## Authorize Every Record Action, and Scope Nested Routes
+
+**Impact: CRITICAL (Prevents any logged-in user from reading, changing or deleting another user's records)**
+
+## Why It Matters
+
+- **Login is not permission**: every input struct must say who may submit it, or the handler does not compile. `#[validate(authenticated)]` satisfies that check, but it "lets any logged-in user submit it". For a record, authorize with a policy: `#[validate(authorize(PostPolicy::update, route("post")))]` on the input, or `user.authorize(PostPolicy::delete, &post).await?` in the handler
+- **Nested routes bind the child on its own**: "When the child parameter binds by primary key (as in `/users/{user}/posts/{post}`), Laravel binds it independently by default." Add `scope_bindings()` so the post must belong to the user (a child bound by a custom key such as `{post:slug}` is scoped automatically). Scoping checks the URL, not the caller: still authorize the caller against the parent or the post
+- **Hide other tenants' records**: return `Access::deny_as_not_found()` from the policy to answer `404` instead of `403`
+- **A hidden button is not protection**: "the handler for the action must still call `authorize`"
+- **Tested on laravel-rust 0.1.4**: with `#[validate(authenticated)]` on the update input, another user's request changed the post's title; with the policy it got `403` and the row was unchanged. A nested route without `scope_bindings` returned another user's post with `200`, and `404` with it; with the caller check, a user requesting another owner's matching URL got `404` and the owner `200`
+
+## Incorrect
+
+```rust
+use laravel::model::update;
+use laravel::prelude::*;
+
+use crate::models::Post;
+
+// ❌ Compiles: "authenticated" satisfies the who-may-submit check, but any user can edit any post
+#[laravel::input(fills = Post)]
+#[validate(authenticated)]
+pub struct UpdatePost {
+    #[validate(required, max_length(255))]
+    pub title: String,
+}
+
+pub async fn update(mut post: Post, Valid(input): Valid<UpdatePost>) -> laravel::Result<Redirect> {
+    update!(post { ..input }).await?;
+
+    Ok(Redirect::back())
+}
+```
+
+## Correct
+
+```rust
+use laravel::model::update;
+use laravel::prelude::*;
+
+use crate::models::{Post, PostPolicy, User};
+
+// ✅ The input checks the policy for the post in the route before validating
+#[laravel::input(fills = Post)]
+#[validate(authorize(PostPolicy::update, route("post")))]
+pub struct UpdatePost {
+    #[validate(required, max_length(255))]
+    pub title: String,
+}
+
+pub async fn update(mut post: Post, Valid(input): Valid<UpdatePost>) -> laravel::Result<Redirect> {
+    update!(post { ..input }).await?;
+
+    Ok(Redirect::back())
+}
+
+// ✅ A nested route requires the post to belong to the user in the URL,
+// and the caller must be that user
+pub fn routes(route: &mut Router) {
+    route.middleware(laravel::auth::Authenticate).scope_bindings().group(|route| {
+        route.get("/users/{user}/posts/{post}", show);
+    });
+}
+
+pub async fn show(Authenticated(viewer): Authenticated<User>, user: User, post: Post) -> laravel::Result<Json<String>> {
+    if viewer.id != user.id {
+        laravel::abort!(404);
+    }
+
+    Ok(Json(post.title))
+}
+```
+
+For a nested `resource!`, call `resource!(users::posts).scope_bindings();`. A policy method that should hide the record returns `Access::deny_as_not_found()`.
+
+## Why
+
+- **Every write is checked against the record**, not only against being logged in
+- **Nested URLs mean ownership**: `/users/1/posts/9` cannot show user 2's post
+
+For a full security review of a Laravel for Rust app, use the `laravel-rust-audit` skill.
+
+Reference: `<docs>/authorization.md` (Policies, Authorizing input, Hiding records) · `<docs>/validation.md` (Who may submit) · `<docs>/models.md` (Scoping nested bindings) · Internal: `arch-resource-handlers`, `http-input-structs`
