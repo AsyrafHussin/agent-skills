@@ -69,7 +69,7 @@ export default function EditProfile({ user }: { user: User }) {
     // PHP before 8.4 does not parse multipart PUT bodies (8.4+ with Symfony 7.4
     // does), so send POST and spoof the method: that works on every PHP version.
     // Keep _method first: FormData follows key order, and some servers (Laravel
-    // for Rust) read only the fields before the first file
+    // for Rust and Laravel for Go) read only the fields before the first file
     _method: 'put',
     name: user.name,
     email: user.email,

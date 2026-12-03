@@ -1,6 +1,6 @@
 # Laravel MCP - Complete Guide
 
-**Version:** 1.1.1
+**Version:** 1.1.2
 **Laravel Version:** 13.x
 **PHP Version:** 8.3+
 **Organization:** Laravel Community
@@ -8,6 +8,8 @@
 **Targets:** `laravel/mcp` ^1.0, tested on 1.3 (1.3.0), MCP protocol revision `2026-07-28`
 
 **Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), this skill does not apply: it assumes a Laravel PHP backend. Use the agent skills the app ships in `.agents/skills/` and the version-matched docs bundled with the crate.
+
+**Not for Laravel for Go.** If the project is a Laravel for Go app (its `go.mod` requires the `go.laravel.com` module), this skill does not apply: it assumes a Laravel PHP backend. Use the agent skills the app ships in `.agents/skills/` and the version-matched docs bundled with the module.
 
 ## Overview
 

@@ -1,6 +1,6 @@
 # Technical Debt - Complete Reference
 
-**Version:** 1.1.1
+**Version:** 1.1.2
 **Organization:** Agent Skills Contributors
 **Date:** December 2026
 **License:** MIT
@@ -38,6 +38,7 @@ When asked to "audit technical debt", "find tech debt", or "what should we refac
 | MySQL connection available | Database | `EXPLAIN`, `sys.schema_tables_with_full_table_scans`, `sys.schema_unused_indexes`, `sys.statement_analysis` |
 | any repo | Secrets scan | `gitleaks git`, `trufflehog` |
 | `Cargo.toml` present (for example Laravel for Rust) | Rust | Not covered: audit only the other stacks and list the Rust code as not reviewed |
+| `go.mod` present (for example Laravel for Go) | Go | Not covered: audit only the other stacks and list the Go code as not reviewed |
 
 If both stacks are present (e.g., Laravel + Inertia + React), run audits for each.
 

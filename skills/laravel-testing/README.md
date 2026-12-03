@@ -11,7 +11,7 @@ Before applying rules, the skill detects which framework is in use:
 2. Checks if `tests/Pest.php` exists → Pest
 3. If unclear → asks the user to choose Pest or PHPUnit
 
-**Version:** 1.2.2 (December 2026)
+**Version:** 1.2.3 (December 2026)
 
 ## Overview
 

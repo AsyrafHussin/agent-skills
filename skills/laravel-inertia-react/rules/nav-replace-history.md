@@ -197,7 +197,8 @@ export default function Index({ products, filters, categories }: ProductsIndexPr
 
       {/* Pagination - adds to history (intentional navigation). The page links must
           carry the filters: ->withQueryString() in Laravel PHP, .with_query_string()
-          or .appends(&filters) in Laravel for Rust */}
+          or .appends(&filters) in Laravel for Rust, .WithQueryString() or .Appends(...)
+          in Laravel for Go */}
       <div className="flex gap-2">
         {products.links.map((link, index) =>
           // url is null for a disabled Previous/Next and for "..." gaps: not clickable

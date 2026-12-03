@@ -1,6 +1,6 @@
 # Laravel 13 Testing — Pest PHP 4/5 & PHPUnit 12/13 — Complete Guide
 
-**Version:** 1.2.2
+**Version:** 1.2.3
 **Laravel Version:** 13.x
 **PHP Version:** 8.3+ (8.4+ for Pest 5 / PHPUnit 13)
 **Pest Version:** 4.x (PHP 8.3) or 5.x (PHP 8.4+, PHPUnit 13) | **PHPUnit Version:** 12.x or 13.x (Laravel 13 default: `^12.5.12`)
@@ -14,6 +14,8 @@
 > **Pest 5 extras:** `./vendor/bin/pest --parallel --tia` re-runs only the tests affected by your changes (needs Git and a coverage driver; keep it out of CI), and `--update-shards` + `--shard=1/4` split CI by measured test time.
 
 **Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), this skill does not apply: it assumes a Laravel PHP backend. Use the agent skills the app ships in `.agents/skills/`, `laravel-rust-testing` from this repo, and the version-matched docs bundled with the crate.
+
+**Not for Laravel for Go.** If the project is a Laravel for Go app (its `go.mod` requires the `go.laravel.com` module), this skill does not apply: it assumes a Laravel PHP backend. Use the agent skills the app ships in `.agents/skills/`, `laravel-go-testing` from this repo, and the version-matched docs bundled with the module.
 
 ## Overview
 

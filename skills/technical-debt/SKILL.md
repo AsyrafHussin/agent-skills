@@ -4,7 +4,7 @@ description: Technical debt inventory, prioritization, and audit for PHP/Laravel
 license: MIT
 metadata:
   author: agent-skills
-  version: "1.1.1"
+  version: "1.1.2"
 ---
 
 # Technical Debt
@@ -13,7 +13,7 @@ Technical debt audit and prioritization framework for **PHP/Laravel (MySQL) and 
 
 ## Metadata
 
-- **Version:** 1.1.1
+- **Version:** 1.1.2
 - **Scope:** PHP / Laravel (MySQL) + Node / TypeScript / React
 - **Rule Count:** 42 rules across 10 categories
 - **License:** MIT
@@ -154,6 +154,7 @@ Reference these guidelines when:
 | MySQL connection available | Database | `EXPLAIN`, `sys.schema_tables_with_full_table_scans`, `sys.schema_unused_indexes`, `sys.statement_analysis` |
 | any repo | Secrets scan | `gitleaks git`, `trufflehog` |
 | `Cargo.toml` present (for example Laravel for Rust) | Rust | Not covered: audit only the other stacks and list the Rust code as not reviewed |
+| `go.mod` present (for example Laravel for Go) | Go | Not covered: audit only the other stacks and list the Go code as not reviewed |
 
 If both stacks are present (e.g., Laravel + Inertia + React), run audits for each.
 

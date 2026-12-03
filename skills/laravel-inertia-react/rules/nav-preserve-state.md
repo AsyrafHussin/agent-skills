@@ -168,7 +168,8 @@ export default function Index({ users, filters }: UsersIndexProps) {
 
       {/* Pagination with state preservation. The page links must carry the filters,
           or page 2 comes back unfiltered: ->withQueryString() on the paginator in
-          Laravel PHP, .with_query_string() or .appends(&filters) in Laravel for Rust */}
+          Laravel PHP, .with_query_string() or .appends(&filters) in Laravel for Rust,
+          .WithQueryString() or .Appends(...) in Laravel for Go */}
       <Pagination
         links={users.links}
         preserveState={true}

@@ -68,4 +68,4 @@ This skill provides:
 
 ---
 
-**Version**: 1.2.2 | **Last Updated**: December 2026
+**Version**: 1.2.3 | **Last Updated**: December 2026

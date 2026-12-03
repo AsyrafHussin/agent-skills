@@ -1,10 +1,10 @@
 ---
 name: laravel-mcp
-description: Laravel MCP server development. Use when building MCP servers, tools, prompts, or resources for AI client integration. Triggers on tasks involving laravel/mcp, MCP tools, MCP prompts, MCP resources, or AI client protocols. Not for Laravel for Rust apps (laravel-rust crate).
+description: Laravel MCP server development. Use when building MCP servers, tools, prompts, or resources for AI client integration. Triggers on tasks involving laravel/mcp, MCP tools, MCP prompts, MCP resources, or AI client protocols. Not for Laravel for Rust or Laravel for Go apps (laravel-rust crate, go.laravel.com module).
 license: MIT
 metadata:
   author: Laravel Community
-  version: "1.1.1"
+  version: "1.1.2"
   laravelVersion: "13.x"
   phpVersion: "8.3+"
 ---
@@ -13,7 +13,7 @@ metadata:
 
 Comprehensive guide for building MCP (Model Context Protocol) servers with Laravel. Contains 8 rules across 5 categories for exposing tools, prompts, and resources to AI clients.
 
-**Version 1.1.1 (December 2026).** Targets `laravel/mcp` ^1.0, tested on 1.3 (1.3.0), MCP protocol revision `2026-07-28` (`server/discover`, no sessions; legacy `initialize` clients still served).
+**Version 1.1.2 (December 2026).** Targets `laravel/mcp` ^1.0, tested on 1.3 (1.3.0), MCP protocol revision `2026-07-28` (`server/discover`, no sessions; legacy `initialize` clients still served).
 
 ## When to Apply
 
@@ -27,6 +27,8 @@ Reference these guidelines when:
 - Servers with many tools (searchable catalogs) or long-running tools (progress)
 
 **Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), this skill does not apply: it assumes a Laravel PHP backend. Use the agent skills the app ships in `.agents/skills/` and the version-matched docs bundled with the crate.
+
+**Not for Laravel for Go.** If the project is a Laravel for Go app (its `go.mod` requires the `go.laravel.com` module), this skill does not apply: it assumes a Laravel PHP backend. Use the agent skills the app ships in `.agents/skills/` and the version-matched docs bundled with the module.
 
 ## Rule Categories by Priority
 

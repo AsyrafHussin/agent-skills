@@ -1,6 +1,6 @@
 # Code Slop Detection - Complete Reference
 
-**Version:** 1.0.2
+**Version:** 1.0.3
 **Organization:** Agent Skills Contributors
 **Date:** December 2026
 **License:** MIT
@@ -29,6 +29,7 @@ Most rules are stack-agnostic in concept, but examples and detection commands di
 | `composer.json` | PHP / Laravel | `phpstan`, `phpcs`, `phpmd`, manual grep |
 | `package.json` | Node / TS / React | `eslint`, `tsc --noEmit`, `knip`, manual grep |
 | `Cargo.toml` (for example Laravel for Rust) | Rust | Not covered: review only the TypeScript/React side and say the Rust code was not reviewed |
+| `go.mod` (for example Laravel for Go) | Go | Not covered: review only the TypeScript/React side and say the Go code was not reviewed |
 
 ---
 

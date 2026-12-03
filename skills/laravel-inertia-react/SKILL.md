@@ -1,10 +1,10 @@
 ---
 name: laravel-inertia-react
-description: Laravel + Inertia.js + React integration patterns. Use when building Inertia page components, handling forms with useForm, managing shared data, or implementing persistent layouts. Triggers on tasks involving Inertia.js, page props, form handling, or Laravel React integration. Also applies to the React side of Laravel for Rust apps (laravel-rust crate), with the server-side translations in its Using with Laravel for Rust section.
+description: Laravel + Inertia.js + React integration patterns. Use when building Inertia page components, handling forms with useForm, managing shared data, or implementing persistent layouts. Triggers on tasks involving Inertia.js, page props, form handling, or Laravel React integration. Also applies to the React side of Laravel for Rust apps (laravel-rust crate) and Laravel for Go apps (go.laravel.com module), with the server-side translations in its Using with Laravel for Rust and Using with Laravel for Go sections.
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.2.1"
+  version: "1.3.0"
   laravelVersion: "11.35+ (13.x)"
   phpVersion: "8.2+ (8.3+ for Laravel 13)"
 ---
@@ -51,6 +51,39 @@ A Laravel for Rust app (`laravel-rust` crate) whose frontend is Inertia React v3
 | Validation errors on an Inertia form | The same contract: an Inertia visit does not expect JSON, so an invalid `Valid<T>` on a web route with a session redirects back with the errors and old input, and `form.errors` and `<Form>` errors work unchanged. Only validation failures redirect this way; other errors keep their own response |
 
 For the Rust server side, also read the app's `inertia-frontend` skill in `.agents/skills/`, `<docs>/inertia.md` and `<docs>/head.md` bundled with the crate, and `laravel-rust-best-practices`.
+
+## Using with Laravel for Go
+
+A Laravel for Go app (`go.laravel.com` module) is set up with Inertia React v3 from the start: the starter app (`laravel/go`) ships `@inertiajs/react` v3 with TypeScript and Vite, renders pages from `inertia.Render` and mounts them in `resources/js/app.tsx`. It uses the React patterns in these rules: page components, `<Form>` and `useForm`, `<Link>` and `router`, layouts, `usePage`, and the client half of deferred props and partial reloads. Adapt these React details, and translate the PHP server code.
+
+**React side**
+
+- **No Ziggy or Wayfinder**: Go has named routes, but only on the server (`urls.Route` in a handler, `route` in a template, `web.RedirectRoute`); the starter's `package.json` has neither Ziggy nor Wayfinder, and the bundled docs' React examples write URL strings (`<Link href="/dashboard">`, `post("/posts")`). In the 15 rules that call `route()` (such as `nav-link-component`, `nav-programmatic` and `form-useform-basic`), write the app's URL instead, keeping parameters as path segments or query data (`route('posts.show', post.id)` becomes `` `/posts/${post.id}` ``; `route('users.index', { status: 'active' })` becomes `'/users?status=active'`). For active links, compare with `usePage().url` instead of `route().current(..)`. When a page needs a URL only the server can build, such as a signed link, build it with `urls.Route` or `urls.SignedRoute` in the handler and pass it as a prop. `shared-ziggy-routes` does not apply
+- **Flash**: `inertia.Flash(r, key, value)` "delivers the value in the page's `flash` field rather than its props", so read `usePage().flash` (or `page.flash` in a visit callback), with the key the server flashed, not `props.flash`. Where `shared-flash-messages` and `nav-programmatic` read `props.flash`, a handler that calls `inertia.Flash(r, "toast", ..)` is read as `usePage().flash.toast`; "Inertia types flash values as `unknown` by default", so check the type before rendering. Session flash set with `With` on a redirect is not page flash: the starter shares the session's `status`, so "The destination page receives the notice as `props.status`, not in its `flash` field"
+- **Shared props are what the app shares**: the starter's `share` function in `bootstrap/app.go` sends `name` and `status`, and every page also gets `errors` and a `head` prop. It shares no `auth`: add `"auth.user"` to `share` first (the docs use `models.CurrentUser(r)`, which sends the user's JSON fields `id`, `name`, `email`, `email_verified_at`, `created_at` and `updated_at`, with no roles or permissions; "Pages receive `null` for guests"). Type and read only what `share` sends: drop `flash` and `ziggy` from the `PageProps` in `page-props-typing`, share role and permission arrays yourself before using `usePermissions` from `shared-auth-user` (a dotted key such as `"auth.permissions"` nests inside `auth`), and share the `app`, `config`, `features` and `settings` props before using `shared-app-config`. The examples that read `auth.user.name` (`page-component-structure`, `page-default-layout`, `layout-persistent`) assume a signed-in page in an app that shares `auth`; elsewhere guard `auth?.user`
+- **Paginators**: a Go paginator from `Paginate` serializes `data`, `total`, `current_page` and the page URLs at the top level, with `links` as an array of `{ url, label, page, active }` entries (`page` is `null` on a disabled Previous/Next and left out of `...` gap entries); there is no `meta` object. That is the `PaginatedData<T>` type in `page-props-typing`. Its page links keep only the `page` parameter ("navigating to page 2 drops an active search or sort order"), so the filtered lists in `nav-preserve-state` and `nav-replace-history` need `.WithQueryString()` or `.Appends(url.Values{..})` on the paginator. `SimplePaginate` and `CursorPaginate` return other shapes ("`SimplePaginator` omits `last_page`, `last_page_url`, `links`, and `total`")
+- **Head**: the starter renders head metadata on the server (`{{.Head}}` in `resources/views/app.html`) and sets `serverHead: true` in `app.tsx`, so crawlers see titles and social tags without JavaScript. Set the title, description and social tags with `head.Merge` in the handler, leave out the client `title` callback, and "keep Inertia's `<Head>` component for tags the server doesn't render" (`page-head-management`)
+- **Pages**: the starter has no `resolve` in `app.tsx`; the Inertia Vite plugin resolves pages from lowercase `resources/js/pages/` ("Page components live in `resources/js/pages`"), and the app's `inertia-frontend` skill puts layouts in `resources/js/layouts/`. Keep that, skip the `import.meta.glob('./Pages/**')` resolvers in `layout-persistent`, and set a default layout with the `layout` option
+- **File uploads**: Inertia sends real `PUT`, `PATCH` and `DELETE` requests, "so they don't need `_method`", and `put(url)` with files works; a form that spoofs the method must put `_method` before its file inputs, "because Laravel only looks for the field at the start of the body", as `form-file-uploads` does
+- **CSRF**: as in Laravel PHP, every `web` response sets an `XSRF-TOKEN` cookie that the Inertia client sends back as `X-XSRF-TOKEN`, so `<Form>`, `useForm`, `router` and `useHttp` need nothing extra. The starter's root view has no `csrf-token` meta tag; a bare `fetch` needs `<meta name="csrf-token" content="{{csrfToken}}">` in `resources/views/app.html` and an `X-CSRF-TOKEN` header
+
+**Server side**
+
+| In this skill (Laravel PHP) | In Laravel for Go (`go.laravel.com` 0.1.x) |
+|---|---|
+| `Inertia::render('Posts/Show', [...])` | `inertia.Render("Posts/Show", inertia.Props{"post": post})`, or `inertia.RenderPage` with a struct whose `json` tags name the props; `route.Inertia("/about", "About")` for a page with no handler logic |
+| `HandleInertiaRequests::share()` in PHP | The `Share` function of `inertia.Middleware` in `bootstrap/app.go`, `func share(r *web.Request) (inertia.Props, error)`, plus `inertia.Share(r, key, value)` from a route group's middleware or a handler. "`Share` runs on every request before your handler", so wrap a value the handler changes in `inertia.Lazy` (see `laravel-go-best-practices`, `http-inertia-shared-props`) |
+| Session flash shared as `props.flash` | `inertia.Flash(r, "toast", "Saved")` before `return web.Back()` or another redirect |
+| `Inertia::optional(fn () => ..)` | `inertia.Optional(fn)`, "Sent only when a partial reload explicitly requests it." Not `inertia.Lazy`: Go's `Lazy` is "Evaluated only when the response includes the prop", and a first visit includes it |
+| `Inertia::defer`, `Inertia::merge`, `Inertia::always`, `Inertia::once` | `inertia.Defer`, `inertia.Merge` (and `inertia.DeepMerge`), `inertia.Always`, `inertia.Once`, plus `inertia.Scroll` for `<InfiniteScroll>`. A prop function is `func(context.Context) (T, error)`, so a query's `Get` fits as it is |
+| `Inertia::defer(fn () => .., 'charts')` and `rescue: true` | `inertia.Defer(fn, "charts")` and `.Rescue()` |
+| Prop names | "Keys keep the exact casing you write", so `can_edit` stays `can_edit`; write `"canEdit": canEdit` if the frontend expects camelCase. A dotted key such as `"auth.permissions"` sets a nested prop |
+| Models in props | A model encodes with its `json` tags (the starter's `User` sends `email_verified_at`); skip private fields with `json:"-"`, or send a response struct (see `laravel-go-best-practices`, `http-responses-send-only-needed`) |
+| `redirect()->route('posts.index')` after a form | `web.RedirectRoute("posts.index")`, `web.Redirect("/posts")` or `web.Back()`. After a `PUT`, `PATCH` or `DELETE`, `inertia.Middleware` turns a `302` into a `303`, so the browser follows it with `GET` |
+| A controller returning JSON for `useHttp` (`nav-usehttp-requests`) | A handler returning `web.JSON(..)`. Invalid input comes back as `422` JSON (`{"message": .., "errors": {"title": ["The title field is required."]}}`) when the request expects JSON: a route in `routes/api.go`, an `Accept` header that prefers JSON (which `useHttp` sends), or an `X-Requested-With: XMLHttpRequest` request whose `Accept` allows anything. Keep session-authenticated endpoints in `routes/web.go` |
+| Validation errors on an Inertia form | The same contract: an Inertia visit does not expect JSON, so `r.Validate` with `web.Fail(err)` redirects back and "populates the page's `errors` prop with each field's first message", and `form.errors` and `<Form>` errors work unchanged. `AllErrors: true` on `inertia.Middleware` sends lists instead; `web.Invalid("name", "..")` adds an error the rules did not catch; a named bag arrives as `errors.login.email` |
+
+For the Go server side, also read the app's `inertia-frontend` skill in `.agents/skills/`, `<docs>/inertia.md`, `<docs>/head.md` and `<docs>/pagination.md` bundled with the module, and `laravel-go-best-practices`; to port a Laravel PHP Inertia app, read `laravel-php-to-go` (`view-inertia`).
 
 ## Rule Categories by Priority
 
@@ -505,7 +538,7 @@ MIT License. This skill is provided as-is for educational and development purpos
 
 ## Metadata
 
-- **Version**: 1.2.1
+- **Version**: 1.3.0
 - **Last Updated**: December 2026
 - **Maintainer**: Asyraf Hussin
 - **Rule Count**: 27 rules across 5 categories

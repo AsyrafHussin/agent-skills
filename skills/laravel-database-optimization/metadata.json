@@ -1,6 +1,6 @@
 {
   "name": "laravel-database-optimization",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Comprehensive Laravel 13 database optimization guide designed for AI agents and LLMs. Contains 33 rules across 9 categories covering query performance, indexing strategies, Eloquent optimization, Redis caching, pagination, transactions, migrations, naming conventions, and query debugging.",
   "framework": "Laravel 13.x (tested 13.43+)",
   "phpVersion": "8.3+",

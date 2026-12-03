@@ -1,10 +1,10 @@
 ---
 name: laravel-queues
-description: Laravel 13 queue and job patterns — driver choice, job design (idempotency, ShouldQueue, model serialisation), retry and failure handling, worker scaling, Bus batching and chaining, Horizon when warranted, queue testing. Use when designing async jobs, scheduling background work, configuring Horizon, debugging stuck jobs, or auditing queue health. Triggers on "Laravel queue", "Laravel job", "background job", "Horizon setup", "failed jobs", "Bus batch", "queue worker tuning". Not for Laravel for Rust apps (laravel-rust crate).
+description: Laravel 13 queue and job patterns — driver choice, job design (idempotency, ShouldQueue, model serialisation), retry and failure handling, worker scaling, Bus batching and chaining, Horizon when warranted, queue testing. Use when designing async jobs, scheduling background work, configuring Horizon, debugging stuck jobs, or auditing queue health. Triggers on "Laravel queue", "Laravel job", "background job", "Horizon setup", "failed jobs", "Bus batch", "queue worker tuning". Not for Laravel for Rust or Laravel for Go apps (laravel-rust crate, go.laravel.com module).
 license: MIT
 metadata:
   author: agent-skills
-  version: "1.1.1"
+  version: "1.1.2"
 ---
 
 # Laravel Queues & Jobs
@@ -13,7 +13,7 @@ Production-grade queue patterns for Laravel 13 (MySQL + Redis). Contains 22 rule
 
 ## Metadata
 
-- **Version:** 1.1.1
+- **Version:** 1.1.2
 - **Scope:** PHP / Laravel 13.x (tested 13.43+) + MySQL + Redis (queues), optional Horizon
 - **Rule Count:** 22 rules across 6 categories
 - **Updated:** December 2026
@@ -43,6 +43,8 @@ Reference this skill when:
 - Deciding whether to adopt Horizon
 
 **Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), this skill does not apply: it assumes a Laravel PHP backend. Use the agent skills the app ships in `.agents/skills/` and the version-matched docs bundled with the crate.
+
+**Not for Laravel for Go.** If the project is a Laravel for Go app (its `go.mod` requires the `go.laravel.com` module), this skill does not apply: it assumes a Laravel PHP backend. Use the agent skills the app ships in `.agents/skills/` and the version-matched docs bundled with the module.
 
 ## Step 1: Detect Queue Setup
 

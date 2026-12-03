@@ -1,4 +1,4 @@
-# Laravel Database Optimization v1.2.1
+# Laravel Database Optimization v1.2.2
 
 Database optimization patterns and best practices for Laravel 13 applications (Laravel 13.x, tested 13.43+; updated December 2026).
 

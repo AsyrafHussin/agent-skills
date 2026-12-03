@@ -1,10 +1,10 @@
 ---
 name: laravel-owasp-security
-description: OWASP Top 10 security audit and secure coding guidelines for Laravel + React/Inertia.js applications. Use when auditing for vulnerabilities ("run OWASP audit", "security review", "check my app security") or writing secure Laravel code involving auth, payments, file uploads, or API design. Triggers on security-related tasks, payment handling, authentication, or any request to audit a Laravel codebase. Not for Laravel for Rust apps (laravel-rust crate).
+description: OWASP Top 10 security audit and secure coding guidelines for Laravel + React/Inertia.js applications. Use when auditing for vulnerabilities ("run OWASP audit", "security review", "check my app security") or writing secure Laravel code involving auth, payments, file uploads, or API design. Triggers on security-related tasks, payment handling, authentication, or any request to audit a Laravel codebase. Not for Laravel for Rust or Laravel for Go apps (laravel-rust crate, go.laravel.com module).
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.2.2"
+  version: "1.2.3"
   laravelVersion: "13.x"
   phpVersion: "8.3+"
 ---
@@ -14,6 +14,8 @@ metadata:
 Dual-purpose security skill for Laravel 13 + React/Inertia.js applications. Run an OWASP Top 10:2025 audit against a codebase, or use as a secure coding reference when building features.
 
 **Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), neither mode applies: the checklist assumes a Laravel PHP backend. Say so and stop. To audit the app, use the `laravel-rust-audit` skill; to write code, use the agent skills the app ships in `.agents/skills/` and the version-matched docs bundled with the crate.
+
+**Not for Laravel for Go.** If the project is a Laravel for Go app (its `go.mod` requires the `go.laravel.com` module), neither mode applies: the checklist assumes a Laravel PHP backend. Say so and stop. To audit the app, use the `laravel-go-audit` skill; to write code, use the agent skills the app ships in `.agents/skills/` and the version-matched docs bundled with the module.
 
 ## Modes
 
@@ -382,7 +384,7 @@ Each rule file contains:
 
 ## Metadata
 
-- **Version**: 1.2.2
+- **Version**: 1.2.3
 - **Last Updated**: December 2026
 - **Rule Count**: 12 rules
 - **OWASP Mapping**: Top 10:2025

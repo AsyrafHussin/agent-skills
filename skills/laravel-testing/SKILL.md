@@ -1,10 +1,10 @@
 ---
 name: laravel-testing
-description: Laravel 13 testing with Pest PHP 4/5 or PHPUnit 12/13. Use when writing feature tests, unit tests, or any test code in a Laravel application. Triggers on tasks involving HTTP tests, model factories, database assertions, mocking facades, authentication testing, or test organisation patterns. Not for Laravel for Rust apps (laravel-rust crate).
+description: Laravel 13 testing with Pest PHP 4/5 or PHPUnit 12/13. Use when writing feature tests, unit tests, or any test code in a Laravel application. Triggers on tasks involving HTTP tests, model factories, database assertions, mocking facades, authentication testing, or test organisation patterns. Not for Laravel for Rust or Laravel for Go apps (laravel-rust crate, go.laravel.com module).
 license: MIT
 metadata:
   author: Laravel Community
-  version: "1.2.2"
+  version: "1.2.3"
   laravelVersion: "13.x"
   phpVersion: "8.3+ (8.4+ for Pest 5 / PHPUnit 13)"
   pestVersion: "4.x | 5.x"
@@ -23,10 +23,12 @@ metadata:
 
 Comprehensive testing guide for Laravel 13 applications. Contains 24 rules across 6 categories for writing fast, readable, and reliable tests. Supports **Pest PHP 4 or 5** and **PHPUnit 12 or 13** (Laravel 13 default: PHPUnit 12).
 
-- **Version:** 1.2.2
+- **Version:** 1.2.3
 - **Last Updated:** December 2026
 
 **Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), this skill does not apply: it assumes a Laravel PHP backend. Use the agent skills the app ships in `.agents/skills/`, `laravel-rust-testing` from this repo, and the version-matched docs bundled with the crate.
+
+**Not for Laravel for Go.** If the project is a Laravel for Go app (its `go.mod` requires the `go.laravel.com` module), this skill does not apply: it assumes a Laravel PHP backend. Use the agent skills the app ships in `.agents/skills/`, `laravel-go-testing` from this repo, and the version-matched docs bundled with the module.
 
 ## Framework Detection
 

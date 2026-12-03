@@ -2,7 +2,7 @@
 
 Comprehensive guide for building MCP (Model Context Protocol) servers with Laravel. 8 rules across 5 categories.
 
-**Version:** 1.1.1 (December 2026)
+**Version:** 1.1.2 (December 2026)
 
 **Targets:** `laravel/mcp` ^1.0, tested on 1.3 (1.3.0), MCP protocol revision `2026-07-28`
 
