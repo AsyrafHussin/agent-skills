@@ -1,0 +1,79 @@
+{
+  "version": "1.0.0",
+  "organization": "AsyrafHussin",
+  "date": "December 2026",
+  "goVersion": "1.27 (tested 1.27.3)",
+  "phpVersion": "8.3+ (tested 8.4)",
+  "rulesTotal": 29,
+  "abstract": "Write Go for Laravel and PHP developers, review Go for PHP habits, and explain Go errors in PHP terms. Contains 29 rules across 9 categories: mindset, values and pointers, types, errors, interfaces and generics, collections, concurrency, modules and packages, and tooling. Each rule shows the PHP behaviour (run with assertions on PHP 8.4), what changes in Go with quotes from the Go specification, memory model and standard library docs, the Go a PHP habit produces and what it does, and the idiomatic version: unused variables do not compile; package state is shared by every request; no truthiness or default arguments; structs copy; slices share a backing array; closures share variables; nil maps panic on write; JSON numbers are float64; maps are unordered; len counts bytes; integer division truncates and overflow wraps; strconv.Atoi rejects what (int) accepts; switch is not exhaustive; errors are returned and must be checked; == fails after wrapping; a panic not recovered in its own goroutine ends the program; a nil pointer in an error is not nil; embedding is not inheritance; generics; Stringer and json tags instead of magic methods; slices.DeleteFunc changes the caller's slice; SortFunc is not guaranteed stable; goroutines must be waited for; concurrent map writes are fatal; context cancellation; /v2 import paths; capital letters export; internal/ and import cycles; go vet and gofmt; table tests and t.Cleanup. Every Go block compiles with Go 1.27 as a file of a test lab, and the behaviour claims were checked by tests.",
+  "references": [
+    "https://go.dev/ref/spec",
+    "https://go.dev/ref/mem",
+    "https://pkg.go.dev/std",
+    "https://laravel.com/go"
+  ],
+  "categories": [
+    {
+      "name": "Mindset",
+      "prefix": "mind",
+      "impact": "CRITICAL",
+      "description": "Compiler and go vet errors, package state in a long-running process, PHP syntax habits"
+    },
+    {
+      "name": "Values and Pointers",
+      "prefix": "val",
+      "impact": "CRITICAL",
+      "description": "Structs copy, pointer receivers, slices share backing arrays, closures share variables"
+    },
+    {
+      "name": "Types",
+      "prefix": "types",
+      "impact": "CRITICAL",
+      "description": "Zero values and nil, PHP arrays to slices, maps and structs, unordered maps, strings as bytes, numbers, enums"
+    },
+    {
+      "name": "Errors",
+      "prefix": "err",
+      "impact": "CRITICAL",
+      "description": "Returned errors, wrapping, panic and recover, the typed-nil error"
+    },
+    {
+      "name": "Interfaces and Generics",
+      "prefix": "iface",
+      "impact": "HIGH",
+      "description": "Implicit small interfaces, embedding, generics, magic methods to interfaces"
+    },
+    {
+      "name": "Collections",
+      "prefix": "coll",
+      "impact": "HIGH",
+      "description": "Collection chains to loops and the slices and maps packages; sorting, grouping, deduplicating"
+    },
+    {
+      "name": "Concurrency",
+      "prefix": "conc",
+      "impact": "HIGH",
+      "description": "Goroutines and errors, shared state and races, context cancellation"
+    },
+    {
+      "name": "Modules and Packages",
+      "prefix": "mod",
+      "impact": "MEDIUM",
+      "description": "Composer to Go modules; namespaces to packages"
+    },
+    {
+      "name": "Tooling",
+      "prefix": "tool",
+      "impact": "MEDIUM",
+      "description": "go vet and gofmt; go test"
+    }
+  ],
+  "keyFeatures": [
+    "PHP behaviour shown as scripts that run with assertions on PHP 8.4",
+    "Every Go block compiles with Go 1.27 and is a file of a test lab whose tests assert the claims",
+    "Quotes only from the Go specification, memory model and standard library docs",
+    "Laravel Collection behaviour checked on illuminate/collections 13.45",
+    "Complements the Laravel for Go framework skills"
+  ],
+  "lastUpdated": "2026-12-03"
+}

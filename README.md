@@ -12,13 +12,13 @@ Skills follow the [Agent Skills](https://agentskills.io/) specification. Discove
 |---|---|
 | **Laravel & PHP** | [laravel-best-practices](#laravel-best-practices) · [php-best-practices](#php-best-practices) · [laravel-inertia-react](#laravel-inertia-react) · [laravel-owasp-security](#laravel-owasp-security) · [laravel-database-optimization](#laravel-database-optimization) · [laravel-testing](#laravel-testing) · [laravel-queues](#laravel-queues) · [laravel-ai-sdk](#laravel-ai-sdk) · [laravel-mcp](#laravel-mcp) |
 | **Laravel for Rust** | [laravel-rust-best-practices](#laravel-rust-best-practices) · [laravel-rust-testing](#laravel-rust-testing) · [laravel-php-to-rust](#laravel-php-to-rust) · [laravel-rust-audit](#laravel-rust-audit) · [rust-for-laravel-developers](#rust-for-laravel-developers) |
-| **Laravel for Go** | [laravel-go-best-practices](#laravel-go-best-practices) · [laravel-go-testing](#laravel-go-testing) · [laravel-php-to-go](#laravel-php-to-go) · [laravel-go-audit](#laravel-go-audit) |
+| **Laravel for Go** | [laravel-go-best-practices](#laravel-go-best-practices) · [laravel-go-testing](#laravel-go-testing) · [laravel-php-to-go](#laravel-php-to-go) · [laravel-go-audit](#laravel-go-audit) · [go-for-laravel-developers](#go-for-laravel-developers) |
 | **React & Frontend** | [typescript-react-patterns](#typescript-react-patterns) · [react-vite-best-practices](#react-vite-best-practices) · [state-management](#state-management) · [tailwind-best-practices](#tailwind-best-practices) · [web-design-guidelines](#web-design-guidelines) |
 | **Testing** | [testing-best-practices](#testing-best-practices) · [e2e-playwright-testing](#e2e-playwright-testing) · [test-slop](#test-slop) |
 | **Code Quality** | [code-slop](#code-slop) · [technical-debt](#technical-debt) · [clean-code-principles](#clean-code-principles) |
 | **API, SEO & Workflow** | [api-design-patterns](#api-design-patterns) · [seo-best-practices](#seo-best-practices) · [git-workflow](#git-workflow) · [project-docs](#project-docs) · [prd-writing](#prd-writing) |
 
-34 skills. Install all with `npx skills add AsyrafHussin/agent-skills`, or pick one with `--skill <name>`.
+35 skills. Install all with `npx skills add AsyrafHussin/agent-skills`, or pick one with `--skill <name>`.
 
 ## Installation
 
@@ -76,7 +76,7 @@ npx skills update            # Update all skills to latest
 
 ### Using with Laravel Boost
 
-[Laravel Boost](https://laravel.com/docs/boost) ships two skills with the same names as skills in this repo: `laravel-best-practices` and `testing-best-practices`. Both tools write the skill to the same folder (for Claude Code, `.claude/skills/<name>/`), so the last one to install or update wins. The other 32 skills here do not clash.
+[Laravel Boost](https://laravel.com/docs/boost) ships two skills with the same names as skills in this repo: `laravel-best-practices` and `testing-best-practices`. Both tools write the skill to the same folder (for Claude Code, `.claude/skills/<name>/`), so the last one to install or update wins. The other 33 skills here do not clash.
 
 Pick one of these (each was tested with Laravel 13 and Boost 2.10):
 
@@ -344,6 +344,18 @@ Security and correctness audit for Laravel for Go apps (`go.laravel.com` 0.1.x).
 
 ```bash
 npx skills add AsyrafHussin/agent-skills --skill laravel-go-audit
+```
+
+---
+
+#### [go-for-laravel-developers](skills/go-for-laravel-developers)
+
+Write Go for Laravel and PHP developers, review Go for PHP habits, and explain Go errors in PHP terms, in Laravel for Go or any other Go project. Contains 29 rules across 9 categories covering mindset, values and pointers, types, errors, interfaces and generics, collections, concurrency, modules and tooling. Each rule shows the PHP behaviour, what changes in Go, and what the PHP habit does there, such as a sorted or appended slice changing the caller's data, a write to a nil map panicking, `strconv.Atoi` rejecting what `(int)` accepts, a nil pointer returned as `error` not being `nil`, `==` failing on a wrapped error, or a package-level map ending the server with `concurrent map writes`. Every Go block compiles with Go 1.27 as a file of a test lab, every PHP block runs with assertions on PHP 8.4, and the behaviour claims were checked by tests.
+
+**Example:** `Review this Go code for PHP habits`
+
+```bash
+npx skills add AsyrafHussin/agent-skills --skill go-for-laravel-developers
 ```
 
 ---
