@@ -5,7 +5,7 @@ This repository contains comprehensive skills for AI coding agents, optimized fo
 - React + TypeScript
 - Laravel 13 + Inertia.js 3 + React 19
 - Laravel for Rust (best practices, testing, porting from Laravel PHP, audit, and the Rust language for Laravel developers)
-- Laravel for Go (best practices, testing, and porting from Laravel PHP)
+- Laravel for Go (best practices, testing, porting from Laravel PHP, and security audit)
 - Tailwind CSS
 - React Query + Zustand
 - PHP 8.x (to 8.6)
@@ -26,6 +26,7 @@ This repository contains comprehensive skills for AI coding agents, optimized fo
 | laravel-go-best-practices | 42 | Laravel for Go (go.laravel.com 0.1.x) best practices: bugs that compile, with the fix |
 | laravel-go-testing | 28 | Laravel for Go (go.laravel.com 0.1.x) tests: ones that pass while the app is broken, with the fix |
 | laravel-php-to-go | 32 | Porting Laravel PHP (13.x) apps to Laravel for Go: the Go equivalents, what has none, and habits that behave differently |
+| laravel-go-audit | 28 | Security and correctness audit for Laravel for Go (go.laravel.com 0.1.x) apps, with the main exploits proven by tests |
 | laravel-inertia-react | 27 | Inertia 3 + React 19 pages, forms, deferred props |
 | laravel-mcp | 8 | laravel/mcp 1.x servers, tools, prompts, resources |
 | laravel-owasp-security | 12 | OWASP Top 10:2025, secure coding, gated and test-proved audits |

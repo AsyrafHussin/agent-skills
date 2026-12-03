@@ -1,0 +1,201 @@
+---
+title: Recon Before Hunting, and Skip What the Framework Already Rejects
+impact: CRITICAL
+impactDescription: Points the audit at the routes and patterns that can fail, using the docs and route list of the installed version
+tags: laravel-go, audit, recon, route-list, go-vet, docs
+---
+
+## Recon Before Hunting, and Skip What the Framework Already Rejects
+
+**Impact: CRITICAL (Points the audit at the routes and patterns that can fail, using the docs and route list of the installed version)**
+
+## Why It Matters
+
+- **Risk**: Laravel for Go is pre-1.0. An audit from memory, from Laravel PHP habits or from another Go framework names APIs that do not exist and misses the ones that do. Reading `routes/web.go` is not enough either: "The original router doesn't change, so the routes you register on `route` afterward have neither the prefix nor the middleware". A `route.Middleware(...)` call whose result is thrown away compiles, passes `go vet`, and protects nothing
+- **Impact**: False findings, and real ones dismissed along with them
+- **How to find it**: the steps below, then the search table
+- **Tested on go.laravel.com v0.1.0**: with the Incorrect routes, `route:list --json` listed `/admin/orders` with only the five `web` middleware (`EncryptCookies`, `StartSession`, `ValidateCSRFToken`, `auth.Session[app/models.User]`, `inertia.Middleware`), a guest's request returned `200` with every customer's email, and `go vet` on that package reported nothing. With the Correct routes the list was the same five followed by `go.laravel.com/auth.Authenticate` and `RequireAdmin`, and a guest got `401`, a non-admin `403`, an admin `200`. No route listed `SecurityHeaders` or `TrimStrings`, yet responses carried `X-Content-Type-Options: nosniff`. Each item under Do Not Report marked as tested has a test in the lab
+
+## Steps
+
+1. **Confirm the version.** `go.mod` requires `go.laravel.com`; `go list -m go.laravel.com` prints the version this checkout builds (`go.laravel.com v0.1.0`). Say which version the audit used.
+2. **Read the docs for that version.** "the `go.laravel.com` module bundles the complete Markdown guides for the exact version your application depends on". Run `.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`, which runs `go list -m -f '{{.Dir}}/docs' go.laravel.com`; run that command yourself if the script is gone. Read `<docs>/documentation.md`, then the guide for each area.
+3. **Map the routes.** `laravel route:list --json` (or `go run . route:list --json`) prints one object per route: `domain`, `methods`, `uri`, `name`, `handler` and `middleware`, with package paths such as `go.laravel.com/auth.Authenticate`, `go.laravel.com/middleware.ValidateSignature` or `app/admin.RequireAdmin`; an inline function shows as `app/routes.Web.func1`. Trust this list over the route files. It does **not** show:
+   - global middleware (`SecurityHeaders`, `TrustHosts`, `HandleCORS`, `TrimStrings` and anything added with `m.Global`): read the `Middleware` function in `bootstrap/app.go`
+   - what the handler checks (`auth.Authorize`, a form's `Authorize`, a query limited to the user)
+   - broadcast channels: only `POST /broadcasting/auth` appears; read `routes/channels.go`
+   - Inertia shared props: read the `share` function in `bootstrap/app.go`
+4. **Know the framework's own routes.** `/up` (health check, no middleware), `/broadcasting/auth` (the channels' callbacks, `access-broadcast-channels`), `/api/{fallback...}` (JSON `404`), `/storage/{fallback...}` and `/storage/private/local/{fallback...}` (mounted disks, `input-uploads-and-paths`). They are not findings by themselves.
+5. **Read `bootstrap/app.go`.** The `Routes` (`Web`, `API`, `Bare`, `Channels`): `Bare` "registers routes with no URL prefix and without the web or API middleware stacks, such as webhooks that do not use sessions or CSRF tokens". The `Middleware` function (`m.Proxies`, `Without`, removed defaults). The registries: `Commands: commands.All`, `Listeners: listeners.All`, `Jobs: jobs.All` and the workflows list (`background-register-and-authorize`).
+6. **Run `go vet ./...`, and know its limits.** It does not report a dropped `auth.Authorize` error, a dropped `auth.Can` result or a discarded `route.Middleware(...)`. Grep for those.
+7. **Grep for the rest.** Each rule lists its own search. The short list:
+
+| Search | Rule |
+|---|---|
+| `route.Middleware(`, `.Prefix(` as statements whose result is not kept | `audit-recon` |
+| Routes with `{` in `route:list`; `^\s*auth\.Authorize\(`, `_, err := auth.Can(` | `access-authorize-records` |
+| Routes with two `{` parameters; two `FromRoute[` in one handler | `access-scope-nested-routes` |
+| `urls.SignedRoute`, `TemporarySignedRoute`, `ValidateSignature`, `HasValidSignature`, `APP_SIGNED_URL_IGNORE` | `access-signed-urls` |
+| `channel.Private(`, `channel.Presence(` in `routes/channels.go` | `access-broadcast-channels` |
+| `r.Bind[models.`, `r.Validate[models.`, `BindInto(&`, `ValidateInto(&` | `access-mass-assignment` |
+| `web.JSON(` and `inertia.Props{` with model values; `With("` | `data-serialize-models` |
+| `inertia.Optional(`, `inertia.Defer(`, `inertia.Share(`, the `share` function | `data-inertia-props` |
+| `Raw(` (`db.Raw`, `WhereRaw`, `OrderByRaw`, `SelectRaw`, `HavingRaw`), `Unprepared(`, raw `Select`/`SelectOne`/`SelectInto`/`SelectSets`/`Cursor`/`Exec` calls, `ExecContext(`/`QueryContext(`/`QueryRowContext(`/`PrepareContext(` on a `*db.DB`, with SQL built by `fmt.Sprintf` or `+` | `input-raw-sql` |
+| Request values passed to `OrderBy`, `Select` or other column names | `input-sort-and-column-names` |
+| `process.Run`, `process.Start`, `process.Shell`, `process.Command` | `input-processes` |
+| `httpclient.Get(`, `httpclient.Post(` with a URL from input | `input-outbound-urls` |
+| `template.HTML` in Go; `dangerouslySetInnerHTML` in `resources/js/` | `input-template-escaping` |
+| `StoreAs(`, `.Name` of an upload, disk paths built from input | `input-uploads-and-paths` |
+| `auth.Attempt`, `auth.Validate`, `ThrottlePerMinute`, password reset handlers | `auth-throttle-login` |
+| `RequireVerifiedEmail`, `email_verified_at` | `auth-verified-email` |
+| Token guards on `api.go` routes | `auth-api-tokens` |
+| `APP_DEBUG`, `APP_KEY`, tracked `.env` files | `config-debug-and-secrets` |
+| `Without(middleware.ValidateCSRFToken`, `Bare` routes | `config-csrf-exclusions` |
+| `m.Proxies` | `config-trusted-proxies` |
+| `HandleCORS`, `SecurityHeaders`, `TrustHosts` in `bootstrap/app.go` | `config-cors-and-headers` |
+| Job, listener, command and workflow types vs `jobs.All`, `listeners.All`, `commands.All` | `background-register-and-authorize` |
+| Workflow code with side effects outside steps | `background-workflow-replay` |
+| `go func`, `r.Background`, `panic(` | `runtime-goroutines-and-panics` |
+| `_ =` and calls whose error is not checked | `runtime-ignored-errors` |
+
+## Do Not Report
+
+Verified on go.laravel.com v0.1.0 in the audit labs, unless marked as docs:
+
+- **A record of the wrong type, or a misspelled policy function, in `auth.Authorize`**: "a misspelled name or a record of the wrong type is caught when your application compiles". Tested: `go vet` failed with `cannot use &order (value of type *models.Order) as *models.Post value in argument to models.UpdatePost` and `undefined: models.UpdatePots`
+- **A plain `auth.Ability` that reads `user.ID`, on a route guests can reach, as a nil-pointer panic**: "By default, Laravel denies guests an `auth.Ability` without running it, so the ability always receives a user". Tested: a guest got `403`. (`models.CurrentUser(r).ID` in a handler is a different case and can panic)
+- **A `{model}` route parameter as SQL injection**: `model.FromRoute` answered `404` for `abc`, `1 OR 1=1` and `1'` (tested)
+- **Fields tagged `json:"-"`** (the starter's `Password` and `RememberToken`) as leaking or bindable: absent from JSON and never set by `Bind` (tested)
+- **A query string parameter overriding a form field**: `r.Bind` and `r.Validate` read only the body (tested)
+- **A `crypt.Encrypted` field leaking through JSON**: encoding fails with a `500` and the value stays out of the body (tested)
+- **A private or presence channel that is not registered**: "Browsers cannot subscribe to any private or presence channel that has not been registered". Tested: `403`
+- **A changed parameter on a route with `ValidateSignature`**: `403` with `Invalid signature.` (tested)
+- **Test requests passing CSRF**: "The client sends `Sec-Fetch-Site: same-origin` with each request, as a browser does for your own pages, so its requests pass CSRF protection without a token". Send `Sec-Fetch-Site: cross-site` to prove a CSRF finding (`audit-prove-with-tests`). The test client sends the session cookie whatever its SameSite setting, so the result shows what the server accepts; say whether a browser would send the cookie (`config-csrf-exclusions`)
+
+<!-- DO-NOT-REPORT (other areas): items from the input/auth and config/background/runtime authors, verified in their labs -->
+
+- **Values bound with `?`** in `db.Select`, `db.Exec`, the raw methods and `db.Raw`: bound parameters, not injection (input lab)
+- **Column and table names given to the query builder** (`Select`, `OrderBy`, `Where` columns): quoted, so report them as data exposure under `input-sort-and-column-names`, not as injection (input lab)
+- **An operator from a variable in `Where`**: "A query with any other operator fails when it runs, so an operator from a variable can't inject SQL" (docs, input lab)
+- **`process.Run` or `process.Start` with input as separate arguments**: no shell runs; check only for a leading `-` (`input-processes`)
+- **Plain `{{.Field}}` in views and mail views**: `html/template` escapes it, including `javascript:` URLs in `href` (input lab)
+- **Paths given to a storage disk** (`Get`, `Put`, `DiskDownload`, `DiskFile`): `..` and a leading `/` are refused, and local disks do not follow links outside their root (input lab)
+- **Names from `upload.Store(...)`**: random, with the extension taken from the file's bytes; an upload's `Name` has its directory parts stripped, so report it only when passed to `StoreAs` (input lab)
+- **Inertia props on the Go side**: JSON, so no escaping hole there; check `dangerouslySetInnerHTML` in `resources/js/` instead (input lab)
+- **`X-Forwarded-*` headers when `m.Proxies` is unset**: stripped from every peer, so they cannot be forged. Report `"*"` unless the load balancer replaces `X-Forwarded-For` and the app is reachable only through it, a list wider than the load balancers' own addresses, or no proxies behind a load balancer. With a list of only the load balancers' addresses, `r.IP()` is the last address they did not add, so forging the start of `X-Forwarded-For` does nothing (config lab)
+- **A forged `Host` or `X-Forwarded-Host` naming an unrelated domain in production**: `TrustHosts` answers `400`. With `Hosts` empty (the default) it still accepts every subdomain of `APP_URL`'s host, and it never checks the port, so report a host that reaches a subdomain someone else controls, and any setup where `TrustHosts` was removed or lists `"*"` (`config-trusted-proxies`) (config lab)
+- **CSRF on `GET`, `HEAD` and `OPTIONS`**: skipped by design; report a `GET` route that writes instead. `OriginOnly` is stricter (`403` without a same-origin `Sec-Fetch-Site`); `AllowSameSite` is looser, and is a finding when a sibling subdomain serves pages someone else controls (config lab)
+- **`HandleCORS` with its zero value**: opens `api/*` to every origin without credentials, which is fine for token APIs (config lab)
+- **Missing HSTS or CSP**: `SecurityHeaders` sends `X-Frame-Options: SAMEORIGIN` and `nosniff` by default; the rest is Hardening (config lab)
+- **A panic in a handler, middleware or `r.Background`**: recovered (a `500`, or reported); only a bare `go` goroutine ends the process (runtime lab)
+- **A job missing from `jobs.All`**: dispatch fails loudly with `isn't a job the application knows`; a missing listener is the silent case. Queued listeners' job types are registered by Laravel itself (background lab)
+- **IDs given to a command or scheduled task on the command line**: the operator is trusted, so this is not an authorization finding (background lab)
+
+## Incorrect
+
+```go
+package admin
+
+import (
+	"net/http"
+
+	"go.laravel.com/auth"
+	"go.laravel.com/model"
+	"go.laravel.com/routing"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+type OrderRow struct {
+	ID    int64  `json:"id"`
+	Email string `json:"email"`
+	Total int64  `json:"total"`
+}
+
+func Index(r *web.Request) *web.Response {
+	orders, err := model.Query[models.Order]().OrderBy("id").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	rows := make([]OrderRow, 0, len(orders))
+	for _, order := range orders {
+		rows = append(rows, OrderRow{ID: order.ID, Email: order.Email, Total: order.Total})
+	}
+
+	return web.JSON(rows)
+}
+
+func RequireAdmin(r *web.Request, next web.Next) *web.Response {
+	if user := models.CurrentUser(r); user == nil || !user.IsAdmin {
+		return web.Abort(http.StatusForbidden)
+	}
+
+	return next(r)
+}
+
+// ❌ Middleware returns a new router, and this one is thrown away: /admin/orders runs without Authenticate and RequireAdmin
+func Routes(route *routing.Router) {
+	admin := route.Prefix("/admin")
+	admin.Middleware(auth.Authenticate{}, web.MiddlewareFunc(RequireAdmin))
+	admin.Get("/orders", Index)
+}
+```
+
+## Correct
+
+```go
+package admin
+
+import (
+	"net/http"
+
+	"go.laravel.com/auth"
+	"go.laravel.com/model"
+	"go.laravel.com/routing"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+type OrderRow struct {
+	ID    int64  `json:"id"`
+	Email string `json:"email"`
+	Total int64  `json:"total"`
+}
+
+func Index(r *web.Request) *web.Response {
+	orders, err := model.Query[models.Order]().OrderBy("id").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	rows := make([]OrderRow, 0, len(orders))
+	for _, order := range orders {
+		rows = append(rows, OrderRow{ID: order.ID, Email: order.Email, Total: order.Total})
+	}
+
+	return web.JSON(rows)
+}
+
+func RequireAdmin(r *web.Request, next web.Next) *web.Response {
+	if user := models.CurrentUser(r); user == nil || !user.IsAdmin {
+		return web.Abort(http.StatusForbidden)
+	}
+
+	return next(r)
+}
+
+// ✅ The routes are registered on the router that carries the middleware
+func Routes(route *routing.Router) {
+	admin := route.Prefix("/admin").Middleware(auth.Authenticate{}, web.MiddlewareFunc(RequireAdmin))
+	admin.Get("/orders", Index)
+}
+```
+
+## Why
+
+- **Version-true**: every API a finding names exists in the version the app runs
+- **The route list is what runs**: it shows the middleware each route really has, so a group that looks protected in `routes/web.go` and is not shows up at once
+- **Less noise**: the Do Not Report list removes what the compiler and framework already stop
+
+Reference: `<docs>/development.md` (Version-matched framework documentation, Developing with AI agents) · `<docs>/routing.md` (Listing your routes, Route groups) · `<docs>/middleware.md` (Laravel's default middleware) · `<docs>/authorization.md` (Introduction, Guests) · `<docs>/broadcasting.md` (Authorizing subscriptions) · `<docs>/testing.md` (Making requests) · `<docs>/queries.md` · Internal: `audit-verdicts`, `audit-prove-with-tests`
