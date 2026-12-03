@@ -1,0 +1,177 @@
+---
+title: Port Routes and Controllers, Scoping Nested Records Yourself
+impact: HIGH
+impactDescription: Stops a nested URL from showing another user's record, and route links that fail at runtime
+tags: laravel-go, laravel-php, porting, routing, handlers, route-model-binding, urls
+---
+
+## Port Routes and Controllers, Scoping Nested Records Yourself
+
+**Impact: HIGH (Stops a nested URL from showing another user's record, and route links that fail at runtime)**
+
+## In Laravel PHP
+
+```php
+// routes/web.php
+Route::resource('users.posts', UserPostController::class)->only(['show'])->scoped();
+Route::get('/posts/{post}/link', [PostController::class, 'link']);
+
+// UserPostController: the scoped binding answers 404 for another user's post
+public function show(User $user, Post $post): Post
+{
+    Gate::authorize('view', $post); // drafts only for their author
+
+    return $post;
+}
+
+// PostController
+public function link(Post $post): array
+{
+    Gate::authorize('view', $post);
+
+    return ['url' => route('users.posts.show', [$post->user_id, $post])];
+}
+```
+
+## What Changes
+
+| Laravel PHP | Laravel for Go |
+|---|---|
+| `routes/web.php`, `routes/api.php` | `func Web(route *routing.Router, cfg *config.Config)` and `API` in `routes/`; the `/api` prefix is added for you |
+| Controller class with methods | a package under `handlers/` with `func(r *web.Request) *web.Response` functions |
+| `Route::get/post/put/patch/delete` | `route.Get/Post/Put/Patch/Delete` |
+| `->name('posts.show')` | `.Name("posts.show")` |
+| `Route::resource('photos', ...)`, `->only([...])` | `route.Resource("photos", routing.Resource{Index: ..., Show: ...})`, set only the fields you need |
+| `Route::resource('users.posts', ...)` | `route.Prefix("/users/{user}").Name("users.").Resource("posts", ...)` |
+| `Route::prefix/middleware/name/group` | `route.Prefix/Middleware/Name/Group` |
+| `->where('id', '[0-9]+')` | `.Where("id", routing.Number)` |
+| `{path}` with `->where('path', '.*')` | `{path...}` |
+| Implicit binding `Post $post` | `model.FromRoute[models.Post](r, "post")` (404 when missing) |
+| `->scoped()`, `scopeBindings()` | `model.Related[models.Post](&user, "posts").FromRoute(r, "post")` |
+| `route('users.posts.show', [$post->user_id, $post])` | `urls.Route(r, "users.posts.show", "user", post.UserID, "post", &post)`, which returns `(string, error)` |
+| `redirect()->route('posts.show', $post)` | `web.RedirectRoute("posts.show", "post", &post)` |
+| `$request->route('post')` | `r.PathValue("post")` |
+| `php artisan route:list` | `laravel route:list` |
+
+- **Nothing is injected**: a handler gets only the request. Each record comes from a call such as `model.FromRoute`, and a handler that never calls it never sees a 404 for a missing ID
+- **No equivalent of `->scoped()`**: a nested route does not tie the child to the parent. The docs say "In a nested route such as `/users/{user}/posts/{post}`, find the post through its user, so one user's post never shows under another user's URL." `model.Related` does that, and returns a 404 for a post of another user
+- **Route parameters are names and values**: `urls.Route` and `web.RedirectRoute` take `params ...any`, so PHP's positional list compiles. It fails only when the request runs: an odd number of values gives an error that says "give the parameters as names and values in pairs, or as one urls.Params", and an even number whose first value is not a string gives an error that the parameter name isn't a string
+- **Visibility is still yours**: scoping the post to the user in the URL does not hide a draft, since anyone can type the author's ID. Public reads check a guest-capable ability such as `policies.ViewPost` from `auth-policies`
+- **Route order does not matter**: "When several routes match a path, Laravel chooses the most specific route, not the first one you registered." Drop the PHP habit of registering `/users/create` before `/users/{user}`. Two routes that are equally specific stop the app from starting
+- **Route cache**: no route cache command is documented. Routes are Go code registered when the app starts
+- **Tested on go.laravel.com v0.1.0**: with Bob's published post, Alice's URL through `model.FromRoute` alone answered `200` with Bob's `user_id`; through `model.Related` it answered `404`, and Bob's URL answered `200`. Bob's draft answered `404` to a guest and to Alice and `200` to Bob. The Incorrect link answered `500` with `urls: route "users.posts.show": the parameter name 2 isn't a string`; the Correct link returned `http://example.com/r1/good/users/2/posts/1`, and a request to that path answered `200` with the post
+
+## Incorrect
+
+The nested record is found by ID alone, and the link passes PHP's positional parameters:
+
+```go
+package posts
+
+import (
+	"go.laravel.com/auth"
+	"go.laravel.com/model"
+	"go.laravel.com/urls"
+	"go.laravel.com/web"
+
+	"app/models"
+	"app/policies"
+)
+
+// Show answers GET /users/{user}/posts/{post}.
+// PHP: Route::resource('users.posts', UserPostController::class)->scoped();
+func Show(r *web.Request) *web.Response {
+	if _, err := model.FromRoute[models.User](r, "user"); err != nil {
+		return web.Fail(err)
+	}
+
+	post, err := model.FromRoute[models.Post](r, "post")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := auth.Authorize(r, policies.ViewPost(&post)); err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(post)
+}
+
+// Link answers GET /posts/{post}/link.
+// PHP: return ['url' => route('users.posts.show', [$post->user_id, $post])];
+func Link(r *web.Request) *web.Response {
+	post, err := model.FromRoute[models.Post](r, "post")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := auth.Authorize(r, policies.ViewPost(&post)); err != nil {
+		return web.Fail(err)
+	}
+
+	link, err := urls.Route(r, "users.posts.show", post.UserID, &post)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]string{"url": link})
+}
+```
+
+## Correct
+
+```go
+package posts
+
+import (
+	"go.laravel.com/auth"
+	"go.laravel.com/model"
+	"go.laravel.com/urls"
+	"go.laravel.com/web"
+
+	"app/models"
+	"app/policies"
+)
+
+// Show answers GET /users/{user}/posts/{post}.
+func Show(r *web.Request) *web.Response {
+	user, err := model.FromRoute[models.User](r, "user")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	post, err := model.Related[models.Post](&user, "posts").FromRoute(r, "post")
+	if err != nil {
+		return web.Fail(err) // 404 when the post isn't this user's
+	}
+
+	if err := auth.Authorize(r, policies.ViewPost(&post)); err != nil {
+		return web.Fail(err) // 404 for someone else's draft
+	}
+
+	return web.JSON(post)
+}
+
+// Link answers GET /posts/{post}/link with the post's URL under its author.
+func Link(r *web.Request) *web.Response {
+	post, err := model.FromRoute[models.Post](r, "post")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := auth.Authorize(r, policies.ViewPost(&post)); err != nil {
+		return web.Fail(err)
+	}
+
+	link, err := urls.Route(r, "users.posts.show", "user", post.UserID, "post", &post)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]string{"url": link})
+}
+```
+
+In `routes/web.go`, register the nested resource with `route.Prefix("/users/{user}").Name("users.").Resource("posts", routing.Resource{Show: posts.Show})`, which names it `users.posts.show`; the `Show` handler above does the scoping. `policies.ViewPost` is in `auth-policies`.
+
+Reference: `<docs>/routing.md` (Models in route parameters, Named routes, Resource routes, Nested resources, Listing your routes) · `<docs>/models.md` (Nested models) · Internal: `auth-policies`, `http-responses-errors`

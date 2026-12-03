@@ -12,13 +12,13 @@ Skills follow the [Agent Skills](https://agentskills.io/) specification. Discove
 |---|---|
 | **Laravel & PHP** | [laravel-best-practices](#laravel-best-practices) · [php-best-practices](#php-best-practices) · [laravel-inertia-react](#laravel-inertia-react) · [laravel-owasp-security](#laravel-owasp-security) · [laravel-database-optimization](#laravel-database-optimization) · [laravel-testing](#laravel-testing) · [laravel-queues](#laravel-queues) · [laravel-ai-sdk](#laravel-ai-sdk) · [laravel-mcp](#laravel-mcp) |
 | **Laravel for Rust** | [laravel-rust-best-practices](#laravel-rust-best-practices) · [laravel-rust-testing](#laravel-rust-testing) · [laravel-php-to-rust](#laravel-php-to-rust) · [laravel-rust-audit](#laravel-rust-audit) · [rust-for-laravel-developers](#rust-for-laravel-developers) |
-| **Laravel for Go** | [laravel-go-best-practices](#laravel-go-best-practices) · [laravel-go-testing](#laravel-go-testing) |
+| **Laravel for Go** | [laravel-go-best-practices](#laravel-go-best-practices) · [laravel-go-testing](#laravel-go-testing) · [laravel-php-to-go](#laravel-php-to-go) |
 | **React & Frontend** | [typescript-react-patterns](#typescript-react-patterns) · [react-vite-best-practices](#react-vite-best-practices) · [state-management](#state-management) · [tailwind-best-practices](#tailwind-best-practices) · [web-design-guidelines](#web-design-guidelines) |
 | **Testing** | [testing-best-practices](#testing-best-practices) · [e2e-playwright-testing](#e2e-playwright-testing) · [test-slop](#test-slop) |
 | **Code Quality** | [code-slop](#code-slop) · [technical-debt](#technical-debt) · [clean-code-principles](#clean-code-principles) |
 | **API, SEO & Workflow** | [api-design-patterns](#api-design-patterns) · [seo-best-practices](#seo-best-practices) · [git-workflow](#git-workflow) · [project-docs](#project-docs) · [prd-writing](#prd-writing) |
 
-32 skills. Install all with `npx skills add AsyrafHussin/agent-skills`, or pick one with `--skill <name>`.
+33 skills. Install all with `npx skills add AsyrafHussin/agent-skills`, or pick one with `--skill <name>`.
 
 ## Installation
 
@@ -76,7 +76,7 @@ npx skills update            # Update all skills to latest
 
 ### Using with Laravel Boost
 
-[Laravel Boost](https://laravel.com/docs/boost) ships two skills with the same names as skills in this repo: `laravel-best-practices` and `testing-best-practices`. Both tools write the skill to the same folder (for Claude Code, `.claude/skills/<name>/`), so the last one to install or update wins. The other 28 skills here do not clash.
+[Laravel Boost](https://laravel.com/docs/boost) ships two skills with the same names as skills in this repo: `laravel-best-practices` and `testing-best-practices`. Both tools write the skill to the same folder (for Claude Code, `.claude/skills/<name>/`), so the last one to install or update wins. The other 31 skills here do not clash.
 
 Pick one of these (each was tested with Laravel 13 and Boost 2.10):
 
@@ -320,6 +320,18 @@ Testing Laravel for Go apps with `go test` and `laraveltest` (`go.laravel.com` 0
 
 ```bash
 npx skills add AsyrafHussin/agent-skills --skill laravel-go-testing
+```
+
+---
+
+#### [laravel-php-to-go](skills/laravel-php-to-go)
+
+Port a Laravel PHP (Laravel 13) application, or Laravel PHP habits, to Laravel for Go (`go.laravel.com` 0.1.x). Contains 32 rules across 9 categories covering the porting method, data, HTTP, auth, application services, background work, tests, deployment and views. Each rule maps the PHP concepts to their Go equivalents, lists the PHP features with no equivalent and what replaces them, and shows the PHP habit that compiles in Go but behaves differently, such as a listener left out of `listeners.All` never running, `model.Save` overwriting another request's change, morph types stored as `App\Models\Post` becoming invisible, a form's `Authorize` running before the body is bound, a Sanctum token rejected by the docs' guard, or `ActingAs` written as a statement. Every Go example compiles against `go.laravel.com` v0.1.0 as a file of a test app, and the main differences were tested there.
+
+**Example:** `Port this Laravel controller and its form request to Laravel for Go`
+
+```bash
+npx skills add AsyrafHussin/agent-skills --skill laravel-php-to-go
 ```
 
 ---

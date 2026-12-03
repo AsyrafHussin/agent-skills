@@ -1,0 +1,81 @@
+{
+  "version": "1.0.0",
+  "organization": "AsyrafHussin",
+  "date": "December 2026",
+  "laravelGoVersion": "0.1.x (tested 0.1.0)",
+  "laravelPhpVersion": "13.x",
+  "goVersion": "1.27+",
+  "rulesTotal": 32,
+  "abstract": "Port a Laravel PHP (Laravel 13) application, or Laravel PHP habits, to Laravel for Go (the go.laravel.com module, 0.1.x). Contains 32 rules across 9 categories: porting method, data, HTTP, authentication and authorization, application services, background work, tests, deployment and views. Each rule maps the PHP concepts to their Go equivalents, lists the PHP features with no equivalent and what replaces them, and shows the PHP habit that compiles in Go but behaves differently: an unlisted listener never runs; an accessor never reaches the JSON; false on a defaulted column stores the default; model.Save writes every column; First returns an error where PHP gave null; an unloaded relation panics; rows stored as App\\Models\\Post are invisible; model.Delete hard-deletes; a model event listener cannot stop a write; r inside db.Transaction runs outside it; a renamed migration runs again; seeders fire model events; nested records are not scoped; Authorize runs before binding; r.FormValue misses JSON; an unreturned web.Abort or auth.Authorize does nothing; session numbers read back as float64; commands have no user; Sanctum tokens need their own guard; a model.Update password change logs out every device; a nil pointer renders <nil> in a template; inertia.Lazy is sent on the first visit; os.Getenv ignores test overrides; the cache drops hidden fields; time.Now ignores the test clock; unexported job fields arrive empty; listeners wait for the commit; the schedule runs in UTC; queued mail is rendered when queued; ActingAs as a statement does nothing; queue:work --tries does not exist. Every Go example compiles against go.laravel.com v0.1.0 as a file of a test app, and the main differences were tested there.",
+  "references": [
+    "https://laravel.com/go",
+    "https://laravel.com/go/docs",
+    "https://github.com/laravel/go",
+    "https://github.com/laravel/go-framework",
+    "https://laravel.com/docs/13.x"
+  ],
+  "categories": [
+    {
+      "name": "Porting Method",
+      "prefix": "port",
+      "impact": "CRITICAL",
+      "description": "Porting feature by feature against the bundled docs, registries instead of discovery, and the PHP packages and commands with no equivalent"
+    },
+    {
+      "name": "Data",
+      "prefix": "data",
+      "impact": "CRITICAL",
+      "description": "Models, mass assignment and defaults, writes, queries and pagination, relationships, morph types, soft deletes and scopes, observers, transactions, migrations, factories and seeders"
+    },
+    {
+      "name": "HTTP",
+      "prefix": "http",
+      "impact": "HIGH",
+      "description": "Routes and handlers, form requests, typed input, responses and errors, middleware and sessions"
+    },
+    {
+      "name": "Authentication and Authorization",
+      "prefix": "auth",
+      "impact": "HIGH",
+      "description": "Logins and guards, Sanctum tokens, policies, password hashes, resets and verification"
+    },
+    {
+      "name": "Application Services",
+      "prefix": "app",
+      "impact": "HIGH",
+      "description": "Config, env and services; cache, storage, the HTTP client and processes; commands, logging and time"
+    },
+    {
+      "name": "Background Work",
+      "prefix": "async",
+      "impact": "HIGH",
+      "description": "Jobs and queues, events, listeners and the schedule, mail, notifications and broadcasting"
+    },
+    {
+      "name": "Tests",
+      "prefix": "test",
+      "impact": "HIGH",
+      "description": "Pest and PHPUnit tests ported to go test and laraveltest"
+    },
+    {
+      "name": "Deployment",
+      "prefix": "deploy",
+      "impact": "HIGH",
+      "description": "One binary with its runtime files, workers and scheduler"
+    },
+    {
+      "name": "Views",
+      "prefix": "view",
+      "impact": "MEDIUM",
+      "description": "Blade to Go templates, and Inertia props whose helpers changed meaning"
+    }
+  ],
+  "keyFeatures": [
+    "A PHP to Go mapping table in every rule",
+    "The PHP features with no equivalent, and what replaces them",
+    "PHP habits that compile in Go but behave differently, each with the version to write",
+    "Every Go example is a file of a test app that compiles against go.laravel.com v0.1.0, and the tests there assert the behaviour each rule describes",
+    "Claims that rest on the docs only are marked"
+  ],
+  "lastUpdated": "2026-12-03"
+}
