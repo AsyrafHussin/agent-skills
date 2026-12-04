@@ -46,6 +46,7 @@ public function update(UpdatePostRequest $request): Post
 | Type-hinting the request (validates on injection) | `form, err := r.Validate[StorePost]()`, then `return web.Fail(err)` |
 | `rules(): array` | `func (f *StorePost) Rules() validation.Rules` with `validation.For(f, rule.Field(&f.Title, ...))` |
 | `rules()` that reads the user or the route | `func (f *StorePost) Rules(r *web.Request) (validation.Rules, error)` |
+| a rule that needs a record the handler loaded | rules passed inline: `r.ValidateInto(&form, rule.Field(&form.Name, ...))` (new in v0.2.0) |
 | `authorize(): bool` | `func (StorePost) Authorize(r *web.Request) error`, returning `auth.Authorize(r, ...)`, `auth.Authenticated(r)` or `auth.Allow(bool)` |
 | `$request->validated()` | the returned struct; copy each field into the model yourself |
 | `prepareForValidation()` lowercasing | a `transform:"lowercase"` tag |
@@ -57,7 +58,7 @@ public function update(UpdatePostRequest $request): Post
 - **Validation is a call**: nothing runs because of a type in a handler's signature. A handler that never calls `r.Validate` validates nothing, and `r.Bind` decodes the body without rules and without `Authorize`
 - **`Authorize` runs first**: "`Validate` calls `Authorize` first, before it binds the input, and calls `Rules` once the input is bound." In PHP, `authorize()` can read `$this->input(...)`; in Go every field is still its zero value inside `Authorize`. Take the record from the route with `model.FromRoute`, or authorize in the handler after `r.Validate`
 - **The struct is the allow-list**: every `json`-tagged field is filled from the body, whether it has a rule or not. Leave out the fields a client must not set, and copy the allowed ones into the model by name
-- **Tested on go.laravel.com v0.1.0**: the post's owner sent the post's ID as `post_id` with a new title to the Incorrect handler and got `404` with the message "db: no row in posts matched the query"; the title stayed "Original". With the Correct form the owner got `200` and the new title, and another user got `403`
+- **Tested on go.laravel.com v0.2.0**: the post's owner sent the post's ID as `post_id` with a new title to the Incorrect handler and got `404` with the message "db: no row in posts matched the query"; the title stayed "Original". With the Correct form the owner got `200` and the new title, and another user got `403`. A handler that loaded a post and passed `rule.Field(&form.Title, rule.Required, rule.Max(255), rule.NotIn(post.Title))` to `r.ValidateInto` answered `422` on `title` for the post's own title and `200` for a new one
 
 ## Incorrect
 
@@ -191,19 +192,21 @@ The policy, in `policies/post.go`:
 package policies
 
 import (
+	"context"
+
 	"go.laravel.com/auth"
 
 	"app/models"
 )
 
 func UpdatePost(post *models.Post) auth.Ability[models.User] {
-	return func(user *models.User) error {
+	return func(_ context.Context, user *models.User) error {
 		return auth.Allow(user.ID == post.UserID)
 	}
 }
 
 func DeletePost(post *models.Post) auth.Ability[models.User] {
-	return func(user *models.User) error {
+	return func(_ context.Context, user *models.User) error {
 		return auth.Allow(user.ID == post.UserID)
 	}
 }
@@ -211,7 +214,7 @@ func DeletePost(post *models.Post) auth.Ability[models.User] {
 // ViewPost lets anyone see a published post and only its author see a draft.
 // Everyone else gets a 404, as if the draft did not exist.
 func ViewPost(post *models.Post) auth.GuestAbility[models.User] {
-	return func(user *models.User) error {
+	return func(_ context.Context, user *models.User) error {
 		if post.Published || user != nil && user.ID == post.UserID {
 			return nil
 		}
@@ -221,4 +224,4 @@ func ViewPost(post *models.Post) auth.GuestAbility[models.User] {
 }
 ```
 
-Reference: `<docs>/validation.md` (Handling the request, Authorization and rules from the request, Authorizing the request, Authorizing with a policy, Adding rules from the request, Transforming input fields) · `<docs>/authorization.md` (Authorizing a form) · Internal: `http-input`, `auth-policies`, `data-fillable-and-defaults`
+Reference: `<docs>/validation.md` (Handling the request, Authorization and rules from the request, Authorizing the request, Authorizing with a policy, Adding rules from the request, Adding rules in the handler, Transforming input fields) · `<docs>/authorization.md` (Authorizing a form) · Internal: `http-input`, `auth-policies`, `data-fillable-and-defaults`

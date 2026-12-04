@@ -16,7 +16,7 @@ tags: laravel-rust, rust, models, fill-structs, mass-assignment, increments, eve
 - **Bulk writes skip model events**: "bulk query updates never instantiate models, they do not run hooks or dispatch events". Query `update!`, `update`, `delete`, `insert` and `upsert` skip hooks, listeners and search syncing. Save models one at a time when listeners or search depend on the change
 - **`tags().delete()` deletes tags**: "calling `post.tags().delete()` on a `#[belongs_to_many]` relationship deletes the `Tag` rows themselves; to only unlink tags ... call `detach`"
 - **Required columns are a compile error**: leaving one out of `create!` fails with "can't create a `Post` without `user` (or `user_id`)"
-- **Tested on laravel-rust 0.1.4**: `post.tags().delete()` removed the `Tag` row itself; `post.tags().sync(..)` with an empty list left the tag and removed only the link
+- **Tested on laravel-rust 0.2.0**: `post.tags().delete()` removed the `Tag` row itself; `post.tags().sync(..)` with an empty list left the tag and removed only the link
 
 ## Incorrect
 

@@ -15,7 +15,7 @@ tags: laravel-go, testing, fakes, queuetest, mailtest, setup-order
 - **Installed late, it records nothing**: the request ran with no fake, so on the test's `sync` queue the job really ran, and the fake installed afterwards passes `AssertNotPushed` and `AssertNothingPushed`
 - **One fake of each kind per application**: "An application holds one fake of each kind, so a second call to the same package's `New` for one client fails the test. Keep the fake that the first call returned". A helper that installs a fake, called by a test that installs it again, stops the test
 - **Create rows before the fake when the assertions count dispatches**: "Create the rows your test needs before you install the fake ... so the fake records only what the request dispatched" (for model events, which factories dispatch too)
-- **Tested on go.laravel.com v0.1.0**: with the declined-order branch dispatching `jobs.NotifyWarehouse`, the Incorrect test passed (the job ran on the sync queue before the fake existed); the Correct test failed with "expected no jobs.NotifyWarehouse to be dispatched, but 1 were"; a second `queuetest.New` for the same client failed the test with "the application under test has this kind of fake already"
+- **Tested on go.laravel.com v0.2.0**: with the declined-order branch dispatching `jobs.NotifyWarehouse`, the Incorrect test passed (the job ran on the sync queue before the fake existed); the Correct test failed with "expected no jobs.NotifyWarehouse to be dispatched, but 1 were"; a second `queuetest.New` for the same client failed the test with "the application under test has this kind of fake already"
 
 ## Incorrect
 

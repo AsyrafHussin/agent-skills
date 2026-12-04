@@ -12,10 +12,10 @@ tags: laravel-rust, rust, authorization, policies, scope-bindings, idor
 ## Why It Matters
 
 - **Login is not permission**: every input struct a handler validates (with `Valid<T>` or `request.validate()`) must say who may submit it, or the handler does not compile (a struct nested inside it does not need its own declaration). `#[validate(authenticated)]` satisfies that check, but it "lets any logged-in user submit it". For a record, authorize with a policy: `#[validate(authorize(PostPolicy::update, route("post")))]` on the input, or `user.authorize(PostPolicy::delete, &post).await?` in the handler
-- **Nested routes bind the child on its own**: "When the child parameter binds by primary key (as in `/users/{user}/posts/{post}`), Laravel binds it independently by default." Add `scope_bindings()` so the post must belong to the user (a child bound by a custom key such as `{post:slug}` is scoped automatically). Scoping checks the URL, not the caller: still authorize the caller against the parent or the post
+- **Nested routes bind the child on its own**: "When the child parameter binds by primary key (`/users/{user}/posts/{post}`), Laravel binds it independently by default." Add `scope_bindings()` so the post must belong to the user (a child bound by a custom key such as `{post:slug}` is scoped automatically). Scoping checks the URL, not the caller: still authorize the caller against the parent or the post
 - **Hide other tenants' records**: return `Access::deny_as_not_found()` from the policy to answer `404` instead of `403`
 - **A hidden button is not protection**: "the handler for the action must still call `authorize`"
-- **Tested on laravel-rust 0.1.4**: with `#[validate(authenticated)]` on the update input, another user's request changed the post's title; with the policy it got `403` and the row was unchanged. A nested route without `scope_bindings` returned another user's post with `200`, and `404` with it; with the caller check, a user requesting another owner's matching URL got `404` and the owner `200`
+- **Tested on laravel-rust 0.2.0**: with `#[validate(authenticated)]` on the update input, another user's request changed the post's title; with the policy it got `403` and the row was unchanged. A nested route without `scope_bindings` returned another user's post with `200`, and `404` with it; with the caller check, a user requesting another owner's matching URL got `404` and the owner `200`
 
 ## Incorrect
 

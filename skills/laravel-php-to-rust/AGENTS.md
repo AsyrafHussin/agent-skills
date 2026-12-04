@@ -1,7 +1,7 @@
 # Laravel PHP to Laravel for Rust - Complete Guide
 
-**Version:** 1.0.4
-**Laravel for Rust:** 0.1.x (tested 0.1.4)
+**Version:** 1.1.0
+**Laravel for Rust:** 0.2.x (tested 0.2.0)
 **Laravel PHP:** 13.x
 **Rust:** 1.99+
 **Organization:** AsyrafHussin
@@ -9,9 +9,9 @@
 
 ## Overview
 
-Port a Laravel PHP application, or the habits of a Laravel PHP developer, to Laravel for Rust (the `laravel-rust` crate). Contains 28 rules across 9 categories. Every Rust example compiles against `laravel-rust` 0.1.4, and each "Tested" note records what a test or command run on that version showed.
+Port a Laravel PHP application, or the habits of a Laravel PHP developer, to Laravel for Rust (the `laravel-rust` crate). Contains 28 rules across 9 categories. Every Rust example compiles against `laravel-rust` 0.2.0, and each "Tested" note records what a test or command run on that version showed.
 
-Laravel for Rust is in beta, and its bundled docs never mention PHP, so there is no official porting guide. Check every API against the docs bundled with the installed version (`.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh`). For auditing a Laravel for Rust app, use `laravel-rust-audit`.
+Laravel for Rust is in beta, and its bundled docs never mention PHP, so there is no official porting guide. Check every API against the docs bundled with the installed version (`.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh`); to move an app to a newer release, use the `upgrading-laravel-rust` skill that new apps ship. For auditing a Laravel for Rust app, use `laravel-rust-audit`.
 
 ## Categories
 
@@ -44,13 +44,13 @@ This guide is organized into 9 categories:
 
 ## Why It Matters
 
-- **Same names, different framework**: Laravel for Rust keeps Laravel's ideas (routes, models, policies, queues, Inertia), but not its PHP APIs. New apps tell agents: "Never guess Laravel for Rust APIs from Laravel PHP or other Rust frameworks". The bundled docs never mention PHP, so there is no official porting guide: this skill fills that gap, and every Rust API in it was compiled against `laravel-rust` 0.1.4
+- **Same names, different framework**: Laravel for Rust keeps Laravel's ideas (routes, models, policies, queues, Inertia), but not its PHP APIs. A new app's `AGENTS.md` tells agents never to guess Laravel for Rust APIs from Laravel PHP or other Rust frameworks. The bundled docs never mention PHP, so there is no official porting guide: this skill fills that gap, and every Rust API in it was compiled against `laravel-rust` 0.2.0
 - **The compiler catches names, not behaviour**: A port can compile and still differ: a `PATCH` that clears columns, a job dropped on rollback, a scheduler that runs in UTC. The rules in this skill list those differences
 - **Beta**: Laravel for Rust is pre-1.0. Check every API against the docs bundled with the version you install
 
 ## Steps
 
-1. **Start from a new Laravel for Rust app**, not from an empty crate: `laravel new example-app --rust`. The `laravel` command must be the one from `https://laravel.com/install.sh` (installed in `~/.laravel/bin`): Herd and the Composer `laravel/installer` also provide a `laravel` command, which does not offer `--rust`. Check with `which -a laravel` and put `~/.laravel/bin` first in `PATH`. It comes with `AGENTS.md`, the seven skills in `.agents/skills/`, Inertia, React, TypeScript and Tailwind. The React pages of an Inertia app usually move over with few changes; the PHP side is rewritten.
+1. **Start from a new Laravel for Rust app**, not from an empty crate: `laravel new example-app --rust`. The `laravel` command must be the one from `https://laravel.com/install.sh` (installed in `~/.laravel/bin`): Herd and the Composer `laravel/installer` also provide a `laravel` command, which does not offer `--rust`. Check with `which -a laravel` and put `~/.laravel/bin` first in `PATH`. It comes with `AGENTS.md`, the eight skills in `.agents/skills/` (one of them, `upgrading-laravel-rust`, walks an agent through moving the app to a new `laravel-rust` release), Inertia, React, TypeScript and Tailwind. The React pages of an Inertia app usually move over with few changes; the PHP side is rewritten.
 2. **Read the docs for the installed version.** Run `.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh` (after a first `cargo build`, so the crate is fetched) and keep `<docs>/documentation.md` open. Before writing each piece, read the guide for it.
 3. **Inventory the PHP app.** List routes (`php artisan route:list --json`), models and relationships, form requests, policies, jobs, listeners, scheduled tasks, mail, notifications, commands, config files and packages (`composer.json`). Mark each with the rule in this skill that covers it, and with `port-missing-features` when Laravel for Rust has no equivalent.
 4. **Port in layers**: migrations and models first, then policies, then routes with their handlers and input structs, then jobs, events and the schedule, then mail and notifications.
@@ -109,7 +109,7 @@ Reference: `<docs>/installation.md` · `<docs>/development.md` (Developing with 
 - **Risk**: An agent asked to port a feature that has no equivalent tends to invent one: a `SoftDeletes` trait, a `Gate::define`, a `route('posts.index')`. It does not compile, or worse, a look-alike is written that behaves differently
 - **What to do**: Decide each gap up front, from this table, and say in the port's notes what replaced it
 
-## The Gaps (laravel-rust 0.1.4)
+## The Gaps (laravel-rust 0.2.0)
 
 | Laravel PHP | In Laravel for Rust | Replace with | Rule |
 |---|---|---|---|
@@ -135,7 +135,7 @@ Reference: `<docs>/installation.md` · `<docs>/development.md` (Developing with 
 | `database` and `broadcast` notification channels | None | Email, SMS (Telnyx), Slack, or a custom channel | `async-mail-notifications-broadcasting` |
 | SMTP mailer | Not bundled | `resend`, `ses`, `failover`, `log`, or a custom transport | `async-mail-notifications-broadcasting` |
 | `make:controller`, `make:model` ... | Only `make:migration` and `make:user` | Write the file by hand, following sibling files | `app-console-logging-time` |
-| Translations (`__()`, `trans()`, `lang/`) | None in the 0.1.4 docs | Plain strings, or your own lookup; decide before porting a multilingual app | `port-plan` |
+| Translations (`__()`, `trans()`, `lang/`) | None in the 0.2.0 docs | Plain strings, or your own lookup; decide before porting a multilingual app | `port-plan` |
 | An app timezone (`config/app.php`) | None | Everything is UTC; convert with `in_tz` when displaying | `app-console-logging-time` |
 | `optimize`, `config:cache`, `storage:link` | Not needed | A release binary; the `public` disk is served at `/storage` | `deploy-release-binary` |
 | Package discovery, `vendor:publish` | None | Register providers with `with_providers`; override config in code | `deploy-release-binary` |
@@ -172,7 +172,7 @@ impl AdminPolicy {
 ## Why
 
 - **Decide once**: Each gap gets one replacement for the whole port, instead of a different workaround in every file
-- **No invented APIs**: Everything in the right-hand column is documented for 0.1.4
+- **No invented APIs**: Everything in the right-hand column is documented for 0.2.0
 
 Reference: `<docs>/documentation.md` and the guide named in each row · Internal: every rule in this skill
 
@@ -236,7 +236,7 @@ pub struct Article {
 }
 ```
 
-`summary` is nullable in the database and `excerpt` is not a column at all. Tested on laravel-rust 0.1.4, one mistake per struct: with `summary: String`, loading a row whose summary is `NULL` failed with "unexpected null; try decoding as an `Option`"; with an `excerpt` field and `summary` fixed, loading any row failed with "no column found for name: excerpt".
+`summary` is nullable in the database and `excerpt` is not a column at all. Tested on laravel-rust 0.2.0, one mistake per struct: with `summary: String`, loading a row whose summary is `NULL` failed with an error containing ``unexpected null; try decoding as an `Option` ``; with an `excerpt` field and `summary` fixed, loading any row failed with `no column found for name: excerpt`.
 
 ## Correct
 
@@ -339,7 +339,7 @@ pub async fn update(mut post: Post, Valid(input): Valid<PatchPost>) -> laravel::
 }
 ```
 
-Tested on laravel-rust 0.1.4: a `PATCH` with an empty JSON body set `summary` to `NULL`. The version below kept `"keep me"`.
+Tested on laravel-rust 0.2.0: a `PATCH` with an empty JSON body set `summary` to `NULL`. The version below kept `"keep me"`.
 
 ## Correct
 
@@ -398,7 +398,7 @@ $titles = Post::published()->pluck('title');
 | `where('votes', '>', 100)` | `.filter(Post::votes.gt(100))` (typed column methods: `eq ne lt le gt ge is_in between is_null like starts_with contains`) |
 | `orWhere(..)` | `\|` inside one `filter`; `&` for and; `!` for not |
 | `whereNull('x')` | `Post::x.is_null()`, only on `Option` columns |
-| `where('title', 'like', "%$term%")` | `Post::title.contains(term)`, which treats `%` and `_` in `term` as plain text (PHP's pattern made them wildcards); `like(..)` is a raw pattern and becomes `ilike` on PostgreSQL |
+| `where('title', 'like', "%$term%")` | `Post::title.contains(term)`, which treats `%` and `_` in `term` as plain text (PHP's pattern made them wildcards); `like(..)` is a raw pattern and becomes `ilike` on PostgreSQL. Tested on PostgreSQL 18: `like("%RUST%")` matched `Rust Tips`, `contains("100%")` matched `100% rust` but not `100x rust`, and `contains` was case-insensitive too |
 | `latest()` | `.latest(Post::created_at)`: the column is required |
 | `find`, `findOrFail`, `first` | `Post::find(id)`, `Post::find_or_fail(id)`, `.first()` |
 | `pluck('title')`, `count()`, `exists()`, `sum('votes')` | `.pluck(Post::title)`, `.count()`, `.exists()`, `.sum(Post::votes)` |
@@ -435,7 +435,7 @@ pub struct SearchTerm {
 }
 ```
 
-This finds posts that are published **and** match, not published **or** matching. It also sends every column, where PHP selected two. Tested on laravel-rust 0.1.4: with one published post and one unpublished post titled "rust tips", both the user's, `?q=rust` returned 0 posts here and 2 with the version below; another user's published post was in neither.
+This finds posts that are published **and** match, not published **or** matching. It also sends every column, where PHP selected two. Tested on laravel-rust 0.2.0: with one published post and one unpublished post titled "rust tips", both the user's, `?q=rust` returned 0 posts here and 2 with the version below; another user's published post was in neither.
 
 ## Correct
 
@@ -512,7 +512,7 @@ foreach ($user->roles as $role) {
 - **Eager loading**: `.with(Post::user)`, `.with((Post::user, Post::comments))`, nested with `User::posts.with(..)`, constrained with `User::posts.query(|q| ..)`
 - **Counts**: `.with_count(Post::comments)` is read as `post.comments.count()`, not `comments_count` (the JSON key is still `comments_count`)
 - **Pivot data is `.join`, not `->pivot`**, through a `#[join_row]` struct
-- **`post.tags().delete()` deletes the `Tag` rows themselves** (tested on 0.1.4: the tag was gone for every post); to unlink, call `detach`
+- **`post.tags().delete()` deletes the `Tag` rows themselves** (tested on 0.2.0: the tag was gone for every post); to unlink, call `detach`
 - **Polymorphic type columns hold snake_case names** (`post`), not class names (`App\Models\Post`); keep old values with `#[model(morph = "..")]`
 
 ## Incorrect
@@ -530,7 +530,7 @@ pub async fn show(Params(id): Params<i64>) -> laravel::Result<String> {
 }
 ```
 
-Tested on laravel-rust 0.1.4: the request returned `500`.
+Tested on laravel-rust 0.2.0: the request returned `500`.
 
 ## Correct
 
@@ -563,7 +563,7 @@ pub async fn untag(Authenticated(user): Authenticated<User>, post: Post, Params(
 }
 ```
 
-A model bound from the route has no relationships loaded either; take it as `mut post: Post` and call `post.load(Post::user).await?`. Tested on laravel-rust 0.1.4: `untag` left the tag row in place; a guest was redirected to the login page and another user got `403`, both with the link kept.
+A model bound from the route has no relationships loaded either; take it as `mut post: Post` and call `post.load(Post::user).await?`. Tested on laravel-rust 0.2.0: `untag` left the tag row in place; a guest was redirected to the login page and another user got `403`, both with the link kept.
 
 ## Why
 
@@ -604,7 +604,7 @@ return new class extends Migration {
 
 - **Forward-only**: "there is no `down` function or rollback command". A migration that already ran in a shared environment is never edited or renamed; write a new one. Locally, `laravel migrate:fresh` rebuilds from scratch
 - **A function, not a class**: `pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()>`, run inside a transaction. Take `&AnyConnection` instead for statements that cannot run in one (a concurrent PostgreSQL index)
-- **Compiled into the binary**: `laravel::db::migrations!("database/migrations")` embeds the folder at compile time. "Subdirectories are not scanned", and the app's `build.rs` must keep `cargo::rerun-if-changed=database/migrations` so new files are picked up
+- **Compiled into the binary**: `laravel::db::migrations!(fn migrations = "database/migrations");` in `src/app.rs` embeds the folder at compile time and defines a `migrations()` function, passed to `.with_migrations(migrations())`. (Before 0.2 it was an expression, `with_migrations(laravel::db::migrations!("database/migrations"))`; the app's `upgrading-laravel-rust` skill walks through that change.) "Subdirectories are not scanned", and the app's `build.rs` must keep `cargo::rerun-if-changed=database/migrations` so new files are picked up
 - **Commands**: `laravel make:migration create_posts_table`, `laravel migrate`, `migrate:status`, `migrate:fresh --seed`
 - **The schema builder is close to PHP's**, with Rust names: `foreign_id(..).constrained().cascade_on_delete()`, `soft_deletes()`, `timestamps()`, `enumeration`, `date_time`. On MySQL and MariaDB, DDL is not transactional: keep one table change per migration
 - **`migrate:fresh` drops every table**, including ones Laravel did not create
@@ -629,6 +629,8 @@ pub async fn down(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
     tx.schema().drop_if_exists("posts").await
 }
 ```
+
+Tested on laravel-rust 0.2.0: once the test database was migrated, the table from a migration in `database/migrations/posts/` did not exist, and the one from a migration directly in `database/migrations` did.
 
 ## Correct
 
@@ -779,7 +781,7 @@ Post::all();               // hides trashed and unpublished posts
 - **No soft deletes**: there is a `soft_deletes()` schema column, but no model trait, no `withTrashed`, and `post.delete()` removes the row. Port it as a `deleted_at` field, a scope function, and an `update!` that sets the timestamp
 - **No global scopes**: every query that PHP filtered automatically must call the scope explicitly. Filtered relationships (`#[has_many(filter = ..)]`) can carry a condition on a relationship
 - **No observer classes**: use listeners on model events: `#[listener] async fn ..(event: Event<Created<Post>>)`, with `Created`, `Updated` and `Deleted` from `laravel::model`. They wait for the transaction to commit. For changes before a write, use hooks (`#[model(hooks)]`)
-- **A soft delete is an update**: the `update!` below fires `Updated<Post>`, not `Deleted<Post>`, so a PHP observer's `deleted` (or `trashed`) method becomes an `Updated<Post>` listener that checks `event.changes.has(Post::deleted_at) && event.model.deleted_at.is_some()`. `has` alone also matches a restore, which clears `deleted_at`. `Deleted<Post>` fires only when the row is really removed (tested on 0.1.4: the soft delete below reached only the `Updated<Post>` listener; a hard delete reached the `Deleted<Post>` one; restoring the post did not pass the check above). Keep this check in an inline listener, not `#[listener(queued)]`: a queued listener reloads `event.model` when the worker runs, so a restore or a second soft delete in between flips the check. When the work is slow, make the inline listener do the check and dispatch a job for the rest
+- **A soft delete is an update**: the `update!` below fires `Updated<Post>`, not `Deleted<Post>`, so a PHP observer's `deleted` (or `trashed`) method becomes an `Updated<Post>` listener that checks `event.changes.has(Post::deleted_at) && event.model.deleted_at.is_some()`. `has` alone also matches a restore, which clears `deleted_at`. `Deleted<Post>` fires only when the row is really removed (tested on 0.2.0: the soft delete below reached only the `Updated<Post>` listener; a hard delete reached the `Deleted<Post>` one; restoring the post did not pass the check above). Keep this check in an inline listener, not `#[listener(queued)]`: a queued listener reloads `event.model` when the worker runs, so a restore or a second soft delete in between flips the check. When the work is slow, make the inline listener do the check and dispatch a job for the rest
 - **Bulk writes fire no events**: query-level updates and deletes skip hooks and listeners
 
 ## Incorrect
@@ -804,7 +806,7 @@ pub async fn index() -> laravel::Result<Json<Vec<Post>>> {
 }
 ```
 
-Tested on laravel-rust 0.1.4: the row was deleted, and the list returned the trashed post.
+Tested on laravel-rust 0.2.0: the row was deleted, and the list returned the trashed post.
 
 ## Correct
 
@@ -845,7 +847,7 @@ pub async fn post_created(event: Event<Created<Post>>) -> laravel::Result<()> {
 }
 ```
 
-Route model binding does not apply the scope either: a handler that takes `post: Post` loads a trashed post (tested: `200`). That is why `destroy` above takes the ID and loads the post through `visible()`; do the same in every handler that PHP's global scopes protected. Tested on laravel-rust 0.1.4: deleting an already trashed post and deleting an unpublished post both return `404`, and the unpublished post is left unchanged.
+Route model binding does not apply the scope either: a handler that takes `post: Post` loads a trashed post (tested: `200`). That is why `destroy` above takes the ID and loads the post through `visible()`; do the same in every handler that PHP's global scopes protected. Tested on laravel-rust 0.2.0: deleting an already trashed post and deleting an unpublished post both return `404`, and the unpublished post is left unchanged.
 
 ## Why
 
@@ -888,8 +890,8 @@ return redirect()->route('posts.show', $post);
 - **Route files are functions**: `pub fn routes(route: &mut Router)` in `src/routes/web.rs` and `src/routes/api.rs`, registered in `src/app.rs`. The `api` file gets the `/api` prefix, no session and no CSRF
 - **No controller classes**: A controller becomes a module of async functions in `src/http/handlers/`, declared with `pub mod posts;`. `__invoke` controllers are just one function
 - **No route names**: "You link to a route by its handler". Use `route!(posts::show, &post)?` and `redirect!(posts::show, &post)`, which the compiler checks
-- **`resource!` replaces both `Route::resource` and `apiResource`**: "A module without `create` or `edit`, such as an API module, gets only the other routes". A folder path is read as a parent resource: `resource!(admin::users)` routes `/admin/{admin}/users`
-- **Matching is by specificity, not order**: "A fixed segment such as `create` beats a parameter ... even if you registered `/users/{user}` first"
+- **`resource!` replaces both `Route::resource` and `apiResource`**: "A module without `create` or `edit` (for example, an API module) gets only the other routes". A folder path is read as a parent resource: `resource!(admin::users)` routes `/admin/{admin}/users`
+- **Matching is by specificity, not order**: "A fixed segment (`create`) beats a parameter (`{user}`) ... even if you registered `/users/{user}` first"
 - **Redirect and view routes need no handler**: `Route::redirect('settings', '/settings/profile')` is `route.redirect("/settings", "/settings/profile")`; also `permanent_redirect`, `view` and `inertia`
 - **Route model binding works by parameter name**: `{post}` binds `post: Post`; `{post:slug}` binds by `slug`
 
@@ -1003,9 +1005,9 @@ class UpdatePostRequest extends FormRequest
 | `Rule::unique('users')->ignore($user->id)` | `unique(User::email, ignore = user)` (the signed-in user), or `ignore = route("team")` |
 | `current_password` | `current_password` on a `laravel::hash::Password` field |
 | `regex:/^[a-z]+$/` | `regex(r"\A[a-z]+\z")`: no delimiters, matches anywhere unless anchored |
-| `mimes:csv` | `extensions("csv")`: "`mimes(\"csv\")` rejects every CSV file". `extensions` checks only the file name, while PHP's `mimes:csv` also inspects the contents; parse and reject bad rows in the handler |
+| `mimes:csv` | `extensions("csv")`: "`mimes("csv")` rejects every CSV file". `extensions` checks only the file name, while PHP's `mimes:csv` also inspects the contents; parse and reject bad rows in the handler |
 
-- **`unique` follows the column's collation**: "A MySQL column with a case-insensitive collation finds `Taylor@example.com` when the row has `taylor@example.com`, while PostgreSQL and SQLite compare text exactly." A PHP app on MySQL that relied on that needs `#[transform(lowercase)]` on email fields
+- **`unique` follows the column's collation**: "A MySQL column with a case-insensitive collation finds `Taylor@example.com` when the row has `taylor@example.com`, while PostgreSQL and SQLite compare text exactly." A PHP app on MySQL that relied on that needs `#[transform(lowercase)]` on email fields. Tested on laravel-rust 0.2.0 on PostgreSQL 18: with a row holding `taylor@example.com`, `unique(User::email)` accepted `Taylor@example.com` (`200`) and rejected `taylor@example.com` (`422`)
 - **`prepareForValidation`**: none. Use `#[transform(lowercase)]` on a field, or middleware with `request.transform_input`
 - **`messages()`**: chain `.message("..")` on a rule, or set `label = ".."`
 
@@ -1099,7 +1101,7 @@ pub async fn index(Query(filters): Query<PostFilters>) -> String {
 }
 ```
 
-Tested on laravel-rust 0.1.4: `GET /posts` with no query string returned `400 Bad Request`.
+Tested on laravel-rust 0.2.0: `GET /posts` with no query string returned `400 Bad Request`.
 
 ## Correct
 
@@ -1204,7 +1206,7 @@ pub async fn show(Params(id): Params<i64>) -> laravel::Result<Json<User>> {
 }
 ```
 
-Tested on laravel-rust 0.1.4: the banned user's page returned `200`; with the version below it returned `404`.
+Tested on laravel-rust 0.2.0: the banned user's page returned `200`; with the version below it returned `404`.
 
 ## Correct
 
@@ -1271,7 +1273,7 @@ $middleware->alias(['signed-in' => EnsureUserIsSignedIn::class]);
 - **No aliases**: refer to middleware by name or type: `.middleware(only_signed_in)`. Groups are `MiddlewareGroup::new().with(a).with(b)`
 - **Global middleware is different**: "`without_middleware` can't exclude a global middleware", and global middleware "can't see the session or the logged-in user". Add middleware that needs them to the `web` group or the route
 - **Form input is not loaded yet**: middleware "won't see the fields of a form or JSON body at first"; call `load_input` first
-- **Sessions only on web routes**: "Taking `Session` on a route that doesn't run `StartSession`, such as an `api` route, fails the request with a server error". The default `SESSION_DRIVER` is `cookie`, limited to 4 KB
+- **Sessions only on web routes**: "Taking `Session` on a route that doesn't run `StartSession`, like an `api` route, fails the request with a server error". The default `SESSION_DRIVER` is `cookie`, limited to 4 KB
 - **Cookies outside the web group are not encrypted**
 
 ## Incorrect
@@ -1290,7 +1292,7 @@ pub async fn only_signed_in(request: Request, next: Next) -> laravel::Result<Res
 }
 ```
 
-Registered with `middleware.append(only_signed_in)` in `src/app.rs`, this runs before the session starts, so every request looks like a guest. Tested on laravel-rust 0.1.4 with a real session login: a global middleware saw no user, and the same middleware in the `web` group saw the user. A test using `acting_as` hides this, because `acting_as` puts the user on the request directly, without the session.
+Registered with `middleware.append(only_signed_in)` in `src/app.rs`, this runs before the session starts, so every request looks like a guest. Tested on laravel-rust 0.2.0 with a real session login: a global middleware saw no user, and the same middleware in the `web` group saw the user. A test using `acting_as` hides this, because `acting_as` puts the user on the request directly, without the session.
 
 ## Correct
 
@@ -1342,7 +1344,7 @@ public function store(LoginRequest $request)
 
 ## What Changes
 
-- **No facade**: take `Auth<User>` as a handler argument. `Authenticated<User>` for routes that require a user, and `Auth<User>` (then `auth.user().await?`) when guests are allowed. `Option<Authenticated<User>>` is not a handler argument in 0.1.4: it fails to compile with "this function can't handle requests"
+- **No facade**: take `Auth<User>` as a handler argument. `Authenticated<User>` for routes that require a user, and `Auth<User>` (then `auth.user().await?`) when guests are allowed. `Option<Authenticated<User>>` is not a handler argument in 0.2.0: it fails to compile with "this function can't handle requests"
 - **A failed `attempt` is an error, not `false`**: "When the email or password is wrong, `attempt` returns a validation error. The browser goes back to the form with 'These credentials do not match our records.' on the `email` field, and a JSON client gets a `422`." On success it "regenerates the session ID", so no manual `regenerate()`
 - **One session guard**: "An application registers a single session guard for one user type." An admin guard becomes a role on `User`, checked in policies (`auth-policies`). Token APIs use a request guard (`auth-api-tokens`)
 - **Pages are marked, not named**: guest redirects and links in reset and verification emails find their routes through `#[laravel::auth::page(login)]`, `(home)`, `(reset_password)`, `(verification_notice)`, `(verify_email)`
@@ -1380,7 +1382,7 @@ pub async fn login(auth: Auth<User>, form: Valid<Login>) -> laravel::Result<Redi
 }
 ```
 
-`is_err()` throws away the validation error, so the user lands back on the form with no message about the wrong password. Tested on laravel-rust 0.1.4: a wrong password redirected back with no errors; the version below redirected back with an error on `email`, and a JSON request got `422`.
+`is_err()` throws away the validation error, so the user lands back on the form with no message about the wrong password. Tested on laravel-rust 0.2.0: a wrong password redirected back with no errors; the version below redirected back with an error on `email`, and a JSON request got `422`.
 
 ## Correct
 
@@ -1429,7 +1431,7 @@ pub async fn login(auth: Auth<User>, form: ValidRequest<Login>) -> laravel::Resu
 }
 ```
 
-The fallback is a handler that has a route (here `dashboard::show` for `/dashboard`). A handler with no route makes the redirect fail with a `500` whenever the session holds no intended URL, which is the usual case for a login started from the login page. The rate limit is cleared after `attempt` has already logged the user in, so a cache error there is logged rather than returned: returning it would send an error response along with a logged-in session cookie. Tested on laravel-rust 0.1.4: with an unrouted fallback handler, login returned `500`; with the routed one, it redirected to `/dashboard`. The sixth wrong password in a minute got `429`.
+The fallback is a handler that has a route (here `dashboard::show` for `/dashboard`). A handler with no route makes the redirect fail with a `500` whenever the session holds no intended URL, which is the usual case for a login started from the login page. The rate limit is cleared after `attempt` has already logged the user in, so a cache error there is logged rather than returned: returning it would send an error response along with a logged-in session cookie. Tested on laravel-rust 0.2.0: with an unrouted fallback handler, login returned `500`; with the routed one, it redirected to `/dashboard`. The sixth wrong password in a minute got `429`.
 
 ## Why
 
@@ -1640,7 +1642,7 @@ Route::middleware(['auth', 'verified'])->group(/* ... */);
 - **Recipients**: mail to a user needs `impl From<&User> for Address` in `src/models/user.rs`
 - **Hashing is automatic on write**: `create!` and `update!` hash the plain text you pass to a `PasswordHash` field (`Password`, `&str`, `String`). PHP's `Hash::make` returns a string, so a port that passes `hash::make(..)` on as a string hashes it twice. Passing the `PasswordHash` itself is not rehashed, but it is redundant. Declare form fields as `laravel::hash::Password`. `hash::make` and `hash::check` are async
 - **Verification needs the derive**: `#[derive(Authenticatable, MustVerifyEmail)]`. "If `User` doesn't derive `MustVerifyEmail`, `RequireVerifiedEmail` allows every logged-in user through." With the derive, the app also needs handlers marked `#[laravel::auth::page(verification_notice)]` and `(verify_email)`, or it refuses to start
-- **Changing the email**: clear `email_verified_at` in the same update and send a new link. As in PHP, `verify` checks the link against the user it loaded, then writes `email_verified_at` by ID alone (read in the 0.1.4 source, not reproduced), so an email change that commits between those two steps leaves the new address marked verified, and clearing it after `verify` returns is too late. Where that matters, lock the user's row in both handlers. Open each transaction on the connection the `User` model uses (for a model with its own `connection`, `db::connection("..")?.transaction(..)`: only queries on the transaction's connection join it). To change the email, inside that transaction (`db::transaction` when `User` uses the default connection) load the user again with `User::query().lock_for_update().find_or_fail(user.id)` and `update!` that copy: it holds any verification made since the request loaded the user, so one update writes the new email and `NULL` together. To verify, mark the `verify_email` handler yourself instead of calling `verify`: check the link with `request.validate_signature(&[])` (a `403` when it fails) and its `{id}` against the logged-in user, then in the same kind of transaction load `let mut row = User::query().lock_for_update().find_or_fail(user.id).await?` and compare `{hash}` with the hex SHA-1 of `row.email` in Rust (`cargo add sha1 hex`), which is byte-exact whatever the column's collation. Answer `403` when they differ; otherwise, if the row is unverified, `update!(row { email_verified_at: laravel::now() })`. Model updates keep the `updating` hook and `Updated<User>` event that `verify` runs. SQLite has no row locks; the docs suggest retrying contested transactions with `db::transaction_with_attempts`. Tested on laravel-rust 0.1.4 on SQLite, one request after another (the waiting on the lock is from the docs, not tested): updating the request's copy of a user verified after it was loaded kept the verification, and the locked reload followed by one update cleared it; after an email change, the old address's link got `403` and the user stayed unverified, as did a link for the same address in another case; the current link verified the user and dispatched `Updated<User>`
+- **Changing the email**: clear `email_verified_at` in the same update and send a new link. As in PHP, `verify` checks the link against the user it loaded, then writes `email_verified_at` by ID alone (read in the 0.2.0 source, not reproduced), so an email change that commits between those two steps leaves the new address marked verified, and clearing it after `verify` returns is too late. Where that matters, lock the user's row in both handlers. Open each transaction on the connection the `User` model uses (for a model with its own `connection`, `db::connection("..")?.transaction(..)`: only queries on the transaction's connection join it). To change the email, inside that transaction (`db::transaction` when `User` uses the default connection) load the user again with `User::query().lock_for_update().find_or_fail(user.id)` and `update!` that copy: it holds any verification made since the request loaded the user, so one update writes the new email and `NULL` together. To verify, mark the `verify_email` handler yourself instead of calling `verify`: check the link with `request.validate_signature(&[])` (a `403` when it fails) and its `{id}` against the logged-in user, then in the same kind of transaction load `let mut row = User::query().lock_for_update().find_or_fail(user.id).await?` and compare `{hash}` with the hex SHA-1 of `row.email` in Rust (`cargo add sha1 hex`), which is byte-exact whatever the column's collation. Answer `403` when they differ; otherwise, if the row is unverified, `update!(row { email_verified_at: laravel::now() })`. Model updates keep the `updating` hook and `Updated<User>` event that `verify` runs. SQLite has no row locks; the docs suggest retrying contested transactions with `db::transaction_with_attempts`. Tested on laravel-rust 0.2.0 on SQLite, one request after another: updating the request's copy of a user verified after it was loaded kept the verification, and the locked reload followed by one update cleared it; after an email change, the old address's link got `403` and the user stayed unverified, as did a link for the same address in another case; the current link verified the user and dispatched `Updated<User>`. On PostgreSQL 18, with both transactions run at once, each locked reload waited until the other transaction committed (about 450 ms of a 600 ms hold) and then saw its write: a verification read the new address, and an email change saw the verification and its one update left the new address unverified
 - **`$user instanceof MustVerifyEmail`** has no runtime check: the derive decides it at compile time, so a prop like `mustVerifyEmail` becomes a constant
 
 ## Incorrect
@@ -1674,7 +1676,7 @@ pub async fn register(Valid(form): Valid<Register>) -> laravel::Result<Redirect>
 }
 ```
 
-Tested on laravel-rust 0.1.4: logging in with the registered password failed after this handler, and succeeded after the version below. Passing `hashed` (the `PasswordHash`) instead of `hashed.as_str()` kept the hash as it is: the stored hash matched the plain password, and login signed in as that user.
+Tested on laravel-rust 0.2.0: logging in with the registered password failed after this handler, and succeeded after the version below. Passing `hashed` (the `PasswordHash`) instead of `hashed.as_str()` kept the hash as it is: the stored hash matched the plain password, and login signed in as that user.
 
 ## Correct
 
@@ -1806,7 +1808,7 @@ $response = Http::withToken($token)->retry(3, 100)->post($url, $payload)->throw(
 - **The default cache store is `memory`**: it is per process, so two servers or a web process and a worker do not share it. Rate limits, locks, reset tokens and `queue:restart` all depend on the cache; set `CACHE_STORE=database` or `redis` in production
 - **Locks are not released on drop**: "Dropping a lock or panicking does not release it"; call `release`, or use `get(..)` which releases for you
 - **Storage**: `storage::put`, `storage::get`, `storage::disk("s3")?`, `.url(..)`, `temporary_url(..)`. The `public` disk is served at `/storage`; there is no `storage:link`. `get` rejects files over 8 MiB; paths with `..` or a leading `/` are rejected
-- **HTTP client**: `client::get(url)`, `client::post(url).json(..)`, `.token(..)`, `.retry(3, 100.milliseconds())`. "HTTP error statuses such as `404` or `500` still return `Ok(response)`." PHP's `->throw()` is `.ensure_successful()`
+- **HTTP client**: `client::get(url)`, `client::post(url).json(..)`, `.token(..)`, `.retry(3, 100.milliseconds())`. "HTTP error statuses like `404` or `500` still return `Ok(response)`." PHP's `->throw()` is `.ensure_successful()`
 - **Processes**: `process::run([..])`; "a non-zero exit code returns `Ok`", and the default timeout is 60 seconds
 
 ## Incorrect
@@ -1822,7 +1824,7 @@ pub async fn sync_order() -> laravel::Result<&'static str> {
 }
 ```
 
-Tested on laravel-rust 0.1.4: with the API faked to answer `500`, this handler returned `200 synced`; the version below returned `500`.
+Tested on laravel-rust 0.2.0: with the API faked to answer `500`, this handler returned `200 synced`; the version below returned `500`.
 
 ## Correct
 
@@ -1885,7 +1887,7 @@ pub async fn today() -> String {
 }
 ```
 
-Tested on laravel-rust 0.1.4: this returned the text `Y-m-d`; the version below returned `2026-12-02`.
+Tested on laravel-rust 0.2.0: this returned the text `Y-m-d`; the version below returned a `YYYY-MM-DD` date.
 
 ## Correct
 
@@ -1905,7 +1907,7 @@ pub async fn today() -> laravel::Result<String> {
 - **Correct dates**: `%Y-%m-%d` is the strftime form of PHP's `Y-m-d`; without the `%`, the letters are printed as they are
 - **UTC everywhere else**: storing and calculating in UTC, and converting only for display, matches what the scheduler and tests use
 
-Reference: `<docs>/console.md` · `<docs>/logging.md` · `<docs>/time.md` · Internal: `async-events-and-scheduling`, `background-declare-modules` in `laravel-rust-audit`
+Reference: `<docs>/console.md` · `<docs>/logging.md` · `<docs>/time.md` · Internal: `async-events-and-scheduling`, `laravel-rust-audit` (rule background-declare-modules)
 
 ---
 
@@ -2053,7 +2055,7 @@ fn schedule(schedule: &mut Schedule) {
 }
 ```
 
-Tested on laravel-rust 0.1.4: `schedule:list` showed this task as `0 8 * * *` in the "Schedule" column, with the next run at `08:00:00` under "Next run (UTC)".
+Tested on laravel-rust 0.2.0: `schedule:list` showed this task as `0 8 * * *` in the `Schedule` column, with the next run at `08:00:00` under `Next run (UTC)`; the version below showed `0 0 * * *`.
 
 ## Correct
 
@@ -2200,7 +2202,7 @@ it('queues the receipt', function () {
 - **Fakes swallow each other, as in PHP**: "Because `event::fake()` prevents listeners from running at all, nothing reaches the queue"
 - **`acting_as` skips the session**: it puts the user on the request directly, so a global middleware that cannot see the session-based user in production still sees the user in the test. Log in through a real request when the test is about middleware
 - **Jobs run inline**: tests send every job to the default connection (`sync`) unless faked
-- **IDs keep counting** between tests on PostgreSQL; never hardcode them
+- **IDs keep counting** between tests on PostgreSQL; never hardcode them. Tested on PostgreSQL 18: two tests on the same database copy got IDs 1 and 2
 
 ## Incorrect
 
@@ -2222,7 +2224,7 @@ async fn placing_an_order_queues_the_receipt(_app: Application) -> laravel::Resu
 }
 ```
 
-Tested on laravel-rust 0.1.4: the receipt job ran for real (its cache entry exists), and the compiler only warned "unused `QueueFake` that must be used". There is no handle left to call `assert_pushed` on.
+Tested on laravel-rust 0.2.0: the receipt job ran for real (its cache entry exists), and the compiler only warned ``unused `QueueFake` that must be used``, with a note to bind the queue fake to a name. There is no handle left to call `assert_pushed` on.
 
 ## Correct
 
@@ -2374,7 +2376,7 @@ Most Inertia apps only have the root view `resources/views/app.html` and mail vi
 </form>
 ```
 
-Tested on laravel-rust 0.1.4: the page contained the text `@csrf` and no `_token` input; the version below rendered `<input type="hidden" name="_token" ..>`.
+Tested on laravel-rust 0.2.0: the page contained the text `@csrf` and no `_token` input; the version below rendered `<input type="hidden" name="_token" ..>`.
 
 ## Correct
 
@@ -2420,7 +2422,7 @@ return back()->with('toast', 'Saved!');
 ## What Changes
 
 - **Render**: `inertia::render("Users/Show", props! { user, posts => .. })` from `laravel::inertia`. React pages in `resources/js/pages/` usually move over unchanged
-- **`inertia::lazy` is not PHP's `Inertia::lazy`**: in Inertia Laravel 1.x and 2.x, `lazy` meant "only on a partial reload that asks for it"; 2.x deprecated it for `optional`, and 3.x (used by Laravel 13 starters) has only `optional`. Here `inertia::lazy` is "Evaluated only when the prop is included in the response", so it is sent on a full visit. Port both PHP `lazy` and `optional` to `inertia::optional(..)`
+- **`inertia::lazy` is not PHP's `Inertia::lazy`**: in Inertia Laravel 1.x and 2.x, a `lazy` prop was sent only on a partial reload that asked for it; 2.x deprecated it for `optional`, and 3.x (used by Laravel 13 starters) has only `optional`. Here `inertia::lazy` is "Evaluated only when the prop is included in the response", so it is sent on a full visit. Port both PHP `lazy` and `optional` to `inertia::optional(..)`
 - **Deferred props**: `inertia::defer(async move || ..)`. "Because prop callbacks run after your handler returns, they can't borrow local variables from the handler"
 - **Shared data**: `impl inertia::Middleware for HandleInertiaRequests { async fn share(&self, request: &Request) -> laravel::Result<Props> }`. A whole `User` model there sends every field not marked `#[serde(skip)]`, such as `email`, on every page; share the fields the pages use (see `laravel-rust-audit`, rule `data-serialize-models`). The same goes for page props
 - **Flash**: "An Inertia page can read a value from `Redirect::with` only if you pass it as a prop." Use `inertia::flash("toast", "Saved!")?`, read with `usePage().flash`
@@ -2446,7 +2448,7 @@ pub async fn show(user: User) -> Page {
 }
 ```
 
-Tested on laravel-rust 0.1.4: on a full visit the page props included `stats`; with the version below they did not.
+Tested on laravel-rust 0.2.0: on a full visit the page props included `stats`; with the version below they did not.
 
 ## Correct
 

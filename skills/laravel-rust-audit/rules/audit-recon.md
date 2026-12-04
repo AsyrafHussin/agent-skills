@@ -55,12 +55,13 @@ cargo clippy --all-targets -- -W clippy::unwrap_used -W clippy::expect_used -W c
 | `#[workflow]` | `background-workflow-replay` |
 | `std::fs::`, `std::thread::sleep`, `spawn_blocking` | `runtime-blocking-work` |
 
-## Do Not Report (the compiler rejects these in 0.1.4)
+## Do Not Report (the compiler or the framework stops these in 0.2.0)
 
 - A `#[laravel::input]` struct validated from a request with no `#[validate(anyone)]`, `#[validate(authenticated)]` or `authorize` hook: it fails to compile
 - `PasswordHash`, `RememberToken` or `Encrypted<T>` on a model without `#[serde(skip)]`: `#[model]` rejects it at compile time
 - A misspelled policy method or a policy called with the wrong model type in `user.authorize(..)`
 - Lazy-loaded relationships: Laravel for Rust never lazy-loads, so classic N+1 through property access cannot happen (a query inside a loop still can)
+- `trust_proxies(["*"])` behind a single load balancer that appends the client's address and is the only way in: since 0.2.0, `"*"` ignores the `X-Forwarded-For` entries a client writes itself. On 0.1.x it took the first address, which the client controls, so there it is a finding (`config-trusted-proxies`)
 
 ## Incorrect
 
@@ -78,7 +79,7 @@ cargo clippy --all-targets -- -W clippy::unwrap_used -W clippy::expect_used -W c
 
 ```markdown
 ### Scope
-- laravel-rust 0.1.4 (Cargo.lock), docs read from the bundled `docs/` for 0.1.4
+- laravel-rust 0.2.0 (Cargo.lock), docs read from the bundled `docs/` for 0.2.0
 - 23 routes from `route:list --json`; 3 nested routes read in `src/routes/web.rs`
 - `cargo clippy` with `unwrap_used` and `let_underscore_must_use`: 4 candidates
 

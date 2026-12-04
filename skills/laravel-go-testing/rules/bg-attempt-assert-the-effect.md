@@ -14,7 +14,7 @@ tags: laravel-go, testing, jobs, attempt, assertsucceeded
 - **`client.Attempt` runs one attempt**: "To test a job's `Handle` method directly, execute a single attempt with `client.Attempt` and assert on the outcome"
 - **The outcome is only how the attempt ended**: `AssertSucceeded` means the attempt (the job's middleware, which may skip `Handle`, and then `Handle`) returned `nil`. A job that finds nothing to do (a wrong status filter, a missing row it treats as "already done") and returns early passes it
 - **Check the side effects too**: the row the job should change, the mail or notification it should send (on a fake), the HTTP call it should make
-- **Tested on go.laravel.com v0.1.0**: with a shipping job that only looked for `paid` orders while orders start `pending`, the Incorrect test passed and the order stayed `pending`; the Correct test failed with "no row in orders has id=1 status=shipped"
+- **Tested on go.laravel.com v0.2.0**: with a shipping job that only looked for `paid` orders while orders start `pending`, the Incorrect test passed and the order stayed `pending`; the Correct test failed with "no row in orders has id=1 status=shipped"
 
 ## Incorrect
 

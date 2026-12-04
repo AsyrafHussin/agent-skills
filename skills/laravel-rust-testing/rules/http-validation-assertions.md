@@ -11,11 +11,11 @@ tags: laravel-rust, testing, validation, forms, json, assert-valid
 
 ## Why It Matters
 
-- **Two behaviours**: a web or Inertia form gets "a redirect back" with the errors and old input; "A request that expects JSON, or a route in the `api` group, gets a `422 Unprocessable Content`". Send `.form(..)` with `.from(page)` for the first, `.json(..)` for the second, and assert accordingly
-- **`from` sets where "back" is**: `assert_redirect_back_with_errors` needs it, and fails loudly without it. Old input is flashed, except password fields, which "are never flashed"
+- **Two behaviours**: a web or Inertia form gets a redirect back with the errors and old input; "A request that expects JSON, or a route in the `api` group, gets a `422 Unprocessable Content`". Send `.form(..)` with `.from(page)` for the first, `.json(..)` for the second, and assert accordingly
+- **`from` sets the page to go back to**: `assert_redirect_back_with_errors` needs it, and fails loudly without it. Old input is flashed, except password fields, which "are never flashed"
 - **`assert_valid` alone proves nothing**: it checks that there are no validation errors, and a `500`, or a `404` from a route that does not exist, has none. Pair it with the success status, or assert the change in the database
 - **Check that nothing was saved** after invalid input
-- **Tested on laravel-rust 0.1.4**: `assert_valid(&["title", "body"])` and `assert_valid(&[])` both passed on a `500` response
+- **Tested on laravel-rust 0.2.0**: `assert_valid(&["title", "body"])` and `assert_valid(&[])` both passed on a `500` response
 
 ## Incorrect
 

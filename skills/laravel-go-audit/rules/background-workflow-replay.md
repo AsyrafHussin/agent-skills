@@ -13,12 +13,12 @@ tags: laravel-go, audit, workflows, durable, replay, steps, idempotency
 
 - **Risk**: "The worker calls `Handle` from the top, returns the recorded result of every step that already ran, and runs the first step that hasn't". Only steps are recorded. A charge, an email or an HTTP call written straight in `Handle` runs again on every advance that reaches it. An effect before the first sleep runs at the start and again after every later sleep, wait and step retry; an effect after a sleep runs only on the advances that get past that sleep
 - **Laravel does not catch it**: `*workflow.Run` is a `context.Context`, so a query or a provider call with `run` compiles anywhere in `Handle`. The rules say "**Do all I/O inside steps.** A query or an HTTP call outside a step may return something different on the next advance", and "Laravel checks what it can", but a call outside a step is not one of the things it checks
-- **`defer` repeats too**: "Deferred functions in `Handle` still run, so don't defer work that should happen once, such as sending an email"
+- **`defer` repeats too**: "Deferred functions in `Handle` still run, so don't defer work that should happen once, like sending an email"
 - **How to find it**:
   - `grep -rln 'workflow\.Run' --include='*.go' .` lists the workflows; in each `Handle`, every line outside a `run.Do`/`run.Step`/`run.Go` function that passes `run` as a context (`(run,`), calls `mail.`, `httpclient.`, `queue.Dispatch`, `event.Dispatch`, `model.`, `db.` or a provider, or uses `defer`, `time.Now` or random values is a candidate
   - Count the repeats per effect: each `run.Sleep`, token wait or step retry placed after the effect is one more run of it; ones placed before it do not count
   - Prove it with `workflowtest`: start the run, `client.Travel` past the sleep, `Advance`, and assert the side effect happened once (a fake's count, a row count, a counter)
-- **Tested on go.laravel.com v0.1.0** (`workflowtest`, one 24-hour sleep): the Incorrect run completed, the order was `shipped`, and `payments.Charge` ran twice; Laravel did not fail the run for the query and the charge outside a step. The Correct run completed with one charge, made with the idempotency key `<run ID>:charge`. A worker crash between the charge and the saved result was not simulated; the key is what covers it
+- **Tested on go.laravel.com v0.2.0** (`workflowtest`, one 24-hour sleep): the Incorrect run completed, the order was `shipped`, and `payments.Charge` ran twice; Laravel did not fail the run for the query and the charge outside a step. The Correct run completed with one charge, made with the idempotency key `<run ID>:charge`. A worker crash between the charge and the saved result was not simulated; the key is what covers it
 
 ## Incorrect
 

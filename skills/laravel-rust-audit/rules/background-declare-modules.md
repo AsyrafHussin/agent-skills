@@ -57,7 +57,7 @@ pub async fn send_receipt(event: Event<OrderPlaced>) -> laravel::Result<()> {
 }
 ```
 
-Tested on laravel-rust 0.1.4: `cargo build` and `cargo clippy --all-targets` passed with no warnings. Dispatching `OrderPlaced` ran `record_order` and never ran `send_receipt`, and the command above listed `src/listeners/send_receipt.rs`.
+Tested on laravel-rust 0.2.0: `cargo build` and `cargo clippy --all-targets` passed with no warnings. Dispatching `OrderPlaced` ran `record_order` and never ran `send_receipt`, and the command above listed `src/listeners/send_receipt.rs`.
 
 ## Correct
 

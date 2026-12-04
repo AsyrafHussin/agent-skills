@@ -15,7 +15,7 @@ tags: laravel-go, inertia, props, json, serialization, data-exposure
 - **Props are public**: "Every prop is sent to the browser and visible to anyone inspecting the page. Send only what the page needs, and leave a struct's private fields out of its JSON with `json:"-"`"
 - **`json:"-"` is a blocklist**: a column added next month (an admin flag, a Stripe ID, a 2FA secret) is sent by every page that passes the model until someone remembers to tag it. A response struct is an allow-list: a new column is not sent until a page asks for it
 - **Relationships multiply it**: `"post": post` loaded `With("user")` sends the author's email and flags to every visitor of the post
-- **Tested on go.laravel.com v0.1.0**: a post page that passed the post loaded `With("user")` sent `post.user.email` and `post.user.is_admin` to a guest; with a response struct only the author's name was sent
+- **Tested on go.laravel.com v0.2.0**: a post page that passed the post loaded `With("user")` sent `post.user.email` and `post.user.is_admin` to a guest; with a response struct only the author's name was sent
 
 ## Incorrect
 

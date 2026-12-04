@@ -53,7 +53,7 @@ public function store(StoreProductRequest $request)
 - **`db:",default"` cannot tell false from missing**: with the tag, `model.Create` leaves a zero field out of the `INSERT`, so the database default is stored. "Because Go cannot distinguish an explicit zero value from an omitted field, use a pointer when you need to write a zero value to a defaulted column". A PHP `create(['active' => false])` ported to a plain `bool` with the tag stores `true`
 - **Without the tag, the zero value is written**: a `status` column with default `'draft'` gets `""`. Tag every column that has a default and that the code may leave unset
 - **No equivalent**: `$fillable`, `$guarded`, `MassAssignmentException`, `$attributes`, `fill()`, `forceFill()`, `unguard()`
-- **Tested on go.laravel.com v0.1.0**: posting `{"name":"Old lamp","active":false,"locked":true}` as an admin to the Incorrect handler stored `active: true, locked: true`. The Correct handler stored `active: false, locked: false`, stored `active: true` when the body left `active` out, and returned 403 for a user who is not an admin
+- **Tested on go.laravel.com v0.2.0**: posting `{"name":"Old lamp","active":false,"locked":true}` as an admin to the Incorrect handler stored `active: true, locked: true`. The Correct handler stored `active: false, locked: false`, stored `active: true` when the body left `active` out, and returned 403 for a user who is not an admin
 
 ## Incorrect
 
@@ -61,6 +61,7 @@ public function store(StoreProductRequest $request)
 package incorrect
 
 import (
+	"context"
 	"time"
 
 	"go.laravel.com/auth"
@@ -81,7 +82,7 @@ type Product struct {
 }
 
 // ManageProducts lets admins change the catalogue.
-func ManageProducts(user *models.User) error {
+func ManageProducts(_ context.Context, user *models.User) error {
 	return auth.Allow(user.IsAdmin)
 }
 
@@ -110,6 +111,7 @@ func Store(r *web.Request) *web.Response {
 package correct
 
 import (
+	"context"
 	"time"
 
 	"go.laravel.com/auth"
@@ -142,7 +144,7 @@ func (f *StoreProduct) Rules() validation.Rules {
 }
 
 // ManageProducts lets admins change the catalogue.
-func ManageProducts(user *models.User) error {
+func ManageProducts(_ context.Context, user *models.User) error {
 	return auth.Allow(user.IsAdmin)
 }
 

@@ -15,7 +15,7 @@ tags: laravel-go, testing, authorization, policies, guests, actingas
 - **The docs' method**: "To test a handler's authorization, send requests as different users with `ActingAs`, and check each response". Cover the guest too: on a web route, `auth.Authenticate` sends guests to the login page
 - **A denial is about the data, not the status**: a handler that writes and then authorizes answers `403` after changing the row. Check the row after each denied request
 - **Stop at the redirect**: the client follows redirects, so check the guest with `WithoutRedirects()` or `AssertRedirect("/login")` (`http-redirects-are-followed`)
-- **Tested on go.laravel.com v0.1.0**: on a route with no authentication and no policy, the Incorrect test passed and the Correct test failed with "want a redirect to /login" and "want status 403 Forbidden"; on a handler that wrote before authorizing, a test that only checked the `403` passed, and the row check failed
+- **Tested on go.laravel.com v0.2.0**: on a route with no authentication and no policy, the Incorrect test passed and the Correct test failed on the guest's redirect check for the route `login` and with "want status 403 Forbidden"; on a handler that wrote before authorizing, a test that only checked the `403` passed, and the row check failed
 
 ## Incorrect
 

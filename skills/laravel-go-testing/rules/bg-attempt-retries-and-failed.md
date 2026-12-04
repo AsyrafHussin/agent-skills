@@ -15,7 +15,7 @@ tags: laravel-go, testing, jobs, attempt, retries, number, failed
 - **So the last attempt is untested by default**: a job that releases itself until its final attempt and then gives up passes a test of attempt 1, even when the final-attempt branch is off by one and never runs
 - **`Number(n)` does not check `Tries`**: `Attempt` runs whatever attempt number you give, so assert the job's `Tries` too, or the "last attempt" in the test may be one the worker never reaches
 - **And `Failed` is untested**: "Once a job fails permanently, the worker records it in the failed jobs table, calls its `Failed` method". `AssertFailed` does not call it, so a broken cleanup in `Failed` passes. Call it yourself after the attempt when the hook needs only the job's fields and the context; a hook that reads `queue.AttemptOf(ctx)` needs the real worker (`laraveltest.Queue("database")` and `queue:work --stop-when-empty`)
-- **Tested on go.laravel.com v0.1.0**: with a `Tries: 3` job that kept releasing on attempt 3, a test of attempt 1 passed; the Correct test failed with "expected the job to have failed, but it released"; with a `Failed` hook that updated the wrong table, `AssertFailedWith` passed, and calling the hook and checking the order failed; the real worker did call `Failed`
+- **Tested on go.laravel.com v0.2.0**: with a `Tries: 3` job that kept releasing on attempt 3, a test of attempt 1 passed; the Correct test failed with "expected the job to have failed, but it released"; with a `Failed` hook that updated the wrong row, `AssertFailedWith` passed, and calling the hook and checking the order failed; the real worker did call `Failed`
 
 ## Incorrect
 

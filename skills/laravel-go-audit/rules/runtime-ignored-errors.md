@@ -20,7 +20,7 @@ tags: laravel-go, audit, errors, authorize, http-client, ensuresuccessful, go-ve
   - Errors checked and then ignored: read each `if err != nil { slog... }` or `r.Report(err)` that is followed by a success response for work the user asked for
   - HTTP calls: `grep -rn 'httpclient\.' --include='*.go' . | grep -v EnsureSuccessful`, then for each call check that the code reads `res.Status` or uses `EnsureSuccessful`
   - Prove each one: a request from a user the policy denies, a write the database or a hook refuses, an `httpclienttest` fake that answers `500`
-- **Tested on go.laravel.com v0.1.0** (`go vet` reported nothing for the Incorrect file): another user renamed the owner's post through the Incorrect `RenamePost` (`204`, title changed), a locked product's restock answered `204` while its stock stayed `3`, and with the warehouse answering `500` the order was marked `sent` with `204`. The Correct handlers answered `403` with the title unchanged, `409` "This product is locked.", and `500` with the order still `pending` and one reported error, a `*httpclient.StatusError` for the `500`
+- **Tested on go.laravel.com v0.2.0** (`go vet` reported nothing for the Incorrect file): another user renamed the owner's post through the Incorrect `RenamePost` (`204`, title changed), a locked product's restock answered `204` while its stock stayed `3`, and with the warehouse answering `500` the order was marked `sent` with `204`. The Correct handlers answered `403` with the title unchanged, `409` "This product is locked.", and `500` with the order still `pending` and a reported `*httpclient.StatusError` for the warehouse's `500`
 
 ## Incorrect
 
@@ -28,6 +28,8 @@ tags: laravel-go, audit, errors, authorize, http-client, ensuresuccessful, go-ve
 package admin
 
 import (
+	"context"
+
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
 	"go.laravel.com/httpclient"
@@ -37,7 +39,7 @@ import (
 	"app/models"
 )
 
-func staffOnly(user *models.User) error {
+func staffOnly(_ context.Context, user *models.User) error {
 	return auth.Allow(user.IsAdmin)
 }
 
@@ -101,6 +103,7 @@ func SendToWarehouse(r *web.Request) *web.Response {
 package admin
 
 import (
+	"context"
 	"errors"
 	"net/http"
 
@@ -113,7 +116,7 @@ import (
 	"app/models"
 )
 
-func staffOnly(user *models.User) error {
+func staffOnly(_ context.Context, user *models.User) error {
 	return auth.Allow(user.IsAdmin)
 }
 

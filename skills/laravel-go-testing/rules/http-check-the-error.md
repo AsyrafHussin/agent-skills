@@ -15,7 +15,7 @@ tags: laravel-go, testing, errors, assertreported, asserterror, status
 - **A status can come from somewhere else**: a `404` from a typo in the test's path comes from the fallback route, not from the handler hiding a draft. "A response rendered for an error keeps the error it came from, so you can check the error itself ... `AssertError` checks the response's error as `errors.Is` does". A record the handler did not find is a `*db.NotFoundError`, which matches `sql.ErrNoRows`
 - **Build paths from route names**: `client.Route` fails the test on an unknown route name, so the path cannot drift from the route
 - **Errors outside a request**: "When `laravel.Report` reports an error outside a request, such as from a job, no response holds that error. Call `AssertReported` on the client instead"
-- **Tested on go.laravel.com v0.1.0**: with the stock handler writing to a misspelled table and reporting the error, the Incorrect test passed; the Correct test failed with "the request reported *db.QueryError ... want none" and the row check; with a show page that served drafts to anyone, the Correct test's `AssertError(sql.ErrNoRows)` failed
+- **Tested on go.laravel.com v0.2.0**: with the stock handler writing to a misspelled table and reporting the error, the Incorrect test passed; the Correct test failed with "the request reported *db.QueryError ... want none" and the row check; with a show page that served drafts to anyone, the Correct test's `AssertError(sql.ErrNoRows)` failed
 
 ## Incorrect
 

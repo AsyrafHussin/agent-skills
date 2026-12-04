@@ -1,10 +1,10 @@
 # Laravel for Go Audit
 
-Security and correctness audit for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.1.x). 28 rules across 9 categories.
+Security and correctness audit for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.2.x). 28 rules across 9 categories.
 
-**Version:** 1.0.0 (December 2026)
+**Version:** 1.1.0 (December 2026)
 
-**Targets:** `go.laravel.com` 0.1.x on Go 1.27+; every Go example is a file of a test app that compiles against v0.1.0, and each rule records what its tests asserted and what rests on the docs or browser behaviour
+**Targets:** `go.laravel.com` 0.2.x on Go 1.27+; every Go example is a file of a test app that compiles against v0.2.0, and each rule records what its tests asserted and what rests on the docs or browser behaviour
 
 ## Overview
 
@@ -17,9 +17,9 @@ A four-step audit: confirm the version and read the bundled docs, map the routes
 - A user-supplied URL fetched by the HTTP client returns an internal server's response
 - `StoreAs` with the browser's file name overwrites another user's file; `web.Download` with `../` returns `.env`
 - An `inertia.Optional` admin prop is sent to any user who asks for it in a partial reload
-- `Proxies: "*"` lets any client choose `r.IP()`, so a per-IP login throttle never triggers
+- `Proxies: "*"` on a server that can be reached without the load balancer lets a client choose `r.IP()`, so a per-IP login throttle never triggers
 
-`audit-recon` also lists what not to report, because the compiler or the framework already rejects it (bound query values, quoted column names, `html/template` escaping, disk paths with `..`, stripped forwarded headers without trusted proxies, and more).
+`audit-recon` also lists what not to report, because the compiler or the framework already rejects it (bound query values, quoted column names, `html/template` escaping, disk paths with `..`, stripped forwarded headers without trusted proxies, guests on `channel.Private` channels, and more). Apps still on 0.1.x lack two v0.2.0 defaults (guests refused on `channel.Private` and `channel.Presence`, and `"*"` trusting only the calling proxy); the `upgrading-laravel-go` skill from the current `laravel/go` starter covers the upgrade.
 
 For writing the code use `laravel-go-best-practices`; for tests use `laravel-go-testing`; for Laravel on PHP use `laravel-owasp-security`.
 
@@ -33,7 +33,7 @@ For writing the code use `laravel-go-best-practices`; for tests use `laravel-go-
 | `access-authorize-records` | Access Control | An `auth.Authorize` result that is not returned, or `auth.Can` read only for its error, authorizes nothing |
 | `access-scope-nested-routes` | Access Control | A child found by its own ID ignores the authorized parent |
 | `access-signed-urls` | Access Control | A signed link whose route lacks `ValidateSignature`, or never expires |
-| `access-broadcast-channels` | Access Control | A channel callback that only checks someone is signed in |
+| `access-broadcast-channels` | Access Control | A channel callback that never compares the record with the user, or a `PrivateRequest` callback open to guests |
 | `access-mass-assignment` | Access Control | `r.Bind` or `r.Validate` into a model lets the client set any field, even `id` |
 | `input-raw-sql` | Input and Queries | `fmt.Sprintf` into `WhereRaw` and other raw SQL |
 | `input-sort-and-column-names` | Input and Queries | Column names from the request are quoted, but can still select private columns |
@@ -48,7 +48,7 @@ For writing the code use `laravel-go-best-practices`; for tests use `laravel-go-
 | `auth-api-tokens` | Authentication | Tokens stored in plain text work for anyone who reads the table |
 | `config-debug-and-secrets` | Configuration | Debug mode, internal messages in errors, `APP_KEY` sent or committed |
 | `config-csrf-exclusions` | Configuration | `Except` patterns that match routes a browser session can reach |
-| `config-trusted-proxies` | Configuration | `"*"` lets any client choose `r.IP()`, defeating throttles |
+| `config-trusted-proxies` | Configuration | `"*"` with the app reachable directly or behind a CDN, or a wide network, lets clients choose or share `r.IP()` |
 | `config-cors-and-headers` | Configuration | Credentials allowed for any origin; removed security headers |
 | `background-register-and-authorize` | Background Work | Listeners missing from the registry never run; jobs act on IDs nobody authorized |
 | `background-workflow-replay` | Background Work | Side effects outside steps repeat on every advance that reaches them |

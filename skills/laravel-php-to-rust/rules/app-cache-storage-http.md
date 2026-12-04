@@ -27,7 +27,7 @@ $response = Http::withToken($token)->retry(3, 100)->post($url, $payload)->throw(
 - **The default cache store is `memory`**: it is per process, so two servers or a web process and a worker do not share it. Rate limits, locks, reset tokens and `queue:restart` all depend on the cache; set `CACHE_STORE=database` or `redis` in production
 - **Locks are not released on drop**: "Dropping a lock or panicking does not release it"; call `release`, or use `get(..)` which releases for you
 - **Storage**: `storage::put`, `storage::get`, `storage::disk("s3")?`, `.url(..)`, `temporary_url(..)`. The `public` disk is served at `/storage`; there is no `storage:link`. `get` rejects files over 8 MiB; paths with `..` or a leading `/` are rejected
-- **HTTP client**: `client::get(url)`, `client::post(url).json(..)`, `.token(..)`, `.retry(3, 100.milliseconds())`. "HTTP error statuses such as `404` or `500` still return `Ok(response)`." PHP's `->throw()` is `.ensure_successful()`
+- **HTTP client**: `client::get(url)`, `client::post(url).json(..)`, `.token(..)`, `.retry(3, 100.milliseconds())`. "HTTP error statuses like `404` or `500` still return `Ok(response)`." PHP's `->throw()` is `.ensure_successful()`
 - **Processes**: `process::run([..])`; "a non-zero exit code returns `Ok`", and the default timeout is 60 seconds
 
 ## Incorrect
@@ -43,7 +43,7 @@ pub async fn sync_order() -> laravel::Result<&'static str> {
 }
 ```
 
-Tested on laravel-rust 0.1.4: with the API faked to answer `500`, this handler returned `200 synced`; the version below returned `500`.
+Tested on laravel-rust 0.2.0: with the API faked to answer `500`, this handler returned `200 synced`; the version below returned `500`.
 
 ## Correct
 

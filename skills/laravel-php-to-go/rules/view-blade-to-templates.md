@@ -50,10 +50,10 @@ public function show(Request $request, Post $post): View
 | `View::share` | `return next(view.Share(r, key, value))` in middleware (it returns a copy of the request), read with `{{shared "key"}}` |
 
 - **Views call only what they are given**: Blade compiles to PHP, so any PHP expression works in it. A Go view reads exported fields and calls the functions in its function map; add your own, such as policy functions, to `ViewFuncs`
-- **A missing field is a 500**: Blade renders a misspelled model attribute as empty, unless `Model::preventAccessingMissingAttributes()` is on. "A view fails to render when it reads a field that its data doesn't have, such as a misspelled `{{.Titel}}`." Pass a struct per page, so the compiler checks what handlers send; with a `map[string]any`, "a misspelled key then renders nothing rather than failing"
+- **A missing field is a 500**: Blade renders a misspelled model attribute as empty, unless `Model::preventAccessingMissingAttributes()` is on. "A view fails to render when it reads a field that its data doesn't have (like a misspelled `{{.Titel}}`)." Pass a struct per page, so the compiler checks what handlers send; with a `map[string]any`, "a misspelled key then renders nothing rather than failing"
 - **Null is not empty**: Blade prints nothing for `null`. In Go, "A nil pointer that you display on its own renders as `<nil>`, so give a nullable column a fallback with `default`"
 - **Escaping knows the context**: "A `javascript:` link that a user typed renders as `#ZgotmplZ`, which goes nowhere". Blade's `{{ }}` escapes HTML only; nothing to port, but do not rebuild Blade's behaviour with `template.HTML`
-- **Tested on go.laravel.com v0.1.0**: with `body` NULL, the Incorrect view rendered `<p class="body">&lt;nil&gt;</p>`, and `?website=javascript:alert(1)` rendered `href="#ZgotmplZ"`. `{{.Post.Titel}}` answered `500` with an error containing `executing "port.typo" at <.Post.Titel>: can't evaluate field Titel`. The Correct view rendered `<p class="body">No body yet.</p>`, and answered `404` for a draft to a guest and `200` to its author
+- **Tested on go.laravel.com v0.2.0**: with `body` NULL, the Incorrect view rendered `<p class="body">&lt;nil&gt;</p>`, and `?website=javascript:alert(1)` rendered `href="#ZgotmplZ"`. `{{.Post.Titel}}` answered `500` with an error containing `executing "port.typo" at <.Post.Titel>: can't evaluate field Titel`. The Correct view rendered `<p class="body">No body yet.</p>`, and answered `404` for a draft to a guest and `200` to its author
 
 ## Incorrect
 

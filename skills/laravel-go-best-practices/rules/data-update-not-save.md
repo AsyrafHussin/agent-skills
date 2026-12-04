@@ -12,10 +12,10 @@ tags: laravel-go, models, update, save, increment, lost-update
 ## Why It Matters
 
 - **`Save` writes every column**: "`model.Save` writes every column except `id` and `created_at`, refreshes `updated_at`, and reloads the stored row". A struct built from a form, or from part of a row, overwrites every field it does not hold with its zero value. `db:",default"` does not help here: the default is used only when the row is created
-- **A stale copy undoes other writes**: two requests load the same post, one adds votes, the other changes the title and calls `Save`, which writes the old vote count back. "To atomically adjust a numeric counter (such as a post's vote count) without lost updates under concurrency, use `model.Increment` or `model.Decrement`"
+- **A stale copy undoes other writes**: two requests load the same post, one adds votes, the other changes the title and calls `Save`, which writes the old vote count back. "To atomically adjust a numeric counter (like a post's vote count) without lost updates under concurrency, use `model.Increment` or `model.Decrement`"
 - **`Update` writes only what you name**: "`model.Update` writes only the columns you specify along with `updated_at`, then reloads the updated fields onto the struct"
 - **`Update` compares against the struct, not the row**: it "compares each value against the model's current field and skips the query, `Updating` hook, and `Updated` event when nothing changed". Writing a value from an old copy that already holds it does nothing and returns `nil`; reload the model first (or lock it, see `data-transactions-use-the-callback-ctx`) when it may have changed since it was read
-- **Tested on go.laravel.com v0.1.0**: `Save` on a struct holding only the ID, owner and new title set `body` to NULL, `votes` to 0 and `status` to `""`; `Save` on a copy loaded before another request's `Increment(.., 5)` put `votes` back to 0; `Update` with only `title` kept the other columns
+- **Tested on go.laravel.com v0.2.0**: `Save` on a struct holding only the ID, owner and new title set `body` to NULL, `votes` to 0 and `status` to `""`; `Save` on a copy loaded before another request's `Increment(.., 5)` put `votes` back to 0; `Update` with only `title` kept the other columns
 
 ## Incorrect
 

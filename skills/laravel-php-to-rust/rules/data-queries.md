@@ -27,7 +27,7 @@ $titles = Post::published()->pluck('title');
 | `where('votes', '>', 100)` | `.filter(Post::votes.gt(100))` (typed column methods: `eq ne lt le gt ge is_in between is_null like starts_with contains`) |
 | `orWhere(..)` | `\|` inside one `filter`; `&` for and; `!` for not |
 | `whereNull('x')` | `Post::x.is_null()`, only on `Option` columns |
-| `where('title', 'like', "%$term%")` | `Post::title.contains(term)`, which treats `%` and `_` in `term` as plain text (PHP's pattern made them wildcards); `like(..)` is a raw pattern and becomes `ilike` on PostgreSQL |
+| `where('title', 'like', "%$term%")` | `Post::title.contains(term)`, which treats `%` and `_` in `term` as plain text (PHP's pattern made them wildcards); `like(..)` is a raw pattern and becomes `ilike` on PostgreSQL. Tested on PostgreSQL 18: `like("%RUST%")` matched `Rust Tips`, `contains("100%")` matched `100% rust` but not `100x rust`, and `contains` was case-insensitive too |
 | `latest()` | `.latest(Post::created_at)`: the column is required |
 | `find`, `findOrFail`, `first` | `Post::find(id)`, `Post::find_or_fail(id)`, `.first()` |
 | `pluck('title')`, `count()`, `exists()`, `sum('votes')` | `.pluck(Post::title)`, `.count()`, `.exists()`, `.sum(Post::votes)` |
@@ -64,7 +64,7 @@ pub struct SearchTerm {
 }
 ```
 
-This finds posts that are published **and** match, not published **or** matching. It also sends every column, where PHP selected two. Tested on laravel-rust 0.1.4: with one published post and one unpublished post titled "rust tips", both the user's, `?q=rust` returned 0 posts here and 2 with the version below; another user's published post was in neither.
+This finds posts that are published **and** match, not published **or** matching. It also sends every column, where PHP selected two. Tested on laravel-rust 0.2.0: with one published post and one unpublished post titled "rust tips", both the user's, `?q=rust` returned 0 posts here and 2 with the version below; another user's published post was in neither.
 
 ## Correct
 

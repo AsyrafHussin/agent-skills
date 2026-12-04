@@ -11,14 +11,14 @@ tags: laravel-go, audit, authorization, policies, auth-can, idor
 
 ## Why It Matters
 
-- **Risk**: A route such as `/orders/{order}` finds the order by the ID in the URL. Unless something checks that the order is the user's, any signed-in user who changes the number reads or changes someone else's order. In Go the check can also be present and do nothing: "`auth.Can` returns a `bool` so you can branch on it yourself, and returns an error only for a failure, such as a failed query, never for a denial". A handler that keeps only the error of `auth.Can`, or calls `auth.Authorize` as a statement and drops its error, compiles and passes `go vet`
+- **Risk**: A route such as `/orders/{order}` finds the order by the ID in the URL. Unless something checks that the order is the user's, any signed-in user who changes the number reads or changes someone else's order. In Go the check can also be present and do nothing: "`auth.Can` returns a `bool` so you can branch on it yourself, and returns an error only for an unexpected failure (like a failed query), never for a denial". A handler that keeps only the error of `auth.Can`, or calls `auth.Authorize` as a statement and drops its error, compiles and passes `go vet`
 - **Impact**: Reading other customers' orders (email, total) and changing them (cancel, refund, edit)
 - **How to find it**:
   - `laravel route:list --json` (or `go run . route:list --json`): every route whose `uri` has a `{model}` parameter is a candidate. `jq -r '.[] | select(.uri | test("[{]")) | "\(.methods|join("|")) \(.uri) \(.handler)"'` lists them with their handlers
   - In each handler, the record must be checked by one of: `if err := auth.Authorize(r, ...); err != nil`, a form whose `Authorize` method runs through `r.Validate` (not `r.Bind`, see `laravel-go-best-practices`), or a query limited to the user (`WhereEq("user_id", user.ID)`, `model.Related`)
   - Dropped results: `grep -rnE '^\s*auth\.Authorize\(' handlers/ routes/` (a statement, so the error is thrown away), `grep -rnE '_, err :?= auth\.Can\(|_ = auth\.(Can|Authorize)\(' handlers/ routes/`. Include `routes/`: inline route functions live there (`route:list` shows them as `app/routes.Web.func1`)
   - `auth.Authenticate` in the route's `middleware` only proves someone is signed in
-- **Tested on go.laravel.com v0.1.0**: with the Incorrect handlers, Alice got `200` with Bob's order email through the dropped `auth.Can` bool, and `204` on `DELETE /orders/{Bob's order}` through the dropped `auth.Authorize` error, after which the order's status was `cancelled`; `go vet` on that package reported nothing. With the Correct handlers both requests returned `403` and the order stayed `pending`; Bob got `200` and `204` on his own order, and a guest got `401` with `Unauthenticated.`
+- **Tested on go.laravel.com v0.2.0**: with the Incorrect handlers, Alice got `200` with Bob's order email through the dropped `auth.Can` bool, and `204` on `DELETE /orders/{Bob's order}` through the dropped `auth.Authorize` error, after which the order's status was `cancelled`; `go vet` on that package reported nothing. With the Correct handlers both requests returned `403` and the order stayed `pending`; Bob got `200` and `204` on his own order, and a guest got `401` with `Unauthenticated.`
 
 ## Incorrect
 
@@ -26,6 +26,8 @@ tags: laravel-go, audit, authorization, policies, auth-can, idor
 package orders
 
 import (
+	"context"
+
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -36,13 +38,13 @@ import (
 )
 
 func ViewOrder(order *models.Order) auth.Ability[models.User] {
-	return func(user *models.User) error {
+	return func(_ context.Context, user *models.User) error {
 		return auth.Allow(user.ID == order.UserID)
 	}
 }
 
 func CancelOrder(order *models.Order) auth.Ability[models.User] {
-	return func(user *models.User) error {
+	return func(_ context.Context, user *models.User) error {
 		return auth.Allow(user.ID == order.UserID && order.Status == "pending")
 	}
 }
@@ -94,6 +96,8 @@ func Routes(route *routing.Router) {
 package orders
 
 import (
+	"context"
+
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -104,13 +108,13 @@ import (
 )
 
 func ViewOrder(order *models.Order) auth.Ability[models.User] {
-	return func(user *models.User) error {
+	return func(_ context.Context, user *models.User) error {
 		return auth.Allow(user.ID == order.UserID)
 	}
 }
 
 func CancelOrder(order *models.Order) auth.Ability[models.User] {
-	return func(user *models.User) error {
+	return func(_ context.Context, user *models.User) error {
 		return auth.Allow(user.ID == order.UserID && order.Status == "pending")
 	}
 }

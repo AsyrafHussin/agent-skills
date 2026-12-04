@@ -1,10 +1,10 @@
 # Laravel PHP to Laravel for Go
 
-Port a Laravel PHP (Laravel 13) application, or Laravel PHP habits, to [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.1.x). 32 rules across 9 categories.
+Port a Laravel PHP (Laravel 13) application, or Laravel PHP habits, to [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.2.x). 32 rules across 9 categories.
 
-**Version:** 1.0.0 (December 2026)
+**Version:** 1.1.0 (December 2026)
 
-**Targets:** Laravel PHP 13.x to `go.laravel.com` 0.1.x on Go 1.27+; every Go example is a file of a test app that compiles against v0.1.0, and each rule says which claims a test there asserted and which rest on the docs
+**Targets:** Laravel PHP 13.x to `go.laravel.com` 0.2.x on Go 1.27+; every Go example is a file of a test app that compiles against v0.2.0, and each rule says which claims a test there asserted and which rest on the docs
 
 ## Overview
 
@@ -21,7 +21,7 @@ The bundled Laravel for Go docs never mention PHP, so there is no official porti
 - A job field ported from a PHP `private` property arrives at the worker empty
 - `client.ActingAs(&user)` on its own line changes nothing
 
-Complements `laravel-go-best-practices` (code with no PHP original), `laravel-go-testing` (tests) and the seven skills a new app ships in `.agents/skills/`. For Laravel for Rust use `laravel-php-to-rust`.
+Complements `laravel-go-best-practices` (code with no PHP original), `laravel-go-testing` (tests) and the eight skills a new app ships in `.agents/skills/`, including `upgrading-laravel-go` for moving the app to a newer release. For Laravel for Rust use `laravel-php-to-rust`.
 
 ## Rules
 

@@ -14,7 +14,7 @@ tags: laravel-go, audit, command-injection, processes, shell
 - **Risk**: `process.Run` is safe by design: "No shell runs in between, so the program receives each argument exactly as you wrote it." `process.Shell` "runs a command line with the system's shell, which is `sh -c` on Unix and `cmd /C` on Windows", and the docs warn "Never build a shell command from user input." `process.Run(ctx, "sh", "-c", line)` is the same hole. Even with `Run`, a value that starts with `-` is read as an option by most programs
 - **Impact**: The attacker runs any command as the app's OS user: reads `.env` and the database, or installs a backdoor
 - **How to find it**: `grep -rnE '\.?(Shell|StartShell)\(|"(sh|bash|zsh)", *"-c"|"cmd", *"/C"' --include=*.go .` and report every command line built from a variable you can trace to the request or the database. Then read each `process.Run` and `process.Start`: if a request value is an argument, check that it cannot start with `-` or that the program is told where options end (`-e`, `--`)
-- **Tested on go.laravel.com v0.1.0**: against the Incorrect handler, `?term=x' /dev/null; id; echo '` returned the output of `id` (`uid=...`). Against the Correct handler it returned `0`. Through `Run` without `-e`, `?term=--version` printed grep's version instead of a count; with `-e` it returned `0`. A user who is not an admin got `403`
+- **Tested on go.laravel.com v0.2.0**: against the Incorrect handler, `?term=x' /dev/null; id; echo '` returned the output of `id` (`uid=...`). Against the Correct handler it returned `0`. Through `Run` without `-e`, `?term=--version` printed grep's version instead of a count; with `-e` it returned `0`. A user who is not an admin got `403`
 
 ## Incorrect
 
@@ -22,6 +22,8 @@ tags: laravel-go, audit, command-injection, processes, shell
 package logs
 
 import (
+	"context"
+
 	"go.laravel.com/auth"
 	"go.laravel.com/process"
 	"go.laravel.com/web"
@@ -33,7 +35,7 @@ type CountQuery struct {
 	Term string `json:"term"`
 }
 
-func searchLogs(user *models.User) error {
+func searchLogs(_ context.Context, user *models.User) error {
 	return auth.Allow(user.IsAdmin)
 }
 
@@ -62,6 +64,8 @@ func Count(r *web.Request) *web.Response {
 package logs
 
 import (
+	"context"
+
 	"go.laravel.com/auth"
 	"go.laravel.com/process"
 	"go.laravel.com/web"
@@ -73,7 +77,7 @@ type CountQuery struct {
 	Term string `json:"term"`
 }
 
-func searchLogs(user *models.User) error {
+func searchLogs(_ context.Context, user *models.User) error {
 	return auth.Allow(user.IsAdmin)
 }
 

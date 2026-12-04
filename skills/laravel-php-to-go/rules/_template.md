@@ -23,18 +23,18 @@ tags: laravel-go, laravel-php, porting, tag1
 
 - Each difference, with a quote from the bundled Laravel for Go docs
 - **No equivalent**: the PHP feature that does not exist, and what replaces it
-- **Tested on go.laravel.com v0.1.0**: what a test in the lab observed
+- **Tested on go.laravel.com v0.2.0**: what a test in the lab observed
 
 ## Incorrect
 
 ```go
-// ❌ A port that follows the PHP habit (compiles against go.laravel.com v0.1.0, but is wrong)
+// ❌ A port that follows the PHP habit (compiles against go.laravel.com v0.2.0, but is wrong)
 ```
 
 ## Correct
 
 ```go
-// ✅ The Laravel for Go way (compiles against go.laravel.com v0.1.0)
+// ✅ The Laravel for Go way (compiles against go.laravel.com v0.2.0)
 ```
 
 Reference: `<docs>/<guide>.md` (Heading) · Internal: `related-rule`

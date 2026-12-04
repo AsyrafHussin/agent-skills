@@ -15,7 +15,7 @@ tags: laravel-go, models, chunk, chunkbyid, batch, jobs, commands
 - **What goes wrong**: a loop over drafts that publishes each one removes those rows from the filter, so the next page's `OFFSET` skips past rows that moved up. The job finishes without an error and leaves part of the work undone
 - **`ChunkByID` pages by key**: it "walks the table in pages ordered by primary key, so you can safely update or delete rows while iterating"
 - **Never `Get` a whole large table** in a job or command: chunk it, so memory stays bounded
-- **Tested on go.laravel.com v0.1.0**: publishing 250 drafts in chunks of 100 with `Chunk` left 100 drafts unpublished; `ChunkByID` then published all of those 100
+- **Tested on go.laravel.com v0.2.0**: publishing 250 drafts in chunks of 100 with `Chunk` left 100 drafts unpublished; `ChunkByID` then published all of those 100
 
 ## Incorrect
 

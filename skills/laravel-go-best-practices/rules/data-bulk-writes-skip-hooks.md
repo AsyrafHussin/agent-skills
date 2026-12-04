@@ -14,7 +14,7 @@ tags: laravel-go, models, hooks, events, bulk-update, upsert
 - **Hooks run only on model writes**: "Hooks and events run only for writes that operate on model instances. Bulk query writes, `model.Upsert`, and `model.InsertMany` modify rows directly in SQL without hydrating models, so they skip both"
 - **So a rule kept in a hook is not a rule for every write**: an `Updating` hook that refuses changes to a locked product, or a listener on `Updated` that clears a cache, does not run for `model.Query[T]().Where(..).Update(..)`. Query deletes are the same: "Like query updates, query deletes skip hooks and events"
 - **Model writes run them**: `model.Update`, `model.Save`, `model.Increment` and `model.Decrement` run `Updating` and `Updated`; `model.Destroy` "loads and deletes the matching rows in one transaction" and runs each model's `Deleting` hook and `Deleted` event
-- **Tested on go.laravel.com v0.1.0**: a query `Update` renamed a locked product whose `Updating` hook refuses the change; `model.Update` on the same product returned the hook's error
+- **Tested on go.laravel.com v0.2.0**: a query `Update` renamed a locked product whose `Updating` hook refuses the change; `model.Update` on the same product returned the hook's error. On PostgreSQL 18, while another transaction held the product from the same `LockForUpdate().FindMany` read for 1.5 seconds, the Correct `RenameProducts` waited 1.5 seconds and finished only after that transaction committed; the same read without the lock returned at once (under 1 ms). MySQL and MariaDB rest on the docs
 
 ## Incorrect
 

@@ -12,14 +12,14 @@ tags: laravel-go, audit, signed-urls, validate-signature, receipts, expiry
 ## Why It Matters
 
 - **Risk**: Signing happens where the link is built (a mail, a notification); checking happens on the route. `urls.SignedRoute` adds a `signature`, but nothing rejects a request without one unless the route has `middleware.ValidateSignature`, which "responds with a `403` when the signature is missing, invalid, or expired", or the handler checks `r.HasValidSignature()`. Without it, `/orders/1/receipt`, `/orders/2/receipt`, ... answer anyone
-- **Links that never expire**: `urls.SignedRoute` has no `expires`, so a receipt link forwarded or leaked once works for good. The docs' choice for this case: "If the link should expire after a period of time, such as a temporary invoice download, use `urls.TemporarySignedRoute`"
+- **Links that never expire**: `urls.SignedRoute` has no `expires`, so a receipt link forwarded or leaked once works for good. The docs' choice for this case: "If the link should expire after a period of time (like a temporary invoice download), use `urls.TemporarySignedRoute` with how long the link should work"
 - **Impact**: Customers' receipts, invoices or account actions for anyone who counts IDs
 - **How to find it**:
   - `grep -rnE 'urls\.(Temporary)?Signed(Route|URL)(Until)?\(' .` lists every link and its route name; `grep -rn 'ValidateSignature\|HasValidSignature' routes/ handlers/` lists the checks
   - For each route name, `laravel route:list --json | jq '.[] | select(.name=="orders.receipt")'`: its `middleware` must include `go.laravel.com/middleware.ValidateSignature`, or its handler must return early when `r.HasValidSignature()` is false
   - Check both methods when a signed page posts back (a `GET` that shows a form and a `POST` that acts): each route needs the middleware
   - `Ignore:` on `ValidateSignature` and `APP_SIGNED_URL_IGNORE`: "Because ignored parameters aren't covered by the signature, anyone can modify them, so never trust their values". A handler that reads an ignored parameter, or reads the user from the body (`laravel-go-best-practices`), is a finding
-- **Tested on go.laravel.com v0.1.0**: with the Incorrect code, the receipt link had no `expires` parameter, `route:list --json` showed no `ValidateSignature` on the route, and an unsigned `GET /orders/{id}/receipt` returned `200` with the customer's email. With the Correct code the unsigned request returned `403`, the signed link `200`, the same signature on another order's URL `403` with `Invalid signature.`, and the signed link after `client.Travel(8 * 24 * time.Hour)` `403` with `This link has expired.`
+- **Tested on go.laravel.com v0.2.0**: with the Incorrect code, the receipt link had no `expires` parameter, `route:list --json` showed no `ValidateSignature` on the route, and an unsigned `GET /orders/{id}/receipt` returned `200` with the customer's email. With the Correct code the unsigned request returned `403`, the signed link `200`, the same signature on another order's URL `403` with `Invalid signature.`, and the signed link after `client.Travel(8 * 24 * time.Hour)` `403` with `This link has expired.`
 
 ## Incorrect
 

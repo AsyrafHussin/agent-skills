@@ -37,8 +37,8 @@ return redirect()->route('posts.show', $post);
 - **Route files are functions**: `pub fn routes(route: &mut Router)` in `src/routes/web.rs` and `src/routes/api.rs`, registered in `src/app.rs`. The `api` file gets the `/api` prefix, no session and no CSRF
 - **No controller classes**: A controller becomes a module of async functions in `src/http/handlers/`, declared with `pub mod posts;`. `__invoke` controllers are just one function
 - **No route names**: "You link to a route by its handler". Use `route!(posts::show, &post)?` and `redirect!(posts::show, &post)`, which the compiler checks
-- **`resource!` replaces both `Route::resource` and `apiResource`**: "A module without `create` or `edit`, such as an API module, gets only the other routes". A folder path is read as a parent resource: `resource!(admin::users)` routes `/admin/{admin}/users`
-- **Matching is by specificity, not order**: "A fixed segment such as `create` beats a parameter ... even if you registered `/users/{user}` first"
+- **`resource!` replaces both `Route::resource` and `apiResource`**: "A module without `create` or `edit` (for example, an API module) gets only the other routes". A folder path is read as a parent resource: `resource!(admin::users)` routes `/admin/{admin}/users`
+- **Matching is by specificity, not order**: "A fixed segment (`create`) beats a parameter (`{user}`) ... even if you registered `/users/{user}` first"
 - **Redirect and view routes need no handler**: `Route::redirect('settings', '/settings/profile')` is `route.redirect("/settings", "/settings/profile")`; also `permanent_redirect`, `view` and `inertia`
 - **Route model binding works by parameter name**: `{post}` binds `post: Post`; `{post:slug}` binds by `slug`
 

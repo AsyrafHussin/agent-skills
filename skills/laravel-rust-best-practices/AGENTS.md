@@ -1,16 +1,16 @@
 # Laravel for Rust Best Practices - Complete Guide
 
-**Version:** 1.0.2
-**Laravel for Rust:** 0.1.x (tested 0.1.4)
+**Version:** 1.1.0
+**Laravel for Rust:** 0.2.x (tested 0.2.0)
 **Rust:** 1.99+
 **Organization:** AsyrafHussin
 **Date:** December 2026
 
 ## Overview
 
-Best practices for apps built with Laravel for Rust (the `laravel-rust` crate). Contains 30 rules across 7 categories. Each rule shows the common version, usually code that compiles but behaves wrongly, and the version to write. Every Rust example compiles against `laravel-rust` 0.1.4, and each "Tested on laravel-rust 0.1.4" note records what a test on that version showed.
+Best practices for apps built with Laravel for Rust (the `laravel-rust` crate). Contains 30 rules across 7 categories. Each rule shows the common version, usually code that compiles but behaves wrongly, and the version to write. Every Rust example compiles against `laravel-rust` 0.2.0, and each "Tested on laravel-rust 0.2.0" note records what a test on that version showed.
 
-Laravel for Rust is in beta: check APIs against the docs bundled with the installed version (`.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh`). This guide complements the seven skills a new app ships in `.agents/skills/`. For a security audit use `laravel-rust-audit`; for porting from Laravel PHP, `laravel-php-to-rust`; for the Rust language itself, `rust-for-laravel-developers`.
+Laravel for Rust is in beta: check APIs against the docs bundled with the installed version (`.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh`). This guide complements the eight skills a new app ships in `.agents/skills/` (to move to a new release, use the shipped `upgrading-laravel-rust` skill). For a security audit use `laravel-rust-audit`; for porting from Laravel PHP, `laravel-php-to-rust`; for the Rust language itself, `rust-for-laravel-developers`.
 
 ## Categories
 
@@ -82,12 +82,12 @@ This guide is organized into 7 categories:
 
 ## Why It Matters
 
-- **No lazy loading**: "Relationships are never lazy-loaded behind the scenes. Load the relationships you need up front with `with`." Reading `post.user` on a post loaded without `.with(Post::user)` **panics**: "`Post::user isn't loaded; add `.with(Post::user)` to the query`". In a handler the panic becomes a `500`
+- **No lazy loading**: "Relationships are never lazy-loaded behind the scenes. Load the relationships you need up front with `with`." Reading `post.user` on a post loaded without `.with(Post::user)` **panics** with ``Post::user isn't loaded; add `.with(Post::user)` to the query``. In a handler the panic becomes a `500`
 - **The loop workaround is N+1**: querying each post's author in a loop "would run 26 queries" for 25 posts; "Eager loading reduces this to two queries"
 - **Nested and constrained**: `User::posts.with(Post::comments)` loads two levels; `User::posts.query(|q| ..)` filters or limits the related rows. "`limit` and `offset` inside an eager load apply per parent record ... Always include an `order_by` when limiting an eager load"
 - **Models you already have**: `posts.load(Post::user)` always queries; `load_missing` skips models that already have it
 - **Reading defensively**: `post.user.try_loaded()` returns an `Option` instead of panicking, for code that may receive either
-- **Tested on laravel-rust 0.1.4**: a list handler that read `post.user` without `with` returned `500`; with `with(Post::user)` it returned `200`
+- **Tested on laravel-rust 0.2.0**: a list handler that read `post.user` without `with` returned `500`; with `with(Post::user)` it returned `200`
 
 ## Incorrect
 
@@ -170,7 +170,7 @@ Reference: `<docs>/model-relationships.md` (Eager loading, Nested eager loading,
   - HTTP calls and anything outside the database
   - a query from `task::spawn`, which fails ("the task could outlive the transaction")
 - **After the commit**: use `db::after_commit(..)` for in-process follow-ups. If a deferred step fails after the commit, the data stays committed and you get an `AfterCommitError`: "Avoid retrying the transaction", or the order is created twice
-- **Tested on laravel-rust 0.1.4** (with `queue::fake()`): a job dispatched inside a transaction was not pushed while the transaction was open, and was never pushed when the transaction then failed with the closure's own error; after a commit it was pushed
+- **Tested on laravel-rust 0.2.0** (with `queue::fake()`): a job dispatched inside a transaction was not pushed while the transaction was open, and was never pushed when the transaction then failed with the closure's own error; after a commit it was pushed
 
 ## Incorrect
 
@@ -332,7 +332,7 @@ Reference: `<docs>/database.md` (Running queries) · `<docs>/queries.md` (Select
 - **Bulk writes skip model events**: "bulk query updates never instantiate models, they do not run hooks or dispatch events". Query `update!`, `update`, `delete`, `insert` and `upsert` skip hooks, listeners and search syncing. Save models one at a time when listeners or search depend on the change
 - **`tags().delete()` deletes tags**: "calling `post.tags().delete()` on a `#[belongs_to_many]` relationship deletes the `Tag` rows themselves; to only unlink tags ... call `detach`"
 - **Required columns are a compile error**: leaving one out of `create!` fails with "can't create a `Post` without `user` (or `user_id`)"
-- **Tested on laravel-rust 0.1.4**: `post.tags().delete()` removed the `Tag` row itself; `post.tags().sync(..)` with an empty list left the tag and removed only the link
+- **Tested on laravel-rust 0.2.0**: `post.tags().delete()` removed the `Tag` row itself; `post.tags().sync(..)` with an empty list left the tag and removed only the link
 
 ## Incorrect
 
@@ -490,7 +490,7 @@ Reference: `<docs>/pagination.md` (Paginating query results, Cursor pagination, 
 - **The practice**: "To retrieve the number of related records without loading the records themselves, call `with_count`", and read it with `post.comments.count()`. The same works for `with_exists`, `with_sum`, `with_max`, `with_min` and `with_avg`
 - **Filter and sort by a count** in the query: `User::posts.count().ge(3)` and `order_by(User::posts.count().desc())`
 - **What goes wrong**: `.with(Post::comments)` only to call `.len()` loads every comment; `post.comments().count().await` in a loop is one query per post
-- **Counts are not loads**: "Having a count from `with_count` does not mark the relationship itself as loaded", so iterating `post.comments` after `with_count` panics, and reading a count that was not requested panics too ("`Post::comments isn't counted; add `.with_count(Post::comments)` to the query`")
+- **Counts are not loads**: "Having a count from `with_count` does not mark the relationship itself as loaded", so iterating `post.comments` after `with_count` panics, and reading a count that was not requested panics too (``Post::comments isn't counted; add `.with_count(Post::comments)` to the query``)
 - **In JSON** the count is serialized as `comments_count`
 
 ## Incorrect
@@ -625,10 +625,10 @@ Reference: `<docs>/models.md` (Chunking and streaming) · `<docs>/queries.md` (C
 ## Why It Matters
 
 - **Indexes**: "Indexes let the database locate matching rows without scanning the entire table." Add one for each column set your queries filter and sort on together, in that order, such as `["user_id", "published_at"]` for a list of one user's posts, newest first
-- **A foreign key is not an index**: `foreign_id("user_id").constrained()` adds the column and the constraint; it does not add an index. MySQL (InnoDB) creates one for a foreign key itself; PostgreSQL and SQLite do not. Add `table.index([..])` (or `.index()` on the column) for the joins and lookups you run
-- **Unique indexes behind uniqueness**: for `first_or_create` and `upsert`, "Add a unique index on the lookup columns ... so concurrent requests cannot insert duplicate rows"; on PostgreSQL and SQLite `upsert` requires one
+- **A foreign key is not an index**: `foreign_id("user_id").constrained()` adds the column and the constraint; it does not add an index. MySQL (InnoDB) creates one for a foreign key itself; PostgreSQL and SQLite do not. Add `table.index([..])` (or `.index()` on the column) for the joins and lookups you run. Tested on laravel-rust 0.2.0 on PostgreSQL 18: after `foreign_id("user_id").constrained()`, `pg_indexes` listed only `posts_pkey`, beside the `posts_user_id_foreign` constraint
+- **Unique indexes behind uniqueness**: for `first_or_create` and `upsert`, "Add a unique index on the lookup columns ... so concurrent requests cannot insert duplicate rows"; on PostgreSQL and SQLite `upsert` requires one. On PostgreSQL 18, `upsert` on a column without one failed with the error `there is no unique or exclusion constraint matching the ON CONFLICT specification`
 - **Forward only**: "Migrations are forward-only: there is no `down` function or rollback command". After a migration has run anywhere, "never edit or rename it: an edited migration will not run again, and a renamed migration will run a second time." Write a new migration instead
-- **Large PostgreSQL tables**: build indexes with `.online()` in a migration that takes `&AnyConnection` instead of `&mut AnyTransaction<'_>` (it cannot run inside a transaction)
+- **Large PostgreSQL tables**: build indexes with `.online()` in a migration that takes `&AnyConnection` instead of `&mut AnyTransaction<'_>` (it cannot run inside a transaction). On PostgreSQL 18, `.online()` inside `db::transaction` failed with the error `CREATE INDEX CONCURRENTLY cannot run inside a transaction block`, and on `db::default_connection()?` it built the index
 
 ## Incorrect
 
@@ -749,10 +749,10 @@ Reference: `<docs>/models.md` (Retrieving models, Aggregates) · `<docs>/queries
 ## Why It Matters
 
 - **Login is not permission**: every input struct a handler validates (with `Valid<T>` or `request.validate()`) must say who may submit it, or the handler does not compile (a struct nested inside it does not need its own declaration). `#[validate(authenticated)]` satisfies that check, but it "lets any logged-in user submit it". For a record, authorize with a policy: `#[validate(authorize(PostPolicy::update, route("post")))]` on the input, or `user.authorize(PostPolicy::delete, &post).await?` in the handler
-- **Nested routes bind the child on its own**: "When the child parameter binds by primary key (as in `/users/{user}/posts/{post}`), Laravel binds it independently by default." Add `scope_bindings()` so the post must belong to the user (a child bound by a custom key such as `{post:slug}` is scoped automatically). Scoping checks the URL, not the caller: still authorize the caller against the parent or the post
+- **Nested routes bind the child on its own**: "When the child parameter binds by primary key (`/users/{user}/posts/{post}`), Laravel binds it independently by default." Add `scope_bindings()` so the post must belong to the user (a child bound by a custom key such as `{post:slug}` is scoped automatically). Scoping checks the URL, not the caller: still authorize the caller against the parent or the post
 - **Hide other tenants' records**: return `Access::deny_as_not_found()` from the policy to answer `404` instead of `403`
 - **A hidden button is not protection**: "the handler for the action must still call `authorize`"
-- **Tested on laravel-rust 0.1.4**: with `#[validate(authenticated)]` on the update input, another user's request changed the post's title; with the policy it got `403` and the row was unchanged. A nested route without `scope_bindings` returned another user's post with `200`, and `404` with it; with the caller check, a user requesting another owner's matching URL got `404` and the owner `200`
+- **Tested on laravel-rust 0.2.0**: with `#[validate(authenticated)]` on the update input, another user's request changed the post's title; with the policy it got `403` and the row was unchanged. A nested route without `scope_bindings` returned another user's post with `200`, and `404` with it; with the caller check, a user requesting another owner's matching URL got `404` and the owner `200`
 
 ## Incorrect
 
@@ -917,9 +917,9 @@ Reference: `<docs>/routing.md` (Resource routes, Nest a resource in its parent's
 
 - **The practice**: give each service's settings a struct that derives `Section`, with each field naming its variable: "a struct that derives `Section`, with each field naming the environment variable it reads". Handlers take `Section<T>`; jobs and commands read `laravel::config().section::<T>()`
 - **Checked at boot**: with `required`, "your application won't start without it", and an invalid value such as `APP_DEBUG=maybe` lists every problem before the server starts
-- **What goes wrong with `std::env::var`**: it works in production, but a missing key surfaces only when a request reaches it, as a panic or an error and a `500`. In tests it ignores the test's settings: the framework's environment loader "leaves the process's environment unchanged, so applications created in tests don't change the environment that they share", so `with_env` and `.env.testing` never reach `std::env::var`
+- **What goes wrong with `std::env::var`**: it works in production, but a missing key surfaces only when a request reaches it, as a panic or an error and a `500`. In tests it ignores the test's settings: the framework reads `.env`, `.env.testing` and `with_env` into each application's own configuration and leaves the process environment unchanged, so those values never reach `std::env::var`
 - **Not every value**: framework settings (database, cache, mail) already have sections; add your own for your services
-- **Tested on laravel-rust 0.1.4**: in a test app built with `.with_env("STRIPE_KEY", ..)`, the `std::env::var` handler returned `500` and the `Section` handler saw the test's key
+- **Tested on laravel-rust 0.2.0**: in a test app built with `.with_env("STRIPE_KEY", ..)`, the `std::env::var` handler returned `500` and the `Section` handler saw the test's key
 
 ## Incorrect
 
@@ -1070,7 +1070,7 @@ Reference: `<docs>/container.md` (Singletons and shared state, Registering servi
 - **`parse` skips the rules**: `request.parse::<T>()` only deserializes, for structs "When you don't need validation rules". On a struct with `#[validate]` rules and an `authorize` check, it compiles and runs **neither**. Use `request.validate::<T>()` when you need the request first
 - **Not Axum's extractors**: Axum's `Form`, `Json` and `Query` "respond with plain text and skip your application's error handling, so the user never sees their errors"
 - **Query errors are `400`**: a missing or invalid required query field returns `400 Bad Request`, not `422`
-- **Tested on laravel-rust 0.1.4**: a 600-character body passed through `parse` despite `max_length(500)` (`200`); through `request.validate()` it got `422`
+- **Tested on laravel-rust 0.2.0**: a 600-character body passed through `parse` despite `max_length(500)` (`200`); through `request.validate()` it got `422`
 
 ## Incorrect
 
@@ -1144,7 +1144,7 @@ Reference: `<docs>/validation.md` (Authorization and rules from the request, Val
 - **`required` changes meaning**: on a `Sometimes` field it means "not empty, if sent". So a PATCH input makes required fields `Sometimes<String>` too; a plain `String` field would reject a PATCH that leaves it out with `422`
 - **When `Option` is right**: a classic HTML form that always submits every field
 - **Not for create forms**: "`create!` also skips missing `Sometimes` fields so their columns receive database defaults. Omit `Sometimes` on fields that a creation form must always supply"
-- **Tested on laravel-rust 0.1.4**: a PATCH with `{"title": "new"}` cleared the omitted `Option` column (`summary`) and kept the `Sometimes` one
+- **Tested on laravel-rust 0.2.0**: a PATCH with `{"title": "new"}` cleared the omitted `Option` column (`summary`) and kept the `Sometimes` one
 
 ## Incorrect
 
@@ -1215,7 +1215,7 @@ Reference: `<docs>/models.md` (Fill structs, Updating only the fields a request 
 - **Missing records**: `find_or_fail` and `first_or_fail` return `ModelNotFound`, which "carries a status of `404`"; on an `Option`, use `.or_abort(404)?`
 - **Panics**: `.unwrap()` on request data "catches the panic, logs the file and line where it happened, and renders a `500`". Return an error instead
 - **Tests hide the difference**: the test configuration runs with `APP_DEBUG=true`, so assert the status (`assert_status(409)`), not only the message
-- **Tested on laravel-rust 0.1.4**: the error without `Status` returned `500`; with `#[status(409)]`, `409`
+- **Tested on laravel-rust 0.2.0**: the error without `Status` returned `500`; with `#[status(409)]`, `409`
 
 ## Incorrect
 
@@ -1291,7 +1291,7 @@ Reference: `<docs>/errors.md` (Errors with their own status, Aborting when a con
 - **Loaded relationships go too**: only *unloaded* relationships are left out ("omitted from JSON unless you eager-load them with `with`"). `Post::query().with(Post::user)` followed by `props! { posts }` sends every author's columns, such as `email` and `is_admin`
 - **Shared props go to every page**: a whole `User` in `HandleInertiaRequests::share` is sent on every request
 - **API statuses**: use `Created` (201) after creating and `NoContent` (204) after deleting
-- **Tested on laravel-rust 0.1.4**: a page rendered with `props! { post }` sent every column in its props, including `user_id` and `deleted_at`; with the response struct, the `post` prop was exactly `id`, `title` and `body`, and a draft was a `404` for a guest and for a signed-in user
+- **Tested on laravel-rust 0.2.0**: a page rendered with `props! { post }` sent every column in its props, including `user_id` and `deleted_at`; with the response struct, the `post` prop was exactly `id`, `title` and `body`, and a draft was a `404` for a guest and for a signed-in user
 
 ## Incorrect
 
@@ -1383,7 +1383,7 @@ Reference: `<docs>/models.md` (Serializing models) · `<docs>/inertia.md` (Props
 
 - **Order**: global middleware, then the `web` or `api` group, then route-group middleware, then route middleware
 - **Global runs too early**: "Global middleware run before Laravel matches a route ... They also run before the `web` group starts the session, so they can't see the session or the logged-in user. A middleware that needs either one belongs on your routes, or in the `web` group, where it runs after `StartSession`"
-- **What goes wrong**: a global middleware that takes `Auth<User>` fails every request with a server error ("can't authenticate the user: this route has no request guard and no session"). One that calls `request.authenticated()` sees a guest every time
+- **What goes wrong**: a global middleware that takes `Auth<User>` fails every request with a server error (`can't authenticate the user: this route has no request guard and no session`). One that calls `request.authenticated()` sees a guest every time
 - **Global cannot be skipped**: "`without_middleware` can't exclude a global middleware"
 - **Body input**: middleware "won't see the fields of a form or JSON body at first"; call `request.load_input().await?` before `parse`
 - **Tests can hide it**: `acting_as` puts the user on the request directly, so even a global middleware sees it in a test. Test with a real login when the middleware depends on the session
@@ -1459,7 +1459,7 @@ Reference: `<docs>/middleware.md` (Global middleware, Assigning middleware to ro
 
 - **The practice**: when a handler needs several independent results, run them together with `task::try_join!` (stops at the first error) or `task::join!`. "Pass the futures without `.await`, since the macro awaits them for you." For a list of items, `task::map(items, limit, ..)` caps how many run at once and "returns the results in the order of the input items"
 - **Sequential awaits**: `a.await?; b.await?;` works, but takes the sum of both latencies
-- **Not `tokio::spawn`**: "Prefer these helpers over `tokio::spawn`: they propagate the application's context and tracing span." Code in a raw `tokio::spawn` that touches `laravel::config()`, the container or the cache panics: "`laravel::config()` can only be used inside the application"
+- **Not `tokio::spawn`**: "Prefer these helpers over `tokio::spawn`: they propagate the application's context and tracing span." Code in a raw `tokio::spawn` that touches `laravel::config()`, the container or the cache panics: `` `laravel::config()` can only be used inside the application ``
 - **Not inside a transaction**: a transaction holds one connection, so joined queries inside it still take turns (in the crate source, the connection sits behind a lock), and "A query from a task started with `task::spawn` fails, because the task could outlive the transaction"
 - **`map` limit**: a limit of `0` panics
 
@@ -1531,7 +1531,7 @@ Reference: `<docs>/tasks.md` (Running operations concurrently, Limiting concurre
 
 ## Why It Matters
 
-- **What blocks**: "CPU-intensive work or synchronous libraries (such as image resizing or building a large export) block their OS thread until finished, delaying other requests sharing that thread." So do `std::thread::sleep`, `std::fs` and blocking clients inside async code
+- **What blocks**: "CPU-intensive work or synchronous libraries (like image resizing or building a large export) block their OS thread until finished, delaying other requests sharing that thread." So do `std::thread::sleep`, `std::fs` and blocking clients inside async code
 - **The fix**: `task::spawn_blocking(move || ..)` "runs the closure on a dedicated blocking thread pool while preserving your application context". Wait with `task::sleep(..)`, never `std::thread::sleep`
 - **Not needed for I/O**: "Database queries and HTTP client requests are already async and do not need `spawn_blocking`"
 - **Jobs**: a timeout cancels a job "at its next `.await` point", so blocking code on the async thread keeps running past its timeout and holds the worker's thread. In `spawn_blocking` the timeout fires on time and frees the worker, but the closure keeps running (next point), so a retry can overlap it: bound the work itself (a row limit, or a deadline the closure checks) and keep its side effects safe to repeat
@@ -1594,10 +1594,10 @@ Reference: `<docs>/tasks.md` (Blocking work, Time limits and pauses) · `<docs>/
 
 - **Background is not a queue**: "Background work is not a replacement for a queue. Tasks are not retried on failure and any unfinished work is lost if the process exits unexpectedly. For work that must succeed reliably, such as charging a card or sending a receipt, dispatch a queued job instead"
 - **The same holds for** `dispatch_background` events ("kept only in memory and are not retried"), `mail::send_background` ("will not retry or survive a restart"), `db::after_commit` callbacks and `task::spawn`
-- **Writing background tasks**: "Capture owned values such as IDs with `async move`, and avoid reading the request or session inside the task since it may outlive the HTTP response." Errors the task returns are reported like a handler's ("Laravel reports any errors or panics as it does for handlers"); `task::spawn` errors are not. `task::background(..)` itself returns a `503` error once shutdown has started: propagate it with `?` when the task is the request's main work, but log it when the task is optional and the request has already queued its real work, so a client does not retry (and queue it twice) over a cache warm
+- **Writing background tasks**: "Capture owned values like IDs with `async move`, and avoid reading the request or session inside the task since it may outlive the HTTP response." Errors the task returns are reported like a handler's ("Laravel reports any errors or panics as it does for handlers"); `task::spawn` errors are not. `task::background(..)` itself returns a `503` error once shutdown has started: propagate it with `?` when the task is the request's main work, but log it when the task is optional and the request has already queued its real work, so a client does not retry (and queue it twice) over a cache warm
 - **Queued means durable only on a durable driver**: `database`, `redis` or `sqs` with a running worker. `sync` runs the job inline, and `discard` drops it. Inside a transaction the job is pushed after the commit; if that push fails, `db::transaction` returns the error while the data stays committed ("retry dispatching the job rather than rerunning the transaction"), so work that must eventually happen also needs a record you can reconcile
 - **Tests race it**: the handler does not wait for the background work, which may or may not have run when the response arrives, so asserting its side effect right after the request is flaky. Put the work in a named function and test that function, or queue it and assert with `queue::fake()`
-- **Tested on laravel-rust 0.1.4**: a request returned its response while the background task it started was still held at a gate, before the task's cache write; the write happened only after the gate opened
+- **Tested on laravel-rust 0.2.0**: a request returned its response while the background task it started was still held at a gate, before the task's cache write; the write happened only after the gate opened
 
 ## Incorrect
 
@@ -1667,11 +1667,11 @@ Reference: `<docs>/tasks.md` (Background work, Spawned tasks) · `<docs>/queues.
 
 ## Why It Matters
 
-- **Error statuses are `Ok`**: "HTTP error statuses such as `404` or `500` still return `Ok(response)`; `?` fails only when the request could not be sent or timed out." Call `ensure_successful()` "to convert any non-2xx status into `Error::Status`"
+- **Error statuses are `Ok`**: "HTTP error statuses like `404` or `500` still return `Ok(response)`; `?` fails only when the request could not be sent or timed out." Call `ensure_successful()` "to convert any non-2xx status into `Error::Status`"
 - **Timeouts**: the defaults are 30 seconds per request and 10 seconds to connect. Set `.timeout(..)` to what the caller can afford. With retries, "each attempt uses its own timeout", so add `.total_timeout(..)` for the whole call
 - **Retry only what is safe to repeat**: "Retrying resends the same HTTP request. Only retry idempotent operations or requests protected by an idempotency key"
 - **Tests**: `client::fake()` intercepts requests made through `laravel::http::client`, and `.prevent_stray_requests()` fails any request you did not fake. Bind the fake to a variable: `let _ = client::fake()` drops it at once. "Third-party SDKs that create their own internal HTTP client bypass this fake"
-- **Tested on laravel-rust 0.1.4**: a faked `500` with a JSON body came back as `Ok` with status 500; with `ensure_successful` (no retries) it was `Error::Status` with status 500, and the Correct `exchange_rate` returned that status error instead of the body
+- **Tested on laravel-rust 0.2.0**: a faked `500` with a JSON body came back as `Ok` with status 500; with `ensure_successful` (no retries) it was `Error::Status` with status 500, and the Correct `exchange_rate` returned that status error instead of the body
 
 ## Incorrect
 
@@ -1728,7 +1728,7 @@ Reference: `<docs>/http-client.md` (Error handling, Timeouts, Retries, Testing) 
 - **Durations**: "Whenever a Laravel API accepts a duration, such as a cache TTL or a job delay, pass a span like `10.minutes()`"
 - **Day boundaries**: `is_today()` on a UTC timestamp is wrong for a user in Chicago shortly after midnight UTC; convert to the user's zone before comparing dates
 - **Workflows**: "Read the current time and random values inside steps", so replays see the recorded value
-- **Tested on laravel-rust 0.1.4**: after `app.travel(31.days())`, the `laravel::now()` version of the trial check returned expired and the `SystemTime` version did not
+- **Tested on laravel-rust 0.2.0**: after `app.travel(31.days())`, the `laravel::now()` version of the trial check returned expired and the `SystemTime` version did not
 
 ## Incorrect
 
@@ -2016,7 +2016,7 @@ Reference: `<docs>/events.md` (Dispatching events, Failures, Queued listeners, D
 
 ## Why It Matters
 
-- **Fields, not formatting**: "pass its IDs as structured fields rather than interpolating them into the message string": `tracing::info!(post.id = post.id, "Post published")`. Other types need a prefix: `%` for `Display`, `?` for `Debug`; "Without a prefix, types such as `Timestamp` won't compile"
+- **Fields, not formatting**: "pass its IDs as structured fields rather than interpolating them into the message string": `tracing::info!(post.id = post.id, "Post published")`. Other types need a prefix: `%` for `Display`, `?` for `Debug`; "Without a prefix, types like `Timestamp` won't compile"
 - **Context is automatic**: "Each message automatically includes the context of the active request, command, or job", and the request ID is returned in `X-Request-Id`. Do not log it by hand
 - **Never secrets**: "Don't put secrets in paths, cache keys, or your own log messages." `#[tracing::instrument]` "records every function argument" unless you pass `skip_all`, so a function taking a `User` or a password logs it. Context values appear on every line; add secrets with `add_hidden`
 - **Files and levels**: "Laravel doesn't write log files unless you enable the `daily` channel" (`LOG_CHANNEL=stderr,daily`). Use `LOG_FORMAT=json` in production. A `RUST_LOG` variable in the process environment overrides `LOG_LEVEL`
@@ -2066,9 +2066,9 @@ Reference: `<docs>/logging.md` (Writing log messages, Channels, Adding context) 
 
 - **Optional drivers are Cargo features** on `laravel-rust`: the database drivers (`database-postgres`, `database-mysql`, `database-sqlite`), `redis`, `sqs`, `s3`, `ses`, `opentelemetry` and others. A new app enables `database-postgres`
 - **Code that uses a missing feature does not compile**: "Without the feature, the `laravel::redis` module is not compiled"
-- **Configuration that names a missing driver does compile**: with `CACHE_STORE=redis` in production and no `redis` feature, the app starts and the cache fails when it is first used. The `redis` queue driver and the SES mail transport also need their features (the crate source returns errors such as "the `redis` queue driver needs the `redis` feature")
+- **Configuration that names a missing driver does compile**: with `CACHE_STORE=redis` in production and no `redis` feature, the app starts and the cache fails when it is first used. The `redis` queue driver and the SES mail transport also need their features (the crate source returns errors such as ``the `redis` queue driver needs the `redis` feature``)
 - **Tests hide it**: the test configuration forces `CACHE_STORE=memory`, `QUEUE_CONNECTION=sync` and `MAIL_MAILER=log`, so a feature mismatch only shows up with production settings
-- **Tested on laravel-rust 0.1.4**: an app built with `CACHE_STORE=redis` and no `redis` feature started, and its first `cache::put` failed with "failed to create cache store `redis`: the redis cache store needs the `redis` feature"
+- **Tested on laravel-rust 0.2.0**: an app built with `CACHE_STORE=redis` and no `redis` feature started, and its first `cache::put` failed with "failed to create cache store `redis`: the redis cache store needs the `redis` feature"
 - **Check**: compare `Cargo.toml` features with the production `CACHE_STORE`, `QUEUE_CONNECTION`, `MAIL_MAILER`, `FILESYSTEM_DISK` and `DB_CONNECTION`, and smoke-test a release build with the production environment
 
 ## Incorrect
@@ -2078,7 +2078,7 @@ Reference: `<docs>/logging.md` (Writing log messages, Channels, Adding context) 
 # ❌ Production uses CACHE_STORE=redis and QUEUE_CONNECTION=redis, but the redis feature is off:
 # the app boots, then the first cache call or dispatch fails
 [dependencies]
-laravel-rust = { version = "0.1", features = ["database-postgres"] }
+laravel-rust = { version = "0.2", features = ["database-postgres"] }
 ```
 
 ## Correct
@@ -2087,7 +2087,7 @@ laravel-rust = { version = "0.1", features = ["database-postgres"] }
 # Cargo.toml
 # ✅ Every driver the production environment names is compiled in
 [dependencies]
-laravel-rust = { version = "0.1", features = ["database-postgres", "redis"] }
+laravel-rust = { version = "0.2", features = ["database-postgres", "redis"] }
 ```
 
 ## Why

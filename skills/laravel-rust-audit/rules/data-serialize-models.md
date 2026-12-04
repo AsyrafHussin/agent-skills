@@ -34,7 +34,7 @@ pub async fn show_json(post: Post) -> Json<Post> {
 }
 ```
 
-Tested on laravel-rust 0.1.4: the Inertia props had `post.internal_note`, the first-visit HTML contained `"internal_note":"flagged by moderation"`, and so did the JSON.
+Tested on laravel-rust 0.2.0: the Inertia props had `post.internal_note`, the first-visit HTML contained `"internal_note":"flagged by moderation"`, and so did the JSON.
 
 ## Correct
 

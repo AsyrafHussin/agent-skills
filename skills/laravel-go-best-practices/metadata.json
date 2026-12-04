@@ -1,11 +1,11 @@
 {
-  "version": "1.0.1",
+  "version": "1.1.0",
   "organization": "AsyrafHussin",
   "date": "December 2026",
-  "laravelGoVersion": "0.1.x (tested 0.1.0)",
+  "laravelGoVersion": "0.2.x (tested 0.2.0)",
   "goVersion": "1.27+",
   "rulesTotal": 42,
-  "abstract": "Best practices for apps built with Laravel for Go (the go.laravel.com module, 0.1.x). Contains 42 rules across 7 categories: data, authorization, architecture, HTTP, runtime, background work and operations. Each rule shows the common version, usually code that compiles but behaves wrongly, and the version to write: model.Save on a partial struct sets every other column to zero values; a false or 0 on a db:\",default\" field becomes the database default; query updates skip model hooks; r inside db.Transaction runs outside the transaction and pushes jobs before the commit; mail.Send inside a transaction delivers for rolled-back orders; reading an unloaded relationship panics; OrWhere on a related query returns other users' rows; an unknown sort column panics; one NULL fails a whole list; Chunk skips rows while writing; a nested route serves another user's record; r.Bind skips a form's Authorize method; model.Exists is not ownership; auth.Ability denies guests before running; pointer fields in a PATCH clear omitted columns; plain errors are 500s; whole models in props; middleware before auth.Session panics; a signed link's handler that reads the body acts on any user; GET routes skip CSRF; a bare goroutine with r fails after the response and a panic in it ends the server; an HTTP 500 is not an error; time.Now ignores client.Travel; jobs run once by default; missing models delete jobs silently; renamed job types fail for good; listener errors fail the request; workflow code outside steps repeats on every advance; the scheduler runs in UTC and one job type scheduled twice under the same lock runs once; os.Getenv ignores laraveltest.Env; services are shared by every request; Abortf messages are public even with debug off; the memory cache store keeps restarts and locks in one process; /up stays 200 with a broken database; public/hot points production at a dev server. Includes a review checklist of search patterns mapped to rules. Every Go example compiles against go.laravel.com v0.1.0 in a test app, and the main claims were tested there.",
+  "abstract": "Best practices for apps built with Laravel for Go (the go.laravel.com module, 0.2.x). Contains 42 rules across 7 categories: data, authorization, architecture, HTTP, runtime, background work and operations. Each rule shows the common version, usually code that compiles but behaves wrongly, and the version to write: model.Save on a partial struct sets every other column to zero values; a false or 0 on a db:\",default\" field becomes the database default; query updates skip model hooks; r inside db.Transaction runs outside the transaction and pushes jobs before the commit; mail.Send inside a transaction delivers for rolled-back orders; reading an unloaded relationship panics; OrWhere on a related query returns other users' rows; an unknown sort column panics; one NULL fails a whole list; Chunk skips rows while writing; a nested route serves another user's record; r.Bind skips a form's Authorize method; model.Exists is not ownership; auth.Ability denies guests before running; pointer fields in a PATCH clear omitted columns; plain errors are 500s; whole models in props; middleware before auth.Session panics; a signed link's handler that reads the body acts on any user; GET routes skip CSRF; a bare goroutine with r fails after the response and a panic in it ends the server; an HTTP 500 is not an error; time.Now ignores client.Travel; jobs run once by default; missing models delete jobs silently; renamed job types fail for good; listener errors fail the request; workflow code outside steps repeats on every advance; the scheduler runs in UTC and one job type scheduled twice under the same lock runs once; os.Getenv ignores laraveltest.Env; services are shared by every request; Abortf messages are public even with debug off; the memory cache store keeps restarts and locks in one process; /up stays 200 with a broken database; public/hot points production at a dev server. Includes a review checklist of search patterns mapped to rules. Every Go example compiles against go.laravel.com v0.2.0 in a test app, and the main claims were tested there.",
   "references": [
     "https://laravel.com/go",
     "https://laravel.com/go/docs",
@@ -58,10 +58,10 @@
   ],
   "keyFeatures": [
     "Mistakes that compile and still behave wrongly, each with the version to write",
-    "Every Go example compiles against go.laravel.com v0.1.0, and most claim tests run the published code itself",
-    "Behaviour claims tested on go.laravel.com v0.1.0 with laraveltest (and one with a console command run)",
+    "Every Go example compiles against go.laravel.com v0.2.0, and most claim tests run the published code itself",
+    "Behaviour claims tested on go.laravel.com v0.2.0 with laraveltest (and one with a console command run)",
     "A review checklist of search patterns mapped to rules",
-    "Complements the seven skills a new Laravel for Go app ships"
+    "Complements the eight skills a new Laravel for Go app ships"
   ],
-  "lastUpdated": "2026-12-03"
+  "lastUpdated": "2026-12-04"
 }

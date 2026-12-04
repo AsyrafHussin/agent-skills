@@ -11,7 +11,7 @@ tags: laravel-rust, audit, configuration, caching, cdn, sessions, middleware
 
 ## Why It Matters
 
-- **Risk**: The docs warn: "The `web` group sets cookies, such as the session cookie, on its responses, and shared caches shouldn't keep a response that sets cookies. Use `public` only on routes outside the `web` group, such as your API's." `CacheHeaders::new().public()` on a web route tells every proxy and CDN on the way that it may store the response
+- **Risk**: The docs warn: "The `web` group sets cookies (including the session cookie) on its responses, and shared caches shouldn't keep a response that sets cookies. Use `public` only on routes outside the `web` group, like your API's." `CacheHeaders::new().public()` on a web route tells every proxy and CDN on the way that it may store the response
 - **Impact**: Depending on the cache in front of the app, one visitor's session cookie or personalised page can be served to others. Whether that happens is decided outside the repo, so grade it as **Needs validation** unless you can see the CDN or proxy configuration
 - **Personalised API responses too**: An API route has no session cookie, but a request guard (bearer token, API key) can still make its response specific to the caller. `public` on such a route lets a shared cache serve one account's data to another
 - **How to find it**: Grep `src/routes/` and `src/app.rs` for `CacheHeaders` and `.public()`. In `route:list --json`, check whether those routes run `laravel::session::middleware::StartSession`, and whether their handlers read the user (`Authenticated<..>`, `Auth<..>`, a request guard)
@@ -30,7 +30,7 @@ pub fn routes(route: &mut Router) {
 }
 ```
 
-Tested on laravel-rust 0.1.4: a web route with this middleware answered with `Cache-Control: public, max-age=300` and two `Set-Cookie` headers.
+Tested on laravel-rust 0.2.0: a web route with this middleware answered with `Cache-Control: public, max-age=300` and two `Set-Cookie` headers.
 
 ## Correct
 

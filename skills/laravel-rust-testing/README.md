@@ -1,14 +1,14 @@
 # Laravel for Rust Testing
 
-Testing apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.1.x) with `#[laravel::test]`: the tests that pass while the app is broken (or fail for the wrong reason, or are flaky), and the test to write instead. 20 rules across 6 categories.
+Testing apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.2.x) with `#[laravel::test]`: the tests that pass while the app is broken (or fail for the wrong reason, or are flaky), and the test to write instead. 20 rules across 6 categories.
 
-**Version:** 1.0.1 (December 2026)
+**Version:** 1.1.0 (December 2026)
 
-**Targets:** `laravel-rust` 0.1.x; every example compiles against 0.1.4 (Rust 1.100), and rules say which claims were tested
+**Targets:** `laravel-rust` 0.2.x; every example compiles against 0.2.0 (Rust 1.100), and rules say which claims were tested
 
 ## Overview
 
-Laravel for Rust's testing tools are good, and each has a way to give false confidence. Each of these compiles; the rules say which were tested on 0.1.4:
+Laravel for Rust's testing tools are good, and each has a way to give false confidence. Each of these compiles; the rules say which were tested on 0.2.0:
 
 - `let _ = queue::fake();` drops the fake at once, so the real job runs and nothing is recorded
 - `acting_as` never puts the user in the session, so a logout that does nothing still passes `assert_guest()`

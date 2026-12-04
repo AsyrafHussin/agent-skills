@@ -11,11 +11,11 @@ tags: laravel-go, storage, filesystem, public-disk, downloads, authorization
 
 ## Why It Matters
 
-- **The `public` disk has no access control**: its files are open to "Anyone, from `/storage`". "The `public` disk stores files that anyone may download, such as user avatars". No route, middleware or policy runs; a file at `invoices/42.pdf` is at `/storage/invoices/42.pdf` for anyone, and sequential IDs are easy to guess
+- **The `public` disk has no access control**: its files are open to "Anyone, from `/storage`". "The `public` disk stores files that anyone may download, like user avatars". No route, middleware or policy runs; a file at `invoices/42.pdf` is at `/storage/invoices/42.pdf` for anyone, and sequential IDs are easy to guess
 - **The default disk is private unless you change it**: `local` is "`storage/app/private` (the default disk)", reached by "Your handlers and temporary URLs". `FILESYSTEM_DISK` picks the default, so check that it names a private disk (not `public`, nor a public bucket) wherever the code relies on it
 - **Serve private files from a handler that authorizes**: "Because downloads pass through your handler, you can authorize every request. Use `web.DiskDownload` for private files such as invoices rather than exposing a public URL"
 - **Local disks belong to one server**: "A local `storage/` directory belongs to one server, and many hosts erase it on every deploy", so with several servers or ephemeral hosts, use S3-compatible storage (`s3` disk) with the same private-by-default rule
-- **Tested on go.laravel.com v0.1.0**: an invoice stored on the `public` disk was served to a guest at `/storage/invoices/<id>.pdf` with `200`; stored on the default disk, it was served to its owner through the handler below, `404` to another user, and not at `/storage`
+- **Tested on go.laravel.com v0.2.0**: an invoice stored on the `public` disk was served to a guest at `/storage/invoices/<id>.pdf` with `200`; stored on the default disk, it was served to its owner through the handler below, `404` to another user, and not at `/storage`
 
 ## Incorrect
 

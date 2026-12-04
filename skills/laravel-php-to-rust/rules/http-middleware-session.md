@@ -34,7 +34,7 @@ $middleware->alias(['signed-in' => EnsureUserIsSignedIn::class]);
 - **No aliases**: refer to middleware by name or type: `.middleware(only_signed_in)`. Groups are `MiddlewareGroup::new().with(a).with(b)`
 - **Global middleware is different**: "`without_middleware` can't exclude a global middleware", and global middleware "can't see the session or the logged-in user". Add middleware that needs them to the `web` group or the route
 - **Form input is not loaded yet**: middleware "won't see the fields of a form or JSON body at first"; call `load_input` first
-- **Sessions only on web routes**: "Taking `Session` on a route that doesn't run `StartSession`, such as an `api` route, fails the request with a server error". The default `SESSION_DRIVER` is `cookie`, limited to 4 KB
+- **Sessions only on web routes**: "Taking `Session` on a route that doesn't run `StartSession`, like an `api` route, fails the request with a server error". The default `SESSION_DRIVER` is `cookie`, limited to 4 KB
 - **Cookies outside the web group are not encrypted**
 
 ## Incorrect
@@ -53,7 +53,7 @@ pub async fn only_signed_in(request: Request, next: Next) -> laravel::Result<Res
 }
 ```
 
-Registered with `middleware.append(only_signed_in)` in `src/app.rs`, this runs before the session starts, so every request looks like a guest. Tested on laravel-rust 0.1.4 with a real session login: a global middleware saw no user, and the same middleware in the `web` group saw the user. A test using `acting_as` hides this, because `acting_as` puts the user on the request directly, without the session.
+Registered with `middleware.append(only_signed_in)` in `src/app.rs`, this runs before the session starts, so every request looks like a guest. Tested on laravel-rust 0.2.0 with a real session login: a global middleware saw no user, and the same middleware in the `web` group saw the user. A test using `acting_as` hides this, because `acting_as` puts the user on the request directly, without the session.
 
 ## Correct
 

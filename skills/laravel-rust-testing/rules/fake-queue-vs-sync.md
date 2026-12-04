@@ -17,7 +17,7 @@ tags: laravel-rust, testing, queues, sync, fakes, jobs
 - **The fake records `dispatch_sync` too**: under `queue::fake()`, `job.dispatch_sync()` is recorded and `handle` does not run
 - **Queued mail is a job too**: with `queue::fake()` alone, `mail::to(..).queue(..)` is recorded on the queue fake, so `assert_nothing_pushed()` fails in a handler that queues mail
 - **Test the job separately** with `app.job(..)` (`bg-assert-job-outcomes`)
-- **Tested on laravel-rust 0.1.4**: without a fake, a job dispatched with a 10-minute delay ran during the request; a `tries = 3` job that released itself ran once; a failing job made the request return `500`, and one failing with a `#[status(409)]` error made it return `409`
+- **Tested on laravel-rust 0.2.0**: without a fake, a job dispatched with a 10-minute delay ran during the request; a `tries = 3` job that released itself ran once; a failing job made the request return `500`, and one failing with a `#[status(409)]` error made it return `409`
 
 ## Incorrect
 

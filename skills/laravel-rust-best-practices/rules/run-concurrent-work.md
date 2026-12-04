@@ -13,7 +13,7 @@ tags: laravel-rust, rust, async, concurrency, try-join, task, tokio
 
 - **The practice**: when a handler needs several independent results, run them together with `task::try_join!` (stops at the first error) or `task::join!`. "Pass the futures without `.await`, since the macro awaits them for you." For a list of items, `task::map(items, limit, ..)` caps how many run at once and "returns the results in the order of the input items"
 - **Sequential awaits**: `a.await?; b.await?;` works, but takes the sum of both latencies
-- **Not `tokio::spawn`**: "Prefer these helpers over `tokio::spawn`: they propagate the application's context and tracing span." Code in a raw `tokio::spawn` that touches `laravel::config()`, the container or the cache panics: "`laravel::config()` can only be used inside the application"
+- **Not `tokio::spawn`**: "Prefer these helpers over `tokio::spawn`: they propagate the application's context and tracing span." Code in a raw `tokio::spawn` that touches `laravel::config()`, the container or the cache panics: `` `laravel::config()` can only be used inside the application ``
 - **Not inside a transaction**: a transaction holds one connection, so joined queries inside it still take turns (in the crate source, the connection sits behind a lock), and "A query from a task started with `task::spawn` fails, because the task could outlive the transaction"
 - **`map` limit**: a limit of `0` panics
 

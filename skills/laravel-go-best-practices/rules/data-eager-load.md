@@ -15,7 +15,7 @@ tags: laravel-go, models, relationships, eager-loading, n-plus-one
 - **Two ways it fails**: "Reading through a relationship that wasn't loaded, such as `post.User.Name` after a query without `With("user")`, panics with a nil pointer dereference. Ranging over a `has_many` relationship that wasn't loaded doesn't panic, but finds no models, so a page that forgets `With("comments")` shows no comments rather than failing"
 - **A loaded relationship can still be nil**: "A loaded `belongs_to` or `has_one` relationship with no related model stays nil", so check a nullable `belongs_to` before reading through it
 - **Loading in a loop is the N+1 query**: one `model.Find` per row is one query per row; `With` loads each relationship for the whole list in one more query
-- **Tested on go.laravel.com v0.1.0**: the Incorrect list returned `500` with the panic "invalid memory address or nil pointer dereference" from `post.User.Name`; a post loaded without `With("comments")` had a nil `Comments` slice although it had a comment; the Correct list returned the author's name and a count of 1
+- **Tested on go.laravel.com v0.2.0**: the Incorrect list returned `500` with the panic "invalid memory address or nil pointer dereference" from `post.User.Name`; a post loaded without `With("comments")` had a nil `Comments` slice although it had a comment; the Correct list returned the author's name and a count of 1
 
 ## Incorrect
 

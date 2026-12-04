@@ -10,7 +10,7 @@ A Laravel for Rust app (`laravel-rust` crate) whose frontend is Inertia React v3
 
 - **No Ziggy**: there is no `route()` helper for the frontend. Many examples call it (15 rules, such as `nav-link-component`, `nav-programmatic` and `form-useform-basic`); write the app's URL instead, keeping parameters as path segments or query data (`route('posts.show', post.id)` becomes `` `/posts/${post.id}` ``; `route('users.index', { status: 'active' })` becomes `'/users?status=active'`). For active links, compare with `usePage().url` instead of `route().current(..)`. The official Flux starter kit writes URL strings this way. `shared-ziggy-routes` does not apply
 - **Flash**: `inertia::flash(..)` "delivers the value in the page's `flash` field rather than its props", so read `usePage().flash` (or `page.flash` in a visit callback), with the key the server flashed, not `props.flash`. Where `shared-flash-messages` and `nav-programmatic` read `props.flash.success`, a handler that calls `inertia::flash("toast", ..)` is read as `usePage().flash.toast`; flash values are typed `unknown`, so check the type before rendering
-- **Shared props are what the app shares**: the base starter shares `name` and `status`; the Flux starter adds `auth.user`, which is `null` for guests and carries the user's columns (`id`, `name`, `email`, `email_verified_at`, timestamps) with no roles or permissions. Type and read only what `HandleInertiaRequests::share` sends: drop `flash` and `ziggy` from the `PageProps` in `page-props-typing`, share role and permission arrays yourself before using `usePermissions` from `shared-auth-user`, and share the `app`, `config`, `features` and `settings` props before using `shared-app-config`. The examples that read `auth.user.name` (`page-component-structure`, `page-default-layout`, `layout-persistent`) assume a signed-in page in an app that shares `auth`; elsewhere guard `auth?.user`. The Flux starter declares shared props on `InertiaConfig` in `resources/js/types/inertia.d.ts`
+- **Shared props are what the app shares**: the base starter shares `name` and `status`, and every page also gets `errors` and a `head` prop; the Flux starter adds `auth.user`, which is `null` for guests and carries the user's columns (`id`, `name`, `email`, `email_verified_at`, timestamps) with no roles or permissions. Type and read only what `HandleInertiaRequests::share` sends: drop `flash` and `ziggy` from the `PageProps` in `page-props-typing`, share role and permission arrays yourself before using `usePermissions` from `shared-auth-user`, and share the `app`, `config`, `features` and `settings` props before using `shared-app-config`. The examples that read `auth.user.name` (`page-component-structure`, `page-default-layout`, `layout-persistent`) assume a signed-in page in an app that shares `auth`; elsewhere guard `auth?.user`. The Flux starter declares shared props on `InertiaConfig` in `resources/js/types/inertia.d.ts`
 - **Paginators**: a Rust `Paginator` serializes `data`, `total`, `current_page` and the page URLs at the top level, with `links` as an array of `{ url, label, page, active }` entries (`page` is `null` on a disabled Previous/Next and left out of `...` gap entries); there is no `meta` object. That is the `PaginatedData<T>` type in `page-props-typing`. Its page links keep only the `page` parameter ("navigating to page 2 drops active search or sort filters"), so the filtered lists in `nav-preserve-state` and `nav-replace-history` need `.with_query_string()` or `.appends(&filters)` on the paginator
 - **Head**: the starters render head metadata on the server (`laravel::head`) and set `serverHead: true` in `app.tsx`, so crawlers see titles and social tags without JavaScript. Set the title, description, Open Graph tags and JSON-LD with `head::merge` in the handler, leave out the client `title` callback, and "reserve Inertia's `<Head>` component for tags the server doesn't render" (`page-head-management`)
 - **Pages**: the starters have no `resolve` in `app.tsx`; the Inertia Vite plugin resolves pages from lowercase `resources/js/pages/`, and the Flux starter keeps layouts in `resources/js/layouts/`. Keep that, skip the `import.meta.glob('./Pages/**')` resolvers in `layout-persistent`, and set a default layout with the `layout` option
@@ -18,7 +18,7 @@ A Laravel for Rust app (`laravel-rust` crate) whose frontend is Inertia React v3
 
 **Server side**
 
-| In this skill (Laravel PHP) | In Laravel for Rust (`laravel-rust` 0.1.x) |
+| In this skill (Laravel PHP) | In Laravel for Rust (`laravel-rust` 0.2.x) |
 |---|---|
 | `Inertia::render('Posts/Show', [...])` | `inertia::render("Posts/Show", props! { post => PostSummary::from(post) })` with a response struct; `props! { post }` would send every column (see `laravel-rust-best-practices`, `http-responses-send-only-needed`) |
 | `HandleInertiaRequests::share()` in PHP | `impl inertia::Middleware for HandleInertiaRequests { async fn share(&self, request: &Request) -> laravel::Result<Props> }` in `src/http/middleware/` |
@@ -49,7 +49,7 @@ A Laravel for Go app (`go.laravel.com` module) is set up with Inertia React v3 f
 
 **Server side**
 
-| In this skill (Laravel PHP) | In Laravel for Go (`go.laravel.com` 0.1.x) |
+| In this skill (Laravel PHP) | In Laravel for Go (`go.laravel.com` 0.2.x) |
 |---|---|
 | `Inertia::render('Posts/Show', [...])` | `inertia.Render("Posts/Show", inertia.Props{"post": post})`, or `inertia.RenderPage` with a struct whose `json` tags name the props; `route.Inertia("/about", "About")` for a page with no handler logic |
 | `HandleInertiaRequests::share()` in PHP | The `Share` function of `inertia.Middleware` in `bootstrap/app.go`, `func share(r *web.Request) (inertia.Props, error)`, plus `inertia.Share(r, key, value)` from a route group's middleware or a handler. "`Share` runs on every request before your handler", so wrap a value the handler changes in `inertia.Lazy` (see `laravel-go-best-practices`, `http-inertia-shared-props`) |
@@ -363,6 +363,6 @@ For issues or questions about this skill:
 
 ---
 
-**Version**: 1.3.0
+**Version**: 1.3.1
 **Last Updated**: December 2026
 **Maintainer**: Asyraf Hussin

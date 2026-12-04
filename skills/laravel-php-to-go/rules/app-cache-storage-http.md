@@ -29,7 +29,7 @@ $kernel = trim(Process::run('uname -s')->throw()->output());
 | `Cache::get/put/remember/forget/flush` | `cache.Get[T]`, `cache.Put`, `cache.Remember`, `cache.Forget`, `cache.Flush`, each with `ctx` first |
 | `Cache::flexible` | `cache.Flexible` |
 | `Cache::lock(...)` | `cache.Lock(...)` |
-| `Cache::store('redis')` | `cache.Named(ctx, "redis")` |
+| `Cache::store('redis')` | `cache.Use("redis")` |
 | default store `database` (Laravel 11+) | `memory` when `CACHE_STORE` is unset; the starter's `.env` sets `database` |
 | `Storage::put()` / `Storage::disk('s3')->put()` | `storage.Put(ctx, ...)` / `storage.Use("s3").Put(ctx, ...)` |
 | `Storage::get()` | `storage.Get` (refuses files over 8 MiB) |
@@ -46,12 +46,12 @@ $kernel = trim(Process::run('uname -s')->throw()->output());
 | `Process::fake()` | `processtest.New(client)` |
 
 - **The cache stores JSON**: "Values are stored as JSON, so you may store anything that `encoding/json` can encode, and read it back as any type it decodes into." A model field tagged `json:"-"` (the password hash, the remember token) and every unexported field are dropped. A cached `models.User` works on the first call (a miss, straight from the database) and has an empty `Password` on every later call (a hit). Cache small structs made for the purpose, and read secrets from the database
-- **No cache tags**: the cache guide has no tags. Use key prefixes you can forget one by one, or `cache.Named` for a separate store
+- **No cache tags**: the cache guide has no tags. Use key prefixes you can forget one by one, or `cache.Use` for a separate store
 - **The default store differs**: `memory` "In each process's memory, for as long as the process runs. Laravel uses it when `CACHE_STORE` isn't set." Locks and `queue:restart` need a shared store (see `deploy-binary`)
 - **No shell in `process.Run`**: "No shell runs in between, so the program receives each argument exactly as you wrote it." A PHP command string such as `'uname -s'` becomes one program name. Pass the program and each argument separately; use `process.Shell` only for pipes, redirects or globs, and never with user input in the line
 - **A 4xx or 5xx is not an error**, as in PHP without `throw()`: "A 4xx or 5xx response isn't an error by itself." Call `EnsureSuccessful`, which is stricter than `throw()`: it "returns a [*StatusError] wrapping r if the status code is outside the 2xx range", so a `304 Not Modified` (or a redirect the client was told not to follow) is an error in Go and not in PHP. Default timeouts: "a request waits up to 30 seconds for its whole response, and up to 10 seconds to connect"
 - **Facades become package functions with a context**: pass `r` in a handler and the received `ctx` elsewhere (see `app-config-env-services`)
-- **Tested on go.laravel.com v0.1.0**: the Incorrect `Check` returned `true` on the cache miss and `false` on the cache hit for the right password; the Correct one returned `true` twice, and the cached profile held the user's ID and name. The Incorrect `Kernel` failed with a `*process.StartError` that matched `exec.ErrNotFound` and contained `exec: "uname -s": executable file not found in $PATH`; the Correct one returned `Darwin` on macOS (the test compares with `Darwin` or `Linux` for the OS it runs on) without an error. A faked `304` came back from `httpclient.Get` with no error, and from `httpclient.EnsureSuccessful().Get` as a `*httpclient.StatusError`. The storage rows and the other HTTP client rows rest on the docs; no lab test ran them for this rule
+- **Tested on go.laravel.com v0.2.0**: the Incorrect `Check` returned `true` on the cache miss and `false` on the cache hit for the right password; the Correct one returned `true` twice, and the cached profile held the user's ID and name. The Incorrect `Kernel` failed with a `*process.StartError` that matched `exec.ErrNotFound` and contained `exec: "uname -s": executable file not found in $PATH`; the Correct one returned `Darwin` on macOS (the test compares with `Darwin` or `Linux` for the OS it runs on) without an error. A faked `304` came back from `httpclient.Get` with no error, and from `httpclient.EnsureSuccessful().Get` as a `*httpclient.StatusError`. The storage rows and the other HTTP client rows rest on the docs; no lab test ran them for this rule
 
 ## Incorrect
 

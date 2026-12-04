@@ -11,11 +11,11 @@ tags: laravel-rust, testing, fakes, queue, mail, http-client, storage, swap
 
 ## Why It Matters
 
-- **Fakes live as long as their handle**: "Each `fake()` function returns a guard handle that stays active until dropped, so bind it to a variable (such as `let mail = mail::fake();`) rather than discarding it with `let _ = ...`." `let _ = queue::fake();` drops it at once: the real job runs, and for the HTTP client, "dropping it restores live network requests". This applies to the queue, mail, events, notifications, broadcasts, SMS, processes, the HTTP client and workflows
+- **Fakes live as long as their handle**: "Each `fake()` function returns a guard handle that stays active until dropped, so bind it to a variable (`let mail = mail::fake();`) rather than discarding it with `let _ = ...`." `let _ = queue::fake();` drops it at once: the real job runs, and for the HTTP client, "dropping it restores live network requests". This applies to the queue, mail, events, notifications, broadcasts, SMS, processes, the HTTP client and workflows
 - **Two exceptions**: `storage::fake(disk)?` stays active for the test even when its handle is dropped, and `feature::fake(feature, value)` returns nothing and pins the value "for the remainder of the test"
-- **Order matters**: "Be sure to swap the service before sending any requests that resolve it", and before any setup code resolves it. A service already built keeps the original: swapping `Gateway` after a `Billing` singleton that holds a `Gateway` was built leaves `Billing` on the real one. `storage::fake` after anything has resolved any disk returns an error ("install storage fakes before resolving disks")
+- **Order matters**: "Be sure to swap the service before sending any requests that resolve it", and before any setup code resolves it. A service already built keeps the original: swapping `Gateway` after a `Billing` singleton that holds a `Gateway` was built leaves `Billing` on the real one. `storage::fake` after anything has resolved any disk returns an error (`install storage fakes before resolving disks`)
 - **Without a storage fake**, files a test uploads land in the project's real `storage/` and stay there between runs
-- **Tested on laravel-rust 0.1.4**: with `let _ = queue::fake()`, the real job ran; swapping a dependency after its dependent singleton was built left the real one in use, and swapping first gave the fake; `storage::fake` after a request had used the disk returned the error above
+- **Tested on laravel-rust 0.2.0**: with `let _ = queue::fake()`, the real job ran; swapping a dependency after its dependent singleton was built left the real one in use, and swapping first gave the fake; `storage::fake` after a request had used the disk returned the error above
 
 ## Incorrect
 

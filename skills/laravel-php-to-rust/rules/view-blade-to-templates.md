@@ -50,7 +50,7 @@ Most Inertia apps only have the root view `resources/views/app.html` and mail vi
 </form>
 ```
 
-Tested on laravel-rust 0.1.4: the page contained the text `@csrf` and no `_token` input; the version below rendered `<input type="hidden" name="_token" ..>`.
+Tested on laravel-rust 0.2.0: the page contained the text `@csrf` and no `_token` input; the version below rendered `<input type="hidden" name="_token" ..>`.
 
 ## Correct
 

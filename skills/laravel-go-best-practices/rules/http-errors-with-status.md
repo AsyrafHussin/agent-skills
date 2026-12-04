@@ -15,7 +15,7 @@ tags: laravel-go, errors, status-code, web-fail, errorf, reporting
 - **So a rule the user broke looks like a crash**: `errors.New("The amount is below the minimum.")` from domain code reaches the user as "Server Error", and the error tracker counts it as a failure
 - **Two kinds of error**: "**Failures** have a `5xx` server status ... Laravel reports them by logging the error and passing it to your report hook, and hides their message from users outside debug mode". "**Expected outcomes** have any other status ... Laravel doesn't report them. JSON responses include the error's message"
 - **Give the error its status where it is defined**: "give the error a `StatusCode` method. Every handler that fails with the error then responds with that status". "A sentinel error from `errors.New` has no methods of its own, so a sentinel that needs a status is a value of an unexported type instead". Below the handler, `web.Errorf(status, ..)` does the same for a one-off error
-- **Tested on go.laravel.com v0.1.0** (`APP_DEBUG=false`): an `errors.New` sentinel returned `500` with the message "Server Error" and was reported; the same message on a type with `StatusCode() int` returned `422` with the message and was not reported
+- **Tested on go.laravel.com v0.2.0** (`APP_DEBUG=false`): an `errors.New` sentinel returned `500` with the message "Server Error" and was reported; the same message on a type with `StatusCode() int` returned `422` with the message and was not reported
 
 ## Incorrect
 

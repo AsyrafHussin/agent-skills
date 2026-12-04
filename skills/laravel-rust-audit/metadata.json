@@ -1,11 +1,11 @@
 {
-  "version": "1.0.5",
+  "version": "1.1.0",
   "organization": "AsyrafHussin",
   "date": "December 2026",
-  "laravelRustVersion": "0.1.x (tested 0.1.4)",
+  "laravelRustVersion": "0.2.x (tested 0.2.0)",
   "rustVersion": "1.99+",
   "rulesTotal": 26,
-  "abstract": "Security and correctness audit for Laravel for Rust applications (the laravel-rust crate). Contains 26 rules across 9 categories: audit method, access control, input and queries, data exposure, authentication, configuration, background work, runtime, and tests. Complements the seven writing skills that new Laravel for Rust apps ship in .agents/skills/ by finding what the compiler lets through: records any signed-in user can read or change, unscoped nested route bindings, broadcast channels any visitor can join, signed links that trust the request body, raw SQL from user input, shell commands and HTTP URLs built with format!, unescaped template output, models serialized whole to Inertia and JSON, login limits a burst of requests can pass, email verification that gates nothing, debug mode and leaked keys, trusted proxies, CSRF exclusions, public cache headers on per-user responses, CORS that lets any origin send cookies, removed global middleware, job and listener files never compiled, workflows unsafe to replay, blocking work, panics and dropped results, and dropped test fakes. Every Rust example compiles against laravel-rust 0.1.4, and the main claims were tested on that version.",
+  "abstract": "Security and correctness audit for Laravel for Rust applications (the laravel-rust crate). Contains 26 rules across 9 categories: audit method, access control, input and queries, data exposure, authentication, configuration, background work, runtime, and tests. Complements the eight writing and upgrading skills that new Laravel for Rust apps ship in .agents/skills/ by finding what the compiler lets through: records any signed-in user can read or change, unscoped nested route bindings, broadcast channels any visitor can join, signed links that trust the request body, raw SQL from user input, shell commands and HTTP URLs built with format!, unescaped template output, models serialized whole to Inertia and JSON, login limits a burst of requests can pass, email verification that gates nothing, debug mode and leaked keys, trusted proxies, CSRF exclusions, public cache headers on per-user responses, CORS that lets any origin send cookies, removed global middleware, job and listener files never compiled, workflows unsafe to replay, blocking work, panics and dropped results, and dropped test fakes. Every Rust example compiles against laravel-rust 0.2.0, and the main claims were tested on that version.",
   "references": [
     "https://laravel.com/rust",
     "https://laravel.com/rust/docs",
@@ -71,12 +71,12 @@
     }
   ],
   "keyFeatures": [
-    "Every Rust example compiles against laravel-rust 0.1.4",
-    "Main claims tested on 0.1.4, including a SQL injection that reads another user's data and a login limit a burst of requests passes",
+    "Every Rust example compiles against laravel-rust 0.2.0",
+    "Main claims tested on 0.2.0, including a SQL injection that reads another user's data and a login limit a burst of requests passes",
     "Lists what the compiler already rejects, and the framework's own routes, so neither is reported",
     "route:list --json and clippy lint recipes for finding candidates",
     "Five-part gate with Confirmed, Needs validation and Hardening verdicts",
     "Check for source files the library never compiles: it runs a build and leaves the source unchanged"
   ],
-  "lastUpdated": "2026-12-02"
+  "lastUpdated": "2026-12-04"
 }

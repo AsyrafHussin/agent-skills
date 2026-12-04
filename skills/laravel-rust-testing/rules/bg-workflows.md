@@ -15,7 +15,7 @@ tags: laravel-rust, testing, workflows, steps, stubs, travel
 - **A failing step retries**: by default a step gets three attempts in total, waiting 10 seconds and then 1 minute between them (the docs say "retried up to three times with backoffs of 10 seconds and 1 minute"), so after one failure the run is waiting to retry, not failed. A test that checks only side effects passes while the run is stuck
 - **Stubs match by exact name**: `.with_step("charge card", value)` replaces that step. A name that does not match is ignored and the real step runs. "Stubbed steps record as completed with zero attempts". A step that never ran also has zero attempts, so pair `assert_step_tries("charge card", 0)` with `assert_step_ran("charge card")`
 - **Was it started?** `workflow::fake()` records starts without running them
-- **Tested on laravel-rust 0.1.4**: a stub named `"charge-card"` for a step named `"charge card"` was ignored and the real step ran; a failing step left the run retrying until the test travelled past both backoffs
+- **Tested on laravel-rust 0.2.0**: a stub named `"charge-card"` for a step named `"charge card"` was ignored and the real step ran; a failing step left the run retrying until the test travelled past both backoffs
 
 ## Incorrect
 

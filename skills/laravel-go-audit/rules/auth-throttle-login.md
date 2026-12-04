@@ -11,13 +11,13 @@ tags: laravel-go, audit, authentication, login, rate-limiting, brute-force
 
 ## Why It Matters
 
-- **Risk**: A new app has no login route, so nothing limits the one the app adds. The docs: "Throttle your login route, so an attacker can't try thousands of passwords a minute." An audit finds three weaker versions:
+- **Risk**: A new app has no login route, so nothing limits the one the app adds. The docs: "Throttle your login handler so an attacker can't try thousands of passwords a minute." An audit finds three weaker versions:
   - **No limit at all**
   - **Only a route throttle**: "For a guest, Laravel counts by IP address, as your trusted proxies report it", so an attacker who changes IP address gets a fresh count each time
-  - **The docs' "Counting only some attempts" handler**: `rate.Check` does not count, and `rate.Hit` runs only after the password check, so parallel requests all pass `Check` before any `Hit` is recorded
+  - **The docs' handler** (in "Throttling login attempts" and "Counting only some attempts"): `rate.Check` does not count, and `rate.Hit` runs only after the password check, so parallel requests all pass `Check` before any `Hit` is recorded. Its key also joins the email with `r.IP()`, so each new address starts a fresh count for the same account
 - **Impact**: Password guessing against one account as fast as the server answers
 - **How to find it**: `laravel route:list --middleware` and look for a `Throttle` on the login, password reset, verification and token routes. Then `grep -rnE 'auth\.Attempt|rate\.(Check|Hit|Attempt)' --include=*.go .` and read each key: a key built only from `r.IP()` counts per address, not per account
-- **Tested on go.laravel.com v0.1.0** (memory cache store): against the Incorrect routes, 20 wrong passwords from one IP and 20 from 20 IPs all got `422` "These credentials do not match our records.", and the right password then logged in. A route throttle of 5 a minute let 10 attempts from 10 IPs through, and returned `429` only on the sixth from one IP. The docs' Check-then-Hit handler let more than 5 of 30 parallel wrong passwords reach the password check (asserted in each run). Against the Correct routes, five failures from five IPs locked the account: the right password from a sixth IP got `422` "Too many login attempts. Please try again in ... seconds." and no login; of 30 parallel wrong passwords, exactly 5 reached the password check; and one IP trying 21 accounts got `429` on the 21st
+- **Tested on go.laravel.com v0.2.0** (memory cache store): against the Incorrect routes, 20 wrong passwords from one IP and 20 from 20 IPs all got `422` "These credentials do not match our records.", and the right password then logged in. A route throttle of 5 a minute let 10 attempts from 10 IPs through, and returned `429` only on the sixth from one IP. The docs' Check-then-Hit handler let more than 5 of 30 parallel wrong passwords reach the password check (asserted in each run), and after five failures from one IP a sixth IP still reached it. Against the Correct routes, five failures from five IPs locked the account: the right password from a sixth IP got `422` "Too many login attempts. Please try again in ... seconds." and no login; of 30 parallel wrong passwords, exactly 5 reached the password check; and one IP trying 21 accounts got `429` on the 21st
 
 ## Incorrect
 
@@ -132,4 +132,4 @@ func Routes(route *routing.Router) {
 - **The route throttle has its own bucket** and caps one address trying many accounts. Lowercasing the email and separate buckets are covered in laravel-go-best-practices, `auth-login-email-and-throttle`
 - **Counts live in the cache store**, so production needs a store all servers share
 
-Reference: `<docs>/rate-limiting.md` (How requests are counted, Limiting your own code, Counting only some attempts) · `<docs>/authentication.md` (Attempting a login) · Internal: `config-trusted-proxies`, `laravel-go-best-practices`
+Reference: `<docs>/rate-limiting.md` (How requests are counted, Limiting your own code, Counting only some attempts) · `<docs>/authentication.md` (Attempting a login, Throttling login attempts) · Internal: `config-trusted-proxies`, `laravel-go-best-practices`

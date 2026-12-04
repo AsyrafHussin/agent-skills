@@ -54,7 +54,7 @@ public function show(): array
 - **Middleware are values**: there are no alias strings to register. You pass the middleware value itself, and settings become struct fields, so a typo is a compile error rather than a missing alias
 - **The session holds JSON**: PHP sessions keep PHP types. Here "The session stores its data as JSON, so `Value` is the method to reach for when you need a specific type." `Get` returns what JSON decoded: "a number you stored as an `int` comes back from `Get` as a `float64`, and a struct comes back as a `map[string]any`". A type assertion such as `.(int)` then fails, and with the `, ok` form ignored it reads as zero every time
 - **Flash data needs a session**: `With`, `WithError`, `WithErrors` and `WithInput` on a redirect write to the session. By default only the `web` group runs `StartSession`; the `api` group is empty. On a route without a session, `With` logs a warning and drops the value instead of failing
-- **Tested on go.laravel.com v0.1.0**: three requests from one browser to the Incorrect handler returned visits `[1 1 1]`; the Correct handler returned `[1 2 3]`
+- **Tested on go.laravel.com v0.2.0**: three requests from one browser to the Incorrect handler returned visits `[1 1 1]`; the Correct handler returned `[1 2 3]`
 
 ## Incorrect
 

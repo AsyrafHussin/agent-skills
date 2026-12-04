@@ -29,7 +29,7 @@ pub async fn show(_user: User, post: Post) -> Json<Post> {
 }
 ```
 
-Tested on laravel-rust 0.1.4: `GET /users/{other}/posts/{post}` returned `200` with another user's post.
+Tested on laravel-rust 0.2.0: `GET /users/{other}/posts/{post}` returned `200` with another user's post.
 
 ## Correct
 
@@ -70,7 +70,7 @@ pub async fn show(
 }
 ```
 
-Tested on laravel-rust 0.1.4: with `scope_bindings` and this handler, another user's matching pair got `403`, a mismatched pair `404`, and the owner `200` without `internal_note`.
+Tested on laravel-rust 0.2.0: with `scope_bindings` and this handler, another user's matching pair got `403`, a mismatched pair `404`, and the owner `200` without `internal_note`.
 
 ## Why
 

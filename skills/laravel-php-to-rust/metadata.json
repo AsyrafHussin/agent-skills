@@ -1,12 +1,12 @@
 {
-  "version": "1.0.4",
+  "version": "1.1.0",
   "organization": "AsyrafHussin",
   "date": "December 2026",
-  "laravelRustVersion": "0.1.x (tested 0.1.4)",
+  "laravelRustVersion": "0.2.x (tested 0.2.0)",
   "laravelPhpVersion": "13.x",
   "rustVersion": "1.99+",
   "rulesTotal": 28,
-  "abstract": "Port a Laravel PHP (Laravel 13) application, or Laravel PHP habits, to Laravel for Rust (the laravel-rust crate). Contains 28 rules across 9 categories: porting method, data, HTTP, authentication and authorization, application services, background work, tests, deployment and views. Maps each Laravel PHP concept to its Rust equivalent, lists the PHP features with no equivalent (facades, route names, $fillable, soft deletes, global scopes, observers, Sanctum, Gate, Blade, Horizon, ShouldBeUnique, cache tags, SMTP, app timezone) and what replaces them, and flags differences that compile but behave differently, such as PATCH writes clearing columns, relationships that panic instead of lazy-loading, abort without the macro, attempt returning an error, passwords hashed twice when Hash::make is ported as a string, HTTP errors returned as Ok, UTC scheduling and strftime formats, inertia::lazy, and fakes dropped as soon as they are created. Every Rust example compiles against laravel-rust 0.1.4, and the main differences were tested on that version.",
+  "abstract": "Port a Laravel PHP (Laravel 13) application, or Laravel PHP habits, to Laravel for Rust (the laravel-rust crate). Contains 28 rules across 9 categories: porting method, data, HTTP, authentication and authorization, application services, background work, tests, deployment and views. Maps each Laravel PHP concept to its Rust equivalent, lists the PHP features with no equivalent (facades, route names, $fillable, soft deletes, global scopes, observers, Sanctum, Gate, Blade, Horizon, ShouldBeUnique, cache tags, SMTP, app timezone) and what replaces them, and flags differences that compile but behave differently, such as PATCH writes clearing columns, relationships that panic instead of lazy-loading, abort without the macro, attempt returning an error, passwords hashed twice when Hash::make is ported as a string, HTTP errors returned as Ok, UTC scheduling and strftime formats, inertia::lazy, and fakes dropped as soon as they are created. Every Rust example compiles against laravel-rust 0.2.0, and the main differences were tested on that version.",
   "references": [
     "https://laravel.com/rust",
     "https://laravel.com/rust/docs",
@@ -74,9 +74,9 @@
   "keyFeatures": [
     "A quick map from Laravel PHP concepts to Laravel for Rust APIs",
     "A table of PHP features with no equivalent and what replaces each",
-    "Every Rust example compiles against laravel-rust 0.1.4",
+    "Every Rust example compiles against laravel-rust 0.2.0",
     "Incorrect examples that follow PHP habits, with what they did when tested",
     "Porting method: feature by feature, against the bundled docs, with the PHP tests"
   ],
-  "lastUpdated": "2026-12-02"
+  "lastUpdated": "2026-12-04"
 }

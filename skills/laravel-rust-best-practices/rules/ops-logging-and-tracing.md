@@ -11,7 +11,7 @@ tags: laravel-rust, rust, logging, tracing, observability, secrets
 
 ## Why It Matters
 
-- **Fields, not formatting**: "pass its IDs as structured fields rather than interpolating them into the message string": `tracing::info!(post.id = post.id, "Post published")`. Other types need a prefix: `%` for `Display`, `?` for `Debug`; "Without a prefix, types such as `Timestamp` won't compile"
+- **Fields, not formatting**: "pass its IDs as structured fields rather than interpolating them into the message string": `tracing::info!(post.id = post.id, "Post published")`. Other types need a prefix: `%` for `Display`, `?` for `Debug`; "Without a prefix, types like `Timestamp` won't compile"
 - **Context is automatic**: "Each message automatically includes the context of the active request, command, or job", and the request ID is returned in `X-Request-Id`. Do not log it by hand
 - **Never secrets**: "Don't put secrets in paths, cache keys, or your own log messages." `#[tracing::instrument]` "records every function argument" unless you pass `skip_all`, so a function taking a `User` or a password logs it. Context values appear on every line; add secrets with `add_hidden`
 - **Files and levels**: "Laravel doesn't write log files unless you enable the `daily` channel" (`LOG_CHANNEL=stderr,daily`). Use `LOG_FORMAT=json` in production. A `RUST_LOG` variable in the process environment overrides `LOG_LEVEL`

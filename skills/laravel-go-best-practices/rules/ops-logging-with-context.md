@@ -11,11 +11,11 @@ tags: laravel-go, logging, slog, context, tracing, observability
 
 ## Why It Matters
 
-- **The context carries the IDs**: "Pass the request `r` as the context in a handler, and the `ctx` your code receives everywhere else. Each message then automatically includes the context of the active request, command, or job". "A message logged without a context, such as with `slog.Info`, doesn't carry it, so always use the functions whose names end in `Context`"
+- **The context carries the IDs**: "Pass the request `r` as the context in a handler, and the `ctx` your code receives everywhere else. Each message then automatically includes the context of the active request, command, or job". "A message logged without a context (with `slog.Info`, for example) doesn't carry it, so always use the functions whose names end in `Context`"
 - **Requests interleave**: "Because your application handles many requests concurrently, log lines from different requests are interleaved". Without `request_id`, the lines of one failing request cannot be put back together
 - **Fields, not formatted text**: "When a log message refers to a specific record such as an order or a user, pass its details as structured fields rather than formatting them into the message's text. A message whose text never changes is one you can search for and count"
 - **Your lines leave the server as written**: with tracing on, "Lines you log yourself are exported as you write them, as are URL paths, route parameters, and cache keys, so keep secrets out of them". Laravel redacts its own lines, not yours
-- **Tested on go.laravel.com v0.1.0**: in a command, a line logged with `slog.Info` had no `command=` field, and a line logged with `slog.InfoContext(ctx, ..)` had `command=<name>`
+- **Tested on go.laravel.com v0.2.0**: in a command, a line logged with `slog.Info` had no `command=` field, and a line logged with `slog.InfoContext(ctx, ..)` had `command=<name>`
 
 ## Incorrect
 

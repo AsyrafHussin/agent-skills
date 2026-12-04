@@ -13,9 +13,9 @@ tags: laravel-rust, rust, configuration, env, section, testing
 
 - **The practice**: give each service's settings a struct that derives `Section`, with each field naming its variable: "a struct that derives `Section`, with each field naming the environment variable it reads". Handlers take `Section<T>`; jobs and commands read `laravel::config().section::<T>()`
 - **Checked at boot**: with `required`, "your application won't start without it", and an invalid value such as `APP_DEBUG=maybe` lists every problem before the server starts
-- **What goes wrong with `std::env::var`**: it works in production, but a missing key surfaces only when a request reaches it, as a panic or an error and a `500`. In tests it ignores the test's settings: the framework's environment loader "leaves the process's environment unchanged, so applications created in tests don't change the environment that they share", so `with_env` and `.env.testing` never reach `std::env::var`
+- **What goes wrong with `std::env::var`**: it works in production, but a missing key surfaces only when a request reaches it, as a panic or an error and a `500`. In tests it ignores the test's settings: the framework reads `.env`, `.env.testing` and `with_env` into each application's own configuration and leaves the process environment unchanged, so those values never reach `std::env::var`
 - **Not every value**: framework settings (database, cache, mail) already have sections; add your own for your services
-- **Tested on laravel-rust 0.1.4**: in a test app built with `.with_env("STRIPE_KEY", ..)`, the `std::env::var` handler returned `500` and the `Section` handler saw the test's key
+- **Tested on laravel-rust 0.2.0**: in a test app built with `.with_env("STRIPE_KEY", ..)`, the `std::env::var` handler returned `500` and the `Section` handler saw the test's key
 
 ## Incorrect
 

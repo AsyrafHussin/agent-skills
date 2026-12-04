@@ -63,7 +63,7 @@ pub struct Article {
 }
 ```
 
-`summary` is nullable in the database and `excerpt` is not a column at all. Tested on laravel-rust 0.1.4, one mistake per struct: with `summary: String`, loading a row whose summary is `NULL` failed with "unexpected null; try decoding as an `Option`"; with an `excerpt` field and `summary` fixed, loading any row failed with "no column found for name: excerpt".
+`summary` is nullable in the database and `excerpt` is not a column at all. Tested on laravel-rust 0.2.0, one mistake per struct: with `summary: String`, loading a row whose summary is `NULL` failed with an error containing ``unexpected null; try decoding as an `Option` ``; with an `excerpt` field and `summary` fixed, loading any row failed with `no column found for name: excerpt`.
 
 ## Correct
 

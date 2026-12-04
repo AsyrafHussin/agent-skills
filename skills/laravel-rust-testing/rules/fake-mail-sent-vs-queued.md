@@ -12,11 +12,11 @@ tags: laravel-rust, testing, mail, notifications, fakes
 ## Why It Matters
 
 - **Sent and queued are different**: "`send` and `send_background` count as sent, and `queue` counts as queued". Assert the one the code uses: `assert_sent`, or `assert_queued` / `assert_queued_where` (with `q.delay()` for delayed mail), and the count with `assert_queued_times::<T>(n)`
-- **`assert_not_sent` covers both**: it means "No mailable of type `T` was sent or queued", so it fails for a queued email. To say "not sent immediately", use `assert_sent_times::<T>(0)`
+- **`assert_not_sent` covers both**: it means "No mailable of type `T` was sent or queued", so it fails for a queued email. To assert that it was not sent during the request, use `assert_sent_times::<T>(0)`
 - **Rendering is checked**: the fake "reads each file attached ... so a template error or a missing attachment fails the test, even for an email you queue". For the subject and body, `mail::render(mailable)?` returns the rendered email
 - **Recipients from the fixture**: derive the expected address from the models the test created, not a literal the handler might also hard-code. `has_to` checks that one address is among the `To` recipients; check `to()`, `cc()` and `bcc()` when nobody else may receive it
 - **Notifications**: `notification::fake()` records sent and queued notifications and "still builds and renders each message"; while it is active, mail does not reach the mail fake
-- **Tested on laravel-rust 0.1.4**: for a queued email, `assert_sent` and `assert_not_sent` both failed, and `assert_queued` and `assert_sent_times(0)` passed
+- **Tested on laravel-rust 0.2.0**: for a queued email, `assert_sent` and `assert_not_sent` both failed, and `assert_queued` and `assert_sent_times(0)` passed
 
 ## Incorrect
 

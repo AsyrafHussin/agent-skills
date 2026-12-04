@@ -15,7 +15,7 @@ tags: laravel-go, encryption, app-key, key-rotation, sessions, signed-urls
 - **Keep the old key as a previous key**: "list your old keys in `APP_PREVIOUS_KEYS` ... Laravel always encrypts with the current key. To decrypt, it tries the current key first, then each previous key, so your users stay logged in, and the signed URLs and password reset links you've already sent keep working"
 - **Columns stay on the old key until rewritten**: "The values in your database stay encrypted with the old key until something writes them again, so keep the old key in `APP_PREVIOUS_KEYS` until you've moved those rows to the new key"
 - **The cipher is not rotatable this way**: "Changing the cipher later makes everything you've encrypted unreadable", even with previous keys
-- **Tested on go.laravel.com v0.1.0**: a value encrypted with key A failed to decrypt with only key B ("the MAC is invalid") and decrypted with key B and `APP_PREVIOUS_KEYS` set to A
+- **Tested on go.laravel.com v0.2.0**: a value encrypted with key A failed to decrypt with only key B ("the MAC is invalid") and decrypted with key B and `APP_PREVIOUS_KEYS` set to A
 
 ## Incorrect
 

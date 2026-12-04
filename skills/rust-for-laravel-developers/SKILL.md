@@ -4,16 +4,16 @@ description: "Write Rust for Laravel and PHP developers, review existing Rust fo
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.1.4"
+  version: "1.1.5"
   rustVersion: "1.85+ (edition 2024; tested 1.100)"
   phpVersion: "8.3+ (tested 8.4)"
 ---
 
 # Rust for Laravel Developers
 
-Write Rust for Laravel and PHP developers, review existing Rust for PHP habits, and explain Rust in terms of the PHP they already know. Contains 25 rules across 9 categories. Every Rust code block compiles with rustc 1.100 (edition 2024; the examples use `serde`, `thiserror` and `tokio`). Rust 1.85 is the edition 2024 floor for the language examples; a Laravel for Rust 0.1.4 app needs Rust 1.99 or later. The PHP examples were checked on PHP 8.4, and the Collection examples on Laravel 13 (`illuminate/collections` 13.45). Claims that something panics, returns a value or fails to compile were checked with a test or the compiler.
+Write Rust for Laravel and PHP developers, review existing Rust for PHP habits, and explain Rust in terms of the PHP they already know. Contains 25 rules across 9 categories. Every Rust code block compiles with rustc 1.100 (edition 2024; the examples use `serde`, `thiserror` and `tokio`). Rust 1.85 is the edition 2024 floor for the language examples; a Laravel for Rust 0.2 app needs Rust 1.99 or later. The PHP examples were checked on PHP 8.4, and the Collection examples on Laravel 13 (`illuminate/collections` 13.45). Claims that something panics, returns a value or fails to compile were checked with a test or the compiler.
 
-**Version 1.1.3 (December 2026).** This skill is about the language. For the framework (routes, Eloquent, queues, Blade) in Laravel for Rust, use `laravel-php-to-rust` (porting) and `laravel-rust-best-practices` (writing new code); for auditing a Laravel for Rust app, use `laravel-rust-audit`.
+**Version 1.1.5 (December 2026).** This skill is about the language. For the framework (routes, Eloquent, queues, Blade) in Laravel for Rust, use `laravel-php-to-rust` (porting) and `laravel-rust-best-practices` (writing new code); for auditing a Laravel for Rust app, use `laravel-rust-audit`.
 
 ## When to Apply
 

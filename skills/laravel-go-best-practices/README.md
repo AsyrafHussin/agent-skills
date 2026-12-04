@@ -1,14 +1,14 @@
 # Laravel for Go Best Practices
 
-Best practices for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.1.x): the mistakes that compile and still behave wrongly (plus a few configuration and deploy mistakes), and the version to write. 42 rules across 7 categories.
+Best practices for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.2.x): the mistakes that compile and still behave wrongly (plus a few configuration and deploy mistakes), and the version to write. 42 rules across 7 categories.
 
-**Version:** 1.0.1 (December 2026)
+**Version:** 1.1.0 (December 2026)
 
-**Targets:** `go.laravel.com` 0.1.x on Go 1.27+; every Go example compiles against v0.1.0, and rules say which claims were tested
+**Targets:** `go.laravel.com` 0.2.x on Go 1.27+; every Go example compiles against v0.2.0, and rules say which claims were tested
 
 ## Overview
 
-Go's compiler catches type mistakes; Laravel for Go adds checks such as form fields that must exist. This skill covers what neither catches. Each of these compiles; the rules say which were tested on v0.1.0:
+Go's compiler catches type mistakes; Laravel for Go adds checks such as form fields that must exist. This skill covers what neither catches. Each of these compiles; the rules say which were tested on v0.2.0:
 
 - `model.Save` on a struct built from a form sets every column it does not hold to NULL, 0 or false
 - A query in `db.Transaction` that uses `r` instead of the callback's `ctx` runs outside the transaction, and a job dispatched with `r` runs even when the transaction rolls back
@@ -26,7 +26,7 @@ Go's compiler catches type mistakes; Laravel for Go adds checks such as form fie
 - `web.Abortf(500, ..)` sends its message to users even with debug mode off
 - `/up` answers `200` while the database is unreachable
 
-A new app also ships seven skills in `.agents/skills/` that describe how the framework works; this skill complements them. For the React side of an Inertia app use `laravel-inertia-react`.
+A new app also ships eight skills in `.agents/skills/` that describe how the framework works (including `upgrading-laravel-go` for moving to a new release); this skill complements them. For the React side of an Inertia app use `laravel-inertia-react`.
 
 ## Categories
 

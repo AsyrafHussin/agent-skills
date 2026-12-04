@@ -15,7 +15,7 @@ tags: laravel-go, testing, notificationtest, notifications, queue
 - **`AssertSentTo` records both**: it matches a notification that was sent and one that was queued, so a handler that switches from `Queue` to `Send` passes. The fake's "`Queued` field tells you whether it was queued rather than sent"
 - **The recipient must match exactly**: the mail route is the full address, name included, so build the notifiable the way the app does
 - **Assert notification mail on the notification fake**: with it installed, the email never reaches the mail fake (`fake-stacked-fakes`)
-- **Tested on go.laravel.com v0.1.0**: with the shipping handler calling `notification.Send` instead of `Queue`, the Incorrect test passed and the Correct test failed with "no matching notifications.OrderShipped was sent to the *notifications.Customer"
+- **Tested on go.laravel.com v0.2.0**: with the shipping handler calling `notification.Send` instead of `Queue`, the Incorrect test passed and the Correct test failed with "no matching notifications.OrderShipped was sent to the *notifications.Customer"
 
 ## Incorrect
 

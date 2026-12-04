@@ -18,7 +18,7 @@ tags: laravel-rust, testing, authentication, acting-as, session, login, logout
 - **CSRF in tests**: the test client sends `Sec-Fetch-Site: same-origin`, so CSRF protection passes without a token. If a form's token handling matters, test that path explicitly by sending `.header("sec-fetch-site", "cross-site")`
 - **Guests**: they are redirected to the page marked `#[auth::page(login)]`; "A request expecting JSON, or an application without a login page, receives a `401` instead"
 - **Old cookies after logout**: a browser keeps the cookie logout sent, but an attacker may hold a copy of the one login sent. Request a protected page with both. This proves revocation only on a server-side session driver: tests use `SESSION_DRIVER=memory`, and with the `cookie` driver "a copy of an old session cookie remains valid until it expires", so run the test with the driver production uses
-- **Tested on laravel-rust 0.1.4**: with `acting_as`, `assert_guest()` passed after a logout handler that did nothing; with a real login and `with_cookies_from`, the same assertion failed with "expected no user to be logged in"; after a real logout on the `memory` driver, the original login cookie was redirected to `/login`
+- **Tested on laravel-rust 0.2.0**: with `acting_as`, `assert_guest()` passed after a logout handler that did nothing; with a real login and `with_cookies_from`, the same assertion failed with "expected no user to be logged in"; after a real logout on the `memory` driver, the original login cookie was redirected to `/login`
 
 ## Incorrect
 

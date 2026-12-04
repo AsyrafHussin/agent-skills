@@ -15,7 +15,7 @@ tags: laravel-go, validation, patch, sometimes, partial-update, inertia
 - **So writing the pointer clears the column**: a PATCH that sends only `title` leaves `Body` nil, and `db.Values{"body": form.Body}` stores NULL. The user changed one field and lost another
 - **`Sometimes` knows which fields were sent**: "When the request leaves a field out, its `Present` is `false`, and validation skips all of its rules, `rule.Required` included". "You may pass `Sometimes` fields directly into `db.Values`: Laravel writes the fields the request sent and leaves out the ones it didn't"
 - **`Required` on a `Sometimes` field means "not empty, if sent"**, so a client can still not blank the title
-- **Tested on go.laravel.com v0.1.0**: a PATCH with only `title` set `body` to NULL through `*string` fields, and kept it through `validation.Sometimes`; a PATCH with `"body": null` cleared it through `Sometimes`
+- **Tested on go.laravel.com v0.2.0**: a PATCH with only `title` set `body` to NULL through `*string` fields, and kept it through `validation.Sometimes`; a PATCH with `"body": null` cleared it through `Sometimes`
 
 ## Incorrect
 

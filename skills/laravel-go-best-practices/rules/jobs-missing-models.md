@@ -15,7 +15,7 @@ tags: laravel-go, queues, jobs, models, failwhenmissingmodels
 - **That is right for a welcome email and wrong for money**: "If a deleted row means something went wrong, such as a payment job whose invoice should never disappear, or a chain that must undo its earlier steps in `Catch`, set the `FailWhenMissingModels` option to fail the job permanently with a `*queue.MissingModelsError` instead"
 - **`Failed` still does not run**: "Even when using `FailWhenMissingModels`, the failed job's `Failed` method does not run, since the worker can't read the job's models to pass to it". The failed job is in `failed_jobs`, and the error is reported
 - **Single model fields only**: a model in a slice field (`[]models.Order` with `queue:"model"`) that is gone is left out of the slice, and the job runs with the rest, even with `FailWhenMissingModels`
-- **Tested on go.laravel.com v0.1.0** (database queue): with the order row deleted before the worker ran, the default job was deleted without calling `payments.Charge` and left `failed_jobs` empty; with `FailWhenMissingModels` it was recorded in `failed_jobs`, also without a charge
+- **Tested on go.laravel.com v0.2.0** (database queue): with the order row deleted before the worker ran, the default job was deleted without calling `payments.Charge` and left `failed_jobs` empty; with `FailWhenMissingModels` it was recorded in `failed_jobs`, also without a charge
 
 ## Incorrect
 

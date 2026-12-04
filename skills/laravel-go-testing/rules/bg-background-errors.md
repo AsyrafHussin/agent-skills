@@ -14,7 +14,7 @@ tags: laravel-go, testing, background, r-background, assertreported
 - **Tests wait for background work**: "When a handler starts background work, the request returns once the work has finished, so the test may check what the work did"
 - **Its failure does not change the response**: "When the work returns an error or panics, Laravel reports it", but the response was already decided, so a status check passes while the webhook failed
 - **Check reports on the client, not the response**: the response collects reports made while it was being built; a report from background work can land after that and be missed, so `res.AssertNothingReported()` catches it only some of the time. The client "checks every error the application reported during the test"
-- **Tested on go.laravel.com v0.1.0**: with background work that always failed, the Incorrect test passed; the Correct test's `client.AssertNothingReported()` failed every time in 60 runs, while the same check on the response caught it only 15, 18 and 19 times out of 20
+- **Tested on go.laravel.com v0.2.0**: with background work that always failed, the Incorrect test passed; the Correct test's `client.AssertNothingReported()` failed in all 100 runs, while the same check on the response caught it in only 5 of 100 runs (three batches of 100 gave 5 each)
 
 ## Incorrect
 

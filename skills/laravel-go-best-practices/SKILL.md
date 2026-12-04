@@ -1,19 +1,19 @@
 ---
 name: laravel-go-best-practices
-description: "Best practices for apps built with Laravel for Go (the go.laravel.com module, 0.1.x). Use when writing or reviewing Laravel for Go code: handlers, input structs, models and queries, transactions, policies, Inertia props, middleware, jobs, listeners, workflows, the scheduler, the HTTP client, services, configuration and deployment. Each rule shows the common version (usually code that compiles but behaves wrongly: columns zeroed by model.Save, another user's record served or changed, a job pushed for a rolled-back order, a panic into a 500, a goroutine that dies with the request, a job lost or run twice, a secret sent to the browser; a few are configuration or deploy mistakes) and the version to write. Every Go example compiles against go.laravel.com v0.1.0, and the main claims were tested on that version. Complements the seven skills a new app ships in .agents/skills/. Not for Laravel on PHP (use laravel-best-practices) or Laravel for Rust (use laravel-rust-best-practices)."
+description: "Best practices for apps built with Laravel for Go (the go.laravel.com module, 0.2.x). Use when writing or reviewing Laravel for Go code: handlers, input structs, models and queries, transactions, policies, Inertia props, middleware, jobs, listeners, workflows, the scheduler, the HTTP client, services, configuration and deployment. Each rule shows the common version (usually code that compiles but behaves wrongly: columns zeroed by model.Save, another user's record served or changed, a job pushed for a rolled-back order, a panic into a 500, a goroutine that dies with the request, a job lost or run twice, a secret sent to the browser; a few are configuration or deploy mistakes) and the version to write. Every Go example compiles against go.laravel.com v0.2.0, and the main claims were tested on that version. Complements the eight skills a new app ships in .agents/skills/. Not for Laravel on PHP (use laravel-best-practices) or Laravel for Rust (use laravel-rust-best-practices)."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.0.1"
-  laravelGoVersion: "0.1.x (tested 0.1.0)"
+  version: "1.1.0"
+  laravelGoVersion: "0.2.x (tested 0.2.0)"
   goVersion: "1.27+"
 ---
 
 # Laravel for Go Best Practices
 
-Best practices for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.1.x). Contains 42 rules across 7 categories. Every Go example compiles against `go.laravel.com` v0.1.0, and each "Tested on go.laravel.com v0.1.0" note records what a test on that version showed.
+Best practices for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.2.x). Contains 42 rules across 7 categories. Every Go example compiles against `go.laravel.com` v0.2.0, and each "Tested on go.laravel.com v0.2.0" note records what a test on that version showed.
 
-**Version 1.0.1 (December 2026).** Laravel for Go is in beta, and a minor version before 1.0 may change the API; check APIs against the docs bundled with the version you install (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`, which runs `go list -m -f '{{.Dir}}/docs' go.laravel.com`).
+**Version 1.1.0 (December 2026).** Laravel for Go is in beta, and a minor version before 1.0 may change the API; check APIs against the docs bundled with the version you install (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`, which runs `go list -m -f '{{.Dir}}/docs' go.laravel.com`). To move an app to a new release, use the `upgrading-laravel-go` skill the app ships, which applies the release's `docs/upgrade.md`.
 
 ## When to Apply
 
@@ -23,7 +23,7 @@ Best practices for apps built with [Laravel for Go](https://laravel.com/go) (`go
 
 ## How This Skill Fits
 
-A new app ships seven skills in `.agents/skills/` (writing, database, validation, auth, queues and workflows, testing, Inertia) that describe how the framework works. This skill adds what they leave out: the mistakes that compile and still behave wrongly, each with the version to write and, where it matters, a test that proves the difference.
+A new app ships eight skills in `.agents/skills/` (writing, database, validation, auth, queues and workflows, testing, Inertia, upgrading) that describe how the framework works. This skill adds what they leave out: the mistakes that compile and still behave wrongly, each with the version to write and, where it matters, a test that proves the difference.
 
 - **Writing**: before writing code in an area below, read its rules and follow their Correct examples
 - **Reviewing**: follow "Reviewing Laravel for Go Code" below
@@ -168,7 +168,7 @@ rules/run-background-not-go-func.md
 ```
 
 Each rule file contains:
-- Why it matters, with quotes from the docs (and a few source comments) bundled with `go.laravel.com` v0.1.0
+- Why it matters, with quotes from the docs (and a few source comments) bundled with `go.laravel.com` v0.2.0
 - The common version, as a complete Go file that compiles, and what it does (tested where noted)
 - The version to write
 

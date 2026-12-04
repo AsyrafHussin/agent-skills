@@ -50,7 +50,7 @@ pub async fn index(Query(filters): Query<PostFilters>) -> String {
 }
 ```
 
-Tested on laravel-rust 0.1.4: `GET /posts` with no query string returned `400 Bad Request`.
+Tested on laravel-rust 0.2.0: `GET /posts` with no query string returned `400 Bad Request`.
 
 ## Correct
 

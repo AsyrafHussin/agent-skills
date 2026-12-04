@@ -1,19 +1,19 @@
 ---
 name: laravel-go-audit
-description: "Security and correctness audit for Laravel for Go apps (the go.laravel.com module). Use when asked to audit, security-review or check a Laravel for Go codebase or pull request, covering record authorization and dropped auth.Authorize results, nested route scoping, signed URLs, broadcast channels, request data bound into models, raw SQL, column names from the request, process.Shell, outbound URLs (SSRF), template.HTML and web.HTML, uploads and file paths, models and Inertia props that leak private fields, login throttling, email verification, API tokens, debug mode and secrets, CSRF exclusions, trusted proxies, CORS, background work that is not registered or acts without authorization, workflow replay, bare goroutines and ignored errors. Each rule says how to find the hole, and the main exploits were proven by tests against go.laravel.com v0.1.0; browser-only and multi-server conditions are marked for validation. Not for writing new features (use laravel-go-best-practices) or Laravel on PHP (use laravel-owasp-security)."
+description: "Security and correctness audit for Laravel for Go apps (the go.laravel.com module). Use when asked to audit, security-review or check a Laravel for Go codebase or pull request, covering record authorization and dropped auth.Authorize results, nested route scoping, signed URLs, broadcast channels, request data bound into models, raw SQL, column names from the request, process.Shell, outbound URLs (SSRF), template.HTML and web.HTML, uploads and file paths, models and Inertia props that leak private fields, login throttling, email verification, API tokens, debug mode and secrets, CSRF exclusions, trusted proxies, CORS, background work that is not registered or acts without authorization, workflow replay, bare goroutines and ignored errors. Each rule says how to find the hole, and the main exploits were proven by tests against go.laravel.com v0.2.0; browser-only and multi-server conditions are marked for validation. Not for writing new features (use laravel-go-best-practices) or Laravel on PHP (use laravel-owasp-security)."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.0.0"
-  laravelGoVersion: "0.1.x (tested 0.1.0)"
+  version: "1.1.0"
+  laravelGoVersion: "0.2.x (tested 0.2.0)"
   goVersion: "1.27+"
 ---
 
 # Laravel for Go Audit
 
-Security and correctness audit for apps built with [Laravel for Go](https://laravel.com/go). Contains 28 rules across 9 categories. Every Go example is a file of a test app that compiles against `go.laravel.com` v0.1.0, and each "Tested" note records what a test there asserted (in most rules, the attack succeeded against the Incorrect code and was refused by the Correct code) and which parts rest on the docs, browser behaviour or reading the source.
+Security and correctness audit for apps built with [Laravel for Go](https://laravel.com/go). Contains 28 rules across 9 categories. Every Go example is a file of a test app that compiles against `go.laravel.com` v0.2.0, and each "Tested" note records what a test there asserted (in most rules, the attack succeeded against the Incorrect code and was refused by the Correct code) and which parts rest on the docs, browser behaviour or reading the source.
 
-**Version 1.0.0 (December 2026).** Laravel for Go is in beta, and releases before 1.0 may change APIs. Check every API against the docs bundled with the installed version (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh` prints their path).
+**Version 1.1.0 (December 2026).** Laravel for Go is in beta, and releases before 1.0 may change APIs. Check every API against the docs bundled with the installed version (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh` prints their path).
 
 ## How to Audit
 
@@ -21,6 +21,7 @@ Security and correctness audit for apps built with [Laravel for Go](https://lara
 
 - `go.mod` requires `go.laravel.com`; note the version
 - Run `.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh` and read `<docs>/documentation.md`, then the guide for each area you check. Name only APIs that exist in that version
+- On 0.1.x, guests reach `channel.Private` callbacks and `"*"` in `m.Proxies` trusts every hop; v0.2.0 closed both by default (`audit-recon`). For the upgrade itself, point the owner to the `upgrading-laravel-go` skill: apps made with 0.1.x do not have it, so copy it from the current `laravel/go` starter, or follow `docs/upgrade.md` in the v0.2.0 module
 - If arguments were given (`$ARGUMENTS`), audit only those files or features; otherwise the whole app
 
 ### Step 2: Map the attack surface
@@ -71,7 +72,7 @@ Then run the searches in `audit-recon` and work through the categories below. Sk
 - `access-authorize-records` - An `auth.Authorize` result that is not returned, or `auth.Can` read only for its error, authorizes nothing
 - `access-scope-nested-routes` - A child found by its own ID ignores the authorized parent
 - `access-signed-urls` - A signed link whose route lacks `ValidateSignature`, or never expires
-- `access-broadcast-channels` - A channel callback that only checks someone is signed in
+- `access-broadcast-channels` - A channel callback that never compares the record with the user, or a `PrivateRequest` callback open to guests
 - `access-mass-assignment` - `r.Bind` or `r.Validate` into a model lets the client set any field, even `id`
 
 ### 3. Input and Queries (CRITICAL)
@@ -98,7 +99,7 @@ Then run the searches in `audit-recon` and work through the categories below. Sk
 
 - `config-debug-and-secrets` - Debug mode, internal messages in errors, `APP_KEY` sent or committed
 - `config-csrf-exclusions` - `Except` patterns that match routes a browser session can reach
-- `config-trusted-proxies` - `"*"` lets any client choose `r.IP()`, defeating throttles
+- `config-trusted-proxies` - `"*"` with the app reachable directly or behind a CDN, or a wide network, lets clients choose or share `r.IP()`
 - `config-cors-and-headers` - Credentials allowed for any origin; removed security headers
 
 ### 7. Background Work (HIGH)
@@ -147,7 +148,7 @@ rules/input-raw-sql.md
 ```
 
 Each rule file contains:
-- Why it matters, how to find candidates, and what the tests asserted on v0.1.0, and what rests on the docs
+- Why it matters, how to find candidates, and what the tests asserted on v0.2.0, and what rests on the docs
 - Incorrect code
 - Correct code
 - References to the bundled guides

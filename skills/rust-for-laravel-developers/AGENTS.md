@@ -1,6 +1,6 @@
 # Rust for Laravel Developers - Complete Guide
 
-**Version:** 1.1.3
+**Version:** 1.1.5
 **Rust:** 1.85+ (edition 2024; tested 1.100)
 **PHP:** 8.3+ (tested 8.4)
 **Organization:** AsyrafHussin
@@ -8,7 +8,7 @@
 
 ## Overview
 
-Write Rust for Laravel and PHP developers, review existing Rust for PHP habits, and explain Rust errors in PHP terms: the agent reads these rules before writing Rust, checks existing Rust against them (see Reviewing Rust for PHP Habits below), and uses them to explain compiler errors. Contains 25 rules across 9 categories. Each rule shows the PHP behaviour (checked on PHP 8.4; Collections on Laravel 13), what changes in Rust with quotes from the official documentation, Rust written with the PHP habit and what it does, and the idiomatic version. Every Rust code block compiles with rustc 1.100 (edition 2024; the examples use serde, thiserror and tokio). Rust 1.85 is the edition 2024 floor for the language examples; a Laravel for Rust 0.1.4 app needs Rust 1.99 or later.
+Write Rust for Laravel and PHP developers, review existing Rust for PHP habits, and explain Rust errors in PHP terms: the agent reads these rules before writing Rust, checks existing Rust against them (see Reviewing Rust for PHP Habits below), and uses them to explain compiler errors. Contains 25 rules across 9 categories. Each rule shows the PHP behaviour (checked on PHP 8.4; Collections on Laravel 13), what changes in Rust with quotes from the official documentation, Rust written with the PHP habit and what it does, and the idiomatic version. Every Rust code block compiles with rustc 1.100 (edition 2024; the examples use serde, thiserror and tokio). Rust 1.85 is the edition 2024 floor for the language examples; a Laravel for Rust 0.2 app needs Rust 1.99 or later.
 
 This guide is about the language. For porting Laravel framework code to Laravel for Rust, use `laravel-php-to-rust`; for auditing a Laravel for Rust app, use `laravel-rust-audit`.
 

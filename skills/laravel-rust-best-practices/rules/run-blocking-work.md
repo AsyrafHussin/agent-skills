@@ -11,7 +11,7 @@ tags: laravel-rust, rust, async, blocking, spawn-blocking, tokio, performance
 
 ## Why It Matters
 
-- **What blocks**: "CPU-intensive work or synchronous libraries (such as image resizing or building a large export) block their OS thread until finished, delaying other requests sharing that thread." So do `std::thread::sleep`, `std::fs` and blocking clients inside async code
+- **What blocks**: "CPU-intensive work or synchronous libraries (like image resizing or building a large export) block their OS thread until finished, delaying other requests sharing that thread." So do `std::thread::sleep`, `std::fs` and blocking clients inside async code
 - **The fix**: `task::spawn_blocking(move || ..)` "runs the closure on a dedicated blocking thread pool while preserving your application context". Wait with `task::sleep(..)`, never `std::thread::sleep`
 - **Not needed for I/O**: "Database queries and HTTP client requests are already async and do not need `spawn_blocking`"
 - **Jobs**: a timeout cancels a job "at its next `.await` point", so blocking code on the async thread keeps running past its timeout and holds the worker's thread. In `spawn_blocking` the timeout fires on time and frees the worker, but the closure keeps running (next point), so a retry can overlap it: bound the work itself (a row limit, or a deadline the closure checks) and keep its side effects safe to repeat

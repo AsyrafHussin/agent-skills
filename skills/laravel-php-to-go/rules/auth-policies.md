@@ -43,7 +43,7 @@ public function update(UpdatePostRequest $request, Post $post): Post
 | `Gate::before` for administrators | a wrapper such as `orAdmin(ability)` around each ability |
 | `Gate::authorize('update', $post)`, `$this->authorize(...)` | `if err := auth.Authorize(r, policies.UpdatePost(&post)); err != nil { return web.Fail(err) }` |
 | `Gate::allows(...)`, `$user->can(...)` | `ok, err := auth.Can(r, policies.UpdatePost(&post))` |
-| `Gate::forUser($user)->allows(...)` | `auth.Allows(&user, ...)`, `auth.AuthorizeFor(&user, ...)` |
+| `Gate::forUser($user)->allows(...)` | `auth.Allows(r, &user, ...)`, `auth.AuthorizeFor(r, &user, ...)` |
 | FormRequest `authorize()` | a form `Authorize` method returning `auth.Authorize(...)` |
 | `@can('update', $post)` | `{{if can (updatePost .Post)}}`, with the policy added to `ViewFuncs` |
 
@@ -52,7 +52,7 @@ public function update(UpdatePostRequest $request, Post $post): Post
 - **No `can:` route middleware**: there is no `can:update,post` middleware and no `authorizeResource()`. Check in the handler, or in the form's `Authorize`, as `http-form-requests` shows
 - **No global `Gate::before`**: wrap each ability. "Because Laravel denies guests before an `auth.Ability` runs, `orAdmin` never receives a `nil` user." A `GuestAbility` needs its own wrapper that checks for `nil`
 - **Public pages need a guest ability**: an `auth.Ability` denies guests before it runs, so a page that guests may see checks an `auth.GuestAbility` such as `ViewPost` below. It returns `auth.DenyAsNotFound()`, so a stranger gets a `404` for a draft, as a scoped PHP query would have
-- **Tested on go.laravel.com v0.1.0**: another user's `PUT` to the Incorrect handler answered `200` and the title in the database became "Hijacked". The Correct handler answered `403` and the title stayed
+- **Tested on go.laravel.com v0.2.0**: another user's `PUT` to the Incorrect handler answered `200` and the title in the database became "Hijacked". The Correct handler answered `403` and the title stayed
 
 ## Incorrect
 
@@ -157,19 +157,21 @@ The policy, in `policies/post.go`:
 package policies
 
 import (
+	"context"
+
 	"go.laravel.com/auth"
 
 	"app/models"
 )
 
 func UpdatePost(post *models.Post) auth.Ability[models.User] {
-	return func(user *models.User) error {
+	return func(_ context.Context, user *models.User) error {
 		return auth.Allow(user.ID == post.UserID)
 	}
 }
 
 func DeletePost(post *models.Post) auth.Ability[models.User] {
-	return func(user *models.User) error {
+	return func(_ context.Context, user *models.User) error {
 		return auth.Allow(user.ID == post.UserID)
 	}
 }
@@ -177,7 +179,7 @@ func DeletePost(post *models.Post) auth.Ability[models.User] {
 // ViewPost lets anyone see a published post and only its author see a draft.
 // Everyone else gets a 404, as if the draft did not exist.
 func ViewPost(post *models.Post) auth.GuestAbility[models.User] {
-	return func(user *models.User) error {
+	return func(_ context.Context, user *models.User) error {
 		if post.Published || user != nil && user.ID == post.UserID {
 			return nil
 		}

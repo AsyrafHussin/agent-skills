@@ -18,7 +18,7 @@ tags: laravel-go, audit, mass-assignment, bind, validate, models
   - `grep -rnE 'r\.(Bind|Validate)\[models\.' handlers/` and `grep -rnE 'r\.(BindInto|ValidateInto)\(&' handlers/` (then check whether the target is a model)
   - `grep -rn 'json.NewDecoder(r.Body)\|json.Unmarshal' handlers/` decoding into models
   - For each hit, list the model's fields with a `json` tag other than `-`: each one is settable
-- **Tested on go.laravel.com v0.1.0**: with the Incorrect `Store`, a `POST` with `votes: 9000`, `published: true` and `status: "approved"` returned `200` and the row held those values, and `r.Validate[models.Post]()` filled `votes` and `published` the same way. With the Correct form the row had `votes` 0, `published` false and `status` `draft`. `BindInto` on Alice's loaded post, with a body that set `id` to Bob's post and `user_id` to Alice, returned `204` and rewrote Bob's post with those values (title `Taken`). `BindInto` sets every field the body leaves out to its zero value, so without `id` the ID became zero and `model.Save` returned `500`
+- **Tested on go.laravel.com v0.2.0**: with the Incorrect `Store`, a `POST` with `votes: 9000`, `published: true` and `status: "approved"` returned `200` and the row held those values, and `r.Validate[models.Post]()` filled `votes` and `published` the same way. With the Correct form the row had `votes` 0, `published` false and `status` `draft`. `BindInto` on Alice's loaded post, with a body that set `id` to Bob's post and `user_id` to Alice, returned `204` and rewrote Bob's post with those values (title `Taken`). `BindInto` sets every field the body leaves out to its zero value, so without `id` the ID became zero and `model.Save` returned `500`
 
 ## Incorrect
 

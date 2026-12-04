@@ -13,9 +13,9 @@ tags: laravel-rust, rust, cargo, features, drivers, redis, sqs, configuration
 
 - **Optional drivers are Cargo features** on `laravel-rust`: the database drivers (`database-postgres`, `database-mysql`, `database-sqlite`), `redis`, `sqs`, `s3`, `ses`, `opentelemetry` and others. A new app enables `database-postgres`
 - **Code that uses a missing feature does not compile**: "Without the feature, the `laravel::redis` module is not compiled"
-- **Configuration that names a missing driver does compile**: with `CACHE_STORE=redis` in production and no `redis` feature, the app starts and the cache fails when it is first used. The `redis` queue driver and the SES mail transport also need their features (the crate source returns errors such as "the `redis` queue driver needs the `redis` feature")
+- **Configuration that names a missing driver does compile**: with `CACHE_STORE=redis` in production and no `redis` feature, the app starts and the cache fails when it is first used. The `redis` queue driver and the SES mail transport also need their features (the crate source returns errors such as ``the `redis` queue driver needs the `redis` feature``)
 - **Tests hide it**: the test configuration forces `CACHE_STORE=memory`, `QUEUE_CONNECTION=sync` and `MAIL_MAILER=log`, so a feature mismatch only shows up with production settings
-- **Tested on laravel-rust 0.1.4**: an app built with `CACHE_STORE=redis` and no `redis` feature started, and its first `cache::put` failed with "failed to create cache store `redis`: the redis cache store needs the `redis` feature"
+- **Tested on laravel-rust 0.2.0**: an app built with `CACHE_STORE=redis` and no `redis` feature started, and its first `cache::put` failed with "failed to create cache store `redis`: the redis cache store needs the `redis` feature"
 - **Check**: compare `Cargo.toml` features with the production `CACHE_STORE`, `QUEUE_CONNECTION`, `MAIL_MAILER`, `FILESYSTEM_DISK` and `DB_CONNECTION`, and smoke-test a release build with the production environment
 
 ## Incorrect
@@ -25,7 +25,7 @@ tags: laravel-rust, rust, cargo, features, drivers, redis, sqs, configuration
 # ❌ Production uses CACHE_STORE=redis and QUEUE_CONNECTION=redis, but the redis feature is off:
 # the app boots, then the first cache call or dispatch fails
 [dependencies]
-laravel-rust = { version = "0.1", features = ["database-postgres"] }
+laravel-rust = { version = "0.2", features = ["database-postgres"] }
 ```
 
 ## Correct
@@ -34,7 +34,7 @@ laravel-rust = { version = "0.1", features = ["database-postgres"] }
 # Cargo.toml
 # ✅ Every driver the production environment names is compiled in
 [dependencies]
-laravel-rust = { version = "0.1", features = ["database-postgres", "redis"] }
+laravel-rust = { version = "0.2", features = ["database-postgres", "redis"] }
 ```
 
 ## Why

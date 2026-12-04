@@ -15,7 +15,7 @@ tags: laravel-go, audit, verdicts, severity, findings
 - **Impact**: Owners fix the easy items and ship the real hole
 - **Rule impact is not finding severity**: a rule's impact says how early to look. Grade each finding by the result you showed. The Incorrect handler below is an authorization hole (a CRITICAL-impact rule), yet what it leaks is a draft's title and vote count, so the finding is Medium
 - **How to find it**: run every candidate through the gate below before writing it up
-- **Tested on go.laravel.com v0.1.0**: with the Incorrect handler a guest's `GET /posts/{Bob's draft}/stats` returned `200` with `{"title":"Unannounced launch","votes":0}`. With the Correct handler the guest and another user got `403`, Bob got his draft's stats, and a guest still got a published post's stats
+- **Tested on go.laravel.com v0.2.0**: with the Incorrect handler a guest's `GET /posts/{Bob's draft}/stats` returned `200` with `{"title":"Unannounced launch","votes":0}`. With the Correct handler the guest and another user got `403`, Bob got his draft's stats, and a guest still got a published post's stats
 
 ## The Gate
 
@@ -58,11 +58,11 @@ Never grade above what you showed. A `500` alone does not show that input reache
   (no policy in `handlers/poststats/poststats.go:17`; proved by test)
 
 ### Needs validation
-- Login throttle counts by IP. Missing fact: does production run behind a load balancer
-  listed in `m.Proxies`? Check `r.IP()` on staging.
+- Login throttle counts by IP, and `m.Proxies` is `"*"`. Missing fact: can the server be reached
+  without the load balancer, or does a CDN sit in front? Check the security group, and `r.IP()` on staging.
 
 ### Hardening
-- The starter's `example-channel` returns `true`; nothing broadcasts on it. Remove it.
+- The starter's `example-channel` authorizes any signed-in user; nothing broadcasts on it. Remove it.
 ```
 
 ## Incorrect

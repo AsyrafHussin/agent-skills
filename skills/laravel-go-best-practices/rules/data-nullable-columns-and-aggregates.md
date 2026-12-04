@@ -12,9 +12,9 @@ tags: laravel-go, models, nullable, pointers, aggregates, avg
 ## Why It Matters
 
 - **One NULL fails the whole read**: "A `NULL` in a field that isn't a pointer returns an error". The read stops at the bad row and `Get` returns the error, so a list page that fails with it answers `500` because one row has an empty column. "When a column is `.Nullable()`, read it into a pointer to its type, such as `*string` or `*time.Time`"
-- **Empty aggregates are NULL too**: "`Sum` returns `0` when no rows match. Because SQL returns `NULL` for `Avg`, `Min`, and `Max` on an empty set, request a pointer type (such as `*float64` or `*int64`) when the query may match zero rows". A new user's dashboard that averages their votes fails until they have a post
+- **Empty aggregates are NULL too**: "`Sum` returns `0` when no rows match. Because SQL returns `NULL` for `Avg`, `Min`, and `Max` on an empty set, request a pointer type (`*float64` or `*int64`) when the query may match zero rows". A new user's dashboard that averages their votes fails until they have a post
 - **Tests often miss it**: factories usually fill every column, so the NULL appears first in production data
-- **Tested on go.laravel.com v0.1.0**: a `Get` of posts into a struct with `Body string` failed with "converting NULL to string is unsupported" when one post had no body; `Avg[float64]` over no rows failed with "converting NULL to float64 is unsupported", and `Avg[*float64]` returned nil
+- **Tested on go.laravel.com v0.2.0**: a `Get` of posts into a struct with `Body string` failed with "converting NULL to string is unsupported" when one post had no body; `Avg[float64]` over no rows failed with "converting NULL to float64 is unsupported", and `Avg[*float64]` returned nil
 
 ## Incorrect
 

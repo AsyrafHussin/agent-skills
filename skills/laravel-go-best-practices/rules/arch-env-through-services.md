@@ -15,7 +15,7 @@ tags: laravel-go, configuration, environment, services, os-getenv, testing
 - **And a test cannot change it**: "To change a variable for one test, pass `laraveltest.Env` to `tests.New`. It applies to both Laravel's settings and your own settings", meaning what Laravel reads through its `*config.Env`, not `os.Getenv`
 - **A missing key should stop the start, not one request**: "Use `Require` for a variable your application can't start without; if it isn't set, Laravel reports it alongside any other invalid variables at startup". With `os.Getenv`, the first customer to pay finds out
 - **Build clients once**: "When your application talks to an external service such as Stripe, write the client in a package of its own, such as `billing`, and wire an instance of it in `services/services.go`"
-- **Tested on go.laravel.com v0.1.0**: with `laraveltest.Env(map[string]string{"STRIPE_KEY": "sk_test_123"})`, the `os.Getenv` handler found no key and returned `500`, the `services` handler found it, and `services.From(ctx).StripeKey` was `sk_test_123`
+- **Tested on go.laravel.com v0.2.0**: with `laraveltest.Env(map[string]string{"STRIPE_KEY": "sk_test_123"})`, the `os.Getenv` handler found no key and returned `500`, the `services` handler found it, and `services.From(ctx).StripeKey` was `sk_test_123`
 
 ## Incorrect
 

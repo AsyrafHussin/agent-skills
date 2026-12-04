@@ -13,9 +13,9 @@ tags: laravel-go, testing, ids, sqlite, postgresql, factories
 
 - **On SQLite every test starts at 1**: "On SQLite, each client gets a new database in memory instead", so unless migrations or seeders add rows, the first post of every test has ID 1, and `/posts/1` always finds it
 - **So a hard-coded ID hides bugs**: a handler that ignores the route parameter and returns the first post passes a test that requests `/posts/1` and expects ID 1
-- **On PostgreSQL and MySQL it breaks**: "Auto-increment IDs keep counting from one test to the next, because a rollback doesn't reset them. Assert the IDs that your application returns, not fixed ones such as `1`." The skill a new app ships gives that reason; on SQLite the cause is the fresh database instead
+- **On PostgreSQL and MySQL it breaks**: "Auto-increment IDs keep counting from one test to the next, because a rollback doesn't reset them. Assert the IDs that your application returns, not fixed ones like `1`." The skill a new app ships gives that reason; on SQLite the cause is the fresh database instead
 - **Create two rows and ask for the second**: the test then fails if the handler ignores the ID
-- **Tested on go.laravel.com v0.1.0** (SQLite): every test's first user had ID 1; with a handler that returned the oldest post whatever the URL said, the Incorrect test passed and the Correct test failed with a post ID of 1 instead of 2. The PostgreSQL and MySQL behaviour rests on the docs (no server was used)
+- **Tested on go.laravel.com v0.2.0** (SQLite): every test's first user had ID 1; with a handler that returned the oldest post whatever the URL said, the Incorrect test passed and the Correct test failed with a post ID of 1 instead of 2. On PostgreSQL 18 (`RefreshDatabase` on a copy of the `DATABASE_URL` database), a second test's first user had ID 2 after the first test's had 1; the Incorrect test passed only on a freshly built copy, where the post had ID 1, and on later runs failed with "got post 2, want 1" with that handler and with a `404` with the working one; the Correct test passed with the working handler and failed with the broken one. MySQL rests on the docs
 
 ## Incorrect
 

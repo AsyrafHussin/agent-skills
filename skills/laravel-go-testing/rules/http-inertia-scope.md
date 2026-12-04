@@ -12,10 +12,10 @@ tags: laravel-go, testing, inertia, props, scope, data-exposure
 ## Why It Matters
 
 - **`AssertProp` and `AssertPropMissing` check one path each**: the docs' own example is `AssertProp("user.name", "Taylor").AssertPropMissing("user.password")`, which passes while the page also sends the email and an admin flag
-- **`AssertInertiaMatches` leaves the top level open**: "At the top level, you may leave props unchecked, such as `errors` and the props that every page shares", and `Has("post")` marks the whole `post` object as checked without looking inside it
+- **`AssertInertiaMatches` leaves the top level open**: "At the top level, you may leave props unchecked, including `errors` and the props that every page shares", and `Has("post")` marks the whole `post` object as checked without looking inside it
 - **A scope is exhaustive**: "A scoped function fails if any prop inside the scoped object goes unasserted, catching unexpected props that slip onto a page, such as a user's email address on a public list"
 - **The component check is real**: `AssertInertia` "also verifies that a matching page file exists in `resources/js/pages`" (when that folder exists)
-- **Tested on go.laravel.com v0.1.0**: with the page sending the post loaded with its author, the Incorrect test passed; the Correct test failed with "has keys that no assertion checks" listing `post.user`, `post.user_id`, `post.votes` and more
+- **Tested on go.laravel.com v0.2.0**: with the page sending the post loaded with its author, the Incorrect test passed; the Correct test failed with "has keys that no assertion checks" listing `post.user`, `post.user_id`, `post.votes` and more
 
 ## Incorrect
 

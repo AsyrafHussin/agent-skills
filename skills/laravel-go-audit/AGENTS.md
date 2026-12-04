@@ -1,14 +1,14 @@
 # Laravel for Go Audit - Complete Guide
 
-**Version:** 1.0.0
-**Laravel for Go:** 0.1.x (tested 0.1.0)
+**Version:** 1.1.0
+**Laravel for Go:** 0.2.x (tested 0.2.0)
 **Go:** 1.27+
 **Organization:** AsyrafHussin
 **Date:** December 2026
 
 ## Overview
 
-Security and correctness audit for apps built with Laravel for Go (the `go.laravel.com` module). Contains 28 rules across 9 categories. Each rule says how to find the hole, and shows the vulnerable code and the fix. Every Go example is a file of a test app that compiles against `go.laravel.com` v0.1.0, and each "Tested" note records what a test there asserted (usually the exploit against the Incorrect code and its refusal by the Correct code) and what rests on the docs.
+Security and correctness audit for apps built with Laravel for Go (the `go.laravel.com` module). Contains 28 rules across 9 categories. Each rule says how to find the hole, and shows the vulnerable code and the fix. Every Go example is a file of a test app that compiles against `go.laravel.com` v0.2.0, and each "Tested" note records what a test there asserted (usually the exploit against the Incorrect code and its refusal by the Correct code) and what rests on the docs.
 
 Laravel for Go is in beta: check APIs against the docs bundled with the installed version (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`). For writing code use `laravel-go-best-practices`; for tests use `laravel-go-testing`.
 
@@ -32,6 +32,7 @@ This guide is organized into 9 categories:
 
 - `go.mod` requires `go.laravel.com`; note the version
 - Run `.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh` and read `<docs>/documentation.md`, then the guide for each area you check. Name only APIs that exist in that version
+- On 0.1.x, guests reach `channel.Private` callbacks and `"*"` in `m.Proxies` trusts every hop; v0.2.0 closed both by default (`audit-recon`). For the upgrade itself, point the owner to the `upgrading-laravel-go` skill: apps made with 0.1.x do not have it, so copy it from the current `laravel/go` starter, or follow `docs/upgrade.md` in the v0.2.0 module
 - If arguments were given (`$ARGUMENTS`), audit only those files or features; otherwise the whole app
 
 ### Step 2: Map the attack surface
@@ -96,11 +97,11 @@ Routes reviewed, files read, what was not covered and why.
 - **Risk**: Laravel for Go is pre-1.0. An audit from memory, from Laravel PHP habits or from another Go framework names APIs that do not exist and misses the ones that do. Reading `routes/web.go` is not enough either: "The original router doesn't change, so the routes you register on `route` afterward have neither the prefix nor the middleware". A `route.Middleware(...)` call whose result is thrown away compiles, passes `go vet`, and protects nothing
 - **Impact**: False findings, and real ones dismissed along with them
 - **How to find it**: the steps below, then the search table
-- **Tested on go.laravel.com v0.1.0**: with the Incorrect routes, `route:list --json` listed `/admin/orders` with only the five `web` middleware (`EncryptCookies`, `StartSession`, `ValidateCSRFToken`, `auth.Session[app/models.User]`, `inertia.Middleware`), a guest's request returned `200` with every customer's email, and `go vet` on that package reported nothing. With the Correct routes the list was the same five followed by `go.laravel.com/auth.Authenticate` and `RequireAdmin`, and a guest got `401`, a non-admin `403`, an admin `200`. No route listed `SecurityHeaders` or `TrimStrings`, yet responses carried `X-Content-Type-Options: nosniff`. Each item under Do Not Report marked as tested has a test in the lab
+- **Tested on go.laravel.com v0.2.0**: with the Incorrect routes, `route:list --json` listed `/admin/orders` with only the five `web` middleware (`EncryptCookies`, `StartSession`, `ValidateCSRFToken`, `auth.Session[app/models.User]`, `inertia.Middleware`), a guest's request returned `200` with every customer's email, and `go vet` on that package reported nothing. With the Correct routes the list was the same five followed by `go.laravel.com/auth.Authenticate` and `RequireAdmin`, and a guest got `401`, a non-admin `403`, an admin `200`. No route listed `SecurityHeaders` or `TrimStrings`, yet responses carried `X-Content-Type-Options: nosniff`. Each item under Do Not Report marked as tested has a test in the lab
 
 ## Steps
 
-1. **Confirm the version.** `go.mod` requires `go.laravel.com`; `go list -m go.laravel.com` prints the version this checkout builds (`go.laravel.com v0.1.0`). Say which version the audit used.
+1. **Confirm the version.** `go.mod` requires `go.laravel.com`; `go list -m go.laravel.com` prints the version this checkout builds (`go.laravel.com v0.2.0`). Say which version the audit used. An app on 0.1.x lacks two defaults v0.2.0 added: `channel.Private` and `channel.Presence` refuse guests, and `"*"` in `m.Proxies` trusts only the calling proxy, so check those items as 0.1.x behaves (`access-broadcast-channels`, `config-trusted-proxies`), and name the `upgrading-laravel-go` skill as the way to move to the new version: apps made with 0.1.x do not have it, so it comes from the current `laravel/go` starter (or follow `docs/upgrade.md` in the v0.2.0 module).
 2. **Read the docs for that version.** "the `go.laravel.com` module bundles the complete Markdown guides for the exact version your application depends on". Run `.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`, which runs `go list -m -f '{{.Dir}}/docs' go.laravel.com`; run that command yourself if the script is gone. Read `<docs>/documentation.md`, then the guide for each area.
 3. **Map the routes.** `laravel route:list --json` (or `go run . route:list --json`) prints one object per route: `domain`, `methods`, `uri`, `name`, `handler` and `middleware`, with package paths such as `go.laravel.com/auth.Authenticate`, `go.laravel.com/middleware.ValidateSignature` or `app/admin.RequireAdmin`; an inline function shows as `app/routes.Web.func1`. Trust this list over the route files. It does **not** show:
    - global middleware (`SecurityHeaders`, `TrustHosts`, `HandleCORS`, `TrimStrings` and anything added with `m.Global`): read the `Middleware` function in `bootstrap/app.go`
@@ -118,7 +119,7 @@ Routes reviewed, files read, what was not covered and why.
 | Routes with `{` in `route:list`; `^\s*auth\.Authorize\(`, `_, err := auth.Can(` | `access-authorize-records` |
 | Routes with two `{` parameters; two `FromRoute[` in one handler | `access-scope-nested-routes` |
 | `urls.SignedRoute`, `TemporarySignedRoute`, `ValidateSignature`, `HasValidSignature`, `APP_SIGNED_URL_IGNORE` | `access-signed-urls` |
-| `channel.Private(`, `channel.Presence(` in `routes/channels.go` | `access-broadcast-channels` |
+| `channel.Private(`, `channel.Presence(`, `channel.PrivateRequest(`, `channel.PresenceRequest(` in `routes/channels.go` | `access-broadcast-channels` |
 | `r.Bind[models.`, `r.Validate[models.`, `BindInto(&`, `ValidateInto(&` | `access-mass-assignment` |
 | `web.JSON(` and `inertia.Props{` with model values; `With("` | `data-serialize-models` |
 | `inertia.Optional(`, `inertia.Defer(`, `inertia.Share(`, the `share` function | `data-inertia-props` |
@@ -142,7 +143,7 @@ Routes reviewed, files read, what was not covered and why.
 
 ## Do Not Report
 
-Verified on go.laravel.com v0.1.0 in the audit labs, unless marked as docs:
+Verified on go.laravel.com v0.2.0 in the audit lab, unless marked as docs:
 
 - **A record of the wrong type, or a misspelled policy function, in `auth.Authorize`**: "a misspelled name or a record of the wrong type is caught when your application compiles". Tested: `go vet` failed with `cannot use &order (value of type *models.Order) as *models.Post value in argument to models.UpdatePost` and `undefined: models.UpdatePots`
 - **A plain `auth.Ability` that reads `user.ID`, on a route guests can reach, as a nil-pointer panic**: "By default, Laravel denies guests an `auth.Ability` without running it, so the ability always receives a user". Tested: a guest got `403`. (`models.CurrentUser(r).ID` in a handler is a different case and can panic)
@@ -150,28 +151,27 @@ Verified on go.laravel.com v0.1.0 in the audit labs, unless marked as docs:
 - **Fields tagged `json:"-"`** (the starter's `Password` and `RememberToken`) as leaking or bindable: absent from JSON and never set by `Bind` (tested)
 - **A query string parameter overriding a form field**: `r.Bind` and `r.Validate` read only the body (tested)
 - **A `crypt.Encrypted` field leaking through JSON**: encoding fails with a `500` and the value stays out of the body (tested)
+- **A guest subscribing to a channel registered with `channel.Private` or `channel.Presence`**: "Laravel rejects unauthenticated guests with a `403` before running your callback, so `user` is never `nil`." Tested: `403`, on v0.2.0 only. Still report callbacks registered with `channel.PrivateRequest` or `channel.PresenceRequest` that do not refuse guests themselves, and open callbacks on an app still on 0.1.x (`access-broadcast-channels`)
 - **A private or presence channel that is not registered**: "Browsers cannot subscribe to any private or presence channel that has not been registered". Tested: `403`
 - **A changed parameter on a route with `ValidateSignature`**: `403` with `Invalid signature.` (tested)
 - **Test requests passing CSRF**: "The client sends `Sec-Fetch-Site: same-origin` with each request, as a browser does for your own pages, so its requests pass CSRF protection without a token". Send `Sec-Fetch-Site: cross-site` to prove a CSRF finding (`audit-prove-with-tests`). The test client sends the session cookie whatever its SameSite setting, so the result shows what the server accepts; say whether a browser would send the cookie (`config-csrf-exclusions`)
 
-<!-- DO-NOT-REPORT (other areas): items from the input/auth and config/background/runtime authors, verified in their labs -->
-
-- **Values bound with `?`** in `db.Select`, `db.Exec`, the raw methods and `db.Raw`: bound parameters, not injection (input lab)
-- **Column and table names given to the query builder** (`Select`, `OrderBy`, `Where` columns): quoted, so report them as data exposure under `input-sort-and-column-names`, not as injection (input lab)
-- **An operator from a variable in `Where`**: "A query with any other operator fails when it runs, so an operator from a variable can't inject SQL" (docs, input lab)
+- **Values bound with `?`** in `db.Select`, `db.Exec`, the raw methods and `db.Raw`: bound parameters, not injection (tested)
+- **Column and table names given to the query builder** (`Select`, `OrderBy`, `Where` columns): quoted, so report them as data exposure under `input-sort-and-column-names`, not as injection (tested)
+- **An operator from a variable in `Where`**: "A query with any other operator fails when it runs, so an operator from a variable can't inject SQL" (docs; tested: `500`, no rows)
 - **`process.Run` or `process.Start` with input as separate arguments**: no shell runs; check only for a leading `-` (`input-processes`)
-- **Plain `{{.Field}}` in views and mail views**: `html/template` escapes it, including `javascript:` URLs in `href` (input lab)
-- **Paths given to a storage disk** (`Get`, `Put`, `DiskDownload`, `DiskFile`): `..` and a leading `/` are refused, and local disks do not follow links outside their root (input lab)
-- **Names from `upload.Store(...)`**: random, with the extension taken from the file's bytes; an upload's `Name` has its directory parts stripped, so report it only when passed to `StoreAs` (input lab)
-- **Inertia props on the Go side**: JSON, so no escaping hole there; check `dangerouslySetInnerHTML` in `resources/js/` instead (input lab)
-- **`X-Forwarded-*` headers when `m.Proxies` is unset**: stripped from every peer, so they cannot be forged. Report `"*"` unless the load balancer replaces `X-Forwarded-For` and the app is reachable only through it, a list wider than the load balancers' own addresses, or no proxies behind a load balancer. With a list of only the load balancers' addresses, `r.IP()` is the last address they did not add, so forging the start of `X-Forwarded-For` does nothing (config lab)
-- **A forged `Host` or `X-Forwarded-Host` naming an unrelated domain in production**: `TrustHosts` answers `400`. With `Hosts` empty (the default) it still accepts every subdomain of `APP_URL`'s host, and it never checks the port, so report a host that reaches a subdomain someone else controls, and any setup where `TrustHosts` was removed or lists `"*"` (`config-trusted-proxies`) (config lab)
-- **CSRF on `GET`, `HEAD` and `OPTIONS`**: skipped by design; report a `GET` route that writes instead. `OriginOnly` is stricter (`403` without a same-origin `Sec-Fetch-Site`); `AllowSameSite` is looser, and is a finding when a sibling subdomain serves pages someone else controls (config lab)
-- **`HandleCORS` with its zero value**: opens `api/*` to every origin without credentials, which is fine for token APIs (config lab)
-- **Missing HSTS or CSP**: `SecurityHeaders` sends `X-Frame-Options: SAMEORIGIN` and `nosniff` by default; the rest is Hardening (config lab)
-- **A panic in a handler, middleware or `r.Background`**: recovered (a `500`, or reported); only a bare `go` goroutine ends the process (runtime lab)
-- **A job missing from `jobs.All`**: dispatch fails loudly with `isn't a job the application knows`; a missing listener is the silent case. Queued listeners' job types are registered by Laravel itself (background lab)
-- **IDs given to a command or scheduled task on the command line**: the operator is trusted, so this is not an authorization finding (background lab)
+- **Plain `{{.Field}}` in views and mail views**: `html/template` escapes it, including `javascript:` URLs in `href` (tested for views; mail views from the docs)
+- **Paths given to a storage disk** (`Get`, `Put`, `DiskDownload`, `DiskFile`): `..` and a leading `/` are refused, and local disks do not follow links outside their root (tested)
+- **Names from `upload.Store(...)`**: random, with the extension taken from the file's bytes; an upload's `Name` has its directory parts stripped, so report it only when passed to `StoreAs` (tested)
+- **Inertia props on the Go side**: JSON, so no escaping hole there; check `dangerouslySetInnerHTML` in `resources/js/` instead (tested)
+- **`X-Forwarded-*` headers when `m.Proxies` is unset**: stripped from every peer, so they cannot be forged. With a list of only the load balancers' addresses, `r.IP()` is the last address they did not add, so forging the start of `X-Forwarded-For` does nothing. Since v0.2.0 the same holds for `"*"` behind a single load balancer that adds its own `X-Forwarded-For` entry, since `"*"` now trusts only the calling proxy. Report `"*"` when the app can be reached without the load balancer, when a CDN or another proxy sits in front of it, or on 0.1.x; a list wider than the load balancers' own addresses; or no proxies behind a load balancer (tested)
+- **A forged `Host` or `X-Forwarded-Host` naming an unrelated domain in production**: `TrustHosts` answers `400`. With `Hosts` empty (the default) it still accepts every subdomain of `APP_URL`'s host, and it never checks the port, so report a host that reaches a subdomain someone else controls, and any setup where `TrustHosts` was removed or lists `"*"` (`config-trusted-proxies`) (tested)
+- **CSRF on `GET`, `HEAD` and `OPTIONS`**: skipped by design; report a `GET` route that writes instead. `OriginOnly` is stricter (`403` without a same-origin `Sec-Fetch-Site`); `AllowSameSite` is looser, and is a finding when a sibling subdomain serves pages someone else controls (tested)
+- **`HandleCORS` with its zero value**: opens `api/*` to every origin without credentials, which is fine for token APIs (tested)
+- **Missing HSTS or CSP**: `SecurityHeaders` sends `X-Frame-Options: SAMEORIGIN` and `nosniff` by default; the rest is Hardening (tested)
+- **A panic in a handler, middleware or `r.Background`**: recovered (a `500`, or reported); only a bare `go` goroutine ends the process (tested)
+- **A job missing from `jobs.All`**: dispatch fails loudly with `isn't a job the application knows`; a missing listener is the silent case. Queued listeners' job types are registered by Laravel itself (tested)
+- **IDs given to a command or scheduled task on the command line**: the operator is trusted, so this is not an authorization finding (a judgment, not a test)
 
 ## Incorrect
 
@@ -294,7 +294,7 @@ Reference: `<docs>/development.md` (Version-matched framework documentation, Dev
 - **Impact**: Owners fix the easy items and ship the real hole
 - **Rule impact is not finding severity**: a rule's impact says how early to look. Grade each finding by the result you showed. The Incorrect handler below is an authorization hole (a CRITICAL-impact rule), yet what it leaks is a draft's title and vote count, so the finding is Medium
 - **How to find it**: run every candidate through the gate below before writing it up
-- **Tested on go.laravel.com v0.1.0**: with the Incorrect handler a guest's `GET /posts/{Bob's draft}/stats` returned `200` with `{"title":"Unannounced launch","votes":0}`. With the Correct handler the guest and another user got `403`, Bob got his draft's stats, and a guest still got a published post's stats
+- **Tested on go.laravel.com v0.2.0**: with the Incorrect handler a guest's `GET /posts/{Bob's draft}/stats` returned `200` with `{"title":"Unannounced launch","votes":0}`. With the Correct handler the guest and another user got `403`, Bob got his draft's stats, and a guest still got a published post's stats
 
 ## The Gate
 
@@ -337,11 +337,11 @@ Never grade above what you showed. A `500` alone does not show that input reache
   (no policy in `handlers/poststats/poststats.go:17`; proved by test)
 
 ### Needs validation
-- Login throttle counts by IP. Missing fact: does production run behind a load balancer
-  listed in `m.Proxies`? Check `r.IP()` on staging.
+- Login throttle counts by IP, and `m.Proxies` is `"*"`. Missing fact: can the server be reached
+  without the load balancer, or does a CDN sit in front? Check the security group, and `r.IP()` on staging.
 
 ### Hardening
-- The starter's `example-channel` returns `true`; nothing broadcasts on it. Remove it.
+- The starter's `example-channel` authorizes any signed-in user; nothing broadcasts on it. Remove it.
 ```
 
 ## Incorrect
@@ -433,7 +433,7 @@ Reference: `<docs>/authorization.md` (Guests, Checking abilities) · [OWASP Risk
 - **Impact**: False findings waste the owner's time; unproven real ones get dismissed; a weak test lets the hole come back
 - **The docs' method**: "To test a handler's authorization, send requests as different users with `ActingAs`, and check each response"
 - **How to find it**: for each candidate, write the request the attacker would send, as the test's other user
-- **Tested on go.laravel.com v0.1.0**: against the handler that drops the `auth.Authorize` error, the Incorrect test's steps passed (guest `401`, owner `204`), while the Correct test's first step failed: the other user got `204` and the order became `cancelled`. Against the fixed handler the Correct test passed: `403`, the order still `pending`, and the user's own order `204` and `cancelled`. A request with `Sec-Fetch-Site: cross-site` got `419` with `CSRF token mismatch.`
+- **Tested on go.laravel.com v0.2.0**: against the handler that drops the `auth.Authorize` error, the Incorrect test's steps passed (guest `401`, owner `204`), while the Correct test's first step failed: the other user got `204` and the order became `cancelled`. Against the fixed handler the Correct test passed: `403`, the order still `pending`, and the user's own order `204` and `cancelled`. A request with `Sec-Fetch-Site: cross-site` got `419` with `CSRF token mismatch.`
 
 ## Rules
 
@@ -444,7 +444,7 @@ Reference: `<docs>/authorization.md` (Guests, Checking abilities) · [OWASP Risk
 5. **Fix at the decision point**: the policy call, the query, the route's middleware. Not the React page.
 6. **Keep the test** as the regression test.
 
-Details for v0.1.0:
+Details for v0.2.0:
 
 - The JSON helpers (`GetJSON`, `DeleteJSON`) show a guest's status directly: `401` with `{"message":"Unauthenticated."}` on an `auth.Authenticate` route
 - "The client sends `Sec-Fetch-Site: same-origin` with each request, as a browser does for your own pages, so its requests pass CSRF protection without a token". To prove a CSRF finding, send the request as another site would, with `WithHeader("Sec-Fetch-Site", "cross-site")`
@@ -536,14 +536,14 @@ Reference: `<docs>/testing.md` (Making requests, Acting as a user, Database asse
 
 ## Why It Matters
 
-- **Risk**: A route such as `/orders/{order}` finds the order by the ID in the URL. Unless something checks that the order is the user's, any signed-in user who changes the number reads or changes someone else's order. In Go the check can also be present and do nothing: "`auth.Can` returns a `bool` so you can branch on it yourself, and returns an error only for a failure, such as a failed query, never for a denial". A handler that keeps only the error of `auth.Can`, or calls `auth.Authorize` as a statement and drops its error, compiles and passes `go vet`
+- **Risk**: A route such as `/orders/{order}` finds the order by the ID in the URL. Unless something checks that the order is the user's, any signed-in user who changes the number reads or changes someone else's order. In Go the check can also be present and do nothing: "`auth.Can` returns a `bool` so you can branch on it yourself, and returns an error only for an unexpected failure (like a failed query), never for a denial". A handler that keeps only the error of `auth.Can`, or calls `auth.Authorize` as a statement and drops its error, compiles and passes `go vet`
 - **Impact**: Reading other customers' orders (email, total) and changing them (cancel, refund, edit)
 - **How to find it**:
   - `laravel route:list --json` (or `go run . route:list --json`): every route whose `uri` has a `{model}` parameter is a candidate. `jq -r '.[] | select(.uri | test("[{]")) | "\(.methods|join("|")) \(.uri) \(.handler)"'` lists them with their handlers
   - In each handler, the record must be checked by one of: `if err := auth.Authorize(r, ...); err != nil`, a form whose `Authorize` method runs through `r.Validate` (not `r.Bind`, see `laravel-go-best-practices`), or a query limited to the user (`WhereEq("user_id", user.ID)`, `model.Related`)
   - Dropped results: `grep -rnE '^\s*auth\.Authorize\(' handlers/ routes/` (a statement, so the error is thrown away), `grep -rnE '_, err :?= auth\.Can\(|_ = auth\.(Can|Authorize)\(' handlers/ routes/`. Include `routes/`: inline route functions live there (`route:list` shows them as `app/routes.Web.func1`)
   - `auth.Authenticate` in the route's `middleware` only proves someone is signed in
-- **Tested on go.laravel.com v0.1.0**: with the Incorrect handlers, Alice got `200` with Bob's order email through the dropped `auth.Can` bool, and `204` on `DELETE /orders/{Bob's order}` through the dropped `auth.Authorize` error, after which the order's status was `cancelled`; `go vet` on that package reported nothing. With the Correct handlers both requests returned `403` and the order stayed `pending`; Bob got `200` and `204` on his own order, and a guest got `401` with `Unauthenticated.`
+- **Tested on go.laravel.com v0.2.0**: with the Incorrect handlers, Alice got `200` with Bob's order email through the dropped `auth.Can` bool, and `204` on `DELETE /orders/{Bob's order}` through the dropped `auth.Authorize` error, after which the order's status was `cancelled`; `go vet` on that package reported nothing. With the Correct handlers both requests returned `403` and the order stayed `pending`; Bob got `200` and `204` on his own order, and a guest got `401` with `Unauthenticated.`
 
 ## Incorrect
 
@@ -551,6 +551,8 @@ Reference: `<docs>/testing.md` (Making requests, Acting as a user, Database asse
 package orders
 
 import (
+	"context"
+
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -561,13 +563,13 @@ import (
 )
 
 func ViewOrder(order *models.Order) auth.Ability[models.User] {
-	return func(user *models.User) error {
+	return func(_ context.Context, user *models.User) error {
 		return auth.Allow(user.ID == order.UserID)
 	}
 }
 
 func CancelOrder(order *models.Order) auth.Ability[models.User] {
-	return func(user *models.User) error {
+	return func(_ context.Context, user *models.User) error {
 		return auth.Allow(user.ID == order.UserID && order.Status == "pending")
 	}
 }
@@ -619,6 +621,8 @@ func Routes(route *routing.Router) {
 package orders
 
 import (
+	"context"
+
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -629,13 +633,13 @@ import (
 )
 
 func ViewOrder(order *models.Order) auth.Ability[models.User] {
-	return func(user *models.User) error {
+	return func(_ context.Context, user *models.User) error {
 		return auth.Allow(user.ID == order.UserID)
 	}
 }
 
 func CancelOrder(order *models.Order) auth.Ability[models.User] {
-	return func(user *models.User) error {
+	return func(_ context.Context, user *models.User) error {
 		return auth.Allow(user.ID == order.UserID && order.Status == "pending")
 	}
 }
@@ -699,12 +703,12 @@ Reference: `<docs>/authorization.md` (Checking abilities, Authorizing a form, Te
 
 ## Why It Matters
 
-- **Risk**: On `/posts/{post}/comments/{comment}` a handler often authorizes the post (the user owns it) and then finds the comment with `model.FromRoute[models.Comment](r, "comment")`, which looks the comment up by its ID alone. The user puts their own post in the URL and any other post's comment ID after it. The docs' rule: "In a nested route such as `/users/{user}/posts/{post}`, find the post through its user, so one user's post never shows under another user's URL"
+- **Risk**: On `/posts/{post}/comments/{comment}` a handler often authorizes the post (the user owns it) and then finds the comment with `model.FromRoute[models.Comment](r, "comment")`, which looks the comment up by its ID alone. The user puts their own post in the URL and any other post's comment ID after it. The docs' rule: "In a nested route like `/users/{user}/posts/{post}`, find the post through its user, so one user's post never shows under another user's URL"
 - **Impact**: A user deletes or edits records under other users' parents: comments, invoice lines, team members
 - **How to find it**:
   - `laravel route:list --json`: routes whose `uri` has two or more parameters. `jq -r '.[] | select(.uri | test("[{].*[{]")) | "\(.methods|join("|")) \(.uri) \(.handler)"'`
   - In each handler, every parameter after the first must be found through the one before it: `model.Related[models.Comment](&post, "comments").FromRoute(r, "comment")`, or a query with the parent's key (`WhereEq("post_id", post.ID)`). Two `model.FromRoute` calls in one handler is a candidate, not yet a finding: report it only when nothing compares the child with the parent (such as `comment.PostID != post.ID`) and a test shows the cross-parent request succeeds. `grep -rn 'FromRoute\[' handlers/ routes/` lists them by file
-- **Tested on go.laravel.com v0.1.0**: with the Incorrect handler, Alice sent `DELETE /posts/{her post}/comments/{a comment on Bob's post}` and got `204`, and the comment was deleted. With the Correct handler the same request returned `404` and the comment stayed; through Bob's post in the URL it returned `403`; a comment on her own post returned `204` and was deleted
+- **Tested on go.laravel.com v0.2.0**: with the Incorrect handler, Alice sent `DELETE /posts/{her post}/comments/{a comment on Bob's post}` and got `204`, and the comment was deleted. With the Correct handler the same request returned `404` and the comment stayed; through Bob's post in the URL it returned `403`; a comment on her own post returned `204` and was deleted
 
 ## Incorrect
 
@@ -802,14 +806,14 @@ Reference: `<docs>/routing.md` (Models in route parameters, Nested resources) ·
 ## Why It Matters
 
 - **Risk**: Signing happens where the link is built (a mail, a notification); checking happens on the route. `urls.SignedRoute` adds a `signature`, but nothing rejects a request without one unless the route has `middleware.ValidateSignature`, which "responds with a `403` when the signature is missing, invalid, or expired", or the handler checks `r.HasValidSignature()`. Without it, `/orders/1/receipt`, `/orders/2/receipt`, ... answer anyone
-- **Links that never expire**: `urls.SignedRoute` has no `expires`, so a receipt link forwarded or leaked once works for good. The docs' choice for this case: "If the link should expire after a period of time, such as a temporary invoice download, use `urls.TemporarySignedRoute`"
+- **Links that never expire**: `urls.SignedRoute` has no `expires`, so a receipt link forwarded or leaked once works for good. The docs' choice for this case: "If the link should expire after a period of time (like a temporary invoice download), use `urls.TemporarySignedRoute` with how long the link should work"
 - **Impact**: Customers' receipts, invoices or account actions for anyone who counts IDs
 - **How to find it**:
   - `grep -rnE 'urls\.(Temporary)?Signed(Route|URL)(Until)?\(' .` lists every link and its route name; `grep -rn 'ValidateSignature\|HasValidSignature' routes/ handlers/` lists the checks
   - For each route name, `laravel route:list --json | jq '.[] | select(.name=="orders.receipt")'`: its `middleware` must include `go.laravel.com/middleware.ValidateSignature`, or its handler must return early when `r.HasValidSignature()` is false
   - Check both methods when a signed page posts back (a `GET` that shows a form and a `POST` that acts): each route needs the middleware
   - `Ignore:` on `ValidateSignature` and `APP_SIGNED_URL_IGNORE`: "Because ignored parameters aren't covered by the signature, anyone can modify them, so never trust their values". A handler that reads an ignored parameter, or reads the user from the body (`laravel-go-best-practices`), is a finding
-- **Tested on go.laravel.com v0.1.0**: with the Incorrect code, the receipt link had no `expires` parameter, `route:list --json` showed no `ValidateSignature` on the route, and an unsigned `GET /orders/{id}/receipt` returned `200` with the customer's email. With the Correct code the unsigned request returned `403`, the signed link `200`, the same signature on another order's URL `403` with `Invalid signature.`, and the signed link after `client.Travel(8 * 24 * time.Hour)` `403` with `This link has expired.`
+- **Tested on go.laravel.com v0.2.0**: with the Incorrect code, the receipt link had no `expires` parameter, `route:list --json` showed no `ValidateSignature` on the route, and an unsigned `GET /orders/{id}/receipt` returned `200` with the customer's email. With the Correct code the unsigned request returned `403`, the signed link `200`, the same signature on another order's URL `403` with `Invalid signature.`, and the signed link after `client.Travel(8 * 24 * time.Hour)` `403` with `This link has expired.`
 
 ## Incorrect
 
@@ -913,15 +917,17 @@ Reference: `<docs>/urls.md` (Signed URLs, Validating signed route requests, Resp
 
 ## Why It Matters
 
-- **Risk**: A private channel is only as private as its callback. `/broadcasting/auth` runs the callback registered for the channel's pattern and signs a grant when it returns `true`. A callback that checks only that a user is signed in lets every user listen to every order's updates. The docs warn: "Registering a channel does not require authentication on its own. A callback that returns `true` without checking the user allows guests to subscribe as well"
-- **The starter ships one**: "New applications include a sample `example-channel` in `routes/channels.go` that returns `true`; replace it with your own channels"
+- **Risk**: A private channel is only as private as its callback. `/broadcasting/auth` runs the callback registered for the channel's pattern and signs a grant when it returns `true`. Since v0.2.0, `channel.Private` and `channel.Presence` pass the signed-in user to the callback: "Laravel rejects unauthenticated guests with a `403` before running your callback, so `user` is never `nil`." So guests are no longer the hole; a callback that returns `true` without comparing the record with `user` lets every signed-in user listen to every order's updates
+- **The starter ships one**: "New applications include a sample `example-channel` in `routes/channels.go` that authorizes any signed-in user; replace it with your own channels"
+- **Guests can still get in** through `channel.PrivateRequest` and `channel.PresenceRequest`, which "pass only `*web.Request` and leave guest checks to your callback", and on an app still on 0.1.x, where `channel.Private` callbacks took only the request and ran for guests too. A `PrivateRequest` callback that returns `true` signs a grant for a guest
 - **Presence channels**: the `*broadcast.Member` is what other subscribers see. "Only include member fields that every subscriber on the channel may see, and take them from the signed-in user, never from the request's input"
 - **Impact**: Live order status, messages or notifications of other users, pushed to anyone who subscribes
 - **How to find it**:
-  - `route:list --json` shows only `POST /broadcasting/auth` (handler `go.laravel.com/routing.(*Channels).Authorize`), not the channels. Read `routes/channels.go` (the function `bootstrap/app.go` passes as `Routes.Channels`)
-  - For each `channel.Private(` and `channel.Presence(`: does the callback load the record (`model.FromRoute`) and compare it with `r.User[models.User]()`? `grep -n 'return true, nil\|!= nil, nil' routes/channels.go` finds open private callbacks. A presence callback returns a `*broadcast.Member`, so an open one is a `return &broadcast.Member{...}, nil` reached without an ownership check: read each `channel.Presence(` callback in full, and check that its `Info` comes from the signed-in user
+  - `route:list --json` shows only `POST /broadcasting/auth` (handler `go.laravel.com/routing.(*Channels).Authorize`), not the channels. Read `routes/channels.go` (the function `bootstrap/app.go` passes as `Routes.Channels`) and any package that calls `app.Channels`
+  - For each `channel.Private(` and `channel.Presence(`: does the callback load the record (`model.FromRoute`) and compare it with `user`? `grep -n 'return true, nil' routes/channels.go` finds open private callbacks. A presence callback returns a `*broadcast.Member`, so an open one is a `return &broadcast.Member{...}, nil` reached without an ownership check: read each `channel.Presence(` callback in full, and check that its `Info` comes from `user`
+  - For each `channel.PrivateRequest(` and `channel.PresenceRequest(`: the callback must refuse guests itself (`r.User[models.User]() == nil`), or check a token it can verify
   - Then grep the events for `broadcast.Private(` and `broadcast.Presence(` to see what each channel carries; that sets the severity
-- **Tested on go.laravel.com v0.1.0** (with `BROADCAST_CONNECTION=reverb` and test keys): with the Incorrect callback, Alice got `200` and a signed `auth` grant for `private-orders.{Bob's order}`, and a guest got `403`. The starter's `example-channel` gave a guest `200`. With the Correct callback Alice and the guest got `403`, Bob `200`, an order ID with no row `403`, and a channel that is not registered (`private-invoices.1`) `403`
+- **Tested on go.laravel.com v0.2.0** (with `BROADCAST_CONNECTION=reverb` and test keys): with the Incorrect callback, Alice got `200` and a signed `auth` grant for `private-orders.{Bob's order}`, and a guest got `403`. The starter's `example-channel` gave a signed-in user `200` and a guest `403`. A `channel.PrivateRequest` callback that returns `true` gave a guest `200` and a grant. With the Correct callback Alice and the guest got `403`, Bob `200`, an order ID with no row `403`, and a channel that is not registered (`private-invoices.1`) `403`
 
 ## Incorrect
 
@@ -939,9 +945,9 @@ func Channels(channel *routing.Channels) {
 	channel.Private("orders.{order}", order)
 }
 
-// ❌ Checks that someone is signed in, not that the order is theirs
-func order(r *web.Request) (bool, error) {
-	return r.User[models.User]() != nil, nil
+// ❌ Laravel refuses guests, but any signed-in user may listen to any order
+func order(_ *web.Request, _ *models.User) (bool, error) {
+	return true, nil
 }
 ```
 
@@ -963,11 +969,7 @@ func Channels(channel *routing.Channels) {
 }
 
 // ✅ Only the order's owner may listen to its updates
-func order(r *web.Request) (bool, error) {
-	user := r.User[models.User]()
-	if user == nil {
-		return false, nil
-	}
+func order(r *web.Request, user *models.User) (bool, error) {
 	order, err := model.FromRoute[models.Order](r, "order")
 	if err != nil {
 		return false, err
@@ -979,9 +981,9 @@ func order(r *web.Request) (bool, error) {
 
 ## Why
 
-- **The callback is the policy for the channel**: compare the record's owner with the signed-in user, as a handler's policy would
+- **The callback is the policy for the channel**: compare the record's owner with `user`, as a handler's policy would
 - **Some errors are refusals**: an error that would respond with `401`, `403` or `404` becomes a `403` for the subscription, so a missing order (`model.FromRoute` fails with a `404`) is refused. "Any other error fails the request as it would fail a handler"
-- **Severity**: a channel that carries personal data to other users is High; an open channel nothing broadcasts on, such as the starter's example, is Hardening
+- **Severity**: a channel that carries personal data to other users is High (to guests, through `PrivateRequest` or on 0.1.x, the same or higher); an open channel nothing broadcasts on, such as the starter's example, is Hardening
 
 Reference: `<docs>/broadcasting.md` (Authorizing subscriptions, Testing) · Internal: `access-authorize-records`, `audit-verdicts`
 
@@ -1000,7 +1002,7 @@ Reference: `<docs>/broadcasting.md` (Authorizing subscriptions, Testing) · Inte
   - `grep -rnE 'r\.(Bind|Validate)\[models\.' handlers/` and `grep -rnE 'r\.(BindInto|ValidateInto)\(&' handlers/` (then check whether the target is a model)
   - `grep -rn 'json.NewDecoder(r.Body)\|json.Unmarshal' handlers/` decoding into models
   - For each hit, list the model's fields with a `json` tag other than `-`: each one is settable
-- **Tested on go.laravel.com v0.1.0**: with the Incorrect `Store`, a `POST` with `votes: 9000`, `published: true` and `status: "approved"` returned `200` and the row held those values, and `r.Validate[models.Post]()` filled `votes` and `published` the same way. With the Correct form the row had `votes` 0, `published` false and `status` `draft`. `BindInto` on Alice's loaded post, with a body that set `id` to Bob's post and `user_id` to Alice, returned `204` and rewrote Bob's post with those values (title `Taken`). `BindInto` sets every field the body leaves out to its zero value, so without `id` the ID became zero and `model.Save` returned `500`
+- **Tested on go.laravel.com v0.2.0**: with the Incorrect `Store`, a `POST` with `votes: 9000`, `published: true` and `status: "approved"` returned `200` and the row held those values, and `r.Validate[models.Post]()` filled `votes` and `published` the same way. With the Correct form the row had `votes` 0, `published` false and `status` `draft`. `BindInto` on Alice's loaded post, with a body that set `id` to Bob's post and `user_id` to Alice, returned `204` and rewrote Bob's post with those values (title `Taken`). `BindInto` sets every field the body leaves out to its zero value, so without `id` the ID became zero and `model.Save` returned `500`
 
 ## Incorrect
 
@@ -1101,7 +1103,7 @@ Reference: `<docs>/models.md` (Taking values from a form, Updating only the fiel
 - **Risk**: Values are safe by default: "Laravel binds each value as a query parameter, so a value can never inject SQL." The raw methods (`SelectRaw`, `WhereRaw`, `OrWhereRaw`, `HavingRaw`, `OrderByRaw`, `db.Raw`) and the raw query functions (`Select`, `SelectInto`, `SelectOne`, `SelectOneInto`, `SelectSets`, `Exec` and `Unprepared`, both as `db.` functions and as methods on a `*db.DB`; `db.Cursor` as a function only; plus the `database/sql` methods `ExecContext`, `QueryContext`, `QueryRowContext` and `PrepareContext` on a `*db.DB`) take their SQL as a plain Go `string`. The docs say "Laravel embeds a raw expression's SQL in the query verbatim". `db.Unprepared` is the worst place for input: it runs "multiple statements separated by semicolons without preparing them or binding values", and the docs warn "Never interpolate user input into `db.Unprepared`." Nothing stops `fmt.Sprintf` or `+` from putting request input in that string, and `go vet` does not flag it
 - **Impact**: The attacker's SQL runs with the app's database user. `WhereRaw` puts its SQL in parentheses, but a `)` in the input closes them, so the condition can return every row or answer yes-or-no questions about any table
 - **How to find it**: `grep -rnE 'Raw\(|\b(Select|SelectInto|SelectOne|SelectOneInto|SelectSets|Cursor|Exec|Unprepared|ExecContext|QueryContext|QueryRowContext|PrepareContext)(\[[^]]*\])?\(' --include=*.go .` (it matches calls on `db.`, on a connection from `db.From` and on a transaction) and read the SQL argument of each call; `.Select(` on the query builder takes column names (`input-sort-and-column-names`). Report it when that string is built with `fmt.Sprintf`, `+` or `strings.Join` from a value you can trace to `r.Query`, `r.Validate`, `r.Bind`, `r.PathValue`, a header, or a column a user wrote. A `?` with the value passed as an argument is safe; do not report it
-- **Tested on go.laravel.com v0.1.0** (SQLite): against the Incorrect handler, `?q=%') or (1=1 or title like '` returned another user's unpublished post with the published one, and `?q=') and ((select email from users where id = 2) like 'v` returned the published post when that user's email started with `v` and `[]` for `x`; `?q='` returned `500`. Against the Correct handler all of these returned `200` with `[]`, and `?q=Hello` still found the post
+- **Tested on go.laravel.com v0.2.0** (SQLite): against the Incorrect handler, `?q=%') or (1=1 or title like '` returned another user's unpublished post with the published one, and `?q=') and ((select email from users where id = 2) like 'v` returned the published post when that user's email started with `v` and `[]` for `x`; `?q='` returned `500`. Against the Correct handler all of these returned `200` with `[]`, and `?q=Hello` still found the post
 
 ## Incorrect
 
@@ -1216,7 +1218,7 @@ Reference: `<docs>/queries.md` (Raw expressions, Conditions) · `<docs>/database
 - **Risk**: Column and table names are not an injection point. `Dialect.Quote` in `db/dialect.go` quotes each part of a name and doubles any quote inside it, and the docs say "Although Laravel quotes every table and column name to prevent SQL injection, passing untrusted request input as a column name can still expose columns users shouldn't be able to read or sort by". `Select` also accepts `column as alias`, so a request that picks the column names can pick any column of the table and give it the name of a field the response already sends
 - **Impact**: On a `db.Table` query (no model), any column can be read: `?fields[]=password as name` puts the password hash in the `Name` field of a struct that only has `ID` and `Name`. Sorting by a private column (`is_admin`, a balance) reveals its order. On a model query, an unknown column panics into a `500` (laravel-go-best-practices, `data-sort-allowlist`)
 - **How to find it**: `grep -rnE '\.(Select|OrderBy|OrderByDesc|OrderByDirection|Latest|Oldest|GroupBy|WhereColumn)\(' --include=*.go .` and report the calls whose column arguments are variables you can trace to the request (`r.Query`, `r.Validate`, `r.Bind`). Check `Pluck`, `Value` and the column argument of `Where` the same way. Report it as data exposure, not SQL injection
-- **Tested on go.laravel.com v0.1.0** (SQLite): against the Incorrect handler, `?fields[]=id&fields[]=password as name` returned `200` with the user's bcrypt hash as `name`, and `?sort=name" desc, (select 1) --` returned `500` with `no such column` (the whole value was quoted as one name, nothing ran). Against the Correct handler both returned `200` with the name `Taylor`
+- **Tested on go.laravel.com v0.2.0** (SQLite): against the Incorrect handler, `?fields[]=id&fields[]=password as name` returned `200` with the user's bcrypt hash as `name`, and `?sort=name" desc, (select 1) --` returned `500` with `no such column` (the whole value was quoted as one name, nothing ran). Against the Correct handler both returned `200` with the name `Taylor`
 
 ## Incorrect
 
@@ -1324,7 +1326,7 @@ Reference: `<docs>/queries.md` (Select statements, Ordering, grouping, limit, an
 - **Risk**: `process.Run` is safe by design: "No shell runs in between, so the program receives each argument exactly as you wrote it." `process.Shell` "runs a command line with the system's shell, which is `sh -c` on Unix and `cmd /C` on Windows", and the docs warn "Never build a shell command from user input." `process.Run(ctx, "sh", "-c", line)` is the same hole. Even with `Run`, a value that starts with `-` is read as an option by most programs
 - **Impact**: The attacker runs any command as the app's OS user: reads `.env` and the database, or installs a backdoor
 - **How to find it**: `grep -rnE '\.?(Shell|StartShell)\(|"(sh|bash|zsh)", *"-c"|"cmd", *"/C"' --include=*.go .` and report every command line built from a variable you can trace to the request or the database. Then read each `process.Run` and `process.Start`: if a request value is an argument, check that it cannot start with `-` or that the program is told where options end (`-e`, `--`)
-- **Tested on go.laravel.com v0.1.0**: against the Incorrect handler, `?term=x' /dev/null; id; echo '` returned the output of `id` (`uid=...`). Against the Correct handler it returned `0`. Through `Run` without `-e`, `?term=--version` printed grep's version instead of a count; with `-e` it returned `0`. A user who is not an admin got `403`
+- **Tested on go.laravel.com v0.2.0**: against the Incorrect handler, `?term=x' /dev/null; id; echo '` returned the output of `id` (`uid=...`). Against the Correct handler it returned `0`. Through `Run` without `-e`, `?term=--version` printed grep's version instead of a count; with `-e` it returned `0`. A user who is not an admin got `403`
 
 ## Incorrect
 
@@ -1332,6 +1334,8 @@ Reference: `<docs>/queries.md` (Select statements, Ordering, grouping, limit, an
 package logs
 
 import (
+	"context"
+
 	"go.laravel.com/auth"
 	"go.laravel.com/process"
 	"go.laravel.com/web"
@@ -1343,7 +1347,7 @@ type CountQuery struct {
 	Term string `json:"term"`
 }
 
-func searchLogs(user *models.User) error {
+func searchLogs(_ context.Context, user *models.User) error {
 	return auth.Allow(user.IsAdmin)
 }
 
@@ -1372,6 +1376,8 @@ func Count(r *web.Request) *web.Response {
 package logs
 
 import (
+	"context"
+
 	"go.laravel.com/auth"
 	"go.laravel.com/process"
 	"go.laravel.com/web"
@@ -1383,7 +1389,7 @@ type CountQuery struct {
 	Term string `json:"term"`
 }
 
-func searchLogs(user *models.User) error {
+func searchLogs(_ context.Context, user *models.User) error {
 	return auth.Allow(user.IsAdmin)
 }
 
@@ -1422,10 +1428,10 @@ Reference: `<docs>/processes.md` (Running processes, Shell commands) · Internal
 
 ## Why It Matters
 
-- **Risk**: The HTTP client sends the request to whatever URL it is given, and by default follows up to 10 redirects. It has no list of blocked addresses, and `rule.URL` checks the URL's form, not where it points. A webhook URL, an avatar or import URL, or a link preview taken from a user can point at `127.0.0.1`, a private network or `169.254.169.254`. Building a URL from input has its own hole: "Don't build a URL from user input with `fmt.Sprintf`, because a value such as `../admin` changes the path you request."
+- **Risk**: The HTTP client sends the request to whatever URL it is given, and by default follows up to 10 redirects. It has no list of blocked addresses, and `rule.URL` checks the URL's form, not where it points. A webhook URL, an avatar or import URL, or a link preview taken from a user can point at `127.0.0.1`, a private network or `169.254.169.254`. Building a URL from input has its own hole: "Don't build a URL from user input with `fmt.Sprintf`, because a value like `../admin` changes the path you request."
 - **Impact**: The server reads internal admin pages, services that trust the private network, and cloud metadata credentials, and shows the attacker the body, the status, or the time it took
 - **How to find it**: `grep -rnE 'httpclient\.|\.(Get|Post|Put|Patch|Delete|Head|Send)\(r,' --include=*.go .` (and the dedicated clients in `services`). Report each call whose URL, or host part of it, comes from the request or from a column a user wrote (webhook endpoints), unless the client refuses internal addresses at connect time as below. Also report `{+name}` placeholders and `fmt.Sprintf` URLs fed by input
-- **Tested on go.laravel.com v0.1.0**: against the Incorrect handler, the URL of a test server on `127.0.0.1` returned `200` with that server's body, and so did the URL of a second server that redirects to it. Against the Correct handler, URLs on `127.0.0.1`, `localhost`, `[::1]`, `[::ffff:127.0.0.1]`, `0.0.0.0`, `0.1.2.3`, `10.0.0.5`, `169.254.169.254`, `198.18.0.1`, `192.0.0.1`, `240.0.0.1`, NAT64 `[64:ff9b::7f00:1]` and `[64:ff9b::a9fe:a9fe]`, 6to4 `[2002:a00:5::1]`, Teredo `[2001:0:a00:5::1]`, `[fec0::1]`, IPv4-compatible `[::7f00:1]` and `[::127.0.0.1]`, and SIIT `[::ffff:0:7f00:1]` each returned `422` "That address can't be previewed." The lab had no public address, so a public URL and a public redirect to an internal address were not tested
+- **Tested on go.laravel.com v0.2.0**: against the Incorrect handler, the URL of a test server on `127.0.0.1` returned `200` with that server's body, and so did the URL of a second server that redirects to it. Against the Correct handler, URLs on `127.0.0.1`, `localhost`, `[::1]`, `[::ffff:127.0.0.1]`, `0.0.0.0`, `0.1.2.3`, `10.0.0.5`, `169.254.169.254`, `198.18.0.1`, `192.0.0.1`, `240.0.0.1`, NAT64 `[64:ff9b::7f00:1]` and `[64:ff9b::a9fe:a9fe]`, 6to4 `[2002:a00:5::1]`, Teredo `[2001:0:a00:5::1]`, `[fec0::1]`, IPv4-compatible `[::7f00:1]` and `[::127.0.0.1]`, and SIIT `[::ffff:0:7f00:1]` each returned `422` "That address can't be previewed." The lab had no public address, so a public URL and a public redirect to an internal address were not tested
 
 ## Incorrect
 
@@ -1587,7 +1593,7 @@ Reference: `<docs>/http-client.md` (Transport options, Dedicated clients, URL pa
 - **Risk**: Views are `html/template` files, and "Every value is escaped for the place it appears, so user input that contains a `<script>` tag shows as text and never runs." Also, "A `javascript:` link that a user typed renders as `#ZgotmplZ`, which goes nowhere". "Mail views are `html/template` files in `resources/views`", so they escape the same way. The holes are the values code marks as safe: `template.HTML`, `template.URL`, `template.JS`, `template.HTMLAttr` and `template.CSS` are written as they are, and `web.HTML` sends its string with no template at all. The docs: "Never convert untrusted user input to `template.HTML` without escaping or sanitizing it first."
 - **Impact**: The attacker's script runs in the victim's session on your domain: it can read the page, send requests as the victim and change their account
 - **How to find it**: `grep -rnE 'template\.(HTML|URL|JS|JSStr|HTMLAttr|CSS|Srcset)\(|web\.HTML\(' --include=*.go .` and `grep -rn '"text/template"' --include=*.go .`. Trace each value to user text (post bodies, names, comments, query parameters) or to a Markdown renderer that passes raw HTML through. For Inertia pages, `grep -rn dangerouslySetInnerHTML resources/js` and trace the prop. Do not report plain `{{.Field}}` output in views or mail views
-- **Tested on go.laravel.com v0.1.0**: the Incorrect page rendered the post body `line one\n<script>alert(1)</script>` as `line one<br><script>alert(1)</script>`, and the greeting returned `<p>Hello, <img src=x onerror=alert(1)></p>` for that `?name=`. The Correct page rendered `line one<br>&lt;script&gt;alert(1)&lt;/script&gt;`, and the greeting `<p>Hello, &lt;img src=x onerror=alert(1)&gt;</p>`. On both, the plain string title `<b>bold</b>` was escaped, and in a separate view `javascript:alert(1)` in an `href` rendered as `#ZgotmplZ`
+- **Tested on go.laravel.com v0.2.0**: the Incorrect page rendered the post body `line one\n<script>alert(1)</script>` as `line one<br><script>alert(1)</script>`, and the greeting returned `<p>Hello, <img src=x onerror=alert(1)></p>` for that `?name=`. The Correct page rendered `line one<br>&lt;script&gt;alert(1)&lt;/script&gt;`, and the greeting `<p>Hello, &lt;img src=x onerror=alert(1)&gt;</p>`. On both, the plain string title `<b>bold</b>` was escaped, and in a separate view `javascript:alert(1)` in an `href` rendered as `#ZgotmplZ`
 
 ## Incorrect
 
@@ -1718,7 +1724,7 @@ Reference: `<docs>/templates.md` (Escaping, Passing data to scripts) · `<docs>/
   - Upload rules that check only `rule.File`, so any type is stored. Laravel reads the type from the bytes ("not by trusting the name the user gave it"), so `rule.Image` or `rule.Mimes` is a real check. How bad a stored HTML file is depends on how it is served: `web.DiskFile` and `web.DiskDownload`, which the `/storage` mounts also use, send `Content-Security-Policy: sandbox; default-src 'none'` and `X-Content-Type-Options: nosniff`, "so stored HTML cannot execute scripts on your origin". The disk sets that header before outer route middleware runs, and `WithHeader` replaces a header, so an app middleware that sets its own `Content-Security-Policy` (such as the nonce middleware in the Vite docs) replaces the sandbox. It becomes stored XSS when served another way (`web.File`, the web server reading the storage folder directly, a bucket URL), or when the app's own policy still allows the file's scripts
 - **Impact**: A user replaces another user's document or downloads `.env` with the app key and database password (CRITICAL). An upload of any type is LOW while every path that serves it goes through a disk response and no middleware replaces its `Content-Security-Policy`; MEDIUM when a replacement policy still blocks the file's scripts (such as a nonce policy); HIGH when the file is served another way or the replacement allows its scripts
 - **How to find it**: `grep -rnE 'StoreAs\(|web\.(File|Download)\(|os\.(Open|OpenFile|ReadFile|Create|WriteFile|Remove)\(|filepath\.Join\(' --include=*.go .` and trace each name and path to `.Name`, `r.PathValue`, `r.Query`, `r.URL.Query()` or a form field. For each `*web.Upload` field, check its rules for `Image` or `Mimes` and `Max`. For private files on the `public` disk, see laravel-go-best-practices, `ops-private-files`
-- **Tested on go.laravel.com v0.1.0**: against the Incorrect handlers, two users uploading `report.pdf` were both stored at `documents/report.pdf`, which then held the second user's file; an HTML file was stored, and served with `web.DiskFile` it carried the sandbox `Content-Security-Policy` and `nosniff` headers, but behind a route middleware that sets `Content-Security-Policy: frame-ancestors 'self'` only that policy was sent; and `?name=../../../../.env` returned `200` with the app's `.env`. Against the Correct handlers, each upload got a random `.pdf` name under `documents/<user id>/`, the HTML file got `422` "The document field must be a file of type: pdf.", the owner got `200` for their file, another user got `404` for the same name, and the `../` request got `404`
+- **Tested on go.laravel.com v0.2.0**: against the Incorrect handlers, two users uploading `report.pdf` were both stored at `documents/report.pdf`, which then held the second user's file; an HTML file was stored, and served with `web.DiskFile` it carried the sandbox `Content-Security-Policy` and `nosniff` headers, but behind a route middleware that sets `Content-Security-Policy: frame-ancestors 'self'` only that policy was sent; and `?name=../../../../.env` returned `200` with the app's `.env`. Against the Correct handlers, each upload got a random `.pdf` name under `documents/<user id>/`, the HTML file got `422` "The document field must be a file of type: pdf.", the owner got `200` for their file, another user got `404` for the same name, and the `../` request got `404`
 
 ## Incorrect
 
@@ -1837,7 +1843,7 @@ Reference: `<docs>/filesystem.md` (File uploads, Downloading files) · `<docs>/r
   - `grep -rn 'With("' handlers/`: a loaded relationship is serialized with its parent
   - Read `models/*.go`: every field whose `json` tag is not `-` is public wherever the model is sent
   - Rank by who receives it: a model of the signed-in user sent to that user is usually fine; other users' models are the finding
-- **Tested on go.laravel.com v0.1.0**: with the Incorrect handler, Alice's `GET /mentions?q=bob` returned Bobby's `email`, `is_admin: true`, `email_verified_at` and `subscribed`, but not `password` or `remember_token` (tagged `json:"-"`). With the Correct handler the body was exactly `[{"id":…,"name":"Bobby Admin"}]`. A `crypt.Encrypted` field without `json:"-"` made `web.JSON` fail with `500`, and the secret was not in the body
+- **Tested on go.laravel.com v0.2.0**: with the Incorrect handler, Alice's `GET /mentions?q=bob` returned Bobby's `email`, `is_admin: true`, `email_verified_at` and `subscribed`, but not `password` or `remember_token` (tagged `json:"-"`). With the Correct handler the body was exactly `[{"id":…,"name":"Bobby Admin"}]`. A `crypt.Encrypted` field without `json:"-"` made `web.JSON` fail with `500`, and the secret was not in the body
 
 ## Incorrect
 
@@ -1945,7 +1951,7 @@ Reference: `<docs>/models.md` (Serializing models) · `<docs>/encryption.md` · 
   - `grep -rnE 'inertia\.(Optional|Defer|Lazy|Always|Merge|Scroll)\(' handlers/`: is the prop added for everyone, while the data is meant for some users?
   - `grep -rn 'inertia.Props{' handlers/` with a `grep -rn 'isAdmin &&\|can\.' resources/js/pages/` on the page: a prop the page shows conditionally must be added conditionally on the server
   - The `share` function in `bootstrap/app.go` and `inertia.Share(` calls: shared props go to every page, guests included (`laravel-go-best-practices`)
-- **Tested on go.laravel.com v0.1.0**: with the Incorrect handler, a non-admin's dashboard had no `recentOrders`, and `ReloadOnly("recentOrders")` returned `200` with another customer's email. With the Correct handler the same reload had no `recentOrders`, and an admin's reload had it. A prop wrapped in `inertia.Defer` reached a guest through `LoadDeferredProps`, and a plain prop the page never renders was in the first response
+- **Tested on go.laravel.com v0.2.0**: with the Incorrect handler, a non-admin's dashboard had no `recentOrders`, and `ReloadOnly("recentOrders")` returned `200` with another customer's email. With the Correct handler the same reload had no `recentOrders`, and an admin's reload had it. A prop wrapped in `inertia.Defer` reached a guest through `LoadDeferredProps`, and a plain prop the page never renders was in the first response
 
 ## Incorrect
 
@@ -2065,13 +2071,13 @@ Reference: `<docs>/inertia.md` (Props, Deferred props, Lazy and other props, Tes
 
 ## Why It Matters
 
-- **Risk**: A new app has no login route, so nothing limits the one the app adds. The docs: "Throttle your login route, so an attacker can't try thousands of passwords a minute." An audit finds three weaker versions:
+- **Risk**: A new app has no login route, so nothing limits the one the app adds. The docs: "Throttle your login handler so an attacker can't try thousands of passwords a minute." An audit finds three weaker versions:
   - **No limit at all**
   - **Only a route throttle**: "For a guest, Laravel counts by IP address, as your trusted proxies report it", so an attacker who changes IP address gets a fresh count each time
-  - **The docs' "Counting only some attempts" handler**: `rate.Check` does not count, and `rate.Hit` runs only after the password check, so parallel requests all pass `Check` before any `Hit` is recorded
+  - **The docs' handler** (in "Throttling login attempts" and "Counting only some attempts"): `rate.Check` does not count, and `rate.Hit` runs only after the password check, so parallel requests all pass `Check` before any `Hit` is recorded. Its key also joins the email with `r.IP()`, so each new address starts a fresh count for the same account
 - **Impact**: Password guessing against one account as fast as the server answers
 - **How to find it**: `laravel route:list --middleware` and look for a `Throttle` on the login, password reset, verification and token routes. Then `grep -rnE 'auth\.Attempt|rate\.(Check|Hit|Attempt)' --include=*.go .` and read each key: a key built only from `r.IP()` counts per address, not per account
-- **Tested on go.laravel.com v0.1.0** (memory cache store): against the Incorrect routes, 20 wrong passwords from one IP and 20 from 20 IPs all got `422` "These credentials do not match our records.", and the right password then logged in. A route throttle of 5 a minute let 10 attempts from 10 IPs through, and returned `429` only on the sixth from one IP. The docs' Check-then-Hit handler let more than 5 of 30 parallel wrong passwords reach the password check (asserted in each run). Against the Correct routes, five failures from five IPs locked the account: the right password from a sixth IP got `422` "Too many login attempts. Please try again in ... seconds." and no login; of 30 parallel wrong passwords, exactly 5 reached the password check; and one IP trying 21 accounts got `429` on the 21st
+- **Tested on go.laravel.com v0.2.0** (memory cache store): against the Incorrect routes, 20 wrong passwords from one IP and 20 from 20 IPs all got `422` "These credentials do not match our records.", and the right password then logged in. A route throttle of 5 a minute let 10 attempts from 10 IPs through, and returned `429` only on the sixth from one IP. The docs' Check-then-Hit handler let more than 5 of 30 parallel wrong passwords reach the password check (asserted in each run), and after five failures from one IP a sixth IP still reached it. Against the Correct routes, five failures from five IPs locked the account: the right password from a sixth IP got `422` "Too many login attempts. Please try again in ... seconds." and no login; of 30 parallel wrong passwords, exactly 5 reached the password check; and one IP trying 21 accounts got `429` on the 21st
 
 ## Incorrect
 
@@ -2186,7 +2192,7 @@ func Routes(route *routing.Router) {
 - **The route throttle has its own bucket** and caps one address trying many accounts. Lowercasing the email and separate buckets are covered in laravel-go-best-practices, `auth-login-email-and-throttle`
 - **Counts live in the cache store**, so production needs a store all servers share
 
-Reference: `<docs>/rate-limiting.md` (How requests are counted, Limiting your own code, Counting only some attempts) · `<docs>/authentication.md` (Attempting a login) · Internal: `config-trusted-proxies`, `laravel-go-best-practices`
+Reference: `<docs>/rate-limiting.md` (How requests are counted, Limiting your own code, Counting only some attempts) · `<docs>/authentication.md` (Attempting a login, Throttling login attempts) · Internal: `config-trusted-proxies`, `laravel-go-best-practices`
 
 ---
 
@@ -2199,7 +2205,7 @@ Reference: `<docs>/rate-limiting.md` (How requests are counted, Limiting your ow
 - **Risk**: `auth.Authenticate` lets in every logged-in account. Only one middleware checks the address: "The `auth.RequireVerifiedEmail` middleware lets only those users through. Put it after `Authenticate`, since it needs a logged-in user". The docs' sign-up handler logs the new user in before they open the link, so any route without it is open to an account created with someone else's address
 - **Impact**: Billing, team invites, exports sent by email, and access granted by email domain (anyone at `@company.com`) go to an account that has not shown it owns the address
 - **How to find it**: `laravel route:list --middleware`, then list the routes that have `auth.Authenticate` but not `auth.RequireVerifiedEmail`, and decide which of them act on or trust the address. Also read every handler that changes the email: "Whenever a user changes their email address, clear `email_verified_at` in the same update, and send a new verification link to the new address" (docs only, not tested here)
-- **Tested on go.laravel.com v0.1.0**: against the Incorrect routes, a user with `email_verified_at` null got `200` from `/billing`. Against the Correct routes, the same user got `403` "Your email address is not verified." for a JSON request and `302` to `/email/verify` (the `verification.notice` route) in a browser, and a verified user got `200`
+- **Tested on go.laravel.com v0.2.0**: against the Incorrect routes, a user with `email_verified_at` null got `200` from `/billing`. Against the Correct routes, the same user got `403` "Your email address is not verified." for a JSON request and `302` to `/email/verify` (the `verification.notice` route) in a browser, and a verified user got `200`
 
 ## Incorrect
 
@@ -2279,7 +2285,7 @@ Reference: `<docs>/verification.md` (Requiring a verified email, Changing a user
   - Expiry, abilities and revocation are the app's own columns, since none are built in; check they exist when the API depends on them
   - A single shared key from config compared with `==` in Go should use `crypto/subtle`'s `ConstantTimeCompare`
   - A throttle on these routes goes after `auth.Via`: "Because a request guard logs the user in inside `auth.Via`, put the throttle after `auth.Via`, so the throttle can identify the user rather than falling back to their IP address"
-- **Tested on go.laravel.com v0.1.0** (SQLite): with the Incorrect guard, the value read from `users.api_token` worked as a bearer token (`200`). With the Correct guard, the column held a 64-character hex hash, and sending that value got `401`. With both, the issued token got `200` with the user's ID, and no token or a wrong token got `401`; after a second `Issue`, the first token got `401`
+- **Tested on go.laravel.com v0.2.0** (SQLite): with the Incorrect guard, the value read from `users.api_token` worked as a bearer token (`200`). With the Correct guard, the column held a 64-character hex hash, and sending that value got `401`. With both, the issued token got `200` with the user's ID, and no token or a wrong token got `401`; after a second `Issue`, the first token got `401`
 
 ## Incorrect
 
@@ -2384,14 +2390,14 @@ Reference: `<docs>/authentication.md` (Stateless authentication) · `<docs>/rate
 ## Why It Matters
 
 - **Risk**: "When `APP_DEBUG=true`, a failure's error page shows the error's message and its Go type, the source around the line that failed or panicked, the errors it wraps, and the request's headers and route". New apps set `APP_DEBUG=true` in `.env.example` and in `tests/tests.go`, so a server `.env` copied from the example has it on. Debug off is not enough on its own: the message given to `web.Abortf` or `web.Errorf` is written for clients and sent with debug off too (`web.Abort` takes only a status and sends its standard text), and "A status you chose with `web.Abort`, `web.Abortf`, or a `web.Error` without an `Err` field isn't a fault, so Laravel doesn't report it, even a `503`". An `err` formatted into that message with `%v` sends the internal text and hides the failure from your error reports. With `%w` the source sets the error's `Err`, so a `5xx` is reported, but the message, built from the whole formatted text, still reaches the client
-- **APP_KEY**: the source describes it as "the encryption key used to encrypt cookies, sessions, and payloads, read from APP_KEY", and the encryption guide says "Anyone who has it can read your encrypted values, forge your cookies, and create signed URLs that your application trusts". `config.App` has no JSON tags, so `web.JSON(config.From(r).App)` sends the key. "Your `.env` file holds secrets such as your encryption key and database password, so don't commit it to source control"
+- **APP_KEY**: the source describes it as "the encryption key used to encrypt cookies, sessions, and payloads, read from APP_KEY", and the encryption guide says "Anyone who has it can read your encrypted values, forge your cookies, and create signed URLs that your application trusts". `config.App` has no JSON tags, so `web.JSON(config.From(r).App)` sends the key. "Your `.env` file holds secrets like your encryption key and database password, so don't commit it to source control"
 - **Logs leave the server too**: with tracing on, "Lines you log yourself are exported as you write them, as are URL paths, route parameters, and cache keys, so keep secrets out of them"
 - **How to find it**:
   - Debug mode: read the production environment (host variables or the server's `.env`), not `.env.example`; if you cannot see it, mark the finding **Needs validation**. `git ls-files | grep -E '(^|/)\.env'` should list only `.env.example`; new apps ignore `.env` in `.gitignore`
   - Internal text in client messages: `grep -rnE 'web\.(Abortf|Errorf)\(' --include='*.go' . | grep -E 'err\b|%v|%s'` and `grep -rn 'err\.Error()' --include='*.go' . | grep -E 'web\.(JSON|Text|View)|inertia'`. Each hit that formats an error from a query, an HTTP call or a provider is a leak
   - Settings sent to clients: `grep -rnE 'config\.From\([a-z]+\)(\.[A-Z][A-Za-z]*)?([),}]|$)' --include='*.go' .` lists whole sections or the whole config passed on (`web.JSON(config.From(r).App)`, `inertia.Props{"app": config.From(r).App}`); read where each goes
   - Secrets in logs: `grep -rniE 'slog\.[A-Za-z]+\(.*(key|secret|token|password)' --include='*.go' .`
-- **Tested on go.laravel.com v0.1.0**: for a staff user, the Incorrect `RefundOrder` returned `502` with exactly `{"message":"refund failed: dial tcp 10.0.3.7:5432: password authentication failed for user \"billing\""}` and reported nothing; with `APP_DEBUG=true` the body also had `"error":"*web.Error"`. The Correct one returned `500` `{"message":"Server Error"}` with `APP_DEBUG=false` and reported one error holding the internal text; with `APP_DEBUG=true` it sent `"message":"refunding order 1: dial tcp ..."` and `"error":"*errors.errorString"`, which is why debug must be off. The Incorrect `About` returned the app's `APP_KEY` in its JSON; the Correct one returned exactly `name` and `env`. A customer got `403` from both refund routes
+- **Tested on go.laravel.com v0.2.0**: for a staff user, the Incorrect `RefundOrder` returned `502` with exactly `{"message":"refund failed: dial tcp 10.0.3.7:5432: password authentication failed for user \"billing\""}` and reported nothing; with `APP_DEBUG=true` the body also had `"error":"*web.Error"`. The Correct one returned `500` `{"message":"Server Error"}` with `APP_DEBUG=false` and reported one error holding the internal text; with `APP_DEBUG=true` it sent `"message":"refunding order 1: dial tcp ..."` and `"error":"*errors.errorString"`, which is why debug must be off. The Incorrect `About` returned the app's `APP_KEY` in its JSON; the Correct one returned exactly `name` and `env`. A customer got `403` from both refund routes
 
 ## Incorrect
 
@@ -2520,7 +2526,7 @@ Reference: `<docs>/errors.md` (Debug mode, HTTP errors, Failures and expected ou
   - `laravel route:list --json | jq -r '.[] | select(.middleware | index("go.laravel.com/middleware.StartSession")) | select((.methods // []) as $m | ($m | length) == 0 or ($m | any(. != "GET" and . != "HEAD"))) | "\(.methods // [] | join("|")) \(.uri) csrf=\(.middleware | index("go.laravel.com/middleware.ValidateCSRFToken") != null)"'` lists every session route that accepts a method other than `GET` and `HEAD`, including `route.Any` and fallback routes, which the listing prints with `"methods":[]`; `csrf=false` marks a route excluded with `Without`. The listing still shows `ValidateCSRFToken` on routes its `Except` skips, so match each `Except` pattern against the paths these routes serve (a `*` matches any text, and a `{parameter}` in a URI stands for any value the pattern may name). Every match whose handler acts as the session user, rather than checking a provider's signature, is a finding
   - `laravel route:list --json | jq -r '.[] | select((.methods // []) as $m | ($m | length) == 0 or ($m | index("GET"))) | "\(.uri) \(.handler)"'`, then read each handler for writes (`model.Create`, `model.Update`, `model.Delete`, `.Update(`, `.Delete(`, `queue.Dispatch`)
   - `AllowSameSite: true`: list the app's subdomains and who can publish pages on them
-- **Tested on go.laravel.com v0.1.0** (signed in with a real session; the test client sends the cookie on every request, so this shows what the server accepts, not what a browser sends): with the Incorrect `Except: []string{"billing/*"}`, a `POST /billing/cancel` with no token and `Sec-Fetch-Site: cross-site`, and again with `same-site`, answered `204` and set `subscribed` to false. With the Correct exclusion both answered `419` and the user stayed subscribed, the same request from the app's own page (`same-origin`) answered `204`, and `POST /billing/webhook` still reached its handler from either. With `OriginOnly`, cross-site, same-site and header-less posts got `403`, the cross-site one with "Origin mismatch."; with `AllowSameSite`, a same-site post got `204`, and cross-site and header-less ones `419`; the default gave `419` to all three. `route:list --json` listed `go.laravel.com/middleware.ValidateCSRFToken` on `/billing/cancel` under the Incorrect `Except`, and listed `/hooks/stripe`, excluded with `Without`, without it. `Except: []string{"orders/*/cancel"}` let a cross-site `POST /orders/42/cancel` through (`204`) on a route registered as `/orders/{order}/cancel`, while `/orders/42/refund` got `419`
+- **Tested on go.laravel.com v0.2.0** (signed in with a real session; the test client sends the cookie on every request, so this shows what the server accepts, not what a browser sends): with the Incorrect `Except: []string{"billing/*"}`, a `POST /billing/cancel` with no token and `Sec-Fetch-Site: cross-site`, and again with `same-site`, answered `204` and set `subscribed` to false. With the Correct exclusion both answered `419` and the user stayed subscribed, the same request from the app's own page (`same-origin`) answered `204`, and `POST /billing/webhook` still reached its handler from either. With `OriginOnly`, cross-site, same-site and header-less posts got `403`, the cross-site one with "Origin mismatch."; with `AllowSameSite`, a same-site post got `204`, and cross-site and header-less ones `419`; the default gave `419` to all three. `route:list --json` listed `go.laravel.com/middleware.ValidateCSRFToken` on `/billing/cancel` under the Incorrect `Except`, and listed `/hooks/stripe`, excluded with `Without`, without it. `Except: []string{"orders/*/cancel"}` let a cross-site `POST /orders/42/cancel` through (`204`) on a route registered as `/orders/{order}/cancel`, while `/orders/42/refund` got `419`
 
 ## Incorrect
 
@@ -2612,16 +2618,20 @@ Reference: `<docs>/csrf.md` (Introduction, How Laravel protects your application
 
 ## Why It Matters
 
-- **Risk**: "Any client can send those headers, so Laravel ignores them unless the request came through a proxy you trust". `m.Proxies = []string{"*"}` trusts every peer, and then "The visitor's IP address is then the first one in `X-Forwarded-For`". The docs' warning: "Trust `"*"` only when your load balancer replaces any `X-Forwarded-For` header the visitor sent. Otherwise, the first address is whatever the visitor claims, and the visitor may choose the address that rate limits count". That warning has a second condition the docs leave implicit: `"*"` trusts whoever connects, so it is safe only when the app cannot be reached except through the load balancer. On Laravel Cloud, "Unless you list proxies yourself, Laravel trusts every proxy there"
+- **Risk**: "Any client can send those headers, so Laravel ignores them unless the request came through a proxy you trust". `m.Proxies = []string{"*"}` trusts whichever peer connects. Since v0.2.0, "The visitor's IP address is then the last one in `X-Forwarded-For` that isn't that proxy's own. Laravel ignores the addresses before it, since the visitor may have sent them." So behind one load balancer that adds the visitor's address, a forged `X-Forwarded-For` no longer changes `r.IP()`. `"*"` is still a finding in three cases:
+  - **The app can be reached without the load balancer** (a public server address, an open port): the visitor is then the peer `"*"` trusts, so the last address in their own `X-Forwarded-For` becomes `r.IP()`, and their `X-Forwarded-Host` and `X-Forwarded-Proto` are believed too
+  - **More than one proxy**: "If requests pass through more than one proxy, such as a CDN in front of your load balancer, `"*"` reports the CDN's address". Every visitor behind one CDN node shares one throttle count, and a login limit locks them out together
+  - **An app still on 0.1.x**, where `"*"` trusted every hop and `r.IP()` was the first address in `X-Forwarded-For`, which the visitor chooses
+- **Laravel Cloud**: "Unless you list proxies yourself, Laravel trusts the proxy that calls your application there, as `"*"` does"
 - **A wide network is trusted too**: with a list, Laravel walks `X-Forwarded-For` from the right and skips every address in the list. Listing a whole private range such as `10.0.0.0/8` trusts every other machine in it: an internal client (another service, a compromised container) can put any address before its own and choose `r.IP()`. List the load balancer's own addresses or its dedicated subnet
 - **Too narrow fails the other way**: "Without a trusted proxy, `r.IP()` returns your load balancer's address, and the URLs your application generates start with `http://`". For guests, "Laravel counts by IP address, as your trusted proxies report it", so every guest shares one throttle count, and a login limit locks everyone out at once
 - **Scheme and host come from the same headers**: from a trusted peer, `X-Forwarded-Proto` sets the scheme and `X-Forwarded-Host` the host. `urls` functions build links from "the scheme and host that the request arrived with", and `Verify` in `urls/signed.go` checks a signed URL against the request's own scheme and host (read from the source, not tested here). In production `TrustHosts` answers `400` to a host that is not `APP_URL`'s host or one of its subdomains, but it accepts every subdomain by default and does not check the port. So a visitor whose `X-Forwarded-Host` the load balancer passes through can still make links point at `attacker.example.com` or `example.com:8443`. Report it when the load balancer passes the visitor's `X-Forwarded-Host` (or the app is reachable directly) and a subdomain of the app's host can be controlled by someone else (tenant subdomains, user content, a dangling DNS record), or when `TrustHosts` was removed or lists `"*"`; a port alone gives the attacker nothing unless they also control that port on the host
 - **How to find it**:
-  - `grep -rnE 'Proxies *=|ParseProxies|TrustHosts' --include='*.go' bootstrap` and `grep -rn LARAVEL_CLOUD .env* 2>/dev/null`. `"*"` (set by you or by Cloud) is a finding unless the load balancer replaces `X-Forwarded-For` and the app is reachable only through it (check the firewall or security group); a CIDR wider than the load balancer's own addresses is a finding when anything else runs in that range; no `Proxies` behind a load balancer is a finding when the app throttles guests or reads `r.IP()`
+  - `grep -rnE 'Proxies *=|ParseProxies|TrustHosts' --include='*.go' bootstrap`, `grep -rn LARAVEL_CLOUD .env* 2>/dev/null` and `go list -m go.laravel.com`. `"*"` (set by you or by Cloud) is a finding when the app is reachable without the load balancer (check the firewall or security group), when a CDN or a second proxy sits in front, or on 0.1.x; a CIDR wider than the load balancer's own addresses is a finding when anything else runs in that range; no `Proxies` behind a load balancer is a finding when the app throttles guests or reads `r.IP()`
   - `grep -rnE 'r\.IP\(\)|Throttle|rate\.Attempt' --include='*.go' .` lists what trusts the address: guest throttles, login limits, IP allowlists, audit logs
   - Forwarded host: send `X-Forwarded-Host: attacker.<your host>` through the load balancer to a page that renders an absolute URL (a password reset email, `urls.To`); if the link changes, the header passes through
-  - Prove it against the deployed app: send `X-Forwarded-For: 198.51.100.1` with each request to a throttled route and change the address each time; if the limit never trips, the header is trusted. On a staging copy, a route that returns `r.IP()` shows the value directly
-- **Tested on go.laravel.com v0.1.0** (requests from the load balancer at `10.0.0.5`, which appended the visitor's real `203.0.113.7` to a forged `X-Forwarded-For`; limit 3 a minute): with the Incorrect `"*"`, `r.IP()` was each of the four forged addresses, all four requests got `200`, and a visitor reaching the app directly also chose their address. With the Correct list (`10.0.0.5`, `10.0.0.6`), `r.IP()` was `203.0.113.7`, the fourth request got `429`, another visitor behind the same load balancer still got `200`, a direct visitor's forged header was ignored, and a client at `10.0.9.9` got `10.0.9.9` both through the load balancer and directly. With `10.0.0.0/8`, that internal client chose its address both ways (`198.51.100.77`, `198.51.100.78`). With no proxies, `r.IP()` was `10.0.0.5` for every visitor and the other visitor got `429`. `X-Forwarded-Proto: https` from the load balancer gave the root `https://example.com` with `"*"`, the Correct list and the CIDR, and `http://example.com` with none. With the Correct list, `X-Forwarded-Host` through the load balancer made the root `https://attacker.example.com` and `https://example.com:8443` in `production` (`APP_URL=https://example.com`), while `evil.test` got `400` there and became the root in `testing`
+  - Prove it against the deployed app: send `X-Forwarded-For: 198.51.100.1` with each request to a throttled route, through the load balancer and to the server's own address, and change the address each time; if the limit never trips, the header is trusted. On a staging copy, a route that returns `r.IP()` shows the value directly
+- **Tested on go.laravel.com v0.2.0** (requests from the load balancer at `10.0.0.5`, which appended the visitor's real `203.0.113.7` to a forged `X-Forwarded-For`; limit 3 a minute): with the Incorrect `"*"`, `r.IP()` was `203.0.113.7` through the load balancer and the fourth request got `429`; a visitor reaching the app directly chose their address on each of four requests (all `200`) and made the root `https://attacker.example.com` with `X-Forwarded-Host`; behind a CDN at `192.0.2.10` (the load balancer's peer), `r.IP()` was the CDN's address for every visitor, and the fourth visitor got `429`. With the Correct list (`10.0.0.5`, `10.0.0.6`), `r.IP()` was `203.0.113.7`, the fourth request got `429`, another visitor behind the same load balancer still got `200`, a direct visitor's forged header was ignored, and a client at `10.0.9.9` got `10.0.9.9` both through the load balancer and directly. With `10.0.0.0/8`, that internal client chose its address both ways (`198.51.100.77`, `198.51.100.78`). With no proxies, `r.IP()` was `10.0.0.5` for every visitor and the other visitor got `429`. `X-Forwarded-Proto: https` from the load balancer gave the root `https://example.com` with `"*"`, the Correct list and the CIDR, and `http://example.com` with none. With the Correct list, `X-Forwarded-Host` through the load balancer made the root `https://attacker.example.com` and `https://example.com:8443` in `production` (`APP_URL=https://example.com`), while `evil.test` got `400` there and became the root in `testing`
 
 ## Incorrect
 
@@ -2637,8 +2647,8 @@ import (
 )
 
 func Middleware(m *laravel.Middleware, cfg *config.Config) {
-	// ❌ Trusts every peer: anyone who reaches the app directly, and every visitor whose
-	// X-Forwarded-For the load balancer appends to rather than replaces, picks their own address
+	// ❌ Trusts whichever peer connects: a visitor who reaches the server directly
+	// picks their own address, and behind a CDN every visitor gets the CDN's address
 	m.Proxies = []string{"*"}
 }
 
@@ -2681,7 +2691,7 @@ func Contact(r *web.Request) *web.Response {
 }
 ```
 
-Both versions sit behind load balancers at `10.0.0.5` and `10.0.0.6` that append to `X-Forwarded-For`. Use your provider's published addresses; for a provider whose addresses change, `"*"` is safe only if it replaces the header and nothing else can reach the app. Configure the load balancer to overwrite `X-Forwarded-Host` (or drop it), and give `TrustHosts` an exact `Hosts` list when subdomains are not all yours.
+Both versions sit behind load balancers at `10.0.0.5` and `10.0.0.6` that append to `X-Forwarded-For`, on a server whose own address can also be reached. Use your provider's published addresses; for a provider whose addresses change, `"*"` is safe on v0.2.0 only when it is the only proxy and nothing else can reach the app. Configure the load balancer to overwrite `X-Forwarded-Host` (or drop it), and give `TrustHosts` an exact `Hosts` list when subdomains are not all yours.
 
 ## Why
 
@@ -2706,7 +2716,7 @@ Reference: `<docs>/middleware.md` (Trusting proxies, Trusting hosts) · `<docs>/
   - `grep -rnE 'HandleCORS\{|AllowCredentials|AllowedOrigin|regexp\.MustCompile|SecurityHeaders' --include='*.go' bootstrap`. Flag `AllowCredentials: true` with no origins, `"*"` in `AllowedOrigins` with credentials, any pattern not starting with `^` and ending with `$`, `Paths` that cover session routes, and `m.Remove(middleware.SecurityHeaders{})`
   - Prove it against the app: `curl -si -H 'Origin: https://app.example.com.attacker.net' https://<host>/account/profile | grep -i '^access-control-allow'` and `curl -sI https://<host>/ | grep -iE '^x-frame-options|^x-content-type-options'`
   - Grade with the session cookie: its `SameSite` is `lax` unless `SESSION_SAME_SITE` says otherwise. By browser rules (not something the framework or these tests show), a lax cookie goes with requests from the same site, including sibling subdomains such as `tenant.example.com`, but not with another site's `fetch`. So a credentialed CORS hole is exploitable from a subdomain someone else controls, or from any site with `SESSION_SAME_SITE=none`; from an unrelated domain with a lax cookie, mark it **Needs validation** and name the cookie setting
-- **Tested on go.laravel.com v0.1.0** (signed in with a real session; `/account/profile` returns the user's email): with the Incorrect middleware, requests from `https://app.example.com.attacker.net` and `https://tenant.example.com` got the user's email with `Access-Control-Allow-Origin` set to their origin and `Access-Control-Allow-Credentials: true`, so a browser would let their scripts read it, and responses had no `X-Frame-Options` or `X-Content-Type-Options`. With the Correct middleware those two origins got neither CORS header, `https://app.example.com` and `https://pr-42.preview.example.com` were allowed with credentials, and the two headers were `SAMEORIGIN` and `nosniff`. `AllowCredentials: true` with no origins allowed `https://attacker.net` by name with credentials on the email response; the zero value answered `/api/*` with `*` and no `Access-Control-Allow-Credentials`, and sent neither header for `/account/*`. Whether the browser attaches the session cookie to such a request (the `SameSite` point above) was not tested
+- **Tested on go.laravel.com v0.2.0** (signed in with a real session; `/account/profile` returns the user's email): with the Incorrect middleware, requests from `https://app.example.com.attacker.net` and `https://tenant.example.com` got the user's email with `Access-Control-Allow-Origin` set to their origin and `Access-Control-Allow-Credentials: true`, so a browser would let their scripts read it, and responses had no `X-Frame-Options` or `X-Content-Type-Options`. With the Correct middleware those two origins got neither CORS header, `https://app.example.com` and `https://pr-42.preview.example.com` were allowed with credentials, and the two headers were `SAMEORIGIN` and `nosniff`. `AllowCredentials: true` with no origins allowed `https://attacker.net` by name with credentials on the email response; the zero value answered `/api/*` with `*` and no `Access-Control-Allow-Credentials`, and sent neither header for `/account/*`. Whether the browser attaches the session cookie to such a request (the `SameSite` point above) was not tested
 
 ## Incorrect
 
@@ -2781,7 +2791,7 @@ Reference: `<docs>/routing.md` (CORS) · `<docs>/middleware.md` (Laravel's defau
   - Listeners: `grep -rnE '^func [A-Z][A-Za-z]*\(ctx context\.Context, [a-z]+ [a-z.]*[A-Z][A-Za-z]*\) error' --include='*.go' listeners` and compare with the `laravel.Listen(`, `laravel.ListenAtDispatch(` and `laravel.ListenQueued(` lines in `listeners/listeners.go` (and any other list passed to `Listeners:`)
   - Jobs and workflows: `grep -rnE 'Handle\(ctx context\.Context\) error|Handle\(run \*workflow\.Run\)' --include='*.go' .` and compare with `jobs.All` and `workflows.All` (not the job of a queued listener: "Laravel adds the job type of each queued listener to your queue's jobs, so you don't list it in `jobs.All`"); commands: `grep -rn 'Run(ctx context.Context, c \*console.Console)' --include='*.go' .` against `commands.All`
   - Jobs from requests: `grep -rnE '\.(Dispatch|DispatchSync|Start|StartOnce)\(r[,)]' --include='*.go' .` (this also catches `queue.OnQueue(..).Dispatch(r, ..)`, `queue.Delay(..).Dispatch(r, ..)`, `workflow.OnConnection(..).Start(r, ..)`, and `queue.NewChain(..).Dispatch(r)` and `queue.NewBatch(..).Dispatch(r)`, whose jobs are listed in the `NewChain` or `NewBatch` call). For each, trace every ID field the job gets: from `model.FromRoute` after `auth.Authorize` is fine; from `r.Bind`, `r.BindInto`, `r.Validate` or a query parameter with no `auth.Authorize` on the loaded record is a candidate. Then read the job's `Handle`: it is a finding unless the job carries the user and authorizes the record itself
-- **Tested on go.laravel.com v0.1.0**: with the Incorrect `listeners.All`, dispatching `OrderPlaced` returned `nil`, the warehouse job ran once and no receipt was sent (mail fake empty); with the Correct list the receipt was sent once. Dispatching a job missing from `Options.Jobs` failed with "queue: posts.ArchivePost isn't a job the application knows: add posts.ArchivePost{} to laravel.Options.Jobs". With the Incorrect `Archive` on `POST /posts/archive`, another user sent the owner's `post_id`, got `204`, and the sync queue set the post's status to `archived`; with the Correct `Archive` on `POST /posts/{post}/archive`, the other user got `403` and the post stayed `published`, and the owner got `204` and the post was archived
+- **Tested on go.laravel.com v0.2.0**: with the Incorrect `listeners.All`, dispatching `OrderPlaced` returned `nil`, the warehouse job ran once and no receipt was sent (mail fake empty); with the Correct list the receipt was sent once. Dispatching a job missing from `Options.Jobs` failed with "queue: posts.ArchivePost isn't a job the application knows: add posts.ArchivePost{} to laravel.Options.Jobs". With the Incorrect `Archive` on `POST /posts/archive`, another user sent the owner's `post_id`, got `204`, and the sync queue set the post's status to `archived`; with the Correct `Archive` on `POST /posts/{post}/archive`, the other user got `403` and the post stayed `published`, and the owner got `204` and the post was archived
 
 ## Incorrect
 
@@ -2967,12 +2977,12 @@ Reference: `<docs>/events.md` (Registering listeners, Dispatching events) · `<d
 
 - **Risk**: "The worker calls `Handle` from the top, returns the recorded result of every step that already ran, and runs the first step that hasn't". Only steps are recorded. A charge, an email or an HTTP call written straight in `Handle` runs again on every advance that reaches it. An effect before the first sleep runs at the start and again after every later sleep, wait and step retry; an effect after a sleep runs only on the advances that get past that sleep
 - **Laravel does not catch it**: `*workflow.Run` is a `context.Context`, so a query or a provider call with `run` compiles anywhere in `Handle`. The rules say "**Do all I/O inside steps.** A query or an HTTP call outside a step may return something different on the next advance", and "Laravel checks what it can", but a call outside a step is not one of the things it checks
-- **`defer` repeats too**: "Deferred functions in `Handle` still run, so don't defer work that should happen once, such as sending an email"
+- **`defer` repeats too**: "Deferred functions in `Handle` still run, so don't defer work that should happen once, like sending an email"
 - **How to find it**:
   - `grep -rln 'workflow\.Run' --include='*.go' .` lists the workflows; in each `Handle`, every line outside a `run.Do`/`run.Step`/`run.Go` function that passes `run` as a context (`(run,`), calls `mail.`, `httpclient.`, `queue.Dispatch`, `event.Dispatch`, `model.`, `db.` or a provider, or uses `defer`, `time.Now` or random values is a candidate
   - Count the repeats per effect: each `run.Sleep`, token wait or step retry placed after the effect is one more run of it; ones placed before it do not count
   - Prove it with `workflowtest`: start the run, `client.Travel` past the sleep, `Advance`, and assert the side effect happened once (a fake's count, a row count, a counter)
-- **Tested on go.laravel.com v0.1.0** (`workflowtest`, one 24-hour sleep): the Incorrect run completed, the order was `shipped`, and `payments.Charge` ran twice; Laravel did not fail the run for the query and the charge outside a step. The Correct run completed with one charge, made with the idempotency key `<run ID>:charge`. A worker crash between the charge and the saved result was not simulated; the key is what covers it
+- **Tested on go.laravel.com v0.2.0** (`workflowtest`, one 24-hour sleep): the Incorrect run completed, the order was `shipped`, and `payments.Charge` ran twice; Laravel did not fail the run for the query and the charge outside a step. The Correct run completed with one charge, made with the idempotency key `<run ID>:charge`. A worker crash between the charge and the saved result was not simulated; the key is what covers it
 
 ## Incorrect
 
@@ -3087,7 +3097,7 @@ Reference: `<docs>/workflows.md` (How a run advances, Steps, Rules for `Handle`,
   - `grep -rnE '(^|[{;])[[:space:]]*go [A-Za-z_(]' --include='*.go' . | grep -v _test.go` lists `go` statements, including generic calls such as `go refresh[Post](r)` (gofmt puts each statement on its own line, or after `{` in a one-line function). In each, look for `r` used as a context (`(r,`, `(r)`), `r.` calls after the handler returns, and calls into listeners, mail, the HTTP client or your own code that can panic (map writes, nil pointers, type assertions)
   - A goroutine with a `defer` that calls `recover()` and reports covers the panic only; if it uses `r` after the response, the context finding stands. One without `recover` is a panic finding if anything inside can panic
   - Prove the panic: a test that runs the handler in a child process (`exec.Command(os.Args[0], "-test.run=..")`) and checks that the child exits with `panic:`; prove the context: a listener or query in the goroutine that runs after the response returns `context canceled`
-- **Tested on go.laravel.com v0.1.0**: with the Incorrect `Publish`, a listener that waited 50 ms and then read the post failed with `context canceled (SQL: select ...)`, and the app reported nothing (checked after the listener had failed); a listener that panicked ended the test process (`panic: search index is nil`, non-zero exit). With the Correct `Publish`, the same listener read the post, and the panic was logged as `level=ERROR msg="panic: search index is nil"` while the process went on to answer the next request. Another user got `403` from both versions
+- **Tested on go.laravel.com v0.2.0**: with the Incorrect `Publish`, a listener that waited 50 ms and then read the post failed with `context canceled (SQL: select ...)`, and the app reported nothing (checked after the listener had failed); a listener that panicked ended the test process (`panic: search index is nil`, non-zero exit). With the Correct `Publish`, the same listener read the post, and the panic was logged as `level=ERROR msg="panic: search index is nil"` while the process went on to answer the next request. Another user got `403` from both versions
 
 ## Incorrect
 
@@ -3202,7 +3212,7 @@ Reference: `<docs>/errors.md` (Panics) · `<docs>/context.md` (Background work) 
   - Errors checked and then ignored: read each `if err != nil { slog... }` or `r.Report(err)` that is followed by a success response for work the user asked for
   - HTTP calls: `grep -rn 'httpclient\.' --include='*.go' . | grep -v EnsureSuccessful`, then for each call check that the code reads `res.Status` or uses `EnsureSuccessful`
   - Prove each one: a request from a user the policy denies, a write the database or a hook refuses, an `httpclienttest` fake that answers `500`
-- **Tested on go.laravel.com v0.1.0** (`go vet` reported nothing for the Incorrect file): another user renamed the owner's post through the Incorrect `RenamePost` (`204`, title changed), a locked product's restock answered `204` while its stock stayed `3`, and with the warehouse answering `500` the order was marked `sent` with `204`. The Correct handlers answered `403` with the title unchanged, `409` "This product is locked.", and `500` with the order still `pending` and one reported error, a `*httpclient.StatusError` for the `500`
+- **Tested on go.laravel.com v0.2.0** (`go vet` reported nothing for the Incorrect file): another user renamed the owner's post through the Incorrect `RenamePost` (`204`, title changed), a locked product's restock answered `204` while its stock stayed `3`, and with the warehouse answering `500` the order was marked `sent` with `204`. The Correct handlers answered `403` with the title unchanged, `409` "This product is locked.", and `500` with the order still `pending` and a reported `*httpclient.StatusError` for the warehouse's `500`
 
 ## Incorrect
 
@@ -3210,6 +3220,8 @@ Reference: `<docs>/errors.md` (Panics) · `<docs>/context.md` (Background work) 
 package admin
 
 import (
+	"context"
+
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
 	"go.laravel.com/httpclient"
@@ -3219,7 +3231,7 @@ import (
 	"app/models"
 )
 
-func staffOnly(user *models.User) error {
+func staffOnly(_ context.Context, user *models.User) error {
 	return auth.Allow(user.IsAdmin)
 }
 
@@ -3283,6 +3295,7 @@ func SendToWarehouse(r *web.Request) *web.Response {
 package admin
 
 import (
+	"context"
 	"errors"
 	"net/http"
 
@@ -3295,7 +3308,7 @@ import (
 	"app/models"
 )
 
-func staffOnly(user *models.User) error {
+func staffOnly(_ context.Context, user *models.User) error {
 	return auth.Allow(user.IsAdmin)
 }
 
@@ -3382,7 +3395,7 @@ Reference: `<docs>/authorization.md` · `<docs>/models.md` · `<docs>/http-clien
 - **Fakes, not real services**: "Build the client first, then pass it to each fake's `New`, which installs the fake in that client's application and returns it". A fake installed after the request records nothing (`laravel-go-testing`)
 - **Determinism**: build the data with factories and read IDs from the rows, never hard-coded numbers. For expiry, move the app's clock with `client.Travel`; "Each test's application has its own clock, so tests running in parallel don't move each other's time". Never `time.Sleep`
 - **How to find it**: in each proof test, look for a negative assertion (`AssertNothingSent`, `AssertNotPushed`, `AssertDatabaseMissing`) with no status assertion before it and no positive control after it
-- **Tested on go.laravel.com v0.1.0**: against the handler with no authorization, the Incorrect test passed: the empty form returned `422` with `The email field is required.` and nothing was sent, while a valid form from the same user returned `204` and sent the receipt to `attacker@example.net`. Against the fixed handler the Correct test passed: `403`, nothing sent, then the owner's request `204` and exactly one receipt (`AssertSentTimes`) to the address. In `access-signed-urls`, `client.Travel(8 * 24 * time.Hour)` turned a seven-day link into `403` with `This link has expired.`
+- **Tested on go.laravel.com v0.2.0**: against the handler with no authorization, the Incorrect test passed: the empty form returned `422` with `The email field is required.` and nothing was sent, while a valid form from the same user returned `204` and sent the receipt to `attacker@example.net`. Against the fixed handler the Correct test passed: `403`, nothing sent, then the owner's request `204` and exactly one receipt (`AssertSentTimes`) to the address. In `access-signed-urls`, `client.Travel(8 * 24 * time.Hour)` turned a seven-day link into `403` with `This link has expired.`
 
 ## Incorrect
 

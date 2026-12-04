@@ -102,7 +102,7 @@ impl Checkout {
 }
 ```
 
-Both versions compile on laravel-rust 0.1.4; the difference only shows on replay and after a crash, which is why review has to catch it.
+Both versions compile on laravel-rust 0.2.0; the difference only shows on replay and after a crash, which is why review has to catch it.
 
 ## Why
 

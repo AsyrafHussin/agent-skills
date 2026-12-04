@@ -30,7 +30,7 @@ foreach ($user->roles as $role) {
 - **Eager loading**: `.with(Post::user)`, `.with((Post::user, Post::comments))`, nested with `User::posts.with(..)`, constrained with `User::posts.query(|q| ..)`
 - **Counts**: `.with_count(Post::comments)` is read as `post.comments.count()`, not `comments_count` (the JSON key is still `comments_count`)
 - **Pivot data is `.join`, not `->pivot`**, through a `#[join_row]` struct
-- **`post.tags().delete()` deletes the `Tag` rows themselves** (tested on 0.1.4: the tag was gone for every post); to unlink, call `detach`
+- **`post.tags().delete()` deletes the `Tag` rows themselves** (tested on 0.2.0: the tag was gone for every post); to unlink, call `detach`
 - **Polymorphic type columns hold snake_case names** (`post`), not class names (`App\Models\Post`); keep old values with `#[model(morph = "..")]`
 
 ## Incorrect
@@ -48,7 +48,7 @@ pub async fn show(Params(id): Params<i64>) -> laravel::Result<String> {
 }
 ```
 
-Tested on laravel-rust 0.1.4: the request returned `500`.
+Tested on laravel-rust 0.2.0: the request returned `500`.
 
 ## Correct
 
@@ -81,7 +81,7 @@ pub async fn untag(Authenticated(user): Authenticated<User>, post: Post, Params(
 }
 ```
 
-A model bound from the route has no relationships loaded either; take it as `mut post: Post` and call `post.load(Post::user).await?`. Tested on laravel-rust 0.1.4: `untag` left the tag row in place; a guest was redirected to the login page and another user got `403`, both with the link kept.
+A model bound from the route has no relationships loaded either; take it as `mut post: Post` and call `post.load(Post::user).await?`. Tested on laravel-rust 0.2.0: `untag` left the tag row in place; a guest was redirected to the login page and another user got `403`, both with the link kept.
 
 ## Why
 

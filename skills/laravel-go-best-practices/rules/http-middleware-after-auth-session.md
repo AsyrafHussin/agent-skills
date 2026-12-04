@@ -15,7 +15,7 @@ tags: laravel-go, middleware, ordering, auth-session, web-group, testing
 - **The user exists only after `auth.Session`**: global middleware "run before the `web` group starts the session, so they can't read the current route, the session, or the signed-in user. A middleware that needs any of these belongs on your routes, or in the `web` group. Middleware on your routes always run after `StartSession` and `auth.Session`. If you append a middleware to the `web` group, append it after the line in `bootstrap/app.go` that adds `auth.Session`"
 - **Before it, reading the user panics**: `models.CurrentUser(r)` in a middleware that runs before `auth.Session` panics with `auth: ctx has no authentication for models.User`, so every page answers `500`
 - **`ActingAs` hides it**: the test helper puts the user straight into the context, "bypassing passwords, sessions, and route request guards", so a test that uses `client.ActingAs` passes while real logins fail
-- **Tested on go.laravel.com v0.1.0**: a middleware that reads `models.CurrentUser(r)`, appended to the `web` group before `auth.Session`, made every web request return `500` (the login request itself included), while a test of the same app with `ActingAs` passed; appended after `auth.Session`, the real login and the next page worked
+- **Tested on go.laravel.com v0.2.0**: a middleware that reads `models.CurrentUser(r)`, appended to the `web` group before `auth.Session`, made every web request return `500` (the login request itself included), while a test of the same app with `ActingAs` passed; appended after `auth.Session`, the real login and the next page worked
 
 ## Incorrect
 

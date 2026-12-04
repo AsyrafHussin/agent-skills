@@ -16,7 +16,7 @@ tags: laravel-rust, rust, errors, status, abort, thiserror
 - **Missing records**: `find_or_fail` and `first_or_fail` return `ModelNotFound`, which "carries a status of `404`"; on an `Option`, use `.or_abort(404)?`
 - **Panics**: `.unwrap()` on request data "catches the panic, logs the file and line where it happened, and renders a `500`". Return an error instead
 - **Tests hide the difference**: the test configuration runs with `APP_DEBUG=true`, so assert the status (`assert_status(409)`), not only the message
-- **Tested on laravel-rust 0.1.4**: the error without `Status` returned `500`; with `#[status(409)]`, `409`
+- **Tested on laravel-rust 0.2.0**: the error without `Status` returned `500`; with `#[status(409)]`, `409`
 
 ## Incorrect
 

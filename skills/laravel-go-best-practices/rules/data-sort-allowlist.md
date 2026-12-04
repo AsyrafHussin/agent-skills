@@ -15,7 +15,7 @@ tags: laravel-go, queries, sorting, orderby, allowlist, request-input
 - **A real column is not a safe column**: "passing untrusted request input as a column name can still expose columns users shouldn't be able to read or sort by". Sorting by a private column leaks its order (who is an admin, whose balance is highest)
 - **The docs' rule**: "Because an unknown column panics, always validate user-supplied column names (such as sort parameters) against an allow-list before passing them to a query clause"
 - **The direction has a parser**: "parse it with `db.ParseDirection` and pass it to `OrderByDirection`. It accepts `asc` and `desc` in any case, and anything else is an error that responds with a `400`"
-- **Tested on go.laravel.com v0.1.0**: `OrderBy` with `?sort=password` on posts returned `500` (panic `model: Post has no column "password"`), and `?sort=user_id` was accepted; with the allow-list, `?sort=password` returned `200`, `?direction=up` returned `400` and `?direction=ASC` was accepted
+- **Tested on go.laravel.com v0.2.0**: `OrderBy` with `?sort=password` on posts returned `500` (panic `model: Post has no column "password"`), and `?sort=user_id` was accepted; with the allow-list, `?sort=password` returned `200`, `?direction=up` returned `400` and `?direction=ASC` was accepted
 
 ## Incorrect
 

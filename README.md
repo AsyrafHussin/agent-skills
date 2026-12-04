@@ -256,7 +256,7 @@ npx skills add AsyrafHussin/agent-skills --skill laravel-mcp
 
 #### [laravel-rust-best-practices](skills/laravel-rust-best-practices)
 
-Best practices for Laravel for Rust apps (`laravel-rust` 0.1.x). Contains 30 rules across 7 categories: code that compiles but behaves wrongly, and the fix. Examples compile against 0.1.4.
+Best practices for Laravel for Rust apps (`laravel-rust` 0.2.x). Contains 30 rules across 7 categories: code that compiles but behaves wrongly, and the fix. Examples compile against 0.2.0.
 
 **Example:** `Review this Laravel for Rust handler module for bugs that compile`
 
@@ -318,7 +318,7 @@ npx skills add AsyrafHussin/agent-skills --skill rust-for-laravel-developers
 
 #### [laravel-go-best-practices](skills/laravel-go-best-practices)
 
-Best practices for Laravel for Go apps (`go.laravel.com` 0.1.x). Contains 42 rules across 7 categories: code that compiles but behaves wrongly, and the fix. Examples compile against v0.1.0.
+Best practices for Laravel for Go apps (`go.laravel.com` 0.2.x). Contains 42 rules across 7 categories: code that compiles but behaves wrongly, and the fix. Examples compile against v0.2.0.
 
 **Example:** `Review this Laravel for Go handler package for bugs that compile`
 

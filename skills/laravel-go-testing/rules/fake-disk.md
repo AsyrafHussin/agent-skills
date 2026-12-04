@@ -15,7 +15,7 @@ tags: laravel-go, testing, storage, fakedisk, filesystem
 - **Leftover files make later runs pass**: once a passing run has written `avatars/ada.txt`, `AssertExists` keeps passing after the handler stops writing the file
 - **The fake is empty and private to the test**: "Pass `laraveltest.FakeDisk` the disks to fake when you build a test's client, and Laravel replaces each one, including `s3`, with an isolated, empty temporary directory for the duration of the test". "Each test's fake is a directory of its own, so tests that run at the same time never share files"
 - **Check the contents**, not only that a file exists
-- **Tested on go.laravel.com v0.1.0**: on a clean checkout the Incorrect test failed against a handler that writes nothing; after one passing run against the working handler it passed against the broken one, because the file was still in `storage/app/public`; the Correct test failed against the broken handler every time
+- **Tested on go.laravel.com v0.2.0**: on a clean checkout the Incorrect test failed against a handler that writes nothing; after one passing run against the working handler it passed against the broken one, because the file was still in `storage/app/public`; the Correct test failed against the broken handler every time
 
 ## Incorrect
 

@@ -14,7 +14,7 @@ tags: laravel-go, queries, relationships, orwhere, wheregroup, tenancy
 - **`OrWhere` is joined to everything before it**: "`Where(a).OrWhere(b).Where(c)` evaluates as `a or (b and c)`"
 - **On a relationship query that includes its own condition**: "Laravel joins your conditions to the condition that keeps this user's posts with `and`. A condition that you add with `OrWhere` would be joined with `or` instead, and would match other users' posts too. To combine conditions with `or`, put them in a `WhereGroup`"
 - **The same happens with any scope you add by hand**: `WhereEq("user_id", user.ID).WhereGt("votes", 100).OrWhereEq("title", "Hello")` reads `(user_id = ? and votes > 100) or title = 'Hello'`, so every user's post titled "Hello" comes back
-- **Tested on go.laravel.com v0.1.0**: `model.Related[models.Post](&alice, "posts").WhereGt("votes", 100).OrWhereEq("title", "Hello")` returned Bob's post titled "Hello"; the same conditions inside `WhereGroup` returned only Alice's posts
+- **Tested on go.laravel.com v0.2.0**: `model.Related[models.Post](&alice, "posts").WhereGt("votes", 100).OrWhereEq("title", "Hello")` returned Bob's post titled "Hello"; the same conditions inside `WhereGroup` returned only Alice's posts
 
 ## Incorrect
 

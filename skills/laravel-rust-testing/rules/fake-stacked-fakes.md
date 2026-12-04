@@ -20,7 +20,7 @@ tags: laravel-rust, testing, fakes, events, queues, mail, notifications
   - To test that an event fires: `event::fake()` and `assert_dispatched_where`
   - To test a listener's work: `app.listener(listener, event).await?`
   - To test that a queued listener is queued: `queue::fake()` alone and `assert_pushed_where::<Queued<listener>>`
-- **Tested on laravel-rust 0.1.4**: with `event::fake()` and `queue::fake()` both active, `queue.assert_nothing_pushed()` passed although the `OrderPlaced` listener queues a job; with `queue::fake()` alone, the job was pushed. With `mail::fake()` and `queue::fake()`, a queued email was recorded by the mail fake and the queue fake saw nothing
+- **Tested on laravel-rust 0.2.0**: with `event::fake()` and `queue::fake()` both active, `queue.assert_nothing_pushed()` passed although the `OrderPlaced` listener queues a job; with `queue::fake()` alone, the job was pushed. With `mail::fake()` and `queue::fake()`, a queued email was recorded by the mail fake and the queue fake saw nothing
 
 ## Incorrect
 

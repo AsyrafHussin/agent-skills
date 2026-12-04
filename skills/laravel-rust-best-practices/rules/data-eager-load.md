@@ -11,12 +11,12 @@ tags: laravel-rust, rust, eloquent, relationships, eager-loading, n-plus-one
 
 ## Why It Matters
 
-- **No lazy loading**: "Relationships are never lazy-loaded behind the scenes. Load the relationships you need up front with `with`." Reading `post.user` on a post loaded without `.with(Post::user)` **panics**: "`Post::user isn't loaded; add `.with(Post::user)` to the query`". In a handler the panic becomes a `500`
+- **No lazy loading**: "Relationships are never lazy-loaded behind the scenes. Load the relationships you need up front with `with`." Reading `post.user` on a post loaded without `.with(Post::user)` **panics** with ``Post::user isn't loaded; add `.with(Post::user)` to the query``. In a handler the panic becomes a `500`
 - **The loop workaround is N+1**: querying each post's author in a loop "would run 26 queries" for 25 posts; "Eager loading reduces this to two queries"
 - **Nested and constrained**: `User::posts.with(Post::comments)` loads two levels; `User::posts.query(|q| ..)` filters or limits the related rows. "`limit` and `offset` inside an eager load apply per parent record ... Always include an `order_by` when limiting an eager load"
 - **Models you already have**: `posts.load(Post::user)` always queries; `load_missing` skips models that already have it
 - **Reading defensively**: `post.user.try_loaded()` returns an `Option` instead of panicking, for code that may receive either
-- **Tested on laravel-rust 0.1.4**: a list handler that read `post.user` without `with` returned `500`; with `with(Post::user)` it returned `200`
+- **Tested on laravel-rust 0.2.0**: a list handler that read `post.user` without `with` returned `500`; with `with(Post::user)` it returned `200`
 
 ## Incorrect
 

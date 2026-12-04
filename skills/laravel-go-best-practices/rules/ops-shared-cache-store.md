@@ -13,12 +13,12 @@ tags: laravel-go, cache, cache-store, queue-restart, locks, rate-limiting, deplo
 
 - **The default store is per process**: `memory` keeps values "In each process's memory, for as long as the process runs. Laravel uses it when `CACHE_STORE` isn't set". New apps set `CACHE_STORE=database` in `.env`, so a server configured only through environment variables, without that line, is on `memory`
 - **Several features coordinate through the cache**:
-  - Worker restarts: "Restart signals are coordinated through your default cache store, so use a shared store such as `database` or `redis`". On `memory`, `queue:restart` reaches only its own process, so workers keep running the old code
+  - Worker restarts: "Restart signals are coordinated through your default cache store, so use a shared store like `database` or `redis`". On `memory`, `queue:restart` reaches only its own process, so workers keep running the old code
   - Scheduler locks: "`WithoutOverlapping` holds a lock in your cache while the task runs ... the lock needs a store that every process shares", and `OnOneRunner` uses the same locks
   - Throttles: "Because the `memory` store is local to a single process and resets when the process restarts, use it only for local development and tests"
   - Atomic locks and cached values, which each server and worker would otherwise keep separately
 - **The warning is easy to miss**: `queue:restart` on `memory` prints a warning, then "Restart signal sent." and exits `0`, so a deploy script carries on
-- **Tested on go.laravel.com v0.1.0**: with `CACHE_STORE=memory`, `queue:restart` printed "Cache store `memory` only reaches this process" and exited successfully; for a schedule with `OnOneRunner` tasks, `schedule:list` printed that the store "keeps its locks in one process"
+- **Tested on go.laravel.com v0.2.0**: with `CACHE_STORE=memory`, `queue:restart` printed "Cache store `memory` only reaches this process" and exited successfully; for a schedule with `OnOneRunner` tasks, `schedule:list` printed that the store "keeps its locks in one process"
 
 ## Incorrect
 

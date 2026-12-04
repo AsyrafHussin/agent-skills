@@ -12,10 +12,10 @@ tags: laravel-go, authentication, login, throttle, rate-limiting, email
 ## Why It Matters
 
 - **Email comparison follows the database**: "On PostgreSQL and SQLite, text comparisons are case-sensitive, so `Taylor@example.com` and `taylor@example.com` don't match during sign-up or login. Adding `transform:"lowercase"` normalizes the email address before `model.Unique` and `auth.Attempt` run". Without it, a user who signed up in lower case cannot log in with a capital letter, and sign-up accepts the same address twice in different case
-- **Throttle the login route**: "Throttle your login route, so an attacker can't try thousands of passwords a minute"
+- **Throttle the login route**: "Throttle your login handler so an attacker can't try thousands of passwords a minute"
 - **Same limit, same count**: "Routes with the same limit share each client's count ... To give a route a count of its own, chain `WithBucket` with a bucket name". A login throttle of 5 a minute without a bucket shares its count with every other route throttled at 5 a minute (password reset, resend verification), so one route's use locks the others
 - **To count only failed logins**, the docs' handler calls `rate.Check` first, `rate.Hit` on a failure and `rate.Clear` on success ("call `rate.Hit` only when an attempt fails, and call `rate.Clear` to reset the count on success")
-- **Tested on go.laravel.com v0.1.0** (SQLite): a user stored as `taylor@example.com` got `422` logging in as `Taylor@Example.com` without the transform, and was logged in with it; after five requests to `/forgot-password`, the first login attempt got `429` when both routes used `ThrottlePerMinute(5)`, and reached the login check (`422` for unknown credentials) when each had its own bucket
+- **Tested on go.laravel.com v0.2.0** (SQLite): a user stored as `taylor@example.com` got `422` logging in as `Taylor@Example.com` without the transform, and was logged in with it; after five requests to `/forgot-password`, the first login attempt got `429` when both routes used `ThrottlePerMinute(5)`, and reached the login check (`422` for unknown credentials) when each had its own bucket. On PostgreSQL 18 the email case behaved the same: `422` without the transform and logged in (`302`) with it, and a query for `Taylor@Example.com` found no row stored as `taylor@example.com`
 
 ## Incorrect
 
@@ -116,4 +116,4 @@ func Routes(route *routing.Router, resetLink web.Handler) {
 - **Use the same transform on the sign-up and password-reset forms**, so every form stores and compares the same text
 - **Lowercase the existing rows first**: an account stored as `Taylor@example.com` can no longer log in once the form lowercases the input, so lowercase the stored emails first (and resolve any duplicates it reveals) before turning the transform on. Lowercase them in Go with `strings.ToLower`, the same function the transform uses: SQLite's `lower()` changes only ASCII letters
 
-Reference: `<docs>/authentication.md` (Attempting a login, Logging in a user you already have) · `<docs>/rate-limiting.md` (Throttling routes, Counting only some attempts) · `<docs>/validation.md` (Transforming input fields)
+Reference: `<docs>/authentication.md` (Attempting a login, Throttling login attempts, Logging in a user you already have) · `<docs>/rate-limiting.md` (Throttling routes, Counting only some attempts) · `<docs>/validation.md` (Transforming input fields)

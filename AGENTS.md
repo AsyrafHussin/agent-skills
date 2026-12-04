@@ -23,19 +23,19 @@ This repository contains comprehensive skills for AI coding agents, optimized fo
 | laravel-ai-sdk | 19 | laravel/ai 1.x agents, tools, approvals, embeddings, testing |
 | laravel-best-practices | 32 | Architecture, Eloquent, security |
 | laravel-database-optimization | 33 | Eloquent queries, indexing, caching, N+1 |
-| laravel-go-best-practices | 42 | Laravel for Go (go.laravel.com 0.1.x) best practices: bugs that compile, with the fix |
-| laravel-go-testing | 28 | Laravel for Go (go.laravel.com 0.1.x) tests: ones that pass while the app is broken, with the fix |
+| laravel-go-best-practices | 42 | Laravel for Go (go.laravel.com 0.2.x) best practices: bugs that compile, with the fix |
+| laravel-go-testing | 28 | Laravel for Go (go.laravel.com 0.2.x) tests: ones that pass while the app is broken, with the fix |
 | laravel-php-to-go | 32 | Porting Laravel PHP (13.x) apps to Laravel for Go: the Go equivalents, what has none, and habits that behave differently |
-| laravel-go-audit | 28 | Security and correctness audit for Laravel for Go (go.laravel.com 0.1.x) apps, with the main exploits proven by tests |
+| laravel-go-audit | 28 | Security and correctness audit for Laravel for Go (go.laravel.com 0.2.x) apps, with the main exploits proven by tests |
 | go-for-laravel-developers | 29 | The Go language for Laravel and PHP developers: PHP habits that compile in Go and do something else |
 | laravel-inertia-react | 27 | Inertia 3 + React 19 pages, forms, deferred props |
 | laravel-mcp | 8 | laravel/mcp 1.x servers, tools, prompts, resources |
 | laravel-owasp-security | 12 | OWASP Top 10:2025, secure coding, gated and test-proved audits |
-| laravel-php-to-rust | 28 | Port Laravel PHP apps to Laravel for Rust (laravel-rust 0.1.x) |
+| laravel-php-to-rust | 28 | Port Laravel PHP apps to Laravel for Rust (laravel-rust 0.2.x) |
 | laravel-queues | 22 | Jobs, retries, batches, workers, Horizon |
-| laravel-rust-audit | 26 | Laravel for Rust (laravel-rust 0.1.x) security and correctness audit |
-| laravel-rust-best-practices | 30 | Laravel for Rust (laravel-rust 0.1.x) best practices: bugs that compile, with the fix |
-| laravel-rust-testing | 20 | Laravel for Rust (laravel-rust 0.1.x) tests: ones that pass while the app is broken, with the fix |
+| laravel-rust-audit | 26 | Laravel for Rust (laravel-rust 0.2.x) security and correctness audit |
+| laravel-rust-best-practices | 30 | Laravel for Rust (laravel-rust 0.2.x) best practices: bugs that compile, with the fix |
+| laravel-rust-testing | 20 | Laravel for Rust (laravel-rust 0.2.x) tests: ones that pass while the app is broken, with the fix |
 | laravel-testing | 24 | Pest 4/5 and PHPUnit 12/13, HTTP tests, factories, faking |
 | php-best-practices | 57 | PHP 8.x (8.0–8.6), PSR, SOLID |
 | prd-writing | 25 | PRD workflow, feature specs, requirements |

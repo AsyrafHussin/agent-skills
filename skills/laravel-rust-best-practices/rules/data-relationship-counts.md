@@ -14,7 +14,7 @@ tags: laravel-rust, rust, eloquent, with-count, aggregates, performance
 - **The practice**: "To retrieve the number of related records without loading the records themselves, call `with_count`", and read it with `post.comments.count()`. The same works for `with_exists`, `with_sum`, `with_max`, `with_min` and `with_avg`
 - **Filter and sort by a count** in the query: `User::posts.count().ge(3)` and `order_by(User::posts.count().desc())`
 - **What goes wrong**: `.with(Post::comments)` only to call `.len()` loads every comment; `post.comments().count().await` in a loop is one query per post
-- **Counts are not loads**: "Having a count from `with_count` does not mark the relationship itself as loaded", so iterating `post.comments` after `with_count` panics, and reading a count that was not requested panics too ("`Post::comments isn't counted; add `.with_count(Post::comments)` to the query`")
+- **Counts are not loads**: "Having a count from `with_count` does not mark the relationship itself as loaded", so iterating `post.comments` after `with_count` panics, and reading a count that was not requested panics too (``Post::comments isn't counted; add `.with_count(Post::comments)` to the query``)
 - **In JSON** the count is serialized as `comments_count`
 
 ## Incorrect

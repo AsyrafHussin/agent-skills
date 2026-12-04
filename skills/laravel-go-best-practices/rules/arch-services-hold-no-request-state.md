@@ -14,7 +14,7 @@ tags: laravel-go, services, concurrency, data-race, shared-state
 - **One instance for everything**: "Every HTTP request, queued job, listener, and console command shares the same `*services.Services` instance that `services.New` built. Each service you store on `Services` must therefore be safe to call from several goroutines at once"
 - **So a field set for one request is seen by all of them**: "Never store per-request values, such as the logged-in user or a request's locale, in fields on a service struct. Pass request-specific values as method arguments or read them from the `ctx` argument instead"
 - **It is a data race as well as a leak**: "If a service holds mutable in-memory state, such as a cache map or a metrics buffer, protect that state with a `sync.Mutex` or atomic values, and run your test suite with `go test -race ./...` to catch data races early"
-- **Tested on go.laravel.com v0.1.0**: every request received the same `*Services` pointer; with the client below, a request that set its customer and then charged sent another request's customer when that request set its own in between; run concurrently under `go test -race`, the same code reported `DATA RACE`
+- **Tested on go.laravel.com v0.2.0**: every request received the same `*Services` pointer; with the client below, a request that set its customer and then charged sent another request's customer when that request set its own in between; run concurrently under `go test -race`, the same code reported `DATA RACE`
 
 ## Incorrect
 

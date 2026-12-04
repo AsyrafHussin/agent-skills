@@ -13,7 +13,7 @@ tags: laravel-rust, rust, middleware, session, web-group, global
 
 - **Order**: global middleware, then the `web` or `api` group, then route-group middleware, then route middleware
 - **Global runs too early**: "Global middleware run before Laravel matches a route ... They also run before the `web` group starts the session, so they can't see the session or the logged-in user. A middleware that needs either one belongs on your routes, or in the `web` group, where it runs after `StartSession`"
-- **What goes wrong**: a global middleware that takes `Auth<User>` fails every request with a server error ("can't authenticate the user: this route has no request guard and no session"). One that calls `request.authenticated()` sees a guest every time
+- **What goes wrong**: a global middleware that takes `Auth<User>` fails every request with a server error (`can't authenticate the user: this route has no request guard and no session`). One that calls `request.authenticated()` sees a guest every time
 - **Global cannot be skipped**: "`without_middleware` can't exclude a global middleware"
 - **Body input**: middleware "won't see the fields of a form or JSON body at first"; call `request.load_input().await?` before `parse`
 - **Tests can hide it**: `acting_as` puts the user on the request directly, so even a global middleware sees it in a test. Test with a real login when the middleware depends on the session

@@ -11,12 +11,12 @@ tags: laravel-rust, testing, database, assertions, await
 
 ## Why It Matters
 
-- **They are futures**: "Each one reads the table when you await it". Without `.await` the assertion never runs, and the test passes with only a warning ("unused `DatabaseAssertion` that must be used"). Treat that warning as an error
+- **They are futures**: "Each one reads the table when you await it". Without `.await` the assertion never runs, and the test passes with only a warning (``unused `DatabaseAssertion` that must be used``). Treat that warning as an error
 - **Assert the new value**: `assert_database_has("posts", json!({ "id": post.id }))` passes before and after an update. Include the changed column, and check the old value is gone with `assert_database_missing`
 - **Models**: `assert_model_exists(&post)` and `assert_model_missing(&post)` check by primary key
 - **Timestamps**: "Write dates and times in the database's own text format". A Rust `Timestamp`'s `to_string()` does not match what SQLite stores, so compare timestamps by loading the model instead
 - **Other connections**: `.connection("reporting")` checks a non-default connection; only the default connection gets an isolated copy per test
-- **Tested on laravel-rust 0.1.4**: the Incorrect test below passed, and the build printed the warning for the line without `.await`
+- **Tested on laravel-rust 0.2.0**: the Incorrect test below passed, and the build printed the warning for the line without `.await`
 
 ## Incorrect
 

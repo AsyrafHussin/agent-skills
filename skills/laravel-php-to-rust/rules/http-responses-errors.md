@@ -64,7 +64,7 @@ pub async fn show(Params(id): Params<i64>) -> laravel::Result<Json<User>> {
 }
 ```
 
-Tested on laravel-rust 0.1.4: the banned user's page returned `200`; with the version below it returned `404`.
+Tested on laravel-rust 0.2.0: the banned user's page returned `200`; with the version below it returned `404`.
 
 ## Correct
 

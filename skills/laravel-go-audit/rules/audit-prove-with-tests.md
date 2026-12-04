@@ -15,7 +15,7 @@ tags: laravel-go, audit, testing, proof, laraveltest, remediation
 - **Impact**: False findings waste the owner's time; unproven real ones get dismissed; a weak test lets the hole come back
 - **The docs' method**: "To test a handler's authorization, send requests as different users with `ActingAs`, and check each response"
 - **How to find it**: for each candidate, write the request the attacker would send, as the test's other user
-- **Tested on go.laravel.com v0.1.0**: against the handler that drops the `auth.Authorize` error, the Incorrect test's steps passed (guest `401`, owner `204`), while the Correct test's first step failed: the other user got `204` and the order became `cancelled`. Against the fixed handler the Correct test passed: `403`, the order still `pending`, and the user's own order `204` and `cancelled`. A request with `Sec-Fetch-Site: cross-site` got `419` with `CSRF token mismatch.`
+- **Tested on go.laravel.com v0.2.0**: against the handler that drops the `auth.Authorize` error, the Incorrect test's steps passed (guest `401`, owner `204`), while the Correct test's first step failed: the other user got `204` and the order became `cancelled`. Against the fixed handler the Correct test passed: `403`, the order still `pending`, and the user's own order `204` and `cancelled`. A request with `Sec-Fetch-Site: cross-site` got `419` with `CSRF token mismatch.`
 
 ## Rules
 
@@ -26,7 +26,7 @@ tags: laravel-go, audit, testing, proof, laraveltest, remediation
 5. **Fix at the decision point**: the policy call, the query, the route's middleware. Not the React page.
 6. **Keep the test** as the regression test.
 
-Details for v0.1.0:
+Details for v0.2.0:
 
 - The JSON helpers (`GetJSON`, `DeleteJSON`) show a guest's status directly: `401` with `{"message":"Unauthenticated."}` on an `auth.Authenticate` route
 - "The client sends `Sec-Fetch-Site: same-origin` with each request, as a browser does for your own pages, so its requests pass CSRF protection without a token". To prove a CSRF finding, send the request as another site would, with `WithHeader("Sec-Fetch-Site", "cross-site")`

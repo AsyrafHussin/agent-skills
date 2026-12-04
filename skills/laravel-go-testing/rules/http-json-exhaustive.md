@@ -14,7 +14,7 @@ tags: laravel-go, testing, json, assertjson, assertjsonmatches, data-exposure
 - **Most JSON assertions ignore extra keys**: "`AssertJSON` checks that the body contains a value ... Laravel ignores the keys of an object that you don't mention". `AssertJSONFragment`, and `AssertJSONMatches` ending in `Etc()`, accept extra keys too
 - **`AssertJSONMissing` checks a fragment, not a key**: it "checks that it appears nowhere", where "it" is the object you pass, key and value together. `AssertJSONMissing(map[string]any{"password": "password"})` passes while the bcrypt hash is in the body, because the hash is not the string `"password"`
 - **The exhaustive tools**: "To check that a path has no value, use `AssertJSONMissingPath`". "`AssertJSONMatches` ... fails if any key in the body is left unchecked, unless you allow the rest with `Etc`". "To match the whole body, with no other keys or items, use `AssertExactJSON`"
-- **Tested on go.laravel.com v0.1.0**: with the user endpoint also sending `password` (the hash), the Incorrect test passed; the Correct test failed with "has keys that no assertion checks: [\"password\"]"
+- **Tested on go.laravel.com v0.2.0**: with the user endpoint also sending `password` (the hash), the Incorrect test passed; the Correct test failed with "has keys that no assertion checks: [\"password\"]"
 
 ## Incorrect
 

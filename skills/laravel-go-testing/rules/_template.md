@@ -11,8 +11,8 @@ tags: laravel-go, testing, tag
 
 ## Why It Matters
 
-- **The practice**: One or two sentences, with a quote from the docs bundled with go.laravel.com v0.1.0
-- **What goes wrong**: How the common test passes while the app is broken, fails for the wrong reason, or is flaky. Say "Tested on go.laravel.com v0.1.0" only when a test or command showed it
+- **The practice**: One or two sentences, with a quote from the docs bundled with go.laravel.com v0.2.0
+- **What goes wrong**: How the common test passes while the app is broken, fails for the wrong reason, or is flaky. Say "Tested on go.laravel.com v0.2.0" only when a test or command showed it
 
 ## Incorrect
 

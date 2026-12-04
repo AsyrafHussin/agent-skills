@@ -16,7 +16,7 @@ tags: laravel-go, scheduler, utc, onerunner, withoutoverlapping, cache
 - **Several servers run every task**: "When `schedule:run` runs on several servers, every server runs every task ... `OnOneRunner` lets only one server run the task each minute". "`OnOneRunner` doesn't stop a long task from overlapping the next minute's run, so combine it with `WithoutOverlapping`"
 - **The locks live in the cache**: "`WithoutOverlapping` holds a lock in your cache while the task runs ... the lock needs a store that every process shares". The `memory` store is the default when `CACHE_STORE` is not set (`ops-shared-cache-store`)
 - **Long work goes on the queue**: "For work that takes more than a few seconds, schedule a queued job with `Job`"
-- **Tested on go.laravel.com v0.1.0**: with the clock at 08:00 in Kuala Lumpur, `DailyAt("08:00")` pushed nothing, and at 08:00 UTC the two unnamed `SendDigest` tasks pushed only one digest; with names and `DailyAt("00:00")`, both digests were pushed at 08:00 in Kuala Lumpur
+- **Tested on go.laravel.com v0.2.0**: with the clock at 08:00 in Kuala Lumpur, `DailyAt("08:00")` pushed nothing, and at 08:00 UTC the two unnamed `SendDigest` tasks pushed only one digest; with names and `DailyAt("00:00")`, both digests were pushed at 08:00 in Kuala Lumpur
 
 ## Incorrect
 

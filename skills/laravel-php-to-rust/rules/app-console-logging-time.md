@@ -41,7 +41,7 @@ pub async fn today() -> String {
 }
 ```
 
-Tested on laravel-rust 0.1.4: this returned the text `Y-m-d`; the version below returned `2026-12-02`.
+Tested on laravel-rust 0.2.0: this returned the text `Y-m-d`; the version below returned a `YYYY-MM-DD` date.
 
 ## Correct
 
@@ -61,4 +61,4 @@ pub async fn today() -> laravel::Result<String> {
 - **Correct dates**: `%Y-%m-%d` is the strftime form of PHP's `Y-m-d`; without the `%`, the letters are printed as they are
 - **UTC everywhere else**: storing and calculating in UTC, and converting only for display, matches what the scheduler and tests use
 
-Reference: `<docs>/console.md` · `<docs>/logging.md` · `<docs>/time.md` · Internal: `async-events-and-scheduling`, `background-declare-modules` in `laravel-rust-audit`
+Reference: `<docs>/console.md` · `<docs>/logging.md` · `<docs>/time.md` · Internal: `async-events-and-scheduling`, `laravel-rust-audit` (rule background-declare-modules)

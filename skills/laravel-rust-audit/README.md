@@ -2,13 +2,13 @@
 
 Security and correctness audit for [Laravel for Rust](https://laravel.com/rust) apps (the `laravel-rust` crate). 26 rules across 9 categories.
 
-**Version:** 1.0.5 (December 2026)
+**Version:** 1.1.0 (December 2026)
 
-**Targets:** `laravel-rust` 0.1.x; every Rust example compiles against 0.1.4 (Rust 1.100), and rules say which claims were tested
+**Targets:** `laravel-rust` 0.2.x; every Rust example compiles against 0.2.0 (Rust 1.100), and rules say which claims were tested
 
 ## Overview
 
-New Laravel for Rust apps ship seven agent skills in `.agents/skills/` that teach agents how to write the app. None of them audits it. This skill finds what the compiler lets through:
+New Laravel for Rust apps ship eight agent skills in `.agents/skills/` that teach agents how to write and upgrade the app. None of them audits it. This skill finds what the compiler lets through:
 - Records any signed-in user can read, edit or delete
 - Nested routes that return another user's records
 - Broadcast channels any visitor can join, and signed links that trust the request body
@@ -20,7 +20,7 @@ New Laravel for Rust apps ship seven agent skills in `.agents/skills/` that teac
 - Blocking calls on the async runtime, panics on input, dropped `Result`s
 - Test fakes dropped on the line they were created
 
-Each rule has the incorrect code, what happened when it ran on 0.1.4, and the fix.
+Each rule has the incorrect code, what happened when it ran on 0.2.0, and the fix.
 
 ## Categories
 
@@ -40,7 +40,7 @@ Send pages a shape, not a whole model.
 Throttle login, registration, password reset and verification with an atomic limit; make email verification gate what it claims to.
 
 ### 6. Configuration (High)
-Debug off and keys out of Git; trust only your load balancer; CSRF exclusions only for signed webhooks; no public cache headers on per-user responses; narrow CORS and the global safety middleware kept.
+Debug off and keys out of Git; trust every proxy in front of the app, and only those; CSRF exclusions only for signed webhooks; no public cache headers on per-user responses; narrow CORS and the global safety middleware kept.
 
 ### 7. Background Work (High)
 Declare every module that holds a job or listener; keep workflows safe to replay.

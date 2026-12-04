@@ -28,7 +28,7 @@ return back()->with('toast', 'Saved!');
 ## What Changes
 
 - **Render**: `inertia::render("Users/Show", props! { user, posts => .. })` from `laravel::inertia`. React pages in `resources/js/pages/` usually move over unchanged
-- **`inertia::lazy` is not PHP's `Inertia::lazy`**: in Inertia Laravel 1.x and 2.x, `lazy` meant "only on a partial reload that asks for it"; 2.x deprecated it for `optional`, and 3.x (used by Laravel 13 starters) has only `optional`. Here `inertia::lazy` is "Evaluated only when the prop is included in the response", so it is sent on a full visit. Port both PHP `lazy` and `optional` to `inertia::optional(..)`
+- **`inertia::lazy` is not PHP's `Inertia::lazy`**: in Inertia Laravel 1.x and 2.x, a `lazy` prop was sent only on a partial reload that asked for it; 2.x deprecated it for `optional`, and 3.x (used by Laravel 13 starters) has only `optional`. Here `inertia::lazy` is "Evaluated only when the prop is included in the response", so it is sent on a full visit. Port both PHP `lazy` and `optional` to `inertia::optional(..)`
 - **Deferred props**: `inertia::defer(async move || ..)`. "Because prop callbacks run after your handler returns, they can't borrow local variables from the handler"
 - **Shared data**: `impl inertia::Middleware for HandleInertiaRequests { async fn share(&self, request: &Request) -> laravel::Result<Props> }`. A whole `User` model there sends every field not marked `#[serde(skip)]`, such as `email`, on every page; share the fields the pages use (see `laravel-rust-audit`, rule `data-serialize-models`). The same goes for page props
 - **Flash**: "An Inertia page can read a value from `Redirect::with` only if you pass it as a prop." Use `inertia::flash("toast", "Saved!")?`, read with `usePage().flash`
@@ -54,7 +54,7 @@ pub async fn show(user: User) -> Page {
 }
 ```
 
-Tested on laravel-rust 0.1.4: on a full visit the page props included `stats`; with the version below they did not.
+Tested on laravel-rust 0.2.0: on a full visit the page props included `stats`; with the version below they did not.
 
 ## Correct
 

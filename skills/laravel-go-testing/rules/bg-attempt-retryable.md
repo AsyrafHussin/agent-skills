@@ -13,7 +13,7 @@ tags: laravel-go, testing, jobs, attempt, retryable, queue-fail
 
 - **Two kinds of failure look the same**: a job that returns a plain error fails the attempt and is retried while its `Tries` allow; a job that returns `queue.Fail(err)` fails for good. `AssertFailed` and `AssertFailedWith(target)` ("which checks the error with `errors.Is`") pass for both
 - **The result says which**: the attempt's result carries `Retryable` ("Retryable reports whether a worker would retry this failure if the job's options allow another attempt"); check it when a retry would repeat a side effect, such as a charge. Whether the worker then retries also depends on `Tries`, `RetryFor` and `MaxErrors`
-- **Tested on go.laravel.com v0.1.0**: with a `Tries: 3` charge job that returned the decline as a plain error, the Incorrect test passed and the Correct test failed on `Retryable`; on a real worker, that job went back on the queue instead of into `failed_jobs`
+- **Tested on go.laravel.com v0.2.0**: with a `Tries: 3` charge job that returned the decline as a plain error, the Incorrect test passed and the Correct test failed on `Retryable`; on a real worker, that job went back on the queue instead of into `failed_jobs`
 
 ## Incorrect
 
