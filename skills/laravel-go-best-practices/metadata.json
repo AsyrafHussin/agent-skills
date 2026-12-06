@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "1.1.1",
   "organization": "AsyrafHussin",
   "date": "December 2026",
   "laravelGoVersion": "0.2.x (tested 0.2.0)",
@@ -63,5 +63,5 @@
     "A review checklist of search patterns mapped to rules",
     "Complements the eight skills a new Laravel for Go app ships"
   ],
-  "lastUpdated": "2026-12-04"
+  "lastUpdated": "2026-12-06"
 }

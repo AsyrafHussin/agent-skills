@@ -1,0 +1,91 @@
+---
+title: Check and Change a Value in One Statement, or Lock the Row First
+impact: CRITICAL
+impactDescription: Prevents overselling stock, overdrawn balances and double-used coupons when two requests read the same row at once
+tags: laravel-go, postgresql, concurrency, lost-update, locking, transactions
+---
+
+## Check and Change a Value in One Statement, or Lock the Row First
+
+**Impact: CRITICAL (Prevents overselling stock, overdrawn balances and double-used coupons when two requests read the same row at once)**
+
+## Why It Matters
+
+- **A transaction alone does not stop two readers**: "When two concurrent requests read and update the same row, like an account balance, one write can silently overwrite the other." On PostgreSQL's default isolation, two transactions can both read `stock = 1`, both pass the check, and both write `stock = 0`: two orders for one item
+- **Put the check in the `where` clause of the write**: `WhereGe("stock", 1).Decrement(ctx, "stock", 1)` changes the row only if it still has stock, in one statement, and returns how many rows it changed. A second request that waited for the first one's row lock checks the condition again against the new value and changes nothing
+- **When the check needs more than one row or some Go code**, read the row with `LockForUpdate` inside the transaction instead. This rule builds on laravel-go-best-practices `data-transactions-use-the-callback-ctx`, which shows that version, and adds the single-statement alternative and the PostgreSQL race test
+- **Tested on go.laravel.com v0.2.0 on PostgreSQL 18**: with a lab hook that paused each `model.Update` until both requests had read the product, two concurrent Incorrect reservations of a product with stock 1 both returned `nil` and left stock 0. Ten concurrent Correct reservations of a product with stock 3 gave 3 `nil` results and 7 `ErrOutOfStock`, and left stock 0; the stock never went below 0
+
+## Incorrect
+
+```go
+package inventory
+
+import (
+	"context"
+	"errors"
+
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+
+	"app/models"
+)
+
+var ErrOutOfStock = errors.New("the product is out of stock")
+
+// ❌ Two requests can both read stock 1, both pass the check, and both write 0
+func Reserve(ctx context.Context, productID int64) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		product, err := model.Find[models.Product](ctx, productID)
+		if err != nil {
+			return err
+		}
+		if product.Stock < 1 {
+			return ErrOutOfStock
+		}
+
+		return model.Update(ctx, &product, db.Values{"stock": product.Stock - 1})
+	})
+}
+```
+
+## Correct
+
+```go
+package inventory
+
+import (
+	"context"
+	"errors"
+
+	"go.laravel.com/model"
+
+	"app/models"
+)
+
+var ErrOutOfStock = errors.New("the product is out of stock")
+
+// ✅ The check is part of the update, so the database decides, one request at a time
+func Reserve(ctx context.Context, productID int64) error {
+	reserved, err := model.Query[models.Product]().
+		WhereEq("id", productID).
+		WhereGe("stock", 1).
+		Decrement(ctx, "stock", 1)
+	if err != nil {
+		return err
+	}
+	if reserved == 0 {
+		return ErrOutOfStock
+	}
+
+	return nil
+}
+```
+
+## Why
+
+- **No reservation is lost or doubled**, however many requests arrive at once
+- **No lock is held while Go code runs** when `Reserve` runs on its own: the row is locked for the one statement. Called inside a caller's transaction, the lock lasts until that transaction ends
+- **0 rows changed means missing or out of stock**: a product that does not exist also changes 0 rows. A check before the call can race with a delete (and can read a replica), and a lookup after a 0 can see a later state. When the caller must know which it was at the moment of the attempt, use the locked read in the Correct example of laravel-go-best-practices `data-transactions-use-the-callback-ctx`: it finds the product with `LockForUpdate`, checks its stock and decrements it in one transaction, so a missing product is a `404` and an empty one a `409`. A query `Decrement` skips model hooks and events (laravel-go-best-practices `data-bulk-writes-skip-hooks`)
+
+Reference: `<docs>/queries.md` (Updates, Pessimistic locking) · `<docs>/models.md` (Updating many rows, Which writes run hooks and events) · lab tests `TestLockCheckAndWriteInOneStatement` · Internal: `lock-skip-locked-to-claim-work`, `lock-same-order-and-retry`

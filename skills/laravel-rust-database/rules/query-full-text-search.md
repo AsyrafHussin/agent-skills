@@ -1,0 +1,72 @@
+---
+title: Search Text With db::search and a Matching full_text Index
+impact: HIGH
+impactDescription: Prevents article search that scans every row, misses word forms, and cannot rank results
+tags: laravel-rust, rust, postgresql, full-text-search, gin, search, websearch
+---
+
+## Search Text With db::search and a Matching full_text Index
+
+**Impact: HIGH (Prevents article search that scans every row, misses word forms, and cannot rank results)**
+
+## Why It Matters
+
+- **`contains` on long text**: "A `like` condition gets slow on large text columns and can't rank its matches." `db::search(columns, terms)` "matches rows whose columns contain the search terms as words", and PostgreSQL "stems words, so "running" finds "run""
+- **The index must match the search exactly**: "The columns need a full-text index on exactly the searched columns", created with `table.full_text([..])`. Both sides build the same expression, `to_tsvector('english', coalesce("title", '')) || to_tsvector('english', coalesce("body", ''))`. Search different columns, or another language than the index's (the schema docs say to chain `.language("simple")` on the index and pass the same language to `db::search`), and the search cannot use that index (in the test, the plan was a `Seq Scan`)
+- **Build it online on a table with data**: `.online()` in a migration that takes `&AnyConnection` (`data-indexes-and-migrations` in `laravel-rust-best-practices`; if a run fails, `schema-online-index-retries`). After a bulk load, a GIN index can hold new entries in a pending list; see `type-jsonb-with-gin` for what the tests measured and the options
+- **Input from a search box**: use `.websearch()` ("Search engine syntax: quotes for a phrase, `or`, and `-` to exclude a word"); the terms are bound as a parameter
+- **Ranking**: "Filtering by a search does not sort the results, so pass the same search to `order_by` if you want the most relevant matches first"
+- **Model search**: on the `database` engine, a `#[search(full_text)]` field "runs a word-based full-text search ranked by relevance", and "A `full_text` field requires a full-text index on PostgreSQL, MySQL, and MariaDB"
+- **Tested on laravel-rust 0.2.0 on PostgreSQL 18** (100,000 articles, after `VACUUM ANALYZE`; asserted unless marked): `Article::body.contains("rust")` read the whole table (a `Seq Scan` that removed 100,000 rows, observed). `db::search(["title", "body"], ..)` with the Correct migration's index ran as a `Bitmap Index Scan` on `articles_title_body_fulltext`; with an index created with `.language("simple")` and a search without `.language("simple")`, it used no bitmap index scan (a `Seq Scan`, observed). A search for `running` found the one article whose body said `run`
+
+## Incorrect
+
+```rust
+use crate::models::Article;
+
+// ❌ ilike '%term%' over every body: no index, no word matching, no ranking
+pub async fn search(term: &str) -> laravel::Result<Vec<Article>> {
+    Article::query()
+        .filter(Article::body.contains(term))
+        .order_by(Article::id.desc())
+        .limit(20)
+        .get()
+        .await
+}
+```
+
+## Correct
+
+```rust
+use laravel::db::AnyConnection;
+
+// ✅ A full-text index on exactly the columns the search reads; built online
+pub async fn migrate(connection: &AnyConnection) -> laravel::Result<()> {
+    connection
+        .schema()
+        .alter("articles", |table| {
+            table.full_text(["title", "body"]).online();
+        })
+        .await
+}
+```
+
+```rust
+use laravel::db;
+
+use crate::models::Article;
+
+// ✅ Words, stemmed, ranked by relevance, with the user's terms bound
+pub async fn search(term: &str) -> laravel::Result<Vec<Article>> {
+    let search = db::search(["title", "body"], term).websearch();
+
+    Article::query().filter(search.clone()).order_by(search).limit(20).get().await
+}
+```
+
+## Why
+
+- **Search can use the index** (the planner still chooses per query) and returns the best matches first
+- **Readers find word forms** ("running" finds "run") without wildcards
+
+Reference: `<docs>/queries.md` (Full-text search) · `<docs>/schema.md` (Creating indexes) · `<docs>/search.md` (Database) · Internal: `index-trigram-for-contains`

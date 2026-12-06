@@ -11,14 +11,14 @@ Written in the [Agent Skills](https://agentskills.io/) format, so they work in C
 | Area | Skills |
 |---|---|
 | **Laravel & PHP** | [laravel-best-practices](#laravel-best-practices) · [php-best-practices](#php-best-practices) · [laravel-inertia-react](#laravel-inertia-react) · [laravel-owasp-security](#laravel-owasp-security) · [laravel-database-optimization](#laravel-database-optimization) · [laravel-testing](#laravel-testing) · [laravel-queues](#laravel-queues) · [laravel-ai-sdk](#laravel-ai-sdk) · [laravel-mcp](#laravel-mcp) |
-| **Laravel for Rust** | [laravel-rust-best-practices](#laravel-rust-best-practices) · [laravel-rust-testing](#laravel-rust-testing) · [laravel-php-to-rust](#laravel-php-to-rust) · [laravel-rust-audit](#laravel-rust-audit) · [rust-for-laravel-developers](#rust-for-laravel-developers) |
-| **Laravel for Go** | [laravel-go-best-practices](#laravel-go-best-practices) · [laravel-go-testing](#laravel-go-testing) · [laravel-php-to-go](#laravel-php-to-go) · [laravel-go-audit](#laravel-go-audit) · [go-for-laravel-developers](#go-for-laravel-developers) |
+| **Laravel for Rust** | [laravel-rust-best-practices](#laravel-rust-best-practices) · [laravel-rust-testing](#laravel-rust-testing) · [laravel-rust-database](#laravel-rust-database) · [laravel-php-to-rust](#laravel-php-to-rust) · [laravel-rust-audit](#laravel-rust-audit) · [rust-for-laravel-developers](#rust-for-laravel-developers) |
+| **Laravel for Go** | [laravel-go-best-practices](#laravel-go-best-practices) · [laravel-go-testing](#laravel-go-testing) · [laravel-go-database](#laravel-go-database) · [laravel-php-to-go](#laravel-php-to-go) · [laravel-go-audit](#laravel-go-audit) · [go-for-laravel-developers](#go-for-laravel-developers) |
 | **React & Frontend** | [typescript-react-patterns](#typescript-react-patterns) · [react-vite-best-practices](#react-vite-best-practices) · [state-management](#state-management) · [tailwind-best-practices](#tailwind-best-practices) · [web-design-guidelines](#web-design-guidelines) |
 | **Testing** | [testing-best-practices](#testing-best-practices) · [e2e-playwright-testing](#e2e-playwright-testing) · [test-slop](#test-slop) |
 | **Code Quality** | [code-slop](#code-slop) · [technical-debt](#technical-debt) · [clean-code-principles](#clean-code-principles) |
 | **API, SEO & Workflow** | [api-design-patterns](#api-design-patterns) · [seo-best-practices](#seo-best-practices) · [git-workflow](#git-workflow) · [project-docs](#project-docs) · [prd-writing](#prd-writing) |
 
-35 skills. Install all with `npx skills add AsyrafHussin/agent-skills`, or pick one with `--skill <name>`.
+37 skills. Install all with `npx skills add AsyrafHussin/agent-skills`, or pick one with `--skill <name>`.
 
 ## Installation
 
@@ -76,7 +76,7 @@ npx skills update            # Update all skills to latest
 
 ### Using with Laravel Boost
 
-[Laravel Boost](https://laravel.com/docs/boost) ships two skills with the same names as skills in this repo: `laravel-best-practices` and `testing-best-practices`. Both tools write the skill to the same folder (for Claude Code, `.claude/skills/<name>/`), so the last one to install or update wins. The other 33 skills here do not clash.
+[Laravel Boost](https://laravel.com/docs/boost) ships two skills with the same names as skills in this repo: `laravel-best-practices` and `testing-best-practices`. Both tools write the skill to the same folder (for Claude Code, `.claude/skills/<name>/`), so the last one to install or update wins. The other 35 skills here do not clash.
 
 Pick one of these (each was tested with Laravel 13 and Boost 2.10):
 
@@ -121,6 +121,7 @@ php artisan boost:update
 [Laravel for Rust](https://laravel.com/rust) apps ship their own agent skills in `.agents/skills/` and version-matched docs in the `laravel-rust` crate. Use them with:
 
 - [laravel-rust-best-practices](#laravel-rust-best-practices) for writing code, and [laravel-rust-testing](#laravel-rust-testing) for tests
+- [laravel-rust-database](#laravel-rust-database) for PostgreSQL performance, indexes, locking and schema changes
 - [laravel-php-to-rust](#laravel-php-to-rust) to port a Laravel PHP app
 - [laravel-rust-audit](#laravel-rust-audit) for security audits
 - [rust-for-laravel-developers](#rust-for-laravel-developers) for the Rust language itself
@@ -132,6 +133,7 @@ For the frontend, use [laravel-inertia-react](#laravel-inertia-react) (see its "
 [Laravel for Go](https://laravel.com/go) apps ship their own agent skills in `.agents/skills/` and version-matched docs in the `go.laravel.com` module. Use them with:
 
 - [laravel-go-best-practices](#laravel-go-best-practices) for writing code, and [laravel-go-testing](#laravel-go-testing) for tests
+- [laravel-go-database](#laravel-go-database) for PostgreSQL performance, indexes, locking and schema changes
 - [laravel-php-to-go](#laravel-php-to-go) to port a Laravel PHP app
 - [laravel-go-audit](#laravel-go-audit) for security audits
 - [go-for-laravel-developers](#go-for-laravel-developers) for the Go language itself
@@ -278,6 +280,18 @@ npx skills add AsyrafHussin/agent-skills --skill laravel-rust-testing
 
 ---
 
+#### [laravel-rust-database](skills/laravel-rust-database)
+
+PostgreSQL practices for Laravel for Rust apps (`laravel-rust` 0.2.x). Contains 29 rules across 7 categories: locking and concurrent writes, queries, indexes, changes to live tables, diagnosing slow queries, column types, and connections. Each claim was tested on PostgreSQL 18.
+
+**Example:** `Check this Laravel for Rust migration and query for PostgreSQL performance and locking problems`
+
+```bash
+npx skills add AsyrafHussin/agent-skills --skill laravel-rust-database
+```
+
+---
+
 #### [laravel-php-to-rust](skills/laravel-php-to-rust)
 
 Port a Laravel 13 app to Laravel for Rust. Contains 28 rules across 9 categories mapping each PHP concept to Rust, with the features that have no equivalent and the behaviour that changes.
@@ -336,6 +350,18 @@ Testing Laravel for Go apps with `go test` and `laraveltest`. Contains 28 rules 
 
 ```bash
 npx skills add AsyrafHussin/agent-skills --skill laravel-go-testing
+```
+
+---
+
+#### [laravel-go-database](skills/laravel-go-database)
+
+PostgreSQL practices for Laravel for Go apps (`go.laravel.com` 0.2.x). Contains 29 rules across 7 categories: indexes, locking and concurrent writes, changes to live tables, queries, column types, connections and caching, and diagnosing slow queries. Each claim was tested on PostgreSQL 18.
+
+**Example:** `Check this Laravel for Go migration and query for PostgreSQL performance and locking problems`
+
+```bash
+npx skills add AsyrafHussin/agent-skills --skill laravel-go-database
 ```
 
 ---

@@ -1,6 +1,6 @@
 # Laravel PHP to Laravel for Rust - Complete Guide
 
-**Version:** 1.1.0
+**Version:** 1.1.1
 **Laravel for Rust:** 0.2.x (tested 0.2.0)
 **Laravel PHP:** 13.x
 **Rust:** 1.99+
@@ -606,7 +606,7 @@ return new class extends Migration {
 - **A function, not a class**: `pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()>`, run inside a transaction. Take `&AnyConnection` instead for statements that cannot run in one (a concurrent PostgreSQL index)
 - **Compiled into the binary**: `laravel::db::migrations!(fn migrations = "database/migrations");` in `src/app.rs` embeds the folder at compile time and defines a `migrations()` function, passed to `.with_migrations(migrations())`. (Before 0.2 it was an expression, `with_migrations(laravel::db::migrations!("database/migrations"))`; the app's `upgrading-laravel-rust` skill walks through that change.) "Subdirectories are not scanned", and the app's `build.rs` must keep `cargo::rerun-if-changed=database/migrations` so new files are picked up
 - **Commands**: `laravel make:migration create_posts_table`, `laravel migrate`, `migrate:status`, `migrate:fresh --seed`
-- **The schema builder is close to PHP's**, with Rust names: `foreign_id(..).constrained().cascade_on_delete()`, `soft_deletes()`, `timestamps()`, `enumeration`, `date_time`. On MySQL and MariaDB, DDL is not transactional: keep one table change per migration
+- **The schema builder is close to PHP's**, with Rust names: `foreign_id(..).constrained().cascade_on_delete()`, `soft_deletes()`, `timestamps()`, `enumeration`, `date_time`. On MySQL, InnoDB creates an index for a foreign key itself; on PostgreSQL and SQLite, `constrained()` adds no index, so add `table.index(..)` for the column when no existing index already covers it (`data-indexes-and-migrations` in `laravel-rust-best-practices`). On MySQL and MariaDB, DDL is not transactional: keep one table change per migration
 - **`migrate:fresh` drops every table**, including ones Laravel did not create
 
 ## Incorrect
@@ -647,6 +647,9 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.string("title");
             table.soft_deletes();
             table.timestamps();
+
+            // constrained() adds no index on PostgreSQL or SQLite
+            table.index("user_id");
         })
         .await
 }
