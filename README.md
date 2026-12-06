@@ -2,9 +2,9 @@
 
 ![Release](https://img.shields.io/github/v/release/AsyrafHussin/agent-skills?style=flat-square) ![Stars](https://img.shields.io/github/stars/AsyrafHussin/agent-skills?style=flat-square) ![License](https://img.shields.io/github/license/AsyrafHussin/agent-skills?style=flat-square)
 
-A collection of skills for AI coding agents. Works with Claude Code, Cursor, Codex, and [70+ agents](https://github.com/vercel-labs/skills#supported-agents).
+Skills for AI coding agents, covering Laravel (PHP, Rust and Go), React, testing, security and code quality. Each skill is a set of rules the agent follows when it writes or reviews code.
 
-Skills follow the [Agent Skills](https://agentskills.io/) specification. Discover more at [skills.sh](https://skills.sh).
+Written in the [Agent Skills](https://agentskills.io/) format, so they work in Claude Code and [other agents](https://github.com/vercel-labs/skills#supported-agents) that read it.
 
 ## Skills at a glance
 
