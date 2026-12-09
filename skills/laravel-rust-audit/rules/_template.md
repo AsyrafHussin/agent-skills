@@ -18,13 +18,13 @@ tags: laravel-rust, audit, tag1, tag2
 ## Incorrect
 
 ```rust
-// ❌ The pattern to report, compiled against laravel-rust 0.2.0
+// ❌ The pattern to report, compiled against laravel-rust 0.3.0
 ```
 
 ## Correct
 
 ```rust
-// ✅ The fix, compiled against laravel-rust 0.2.0
+// ✅ The fix, compiled against laravel-rust 0.3.0
 ```
 
 ## Why

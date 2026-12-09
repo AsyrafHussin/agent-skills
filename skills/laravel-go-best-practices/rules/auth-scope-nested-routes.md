@@ -14,7 +14,7 @@ tags: laravel-go, authorization, nested-routes, fromroute, related, policies
 - **`model.FromRoute` reads one parameter**: `model.FromRoute[models.Post](r, "post")` finds the post by its ID alone. The `{user}` in the same URL is not checked, so `/users/1/posts/<user 2's post>` returns user 2's post. Registering the routes under a prefix (`route.Prefix("/users/{user}")`) does not scope anything either
 - **The docs' fix**: "In a nested route like `/users/{user}/posts/{post}`, find the post through its user, so one user's post never shows under another user's URL". "For nested routes such as `/users/{user}/posts/{post}`, resolve the child through the parent's relationship. A request for another user's post returns `404`". "This works across `belongs_to_many` relationships too (for example, `/teams/{team}/members/{user}`), matching only members of that team"
 - **Scoping is not authorization**: it proves the post belongs to the user in the URL, not that the current visitor may see it. Check the policy too
-- **Tested on go.laravel.com v0.2.0**: `/users/{alice}/posts/{bob's post}` returned `200` with Bob's post through `model.FromRoute[models.Post]`, and `404` through `model.Related[models.Post](&user, "posts").FromRoute`; Bob's own URL still returned `200`, and Bob's draft returned `403` to Alice through the policy
+- **Tested on go.laravel.com v0.3.0**: `/users/{alice}/posts/{bob's post}` returned `200` with Bob's post through `model.FromRoute[models.Post]`, and `404` through `model.Related[models.Post](&user, "posts").FromRoute`; Bob's own URL still returned `200`, and Bob's draft returned `403` to Alice through the policy
 
 ## Incorrect
 

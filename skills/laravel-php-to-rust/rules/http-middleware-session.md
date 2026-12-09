@@ -53,7 +53,7 @@ pub async fn only_signed_in(request: Request, next: Next) -> laravel::Result<Res
 }
 ```
 
-Registered with `middleware.append(only_signed_in)` in `src/app.rs`, this runs before the session starts, so every request looks like a guest. Tested on laravel-rust 0.2.0 with a real session login: a global middleware saw no user, and the same middleware in the `web` group saw the user. A test using `acting_as` hides this, because `acting_as` puts the user on the request directly, without the session.
+Registered with `middleware.append(only_signed_in)` in `src/app.rs`, this runs before the session starts, so every request looks like a guest. Tested on laravel-rust 0.3.0 with a real session login: a global middleware saw no user, and the same middleware in the `web` group saw the user. A test using `acting_as` hides this, because `acting_as` puts the user on the request directly, without the session.
 
 ## Correct
 

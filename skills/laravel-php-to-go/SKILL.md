@@ -1,20 +1,20 @@
 ---
 name: laravel-php-to-go
-description: "Port a Laravel PHP (Laravel 13) application, or Laravel PHP habits, to Laravel for Go (the go.laravel.com module). Use when moving routes, controllers, form requests, Eloquent models, migrations, policies, Sanctum, jobs, events, the scheduler, mail, Blade, Inertia pages or Pest tests from PHP to Go, or when a Laravel PHP developer writes Laravel for Go code and reaches for $fillable, save(), lazy loading, soft deletes, down() migrations, listener discovery, now() or Carbon formats. Maps each concept to its Go equivalent, lists the PHP features with no equivalent and what replaces them, and shows the PHP habit that compiles in Go but behaves differently. Every Go example compiles against go.laravel.com v0.2.0, and the main differences were tested on that version. Not for code with no PHP original (use laravel-go-best-practices) or tests alone (use laravel-go-testing)."
+description: "Port a Laravel PHP (Laravel 13) application, or Laravel PHP habits, to Laravel for Go (the go.laravel.com module). Use when moving routes, controllers, form requests, Eloquent models, migrations, policies, Sanctum, jobs, events, the scheduler, mail, Blade, Inertia pages or Pest tests from PHP to Go, or when a Laravel PHP developer writes Laravel for Go code and reaches for $fillable, save(), lazy loading, soft deletes, down() migrations, listener discovery, now() or Carbon formats. Maps each concept to its Go equivalent, lists the PHP features with no equivalent and what replaces them, and shows the PHP habit that compiles in Go but behaves differently. Every Go example compiles against go.laravel.com v0.3.0, and the main differences were tested on that version. Not for code with no PHP original (use laravel-go-best-practices) or tests alone (use laravel-go-testing)."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.1.1"
-  laravelGoVersion: "0.2.x (tested 0.2.0)"
+  version: "1.2.0"
+  laravelGoVersion: "0.3.x (tested 0.3.0)"
   laravelPhpVersion: "13.x"
   goVersion: "1.27+"
 ---
 
 # Laravel PHP to Laravel for Go
 
-Port a Laravel PHP application, or the habits of a Laravel PHP developer, to [Laravel for Go](https://laravel.com/go). Contains 32 rules across 9 categories. Every Go example compiles against `go.laravel.com` v0.2.0 and is a file of a test app, and each "Tested" note records what a test on that version asserted.
+Port a Laravel PHP application, or the habits of a Laravel PHP developer, to [Laravel for Go](https://laravel.com/go). Contains 32 rules across 9 categories. Every Go example compiles against `go.laravel.com` v0.3.0 and is a file of a test app, and each "Tested" note records what a test on that version asserted.
 
-**Version 1.1.1 (December 2026).** Laravel for Go is in beta, and releases before 1.0 may change APIs. The bundled docs are not a porting guide; check every API against the docs bundled with the version you install (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh` prints their path). To move an app to a newer release, use the `upgrading-laravel-go` skill a new app ships in `.agents/skills/`; it applies the breaking changes in the release's `docs/upgrade.md`.
+**Version 1.2.0 (December 2026).** Laravel for Go is in beta, and releases before 1.0 may change APIs. The bundled docs are not a porting guide; check every API against the docs bundled with the version you install (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh` prints their path). To move an app to a newer release, use the `upgrading-laravel-go` skill a new app ships in `.agents/skills/`; it applies the breaking changes in the release's `docs/upgrade.md` (`docs/upgrading.md` explains how it works).
 
 ## When to Apply
 
@@ -39,6 +39,7 @@ Not for: writing new features without a PHP original (`laravel-go-best-practices
 | Listener discovery, auto-loaded classes | `listeners.All`, `jobs.All`, `commands.All`, `migrations.All` | `port-plan` |
 | Scout, Socialite, Pennant; Horizon, Telescope, Livewire | `search`, `auth/social`, `feature`; no equivalent | `port-missing-features` |
 | Eloquent model, casts, accessors, `$hidden` | Plain struct, typed fields, response structs | `data-models` |
+| `User extends Authenticatable` | `models.User` with the `auth.Authenticatable` methods (value receivers) | `data-models` |
 | `$fillable`, `$attributes` defaults | Form structs; `db:",default"` with a pointer field | `data-fillable-and-defaults` |
 | `save()`, `update()`, `increment()` | `model.Create`, `model.Update`, `model.Increment` (`model.Save` writes every column but the key and `created_at`) | `data-writes` |
 | `first()` returning null, `paginate()` | `*db.NotFoundError`, returned paginators | `data-queries-and-pagination` |
@@ -54,6 +55,7 @@ Not for: writing new features without a PHP original (`laravel-go-best-practices
 | `$request->input()` | `r.Validate[T]`, `r.Query[T]` | `http-input` |
 | `abort(403)`, API Resources | `return web.Abort(403)`, response structs | `http-responses-errors` |
 | Middleware classes, `session()->get()` | Middleware values, `r.Session().Value[T]` | `http-middleware-session` |
+| CSRF `419` "Page Expired" | `403` with `X-CSRF-Error: token-mismatch` | `http-middleware-session` |
 | `Auth::attempt`, `auth()->user()` | `auth.Attempt`, `r.User`, `auth.WithUser` outside requests | `auth-login-and-guards` |
 | Sanctum | A request guard over the token table, with expiry and abilities | `auth-api-tokens` |
 | Policies, `$this->authorize()` | Ability functions; return the denial | `auth-policies` |
@@ -68,6 +70,7 @@ Not for: writing new features without a PHP original (`laravel-go-best-practices
 | Mailables, `Mail::queue`, notifications | `mail.Message`, rendered when queued | `async-mail-notifications-broadcasting` |
 | Pest, `actingAs`, fakes | `go test`, the client `ActingAs` returns, `laraveltest` fakes | `test-pest-to-go-test` |
 | php-fpm, `artisan optimize`, `queue:work --tries` | One binary; tries on the job | `deploy-binary` |
+| `php artisan down`, `up` | none; the load balancer or hosting platform | `deploy-binary` |
 
 ## Rule Categories by Priority
 
@@ -157,7 +160,7 @@ rules/http-form-requests.md
 Each rule contains:
 - The Laravel PHP code being ported
 - What changes: a mapping table, the PHP features with no equivalent, and quotes from the bundled docs
-- A "Tested" note with what a test on v0.2.0 asserted, and which claims rest on the docs only
+- A "Tested" note with what a test on v0.3.0 asserted, and which claims rest on the docs only
 - Incorrect Go that follows the PHP habit
 - Correct Go
 - References to the bundled guides

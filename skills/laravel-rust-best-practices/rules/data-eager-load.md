@@ -16,7 +16,7 @@ tags: laravel-rust, rust, eloquent, relationships, eager-loading, n-plus-one
 - **Nested and constrained**: `User::posts.with(Post::comments)` loads two levels; `User::posts.query(|q| ..)` filters or limits the related rows. "`limit` and `offset` inside an eager load apply per parent record ... Always include an `order_by` when limiting an eager load"
 - **Models you already have**: `posts.load(Post::user)` always queries; `load_missing` skips models that already have it
 - **Reading defensively**: `post.user.try_loaded()` returns an `Option` instead of panicking, for code that may receive either
-- **Tested on laravel-rust 0.2.0**: a list handler that read `post.user` without `with` returned `500`; with `with(Post::user)` it returned `200`
+- **Tested on laravel-rust 0.3.0**: a list handler that read `post.user` without `with` returned `500`; with `with(Post::user)` it returned `200`
 
 ## Incorrect
 

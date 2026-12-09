@@ -55,7 +55,7 @@ pub async fn update(mut post: Post, Valid(input): Valid<PatchPost>) -> laravel::
 }
 ```
 
-Tested on laravel-rust 0.2.0: a `PATCH` with an empty JSON body set `summary` to `NULL`. The version below kept `"keep me"`.
+Tested on laravel-rust 0.3.0: a `PATCH` with an empty JSON body set `summary` to `NULL`. The version below kept `"keep me"`.
 
 ## Correct
 

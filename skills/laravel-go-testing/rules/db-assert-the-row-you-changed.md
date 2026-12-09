@@ -14,7 +14,7 @@ tags: laravel-go, testing, database, assertdatabasehas, seeding
 - **`AssertDatabaseHas` matches any row**: "`AssertDatabaseHas(table, values)` | That a row has all the given column values". Without the ID, a handler that published the wrong post passes `AssertDatabaseHas("posts", {"published": true})`
 - **Seeded rows match too**: with `SeedOnce`, "every test starts with the seeded rows, including tests that count or list rows". A test that invites `test@example.com` passes when the handler creates nothing, because the seeder made that user
 - **Name the row, and check the rows that must not change**: include `id`, assert the untouched row too, and use values the test generated (`client.Faker().Unique().Email()`), or "assert against values your test set, or read them from the models the factory returned"
-- **Tested on go.laravel.com v0.2.0**: with a handler that published the oldest draft instead of the one in the URL, the Incorrect test passed and the Correct test failed with "no row in posts has id=2 published=true"; with an invite handler that created nothing, a check on the seeded email passed
+- **Tested on go.laravel.com v0.3.0**: with a handler that published the oldest draft instead of the one in the URL, the Incorrect test passed and the Correct test failed with "no row in posts has id=2 published=true"; with an invite handler that created nothing, a check on the seeded email passed
 
 ## Incorrect
 

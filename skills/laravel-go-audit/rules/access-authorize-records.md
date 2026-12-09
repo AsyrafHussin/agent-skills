@@ -18,7 +18,7 @@ tags: laravel-go, audit, authorization, policies, auth-can, idor
   - In each handler, the record must be checked by one of: `if err := auth.Authorize(r, ...); err != nil`, a form whose `Authorize` method runs through `r.Validate` (not `r.Bind`, see `laravel-go-best-practices`), or a query limited to the user (`WhereEq("user_id", user.ID)`, `model.Related`)
   - Dropped results: `grep -rnE '^\s*auth\.Authorize\(' handlers/ routes/` (a statement, so the error is thrown away), `grep -rnE '_, err :?= auth\.Can\(|_ = auth\.(Can|Authorize)\(' handlers/ routes/`. Include `routes/`: inline route functions live there (`route:list` shows them as `app/routes.Web.func1`)
   - `auth.Authenticate` in the route's `middleware` only proves someone is signed in
-- **Tested on go.laravel.com v0.2.0**: with the Incorrect handlers, Alice got `200` with Bob's order email through the dropped `auth.Can` bool, and `204` on `DELETE /orders/{Bob's order}` through the dropped `auth.Authorize` error, after which the order's status was `cancelled`; `go vet` on that package reported nothing. With the Correct handlers both requests returned `403` and the order stayed `pending`; Bob got `200` and `204` on his own order, and a guest got `401` with `Unauthenticated.`
+- **Tested on go.laravel.com v0.3.0**: with the Incorrect handlers, Alice got `200` with Bob's order email through the dropped `auth.Can` bool, and `204` on `DELETE /orders/{Bob's order}` through the dropped `auth.Authorize` error, after which the order's status was `cancelled`; `go vet` on that package reported nothing. With the Correct handlers both requests returned `403` and the order stayed `pending`; Bob got `200` and `204` on his own order, and a guest got `401` with `Unauthenticated.`
 
 ## Incorrect
 

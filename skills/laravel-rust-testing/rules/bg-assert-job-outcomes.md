@@ -15,7 +15,7 @@ tags: laravel-rust, testing, queues, jobs, attempts, failed
 - **A failing job does not fail the test**: the source says it plainly: "A job that fails or panics doesn't fail the test, so assert how the job ended on the result." `app.job(X).await;` with no assertion passes, and there is not even a warning. End every call with `assert_succeeded()`, `assert_failed_with::<E>()`, `assert_released_after(..)` or `assert_deleted()`
 - **`failed` does not run**: "Test attempts run once without retrying or invoking `failed`." Test the cleanup in `failed` by calling it directly, or through the code it calls
 - **Missing models**: when a job's model row is gone, "the worker deletes the job without running it". `assert_deleted()` also matches that case, so it passes when `handle` never ran; assert the job's effect as well
-- **Tested on laravel-rust 0.2.0**: `app.job(FailingJob { .. }).await;` passed with no assertion; `failed` did not run under `app.job`; a job whose post had been deleted passed `assert_deleted()` without running `handle`
+- **Tested on laravel-rust 0.3.0**: `app.job(FailingJob { .. }).await;` passed with no assertion; `failed` did not run under `app.job`; a job whose post had been deleted passed `assert_deleted()` without running `handle`
 
 ## Incorrect
 

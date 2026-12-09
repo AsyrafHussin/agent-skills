@@ -16,7 +16,7 @@ tags: laravel-go, audit, authorization, nested-routes, related, fromroute
 - **How to find it**:
   - `laravel route:list --json`: routes whose `uri` has two or more parameters. `jq -r '.[] | select(.uri | test("[{].*[{]")) | "\(.methods|join("|")) \(.uri) \(.handler)"'`
   - In each handler, every parameter after the first must be found through the one before it: `model.Related[models.Comment](&post, "comments").FromRoute(r, "comment")`, or a query with the parent's key (`WhereEq("post_id", post.ID)`). Two `model.FromRoute` calls in one handler is a candidate, not yet a finding: report it only when nothing compares the child with the parent (such as `comment.PostID != post.ID`) and a test shows the cross-parent request succeeds. `grep -rn 'FromRoute\[' handlers/ routes/` lists them by file
-- **Tested on go.laravel.com v0.2.0**: with the Incorrect handler, Alice sent `DELETE /posts/{her post}/comments/{a comment on Bob's post}` and got `204`, and the comment was deleted. With the Correct handler the same request returned `404` and the comment stayed; through Bob's post in the URL it returned `403`; a comment on her own post returned `204` and was deleted
+- **Tested on go.laravel.com v0.3.0**: with the Incorrect handler, Alice sent `DELETE /posts/{her post}/comments/{a comment on Bob's post}` and got `204`, and the comment was deleted. With the Correct handler the same request returned `404` and the comment stayed; through Bob's post in the URL it returned `403`; a comment on her own post returned `204` and was deleted
 
 ## Incorrect
 

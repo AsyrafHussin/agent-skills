@@ -14,7 +14,7 @@ tags: laravel-go, testing, time, travel, date-now, clock
 - **App code must read the app's clock**: "Always read the time with `date.Now`, not the standard library's `time.Now`, so your tests can move the clock". "In your own code, read the time with `date.Now(ctx)` rather than `time.Now()`, so tests can move it"
 - **A wall-clock window cannot tell them apart**: a test that checks the time is set and later than the start of the test passes for code that stamps `time.Now()`, because both clocks agree when the test does not move them
 - **Move the clock, then compare exactly**: travel to a fixed time far from now and compare with `client.Now()` ("`Now()` returns the application's current time"). "After it travels, the application's time stands still until you call `TravelBack`", so the comparison is exact; use a whole-second time for columns that store seconds
-- **Tested on go.laravel.com v0.2.0**: with a handler that stamped `time.Now()`, the Incorrect test passed; the Correct test failed with the real date of the run instead of 2 January 2030
+- **Tested on go.laravel.com v0.3.0**: with a handler that stamped `time.Now()`, the Incorrect test passed; the Correct test failed with the real date of the run instead of 2 January 2030
 
 ## Incorrect
 

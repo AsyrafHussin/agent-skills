@@ -24,7 +24,7 @@ APP_DEBUG=true
 APP_KEY=base64:J63qRTDLub5NuZvP+kb8YIorGS6qFYHKVo6u7179stY=
 ```
 
-Tested on laravel-rust 0.2.0 with `APP_DEBUG=true`: a failing query rendered an HTML error page whose title held the full SQL statement, connection and driver.
+Tested on laravel-rust 0.3.0 with `APP_DEBUG=true`: a failing query rendered an HTML error page whose title held the full SQL statement, connection and driver.
 
 ## Correct
 

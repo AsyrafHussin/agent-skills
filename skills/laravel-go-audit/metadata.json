@@ -1,11 +1,11 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "organization": "AsyrafHussin",
   "date": "December 2026",
-  "laravelGoVersion": "0.2.x (tested 0.2.0)",
+  "laravelGoVersion": "0.3.x (tested 0.3.0)",
   "goVersion": "1.27+",
   "rulesTotal": 28,
-  "abstract": "Security and correctness audit for apps built with Laravel for Go (the go.laravel.com module, 0.2.x). Contains 28 rules across 9 categories: audit method, access control, input and queries, data exposure, authentication, configuration, background work, runtime and tests. A four-step method (version and bundled docs, route:list --json, search patterns, proof tests) with verdicts and calibrated severity, and a Do Not Report list of what the compiler and framework already reject. Each rule says how to find the hole and shows the vulnerable code and the fix: dropped auth.Authorize results, nested children found by their own ID, signed links without ValidateSignature, broadcast channels open to any signed-in user, request data bound into models, raw SQL from fmt.Sprintf, private columns selected by name, process.Shell, SSRF through the HTTP client, template.HTML and web.HTML, uploads stored under the browser's name and paths outside a disk, whole models and hidden Inertia props sent to users, missing or racy login throttles, unverified emails, plain-text API tokens, debug mode and secrets, CSRF exclusions, trusted proxies set to \"*\" on a server reachable without the load balancer, CORS with credentials, unregistered listeners and unauthorized job IDs, workflow side effects outside steps, bare goroutines and ignored errors. Every Go example is a file of a test app that compiles against go.laravel.com v0.2.0, and the main exploits were proven there by tests (browser-only and multi-server conditions are marked for validation).",
+  "abstract": "Security and correctness audit for apps built with Laravel for Go (the go.laravel.com module, 0.3.x). Contains 28 rules across 9 categories: audit method, access control, input and queries, data exposure, authentication, configuration, background work, runtime and tests. A four-step method (version and bundled docs, route:list --json, search patterns, proof tests) with verdicts and calibrated severity, and a Do Not Report list of what the compiler and framework already reject. Each rule says how to find the hole and shows the vulnerable code and the fix: dropped auth.Authorize results, nested children found by their own ID, signed links without ValidateSignature, broadcast channels open to any signed-in user, request data bound into models, raw SQL from fmt.Sprintf, private columns selected by name, process.Shell, SSRF through the HTTP client, template.HTML and web.HTML, uploads stored under the browser's name and paths outside a disk, whole models and hidden Inertia props sent to users, missing or racy login throttles, unverified emails, plain-text API tokens, debug mode and secrets, CSRF exclusions, trusted proxies set to \"*\" on a server reachable without the load balancer, CORS with credentials, unregistered listeners and unauthorized job IDs, workflow side effects outside steps, bare goroutines and ignored errors. Every Go example is a file of a test app that compiles against go.laravel.com v0.3.0, and the main exploits were proven there by tests (browser-only and multi-server conditions are marked for validation).",
   "references": [
     "https://laravel.com/go",
     "https://laravel.com/go/docs",
@@ -72,9 +72,9 @@
   "keyFeatures": [
     "A four-step audit method with a report template",
     "Search patterns mapped to rules, and a Do Not Report list of what the framework already rejects",
-    "Exploits proven by tests against go.laravel.com v0.2.0 and refused by the Correct code; what rests on the docs is marked",
+    "Exploits proven by tests against go.laravel.com v0.3.0 and refused by the Correct code; what rests on the docs is marked",
     "Every Go example is a file of the test app",
     "Verdicts and calibrated severity"
   ],
-  "lastUpdated": "2026-12-04"
+  "lastUpdated": "2026-12-09"
 }

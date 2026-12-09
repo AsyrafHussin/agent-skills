@@ -63,7 +63,7 @@ Post::factory()->count(3)->published()->for($user)->create();
 - **One transaction for the run**: "Laravel wraps each `db:seed` run in a single transaction", so a failing seeder rolls back everything the run wrote, except on MySQL after a statement that changes a table
 - **Overriding the foreign key works**: an override that sets `UserID` skips the factory's own `For("user", User)`, as in PHP. `.For("user", user)` also fills `post.User`
 - **No equivalent**: `HasFactory`, `newFactory()`, `configure()`, `->raw()`, and seeder classes found by name; each seeder is an entry in `All`
-- **Tested on go.laravel.com v0.2.0**: with a `model.Created[models.User]` listener counting welcome emails, seeding `demo-users` (the Incorrect entry) sent 3 and `demo-users-muted` (the Correct entry) sent 0; 6 users were stored either way. A seeder that called `laravel.CallSeeder(ctx, "counted")` twice ran `counted` once. `CreateMany(ctx, 3, ...)` with an override setting `UserID`, and `.For("user", user).CreateMany(ctx, 3)`, each created 3 posts and no extra user
+- **Tested on go.laravel.com v0.3.0**: with a `model.Created[models.User]` listener counting welcome emails, seeding `demo-users` (the Incorrect entry) sent 3 and `demo-users-muted` (the Correct entry) sent 0; 6 users were stored either way. A seeder that called `laravel.CallSeeder(ctx, "counted")` twice ran `counted` once. `CreateMany(ctx, 3, ...)` with an override setting `UserID`, and `.For("user", user).CreateMany(ctx, 3)`, each created 3 posts and no extra user, and the `.For` posts had `User` filled
 
 ## Incorrect
 

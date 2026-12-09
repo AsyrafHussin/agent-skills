@@ -16,7 +16,7 @@ tags: laravel-rust, testing, database, assertions, await
 - **Models**: `assert_model_exists(&post)` and `assert_model_missing(&post)` check by primary key
 - **Timestamps**: "Write dates and times in the database's own text format". A Rust `Timestamp`'s `to_string()` does not match what SQLite stores, so compare timestamps by loading the model instead
 - **Other connections**: `.connection("reporting")` checks a non-default connection; only the default connection gets an isolated copy per test
-- **Tested on laravel-rust 0.2.0**: the Incorrect test below passed, and the build printed the warning for the line without `.await`
+- **Tested on laravel-rust 0.3.0**: the Incorrect test below passed, and the build printed the warning for the line without `.await`
 
 ## Incorrect
 

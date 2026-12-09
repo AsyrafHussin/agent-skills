@@ -13,11 +13,13 @@ tags: laravel-go, laravel-php, porting, deployment, binary, queue-worker, system
 
 ```php
 // deploy.sh, run on the server for each release
+// php artisan down
 // composer install --no-dev --optimize-autoloader
 // php artisan migrate --force
 // php artisan optimize          (config:cache, route:cache, view:cache)
 // php artisan storage:link
 // php artisan queue:restart
+// php artisan up
 //
 // /etc/supervisor/conf.d/worker.conf
 // command=php /srv/app/artisan queue:work --tries=3 --timeout=90 --backoff=10
@@ -37,7 +39,8 @@ class ImportFeed implements ShouldQueue
 | a release directory with `vendor/` | one binary (code, migrations, seeders and views built in) plus `public/`, `storage/` and, with SSR, `bootstrap/ssr/` |
 | php-fpm behind nginx | `./app` under a process manager; `SERVER_HOST=0.0.0.0` in a container |
 | `php artisan optimize`, `config:cache`, `route:cache`, `view:cache` | none; drop them from the deploy script |
-| `php artisan storage:link` | none; the `public` disk is served at `/storage` |
+| `php artisan storage:link` | none; the `public` disk is served at `/storage` (a route, `GET\|HEAD\|PUT /storage/{path...}` named `storage.public`) |
+| `php artisan down`, `php artisan up` | none; take the app offline at the load balancer or hosting platform |
 | `php artisan migrate --force` | `./app migrate --force` |
 | `queue:work --tries=3 --timeout=90 --backoff=10` | `./app queue:work`; `Tries`, `Timeout` and `Backoff` in the job's `JobOptions` |
 | `php artisan queue:restart` | `./app queue:restart`, with a shared cache store |
@@ -48,10 +51,11 @@ class ImportFeed implements ShouldQueue
 - **Worker flags moved to the job**: `queue:work` has `--queue`, `--concurrency`, `--sleep`, `--max-jobs`, `--max-time` and `--stop-when-empty`, and no `--tries`, `--timeout` or `--backoff`. An unknown flag makes the worker exit before it takes a job, so a supervisor restarts it in a loop and the queue never drains. Retries default to one attempt ("By default, a job that returns an error or panics is attempted once and not retried"), so each job that relied on `--tries` needs `JobOptions` (`async-jobs-and-queues`)
 - **`Timeout` cancels the attempt instead of killing the worker**: On PHP, when the PCNTL extension is available, a job that runs past `--timeout` kills the worker process by default. In Go, "When a job exceeds its `Timeout`, the worker ends the attempt's `ctx` and fails the attempt with a `*queue.TimeoutError`. Go can't stop a goroutine from outside", so a job that ignores `ctx` keeps running past its timeout. Pass `ctx` to every query and request in `Handle`
 - **Restart workers on every deploy**: "A worker runs the code it was built with, so restart your workers on every deploy, as you restart the server." `queue:restart` reaches the workers only through a shared store: "Restart signals are coordinated through your default cache store, so use a shared store like `database` or `redis`." With `memory` it warns and still exits 0, so a deploy script does not notice
+- **No maintenance mode**: "Laravel no longer has a maintenance mode." v0.3.0 removed the `down` and `up` commands; "To take an application offline during a deploy, use your load balancer or hosting platform instead." Drop `down` and `up` from the deploy script: each now exits with status 2 as an unknown command
 - **Settings are read at startup**: a changed `.env` or environment variable takes effect when the process restarts
 - **Production environment**: set `APP_ENV=production`, `APP_DEBUG=false`, a production `APP_KEY` (`./app key:generate --show`), `APP_URL` and `DATABASE_URL`. "Always set `APP_DEBUG` to `false` in production"
 - **Uploads**: "A local `storage/` directory belongs to one server, and many hosts erase it on every deploy." Use an S3-compatible or Cloud disk for files users upload
-- **Tested on go.laravel.com v0.2.0**: with one `ImportFeed` job on the database queue, `queue:work --tries=3 --timeout=90 --stop-when-empty` exited with code 2 and an `unexpected argument` error naming `--tries`, and the job stayed in `jobs`; `queue:work --stop-when-empty` with the Correct job exited 0 and emptied `jobs`. `optimize`, `config:cache`, `route:cache`, `view:cache`, `storage:link`, `tinker` and `migrate:rollback` each exited with code 2, with error output whose first line is ``unknown command `<name>` ``. With `CACHE_STORE=memory`, `queue:restart` exited 0, and its whole error output was "Cache store `memory` only reaches this process. Set `CACHE_STORE` to a shared store, such as `database`." followed by `Restart signal sent.`. No server was started and no real deploy was run, so the build, shutdown and `SERVER_HOST` rows rest on the docs
+- **Tested on go.laravel.com v0.3.0**: with one `ImportFeed` job on the database queue, `queue:work --tries=3 --timeout=90 --stop-when-empty` exited with code 2 and an `unexpected argument` error naming `--tries`, and the job stayed in `jobs`; `queue:work --stop-when-empty` with the Correct job exited 0 and emptied `jobs`. `optimize`, `config:cache`, `route:cache`, `view:cache`, `storage:link`, `tinker`, `migrate:rollback`, `down` and `up` each exited with code 2, with error output whose first line is ``unknown command `<name>` ``. With `CACHE_STORE=memory`, `queue:restart` exited 0, and its whole error output was "Cache store `memory` only reaches this process. Set `CACHE_STORE` to a shared store, such as `database`." followed by `Restart signal sent.`. A file stored under `storage/app/public` was served at `/storage/<path>`, and `route:list` showed `GET|HEAD|PUT  /storage/{path...}  storage.public`. No server was started and no real deploy was run, so the build, shutdown and `SERVER_HOST` rows rest on the docs
 
 ## Incorrect
 

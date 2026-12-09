@@ -16,7 +16,7 @@ tags: laravel-rust, rust, time, timezones, testing, travel, utc
 - **Durations**: "Whenever a Laravel API accepts a duration, such as a cache TTL or a job delay, pass a span like `10.minutes()`"
 - **Day boundaries**: `is_today()` on a UTC timestamp is wrong for a user in Chicago shortly after midnight UTC; convert to the user's zone before comparing dates
 - **Workflows**: "Read the current time and random values inside steps", so replays see the recorded value
-- **Tested on laravel-rust 0.2.0**: after `app.travel(31.days())`, the `laravel::now()` version of the trial check returned expired and the `SystemTime` version did not
+- **Tested on laravel-rust 0.3.0**: after `app.travel(31.days())`, the `laravel::now()` version of the trial check returned expired and the `SystemTime` version did not
 
 ## Incorrect
 

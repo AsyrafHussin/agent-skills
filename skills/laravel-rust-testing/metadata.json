@@ -1,11 +1,11 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "organization": "AsyrafHussin",
   "date": "December 2026",
-  "laravelRustVersion": "0.2.x (tested 0.2.0)",
+  "laravelRustVersion": "0.3.x (tested 0.3.0)",
   "rustVersion": "1.99+",
   "rulesTotal": 20,
-  "abstract": "Testing apps built with Laravel for Rust (the laravel-rust crate, 0.2.x) with #[laravel::test]. Contains 20 rules across 6 categories: fakes, HTTP, setup, database, background work and time. Each rule shows a test that passes while the app is broken (or fails for the wrong reason, or is flaky), and the test to write: a fake dropped with let _ =; acting_as hiding a broken logout or guard; assert_valid passing on a 500; lenient Inertia and JSON assertions; database assertions without .await; unasserted job attempts; stacked fakes hiding queued work; an HTTP client fake answering any URL; the sync test queue running delayed jobs at once; misspelled workflow stubs; error messages visible only because tests run with APP_DEBUG=true. Also covers the authorization matrix, validation and error assertions, IDs and isolation, app factories, factories and seeding, mail, storage and feature flags, commands and scheduled work, background tasks and time travel, with a review checklist for test suites. Every example compiles against laravel-rust 0.2.0, and the main claims were tested on that version.",
+  "abstract": "Testing apps built with Laravel for Rust (the laravel-rust crate, 0.3.x) with #[laravel::test]. Contains 20 rules across 6 categories: fakes, HTTP, setup, database, background work and time. Each rule shows a test that passes while the app is broken (or fails for the wrong reason, or is flaky), and the test to write: a fake dropped with let _ =; acting_as hiding a broken logout or guard; assert_valid passing on a 500; lenient Inertia and JSON assertions; database assertions without .await; unasserted job attempts; stacked fakes hiding queued work; an HTTP client fake answering any URL; the sync test queue running delayed jobs at once; misspelled workflow stubs; error messages visible only because tests run with APP_DEBUG=true. Also covers the authorization matrix, validation and error assertions, IDs and isolation, app factories, factories and seeding, mail, storage and feature flags, commands and scheduled work, background tasks and time travel, with a review checklist for test suites. Every example compiles against laravel-rust 0.3.0, and the main claims were tested on that version.",
   "references": [
     "https://laravel.com/rust",
     "https://laravel.com/rust/docs",
@@ -51,10 +51,10 @@
   ],
   "keyFeatures": [
     "Tests that pass while the app is broken, each with the test to write",
-    "Behaviour claims tested on laravel-rust 0.2.0",
-    "Every example compiles against laravel-rust 0.2.0",
+    "Behaviour claims tested on laravel-rust 0.3.0",
+    "Every example compiles against laravel-rust 0.3.0",
     "A review checklist for test suites",
     "Notes on the testing skill a new app ships, including two points its 0.1.4 copy got wrong"
   ],
-  "lastUpdated": "2026-12-04"
+  "lastUpdated": "2026-12-09"
 }

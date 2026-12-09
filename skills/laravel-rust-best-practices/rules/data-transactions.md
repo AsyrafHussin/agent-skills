@@ -20,7 +20,7 @@ tags: laravel-rust, rust, transactions, after-commit, jobs, events, mail
   - HTTP calls and anything outside the database
   - a query from `task::spawn`, which fails ("the task could outlive the transaction")
 - **After the commit**: use `db::after_commit(..)` for in-process follow-ups. If a deferred step fails after the commit, the data stays committed and you get an `AfterCommitError`: "Avoid retrying the transaction", or the order is created twice
-- **Tested on laravel-rust 0.2.0** (with `queue::fake()`): a job dispatched inside a transaction was not pushed while the transaction was open, and was never pushed when the transaction then failed with the closure's own error; after a commit it was pushed
+- **Tested on laravel-rust 0.3.0** (with `queue::fake()`): a job dispatched inside a transaction was not pushed while the transaction was open, and was never pushed when the transaction then failed with the closure's own error; after a commit it was pushed
 
 ## Incorrect
 

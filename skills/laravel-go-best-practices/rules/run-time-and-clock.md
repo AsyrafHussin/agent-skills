@@ -15,7 +15,7 @@ tags: laravel-go, time, date-now, travel, utc, timezones, testing
 - **Times come back in UTC**: "Laravel writes every `time.Time` in UTC, whatever its location, and reads times back in UTC". "Laravel has no application-wide timezone setting ... Keep your dates in UTC while you calculate and store them, and convert them with the time's `In` method when you show a user their local time"
 - **And truncated**: "Before a query writes a `time.Time`, Laravel truncates it to the connection's precision". A time read back is not `==` the value you wrote (location and nanoseconds differ); compare with `Equal`, after truncating to the connection's precision (microseconds by default)
 - **The scheduler is UTC too**: see `jobs-schedule-utc-names-and-locks`
-- **Tested on go.laravel.com v0.2.0**: after `client.Travel(2 * time.Hour)`, an invitation that expires in one hour was still valid by `time.Now()` and expired by `date.Now(ctx)`; a `published_at` written as 09:30:00.123456789 in Asia/Kuala_Lumpur read back as 01:30:00.123456 UTC, not `==` the original and `Equal` to it truncated to microseconds
+- **Tested on go.laravel.com v0.3.0**: after `client.Travel(2 * time.Hour)`, an invitation that expires in one hour was still valid by `time.Now()` and expired by `date.Now(ctx)`; a `published_at` written as 09:30:00.123456789 in Asia/Kuala_Lumpur read back as 01:30:00.123456 UTC, not `==` the original and `Equal` to it truncated to microseconds
 
 ## Incorrect
 

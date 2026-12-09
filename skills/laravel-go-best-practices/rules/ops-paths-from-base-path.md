@@ -14,7 +14,7 @@ tags: laravel-go, configuration, base-path, storage-path, deployment, testing
 - **Relative paths follow the working directory**: `os.ReadFile("storage/app/..")` resolves against wherever the process was started. `go test` runs each package in its own directory (`tests/feature`, for example), and a process manager may start the binary anywhere
 - **Laravel resolves its own paths against the base path**: "To build a path to a file in one of them, use the `App` section's `StoragePath` and `PublicPath` methods, which join their arguments onto the directory". "While you develop, the base path is the directory that holds your `go.mod` file, whichever directory you run `laravel` or `go test` from. A deployed binary has no `go.mod` file beside it, so its base path is the directory you start it from"
 - **`APP_BASE_PATH` does not move `.env`**: "If a process manager starts your binary from somewhere else, set `APP_BASE_PATH` to the directory that holds `public` and `storage`". But "Laravel still reads `.env` from the directory that holds `go.mod`, or from the directory you start a deployed binary in, rather than from the base path", so started elsewhere, the other settings must come from the process environment too
-- **Tested on go.laravel.com v0.2.0**: under `go test`, reading a file with a path relative to the working directory failed with "no such file or directory", while the same file read through `config.From(ctx).App.StoragePath(..)` returned its contents
+- **Tested on go.laravel.com v0.3.0**: under `go test`, reading a file with a path relative to the working directory failed with "no such file or directory", while the same file read through `config.From(ctx).App.StoragePath(..)` returned its contents
 
 ## Incorrect
 

@@ -13,19 +13,19 @@ tags: laravel-rust, rust, postgresql, jsonb, gin, json-contains, indexes
 
 - **Two column types**: "`json`, `jsonb` | A JSON document. Only PostgreSQL distinguishes `jsonb`". A GIN index can be built on a `jsonb` column, not on a `json` one
 - **GIN for containment**: "To choose a specific index algorithm, such as `gin` for a PostgreSQL `jsonb` column, chain `.algorithm(..)`". The index serves the containment operator on the bare column, `attributes @> '{"color": "red"}'`
-- **`json_contains` does not reach the index in 0.2.0**: on PostgreSQL it compiles to `coalesce(("attributes")::jsonb @> $1, false)`, and with that wrapper around it the planner did not use the index. Write the containment with `db::raw!`, which binds the value (`{filter}::jsonb`), and check the plan (`diag-explain-built-queries`) after upgrading, in case a later release changes the generated SQL
-- **A new table can take the index in its create migration**, as below; adding it to a table that already holds data is an online build (`.online()` in a migration that takes `&AnyConnection`)
+- **`json_contains` does not reach the index in 0.3.0 (as in 0.2.x)**: on PostgreSQL it compiles to `coalesce(("attributes")::jsonb @> $1, false)`, and with that wrapper around it the planner did not use the index. Write the containment with `db::raw!`, which binds the value (`{filter}::jsonb`), and check the plan (`diag-explain-built-queries`) after upgrading, in case a later release changes the generated SQL
+- **A new table can take the index in its create migration**, as below; adding it to a table that already holds data is an online build (`.online()` in a migration that takes `&Connection`)
 - **Pending entries after a bulk load**: a GIN index can keep newly inserted entries in a pending list that `ANALYZE` does not clear. In the test, after inserting 100,000 products and running `ANALYZE`, the index reported pending pages (`pgstatginindex`; 443 observed); `VACUUM` emptied the list. After 50,000 more rows the index had pending pages again, which `SELECT gin_clean_pending_list('products_attributes_index')` emptied, while a second GIN index on the column created `WITH (fastupdate = off)` had none. The plans below were measured after `VACUUM ANALYZE`. When a workload queries a GIN-indexed table right after a bulk load, `VACUUM` or `gin_clean_pending_list` is an option to run after the load
 - **Path comparisons are not covered either**: `col("attributes->color").eq("red")` compiles to `"attributes"->>'color' = $1`, an expression the index on the whole column does not cover
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18** (100,000 products, 50 of them red, after `VACUUM ANALYZE`): the Incorrect migration failed with `data type json has no default operator class for access method "gin"`. With the Correct migration, the Incorrect query (`json_contains`) was a `Seq Scan` that removed 99,950 rows by filter (asserted), and a `->>` path comparison was a `Seq Scan` too (99,950 removed, observed); the Correct query, `attributes @> $1::jsonb`, was a `Bitmap Index Scan` on `products_attributes_index` and returned the same 50 products
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (100,000 products, 50 of them red, after `VACUUM ANALYZE`): the Incorrect migration failed with `data type json has no default operator class for access method "gin"`. With the Correct migration, the Incorrect query (`json_contains`) was a `Seq Scan` that removed 99,950 rows by filter (asserted), and a `->>` path comparison was a `Seq Scan` too (99,950 removed, observed); the Correct query, `attributes @> $1::jsonb`, was a `Bitmap Index Scan` on `products_attributes_index` and returned the same 50 products
 
 ## Incorrect
 
 ```rust
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // ❌ A json column: the GIN index cannot be created, so the migration fails
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("products", |table| {
             table.id();
@@ -59,10 +59,10 @@ pub async fn red_products() -> laravel::Result<Vec<Product>> {
 ## Correct
 
 ```rust
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // ✅ jsonb with a GIN index
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("products", |table| {
             table.id();

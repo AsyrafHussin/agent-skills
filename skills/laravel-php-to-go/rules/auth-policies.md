@@ -52,7 +52,7 @@ public function update(UpdatePostRequest $request, Post $post): Post
 - **No `can:` route middleware**: there is no `can:update,post` middleware and no `authorizeResource()`. Check in the handler, or in the form's `Authorize`, as `http-form-requests` shows
 - **No global `Gate::before`**: wrap each ability. "Because Laravel denies guests before an `auth.Ability` runs, `orAdmin` never receives a `nil` user." A `GuestAbility` needs its own wrapper that checks for `nil`
 - **Public pages need a guest ability**: an `auth.Ability` denies guests before it runs, so a page that guests may see checks an `auth.GuestAbility` such as `ViewPost` below. It returns `auth.DenyAsNotFound()`, so a stranger gets a `404` for a draft, as a scoped PHP query would have
-- **Tested on go.laravel.com v0.2.0**: another user's `PUT` to the Incorrect handler answered `200` and the title in the database became "Hijacked". The Correct handler answered `403` and the title stayed
+- **Tested on go.laravel.com v0.3.0**: another user's `PUT` to the Incorrect handler answered `200` and the title in the database became "Hijacked". The Correct handler answered `403` and the title stayed
 
 ## Incorrect
 

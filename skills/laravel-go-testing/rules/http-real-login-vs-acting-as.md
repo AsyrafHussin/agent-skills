@@ -14,7 +14,7 @@ tags: laravel-go, testing, actingas, authentication, session, logout
 - **`ActingAs` is not a login**: it puts the user straight into the request's context, "bypassing passwords, sessions, and route request guards". The skill a new app ships calls it the tool "for session auth"; it is the opposite
 - **The session assertions do not see it**: "The authentication assertions read the session, and `ActingAs` logs its user in without it. A request sent with `ActingAs` counts as a guest in these assertions unless the handler logs a user in". So `ActingAs(&user).Post("/logout").AssertGuest()` passes for a logout handler that does nothing
 - **Use `ActingAs` to reach a page, not to test authentication**: when the test is about who is logged in, log in through the login route, then check what the next request sees
-- **Tested on go.laravel.com v0.2.0**: with a logout handler that only redirects, the Incorrect test passed; the Correct test failed with "want no user logged in to the session, but the user with ID 1 is" and a failed redirect check for the route `login`
+- **Tested on go.laravel.com v0.3.0**: with a logout handler that only redirects, the Incorrect test passed; the Correct test failed with "want no user logged in to the session, but the user with ID 1 is" and a failed redirect check for the route `login`
 
 ## Incorrect
 

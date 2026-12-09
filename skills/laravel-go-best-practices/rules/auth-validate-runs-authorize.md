@@ -14,7 +14,7 @@ tags: laravel-go, authorization, validation, bind, forms, policies
 - **A form may carry its own authorization**: "A form type can authorize the incoming request itself, so every handler that validates the form checks the same ability and doesn't need to call `auth.Authorize`". "`r.Validate` calls `Authorize` for the current user before it validates the input"
 - **`r.Bind` does not**: `Bind` "decodes the request's body input ... into a new value of type T" and never calls `Authorize` (in the source, `BindInto` only binds). The docs offer `Bind` "When you don't need validation rules", so a handler switched from `Validate` to `Bind`, or written with `Bind` from the start, silently drops the check that lives on the form
 - **Nothing warns you**: the form still compiles, the handler still works for the owner, and only a request from another user shows the hole
-- **Tested on go.laravel.com v0.2.0**: with a form whose `Authorize` checks the update policy, a non-owner got `204` and changed the title through `r.Bind`, and `403` through `r.Validate`
+- **Tested on go.laravel.com v0.3.0**: with a form whose `Authorize` checks the update policy, a non-owner got `204` and changed the title through `r.Bind`, and `403` through `r.Validate`
 
 ## Incorrect
 

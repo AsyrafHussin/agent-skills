@@ -16,7 +16,7 @@ tags: laravel-rust, rust, postgresql, explain, diagnostics, db-listen, to-sql
 - **Explain what the builder sends, not a rewrite of it**: the builder's SQL is often not what you would type. On PostgreSQL `Order::placed_at.is_today()` sends `"orders"."placed_at"::date = $1`, `Post::title.contains(..)` sends `"posts"."title"::text ilike $1`, and `json_contains` wraps its test in `coalesce(..)`. `cursor_paginate` adds its `or` condition when it runs, so `to_sql()` on the query you built does not show it, and this helper does not explain it.
 - **Read the plan**: it shows the plan PostgreSQL chose for this query and these values, not every plan it could use. A `Seq Scan` with a large `Rows Removed by Filter` means the chosen plan read rows the filter then discarded; an `Index Scan` that removes many rows means the index served only part of the filter (`index-composite-order`); a condition listed under `Filter` rather than `Index Cond` was checked row by row; a `Sort` above a scan means the chosen plan did not read in index order. `EXPLAIN ANALYZE` runs the query, so the helper only adds `ANALYZE` when asked
 - **Same connection, same context**: the helper explains on the default connection's writer (`use_write_connection()`). A query that runs on a named connection, or on a replica, may get another plan there; explain it on that connection
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18** (200,000 orders, an index on `placed_at`): the Incorrect hand-written range query showed an `Index Only Scan` on `orders_placed_at_index`, while the app's `is_today()` query, explained with the Correct helper, applied `(placed_at)::date = ...` as a `Filter` and read every row. A listener registered with `db::listen` received the `SELECT` with `elapsed` and `location`, and binding values of `None`; a query cancelled by `statement_timeout` did not reach it
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (200,000 orders, an index on `placed_at`): the Incorrect hand-written range query showed an `Index Only Scan` on `orders_placed_at_index`, while the app's `is_today()` query, explained with the Correct helper, applied `(placed_at)::date = ...` as a `Filter` and read every row. A listener registered with `db::listen` received the `SELECT` with `elapsed` and `location`, and binding values of `None`; a query cancelled by `statement_timeout` did not reach it
 
 ## Incorrect
 
@@ -37,7 +37,7 @@ pub async fn explain_todays_orders() -> laravel::Result<Vec<String>> {
 
 ```rust
 use laravel::db::{self, Builder, col};
-use laravel::db::sqlx::AssertSqlSafe;
+use laravel::db::AssertSqlSafe;
 use laravel::time::ToSpan;
 
 use crate::models::Order;
@@ -86,4 +86,4 @@ pub fn log_slow_queries() {
 - **You look at the plan PostgreSQL chooses for the SQL the app sends**, with those values, in your diagnostic session
 - **No values are pasted into SQL**: the helper binds them; keep its input to builder queries written in code (`input-raw-sql` in `laravel-rust-audit`)
 
-Reference: `<docs>/database.md` (Listening for queries, Native SQLx access) · `<docs>/queries.md` (Debugging, Raw expressions) · Internal: `index-composite-order`, `query-dates-as-ranges`, `ops-pool-size`, `laravel-rust-audit`
+Reference: `<docs>/database.md` (Listening for queries) · `<docs>/queries.md` (Debugging, Raw expressions) · Internal: `index-composite-order`, `query-dates-as-ranges`, `ops-pool-size`, `laravel-rust-audit`

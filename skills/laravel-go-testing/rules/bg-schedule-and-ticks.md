@@ -14,7 +14,7 @@ tags: laravel-go, testing, scheduler, schedule-run, ticks, time-travel
 - **Calling the function tests the function**: the docs say your tests "don't need to run" `schedule:run`, and the skill a new app ships says never to. That leaves the schedule entry itself untested: a task registered `Weekly()` instead of `DailyAt("02:00")`, or not registered at all, passes
 - **`schedule:run` works in a test, on the test's clock**: in the source, "time travel in tests runs the tasks due at the simulated time". Travel to a time it must not run and to the minute it is due, run `schedule:run`, and check the effect each time
 - **`client.Tick` ignores `When`**: it runs the tick's function directly ("call the client's `Tick` method with the tick's name"), so a tick limited to queue workers passes its test while the HTTP server, where its data lives, never runs it. Check `When` against the host the tick must run in (a nil `When` runs in every host)
-- **Tested on go.laravel.com v0.2.0**: with the cleanup scheduled `Weekly()`, calling the function directly passed and the `schedule:run` test failed with "no row in orders has id=1 status=closed"; with a tick limited to workers, `client.Tick` passed and the `When` check failed
+- **Tested on go.laravel.com v0.3.0**: with the cleanup scheduled `Weekly()`, calling the function directly passed and the `schedule:run` test failed with "no row in orders has id=1 status=closed"; with a tick limited to workers, `client.Tick` passed and the `When` check failed
 
 ## Incorrect
 

@@ -25,6 +25,7 @@ npm run build
 - **Build a binary**: `cargo build --release` and `npm run build`. The app is a compiled program; there is no `optimize`, `config:cache` or `route:cache` to run
 - **Ship the files beside it**: deploy `public/`, `resources/views/` and `storage/` next to the binary. Views and the Inertia root view are read from disk at runtime
 - **Listen on every interface**: "The server listens on `127.0.0.1:8000` by default." In a container, or behind a load balancer on another machine, set `SERVER_HOST=0.0.0.0`
+- **Idle connections close after 75 seconds** (since 0.3.0, `SERVER_IDLE_TIMEOUT`): behind nginx or a load balancer that keeps upstream connections open, "keep `SERVER_IDLE_TIMEOUT` above the proxy's upstream idle timeout so the proxy does not reuse a closing connection"
 - **Migrate with the binary**: `./example-app migrate --force`
 - **Workers**: run `./example-app queue:work` under systemd or Supervisor, and restart them on every deploy, because "workers keep running the binary they started with"
 - **Scheduler**: one cron entry, `* * * * * cd /path && ./example-app schedule:run`

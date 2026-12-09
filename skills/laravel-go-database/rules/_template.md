@@ -11,8 +11,8 @@ tags: laravel-go, postgresql, tag
 
 ## Why It Matters
 
-- **The practice**: One or two sentences, with a quote from the docs bundled with go.laravel.com v0.2.0
-- **What goes wrong**: What the common version does: a full table scan, a lock that blocks writes, a lost update. Say "Tested on go.laravel.com v0.2.0 on PostgreSQL 18" only when a test showed it, with the measured values (plan node types, rows, waits, errors)
+- **The practice**: One or two sentences, with a quote from the docs bundled with go.laravel.com v0.3.0
+- **What goes wrong**: What the common version does: a full table scan, a lock that blocks writes, a lost update. Say "Tested on go.laravel.com v0.3.0 on PostgreSQL 18" only when a test showed it, with the measured values (plan node types, rows, waits, errors)
 
 ## Incorrect
 

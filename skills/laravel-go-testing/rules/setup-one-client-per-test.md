@@ -15,7 +15,7 @@ tags: laravel-go, testing, client, isolation, helpers, database
 - **It cannot see the first client's rows**: "Rows that a test writes aren't visible to other connections" (on SQLite the second client even has a database of its own). A helper that calls `tests.New` again, then checks `AssertDatabaseMissing`, passes whenever no committed row matches, so a delete endpoint that deletes nothing goes green
 - **Fakes and the clock are per client too**: a fake installed on one client records nothing from another
 - **Pass the client (or `client.Context()`) into helpers**; never build a second client inside one
-- **Tested on go.laravel.com v0.2.0**: with a delete handler that answered `204` and deleted nothing, the Incorrect test passed (the second client's table was empty) while the first client still had the row; the Correct test failed with "the row of models.Post ... exists, want it missing". On PostgreSQL 18 both clients used the same test database, the second client's transaction saw no posts and no users while the first client still had the row, and the Incorrect and Correct tests gave the same results
+- **Tested on go.laravel.com v0.3.0**: with a delete handler that answered `204` and deleted nothing, the Incorrect test passed (the second client's table was empty) while the first client still had the row; the Correct test failed with "the row of models.Post ... exists, want it missing". On PostgreSQL 18 both clients used the same test database, the second client's transaction saw no posts and no users while the first client still had the row, and the Incorrect and Correct tests gave the same results
 
 ## Incorrect
 

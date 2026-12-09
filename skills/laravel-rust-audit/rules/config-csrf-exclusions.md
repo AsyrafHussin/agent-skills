@@ -33,7 +33,7 @@ pub fn configure() -> ApplicationBuilder {
 }
 ```
 
-Tested on laravel-rust 0.2.0: a signed-in `POST` with `Sec-Fetch-Site: cross-site` and no token got `200` on a route with `without_middleware::<PreventRequestForgery>()`, and `419` on the same route with the middleware. The test signs the user in with `acting_as`, which does not use the session cookie, so it proves what the middleware checks, not what a browser sends; whether a browser would send the cookie is the `SameSite` question above.
+Tested on laravel-rust 0.3.0: a signed-in `POST` with `Sec-Fetch-Site: cross-site` and no token got `200` on a route with `without_middleware::<PreventRequestForgery>()`, and `403` with an `X-CSRF-Error: token-mismatch` header on an otherwise identical route with the middleware (0.2.x answered `419`). The test signs the user in with `acting_as`, which does not use the session cookie, so it proves what the middleware checks, not what a browser sends; whether a browser would send the cookie is the `SameSite` question above.
 
 ## Correct
 
@@ -55,8 +55,8 @@ Better still, move the webhook out of the `web` group into its own route file re
 ## Why
 
 - **Narrow**: One URI that authenticates itself by signature, instead of a wildcard over session routes
-- **Not a finding**: An exclusion on a route that only returns `404`, such as the fallback route in the `laravel/rust` skeleton
-- **Prove it**: Test requests send `Sec-Fetch-Site: same-origin`, so a plain test passes even with no protection. Send `.header("sec-fetch-site", "cross-site")`: a route protected by the default middleware answers `419` (with `origin_only()`, `403`)
+- **Not a finding**: An exclusion on a route that only returns `404`, such as a fallback route. Apps created before 0.3 exclude their fallback with `without_middleware::<PreventRequestForgery>()`; since 0.3.0 a fallback "handles `GET` and `HEAD` requests", which the middleware never checks, so new apps drop that exclusion
+- **Prove it**: Test requests send `Sec-Fetch-Site: same-origin`, so a plain test passes even with no protection. Send `.header("sec-fetch-site", "cross-site")`: a route protected by the default middleware answers `403` with an `X-CSRF-Error: token-mismatch` header (`419` on 0.2.x), so assert the header too, or a policy's `403` passes for a CSRF rejection. With `origin_only()` the `403` has no such header: send the same request with `same-origin` as well, and check that it succeeds
 - **Inertia and Axios already send the token** through the `XSRF-TOKEN` cookie, so excluding routes to make the frontend work is a sign of another bug
 
 Reference: `<docs>/csrf.md` · `<docs>/routing.md` · Internal: `access-authorize-records`

@@ -14,7 +14,7 @@ tags: laravel-rust, laravel-php, porting, missing-features, migration
 - **Risk**: An agent asked to port a feature that has no equivalent tends to invent one: a `SoftDeletes` trait, a `Gate::define`, a `route('posts.index')`. It does not compile, or worse, a look-alike is written that behaves differently
 - **What to do**: Decide each gap up front, from this table, and say in the port's notes what replaced it
 
-## The Gaps (laravel-rust 0.2.0)
+## The Gaps (laravel-rust 0.3.0)
 
 | Laravel PHP | In Laravel for Rust | Replace with | Rule |
 |---|---|---|---|
@@ -39,8 +39,8 @@ tags: laravel-rust, laravel-php, porting, missing-features, migration
 | Markdown mail | None | The `laravel::mail.message` layout and its components | `async-mail-notifications-broadcasting` |
 | `database` and `broadcast` notification channels | None | Email, SMS (Telnyx), Slack, or a custom channel | `async-mail-notifications-broadcasting` |
 | SMTP mailer | Not bundled | `resend`, `ses`, `failover`, `log`, or a custom transport | `async-mail-notifications-broadcasting` |
-| `make:controller`, `make:model` ... | Only `make:migration` and `make:user` | Write the file by hand, following sibling files | `app-console-logging-time` |
-| Translations (`__()`, `trans()`, `lang/`) | None in the 0.2.0 docs | Plain strings, or your own lookup; decide before porting a multilingual app | `port-plan` |
+| `make:controller`, `make:model` ... | Only `make:migration` | Write the file by hand, following sibling files | `app-console-logging-time` |
+| Translations (`__()`, `trans()`, `lang/`) | None in the 0.3.0 docs | Plain strings, or your own lookup; decide before porting a multilingual app | `port-plan` |
 | An app timezone (`config/app.php`) | None | Everything is UTC; convert with `in_tz` when displaying | `app-console-logging-time` |
 | `optimize`, `config:cache`, `storage:link` | Not needed | A release binary; the `public` disk is served at `/storage` | `deploy-release-binary` |
 | Package discovery, `vendor:publish` | None | Register providers with `with_providers`; override config in code | `deploy-release-binary` |
@@ -77,6 +77,6 @@ impl AdminPolicy {
 ## Why
 
 - **Decide once**: Each gap gets one replacement for the whole port, instead of a different workaround in every file
-- **No invented APIs**: Everything in the right-hand column is documented for 0.2.0
+- **No invented APIs**: Everything in the right-hand column is documented for 0.3.0
 
 Reference: `<docs>/documentation.md` and the guide named in each row · Internal: every rule in this skill

@@ -56,7 +56,7 @@ Route::middleware('auth')->group(function () {
 - **Route lookups take the scope too**: `model.FromRoute` loads by key only. To keep PHP's 404 for a trashed row, look it up through a query, which returns `404` "for records that don't match the query"
 - **Events change too**: setting `deleted_at` with `model.Update` runs the `Updating` hook and the `Updated` event, not `Deleting` or `Deleted` (`data-observers-to-hooks`)
 - **No equivalent**: `restoring`, `restored`, `trashed` and `forceDeleting` events, `withoutGlobalScope(...)`, and factory `trashed()`
-- **Tested on go.laravel.com v0.2.0**: the owner's `DELETE` on the Incorrect route returned 204 and the row was gone; on the Correct route it returned 204 and the row stayed with `deleted_at` set, and another user's `DELETE` returned 404. Afterwards a `GET` for the trashed document returned 200 with `title: B` on the Incorrect route and 404 on the Correct one
+- **Tested on go.laravel.com v0.3.0**: the owner's `DELETE` on the Incorrect route returned 204 and the row was gone; on the Correct route it returned 204 and the row stayed with `deleted_at` set, and another user's `DELETE` returned 404. Afterwards a `GET` for the trashed document returned 200 with `title: B` on the Incorrect route and 404 on the Correct one. For the `MassPrunable` port, `Delete` on a query with `Limit` returned an error ("db: an update or delete can't have joins, groups, an order, or a limit"); the `Pluck[int64]` and `Delete` loop with a batch size of 2 removed the 4 matching rows in 2 batches and kept the other
 
 ## Incorrect
 

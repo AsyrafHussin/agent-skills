@@ -15,7 +15,7 @@ tags: laravel-go, models, defaults, create, pointers
 - **So a user's `false` becomes `true`**: on a column that defaults to `true`, a form that unticks "active" creates an active row. The same happens to `0` on a column that defaults to `1`, and `""` on a column that defaults to `'draft'`
 - **The docs' fix is a pointer**: "use a pointer when you need to write a zero value to a defaulted column (for example, `Active *bool` when `active` defaults to `true`): `nil` uses the database default, while a pointer to `false` writes `false`"
 - **Only on create**: `model.Save` writes every column, zero values included (`data-update-not-save`)
-- **Tested on go.laravel.com v0.2.0**: creating a product with `Active: false` on a column that defaults to `true` stored `true`; with `Active *bool` pointing to `false` it stored `false`
+- **Tested on go.laravel.com v0.3.0**: creating a product with `Active: false` on a column that defaults to `true` stored `true`; with `Active *bool` pointing to `false` it stored `false`
 
 ## Incorrect
 

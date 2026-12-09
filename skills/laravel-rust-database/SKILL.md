@@ -1,20 +1,20 @@
 ---
 name: laravel-rust-database
-description: "PostgreSQL database practices for apps built with Laravel for Rust (the laravel-rust crate, 0.2.x). Use when writing or reviewing queries, indexes, migrations on live tables, locking and concurrent writes, column types, connection pools, statement timeouts, read replicas or cached query results, or when diagnosing a slow query with EXPLAIN. Each rule shows the common version and the version to write, with what a test on laravel-rust 0.2.0 and PostgreSQL 18 showed: lost updates and double claims between connections, deadlocks, queries queued behind ALTER TABLE, plans that scan because of the SQL the builder sends (is_today, contains, json_contains, cursor_paginate), parameter-limit errors. Builds on laravel-rust-best-practices, laravel-rust-audit and laravel-rust-testing. Not for Laravel on PHP (laravel-database-optimization) or Laravel for Go (laravel-go-database)."
+description: "PostgreSQL database practices for apps built with Laravel for Rust (the laravel-rust crate, 0.3.x). Use when writing or reviewing queries, indexes, migrations on live tables, locking and concurrent writes, column types, connection pools, statement timeouts, read replicas or cached query results, or when diagnosing a slow query with EXPLAIN. Each rule shows the common version and the version to write, with what a test on laravel-rust 0.3.0 and PostgreSQL 18 showed: lost updates and double claims between connections, deadlocks, queries queued behind ALTER TABLE, plans that scan because of the SQL the builder sends (is_today, contains, json_contains, cursor_paginate), parameter-limit errors. Builds on laravel-rust-best-practices, laravel-rust-audit and laravel-rust-testing. Not for Laravel on PHP (laravel-database-optimization) or Laravel for Go (laravel-go-database)."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.0.0"
-  laravelRustVersion: "0.2.x (tested 0.2.0)"
+  version: "1.1.0"
+  laravelRustVersion: "0.3.x (tested 0.3.0)"
   postgresqlVersion: "18 (tested 18.7)"
   rustVersion: "1.99+"
 ---
 
 # Laravel for Rust Database
 
-PostgreSQL practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.2.x). Contains 29 rules across 7 categories. Every Rust example compiles against `laravel-rust` 0.2.0, and each "Tested on laravel-rust 0.2.0 on PostgreSQL 18" note records what a test showed: plan nodes from `EXPLAIN (ANALYZE, FORMAT JSON)` after `ANALYZE`, errors, row counts and lock waits measured with several connections.
+PostgreSQL practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.3.x). Contains 29 rules across 7 categories. Every Rust example compiles against `laravel-rust` 0.3.0, and each "Tested on laravel-rust 0.3.0 on PostgreSQL 18" note records what a test showed: plan nodes from `EXPLAIN (ANALYZE, FORMAT JSON)` after `ANALYZE`, errors, row counts and lock waits measured with several connections.
 
-**Version 1.0.0 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh`, which needs `cargo`, `rustc`, `awk` and `python3` on `PATH`; otherwise the docs are in `~/.cargo/registry/src/*/laravel-rust-<version>/docs`). The SQL the builder generates can change between releases: re-check plans after an upgrade (`diag-explain-built-queries`).
+**Version 1.1.0 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs`, which needs `node`, `cargo` and `rustc` on `PATH`; otherwise the docs are in `~/.cargo/registry/src/*/laravel-rust-<version>/docs`). To upgrade from 0.2.x, follow the v0.3.0 section of the upgrade guide (`docs/upgrade.md`, or the `upgrading-laravel-rust` skill a new app ships): 0.3.0 replaced SQLx with its own driver (`Transaction`, `Connection`, `Row` and `db::AssertSqlSafe` replace the `Any*` types and `db::sqlx`). The SQL the builder generates can change between releases: re-check plans after an upgrade (`diag-explain-built-queries`).
 
 ## When to Apply
 
@@ -79,7 +79,7 @@ The examples assume these app models (each with `created_at` and `updated_at`): 
 
 - `schema-lock-timeout-in-migrations` - `SET LOCAL lock_timeout` first in migrations on busy tables
 - `schema-table-rewrites` - A nullable column without a default and a constant default kept the table's file in the tests; a per-row default and `integer` to `big_integer` rewrote it
-- `schema-backfill-in-batches` - `&AnyConnection` migrations, batches by id, a rerun skips filled rows
+- `schema-backfill-in-batches` - `&Connection` migrations, batches by id, a rerun skips filled rows
 - `schema-constraints-not-valid` - `ADD CONSTRAINT ... NOT VALID`, then `VALIDATE CONSTRAINT` in a later migration
 - `schema-deploy-order-for-columns` - Remove the model field one release before dropping the column
 - `schema-online-index-retries` - Before an online build of a standalone index, drop an invalid index a failed run left on that table
@@ -126,7 +126,7 @@ The examples assume these app models (each with `created_at` and `updated_at`): 
 | `UPDATE` of a whole table in a migration | A non-transactional migration with batches | `schema-backfill-in-batches` |
 | `table.check(..)` or new foreign keys on existing tables | `NOT VALID`, then `VALIDATE CONSTRAINT` | `schema-constraints-not-valid` |
 | `drop_column`, `rename_column` | The running release no longer declares or reads the column | `schema-deploy-order-for-columns` |
-| `CREATE INDEX` and standalone `index(..).online()` on tables with data | An `&AnyConnection` migration that drops an invalid leftover index first | `schema-online-index-retries`, `index-composite-order` |
+| `CREATE INDEX` and standalone `index(..).online()` on tables with data | An `&Connection` migration that drops an invalid leftover index first | `schema-online-index-retries`, `index-composite-order` |
 | `double`, `float` and `f64` for amounts | `decimal` and `Decimal` | `type-decimal-for-money` |
 | `string(..)` columns filled from input | `max_length` that fits the column | `type-string-length` |
 | `DB_MAX_CONNECTIONS`, `max_connections(..)`; `SET statement_timeout` | All pools of all processes under each server's limit; `initialize` on each pool | `ops-pool-size`, `ops-statement-timeout` |
@@ -147,7 +147,7 @@ rules/schema-lock-timeout-in-migrations.md
 ```
 
 Each rule file contains:
-- Why it matters, with quotes from the docs bundled with `laravel-rust` 0.2.0
+- Why it matters, with quotes from the docs bundled with `laravel-rust` 0.3.0
 - The common version, and what it did on PostgreSQL 18 (tested where noted)
 - The version to write
 

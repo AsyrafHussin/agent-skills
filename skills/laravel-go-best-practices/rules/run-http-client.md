@@ -15,7 +15,7 @@ tags: laravel-go, http-client, ensuresuccessful, retries, timeouts, idempotency
 - **Ask for the error**: "To treat a failed status as an error, call `EnsureSuccessful` on the client. Sending then returns a `*httpclient.StatusError` for any status outside 2xx"
 - **The default wait is long**: "By default, a request waits up to 30 seconds for its whole response, and up to 10 seconds to connect". A page that calls a slow service needs its own `Timeout`, and "Each attempt gets its own timeout, so several retries can keep a page waiting far longer than you'd like. To limit the attempts and the waits between them together, use `TotalTimeout`"
 - **A retry repeats the request**: "A retry sends the same request again. Retry only requests that are safe to repeat, such as a read or a payment with an idempotency key". A charge that succeeded but answered `502` is charged again
-- **Tested on go.laravel.com v0.2.0** (with `httpclienttest`): a `500` came back with `err == nil` without `EnsureSuccessful`, and as a `*httpclient.StatusError` with it; `Retry(3, ..)` on a charge that got `502` then `200` sent the charge twice, and with the idempotency key both attempts carried the same key
+- **Tested on go.laravel.com v0.3.0** (with `httpclienttest`): a `500` came back with `err == nil` without `EnsureSuccessful`, and as a `*httpclient.StatusError` with it; `Retry(3, ..)` on a charge that got `502` then `200` sent the charge twice, and with the idempotency key both attempts carried the same key
 
 ## Incorrect
 

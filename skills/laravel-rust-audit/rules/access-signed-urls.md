@@ -37,7 +37,7 @@ pub async fn unsubscribe(Valid(form): Valid<Unsubscribe>) -> laravel::Result<Str
 }
 ```
 
-Tested on laravel-rust 0.2.0: with a valid signed link, a `POST` with another user's `user_id` in the body returned `200`, and the handler loaded that other user.
+Tested on laravel-rust 0.3.0: with a valid signed link, a `POST` with another user's `user_id` in the body returned `200`, and the handler loaded that other user.
 
 ## Correct
 
@@ -50,7 +50,7 @@ pub async fn unsubscribe(user: User) -> String {
 }
 ```
 
-Tested on laravel-rust 0.2.0: changing `{user}` in a signed link to another user's ID returned `403`. For a sensitive workflow approval, do not send a bare resume link. Send a link to a confirmation page behind `Authenticate`; its form submit checks that the signed-in user is the approver (a policy) and only then calls `workflow::resume`. A `.respond(..)` route behind `Authenticate` stops strangers and scanners, but any signed-in user holding the link still resumes the run.
+Tested on laravel-rust 0.3.0: changing `{user}` in a signed link to another user's ID returned `403`. For a sensitive workflow approval, do not send a bare resume link. Send a link to a confirmation page behind `Authenticate`; its form submit checks that the signed-in user is the approver (a policy) and only then calls `workflow::resume`. A `.respond(..)` route behind `Authenticate` stops strangers and scanners, but any signed-in user holding the link still resumes the run.
 
 ## Why
 

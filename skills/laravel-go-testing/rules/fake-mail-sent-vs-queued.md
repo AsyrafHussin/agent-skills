@@ -15,7 +15,7 @@ tags: laravel-go, testing, mailtest, mail, queue
 - **Some assertions read only one of them**: `AssertSentTimes[M](0)`, `Sent[M]()` and `Emails()` look only at sent mail, so a test that a declined order gets no receipt passes while the handler queues one
 - **The negative assertions check both**: "`AssertNotSent[T]()` | No mailable of type `T` was sent or queued", and `AssertNothingSent()` fails on any sent or queued email
 - **Positive assertions name the path**: `AssertSent` for mail sent in the request, `AssertQueued` for mail the queue delivers; with the mail fake installed, queued mail is recorded there and never reaches the queue fake
-- **Tested on go.laravel.com v0.2.0**: with the declined-order branch queuing a receipt, the Incorrect test passed; the Correct test failed with "expected no mails.OrderReceipt to be sent, but 1 were queued"
+- **Tested on go.laravel.com v0.3.0**: with the declined-order branch queuing a receipt, the Incorrect test passed; the Correct test failed with "expected no mails.OrderReceipt to be sent, but 1 were queued"
 
 ## Incorrect
 

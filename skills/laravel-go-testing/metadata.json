@@ -1,11 +1,11 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "organization": "AsyrafHussin",
   "date": "December 2026",
-  "laravelGoVersion": "0.2.x (tested 0.2.0)",
+  "laravelGoVersion": "0.3.x (tested 0.3.0)",
   "goVersion": "1.27+",
   "rulesTotal": 28,
-  "abstract": "Testing apps built with Laravel for Go (the go.laravel.com module, 0.2.x) with go test and laraveltest. Contains 28 rules across 6 categories: fakes, HTTP, setup, database, background work and time. Each rule shows a test that passes while the app is broken, fails for the wrong reason or is flaky, and the test to write: the sync queue runs a job with a missing delay at once; a fake installed after the request records nothing; the event fake keeps queued listeners from the queue fake; AssertSentTimes ignores queued mail; unmatched HTTP requests and processes succeed; AssertSentTo passes for a sent notification; tests without FakeDisk pass on leftover files; ActingAs hides a broken logout and a broken API guard; owner-only and status-only authorization tests; the client is always same-origin for CSRF; AssertValid passes on a 500; AssertRedirect ignores a 500 landing page; AssertJSON, AssertJSONMissing and AssertProp miss leaked fields; a status passes for the wrong 404; a hard-coded ID passes on SQLite; a second client checks an empty database; a package variable breaks parallel tests; AssertDatabaseHas matches the wrong or a seeded row; a factory gives the post another owner; db.ErrSavepointOpen hides an app bug; AssertSucceeded passes for a job that did nothing; Attempt never runs the last attempt or Failed; AssertFailed passes for a retryable failure; background errors miss the response; calling a scheduled function directly skips the schedule; a wall-clock window hides time.Now. Includes a review checklist of search patterns mapped to rules. Every example compiles against go.laravel.com v0.2.0, and the examples were run against a working and a deliberately broken test app (two rules are proved by repeated runs instead).",
+  "abstract": "Testing apps built with Laravel for Go (the go.laravel.com module, 0.3.x) with go test and laraveltest. Contains 28 rules across 6 categories: fakes, HTTP, setup, database, background work and time. Each rule shows a test that passes while the app is broken, fails for the wrong reason or is flaky, and the test to write: the sync queue runs a job with a missing delay at once; a fake installed after the request records nothing; the event fake keeps queued listeners from the queue fake; AssertSentTimes ignores queued mail; unmatched HTTP requests and processes succeed; AssertSentTo passes for a sent notification; tests without FakeDisk pass on leftover files; ActingAs hides a broken logout and a broken API guard; owner-only and status-only authorization tests; the client is always same-origin for CSRF; AssertValid passes on a 500; AssertRedirect ignores a 500 landing page; AssertJSON, AssertJSONMissing and AssertProp miss leaked fields; a status passes for the wrong 404; a hard-coded ID passes on SQLite; a second client checks an empty database; a package variable breaks parallel tests; AssertDatabaseHas matches the wrong or a seeded row; a factory gives the post another owner; db.ErrSavepointOpen hides an app bug; AssertSucceeded passes for a job that did nothing; Attempt never runs the last attempt or Failed; AssertFailed passes for a retryable failure; background errors miss the response; calling a scheduled function directly skips the schedule; a wall-clock window hides time.Now. Includes a review checklist of search patterns mapped to rules. Every example compiles against go.laravel.com v0.3.0, and the examples were run against a working and a deliberately broken test app (two rules are proved by repeated runs instead).",
   "references": [
     "https://laravel.com/go",
     "https://laravel.com/go/docs/testing",
@@ -22,10 +22,10 @@
   ],
   "keyFeatures": [
     "Tests that pass while the app is broken, each with the test to write",
-    "Every example compiles against go.laravel.com v0.2.0",
+    "Every example compiles against go.laravel.com v0.3.0",
     "Incorrect tests passed against a deliberately broken app, and Correct tests failed against it and passed against the working one (two rules proved by repeated runs)",
     "A review checklist of search patterns mapped to rules",
     "Complements the testing skill a new Laravel for Go app ships, with two corrections to it"
   ],
-  "lastUpdated": "2026-12-04"
+  "lastUpdated": "2026-12-09"
 }

@@ -35,7 +35,7 @@ $kernel = trim(Process::run('uname -s')->throw()->output());
 | `Storage::get()` | `storage.Get` (refuses files over 8 MiB) |
 | `Storage::temporaryUrl()` | `storage.TemporaryURL(ctx, path, d)` |
 | `Storage::fake('public')` | `laraveltest.FakeDisk("public")` |
-| `php artisan storage:link` | none needed: the `public` disk is served at `/storage` |
+| `php artisan storage:link` | none needed: the `public` disk is served at `/storage` by a route named `storage.public` |
 | `Http::get/post` | `httpclient.Get/Post(ctx, url)` |
 | `->throw()` (4xx and 5xx) | `EnsureSuccessful()` (anything outside 2xx, 3xx included) |
 | `->retry(3, 100)` | `Retry(3, 100*time.Millisecond)` |
@@ -51,7 +51,7 @@ $kernel = trim(Process::run('uname -s')->throw()->output());
 - **No shell in `process.Run`**: "No shell runs in between, so the program receives each argument exactly as you wrote it." A PHP command string such as `'uname -s'` becomes one program name. Pass the program and each argument separately; use `process.Shell` only for pipes, redirects or globs, and never with user input in the line
 - **A 4xx or 5xx is not an error**, as in PHP without `throw()`: "A 4xx or 5xx response isn't an error by itself." Call `EnsureSuccessful`, which is stricter than `throw()`: it "returns a [*StatusError] wrapping r if the status code is outside the 2xx range", so a `304 Not Modified` (or a redirect the client was told not to follow) is an error in Go and not in PHP. Default timeouts: "a request waits up to 30 seconds for its whole response, and up to 10 seconds to connect"
 - **Facades become package functions with a context**: pass `r` in a handler and the received `ctx` elsewhere (see `app-config-env-services`)
-- **Tested on go.laravel.com v0.2.0**: the Incorrect `Check` returned `true` on the cache miss and `false` on the cache hit for the right password; the Correct one returned `true` twice, and the cached profile held the user's ID and name. The Incorrect `Kernel` failed with a `*process.StartError` that matched `exec.ErrNotFound` and contained `exec: "uname -s": executable file not found in $PATH`; the Correct one returned `Darwin` on macOS (the test compares with `Darwin` or `Linux` for the OS it runs on) without an error. A faked `304` came back from `httpclient.Get` with no error, and from `httpclient.EnsureSuccessful().Get` as a `*httpclient.StatusError`. The storage rows and the other HTTP client rows rest on the docs; no lab test ran them for this rule
+- **Tested on go.laravel.com v0.3.0**: the Incorrect `Check` returned `true` on the cache miss and `false` on the cache hit for the right password; the Correct one returned `true` twice, and the cached profile held the user's ID and name. The Incorrect `Kernel` failed with a `*process.StartError` that matched `exec.ErrNotFound` and contained `exec: "uname -s": executable file not found in $PATH`; the Correct one returned `Darwin` on macOS (the test compares with `Darwin` or `Linux` for the OS it runs on) without an error. A faked `304` came back from `httpclient.Get` with no error, and from `httpclient.EnsureSuccessful().Get` as a `*httpclient.StatusError`. `route:list` showed `GET|HEAD|PUT  /storage/{path...}` named `storage.public`, and a file put on the `public` disk at `lab/hello.txt` was served at `/storage/lab/hello.txt`. The other storage rows and the other HTTP client rows rest on the docs; no lab test ran them for this rule
 
 ## Incorrect
 

@@ -16,7 +16,7 @@ tags: laravel-go, testing, httpclienttest, processtest, stray-requests
 - **The first matching pattern answers**: "Each request gets the answer of the first pattern that matches it", so a catch-all registered first swallows the specific stub after it
 - **Assert the call itself**: a stub that answers is not proof the code called it; check the method, URL and body with `AssertSent`, and a command with `AssertRan`
 - **A refused call is an error the code must not swallow**: a stray request or process gets `ErrNotFaked` and is not recorded, so the test catches it only through the code's own error handling (the response or the result the test checks)
-- **Tested on go.laravel.com v0.2.0**: with the handler posting to `/v1/charge` instead of `/v1/charges`, the Incorrect test passed (the stray request got an empty `200`); the Correct test failed with "no fake matches POST https://api.pay.test/v1/charge, and stray requests are prevented"; a deploy handler running `git pul` passed a test with no `PreventStrayProcesses`, and failed one with it
+- **Tested on go.laravel.com v0.3.0**: with the handler posting to `/v1/charge` instead of `/v1/charges`, the Incorrect test passed (the stray request got an empty `200`); the Correct test failed with "no fake matches POST https://api.pay.test/v1/charge, and stray requests are prevented"; a deploy handler running `git pul` passed a test with no `PreventStrayProcesses`, and failed one with it
 
 ## Incorrect
 

@@ -17,7 +17,7 @@ tags: laravel-rust, testing, time, travel, freeze-time, cache
 - **Never sleep to wait for time**: travel instead. A test that sleeps for a TTL is slow and still depends on the machine
 - **Side effect**: travelling also expires cache keys the test itself wrote, so read probes before travelling
 - **Check both sides of a lifetime**: present a second before it ends and gone exactly when it ends (the `memory` store treats a key as expired at its expiry instant), with the clock frozen before the value is written; a check at the start and one well past the end also passes for a much shorter lifetime
-- **Tested on laravel-rust 0.2.0**: with the clock frozen, a 10-minute cache key was present after `travel(599.seconds())` and gone after a further `travel(1.seconds())`, at exactly 10 minutes, while a key written with a 601-second lifetime was still present there; `laravel::now()` returned the same instant twice after travelling; `SystemTime::now()` did not move; `task::sleep(300.milliseconds())` still took 300 ms
+- **Tested on laravel-rust 0.3.0**: with the clock frozen, a 10-minute cache key was present after `travel(599.seconds())` and gone after a further `travel(1.seconds())`, at exactly 10 minutes, while a key written with a 601-second lifetime was still present there; `laravel::now()` returned the same instant twice after travelling; `SystemTime::now()` did not move; `task::sleep(300.milliseconds())` still took 300 ms
 
 ## Incorrect
 

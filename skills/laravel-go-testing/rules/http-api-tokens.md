@@ -15,7 +15,7 @@ tags: laravel-go, testing, api, tokens, request-guards, actingas
 - **It also hides a missing guard**: on a route with no `auth.Via`, `ActingAs` supplies the user anyway, while a real request panics reading the user (`has no authentication for models.User`) and answers `500`
 - **Send the token the way clients do**: store it as the app stores it, then call the route with `WithToken`, and check a wrong token and no token too
 - **No session on API routes**: "Because there's no session there, `Attempt`, `Login`, `Logout`, and `UpdatePassword` return an error on those routes", and the session assertions (`AssertGuest`, `AssertAuthenticated`) fail there
-- **Tested on go.laravel.com v0.2.0**: with a guard that compared the plain token to the stored hash, the Incorrect test passed and the Correct test failed with "want status 200 OK"; with no guard on the route, the `ActingAs` test also passed while a guest request returned `500`
+- **Tested on go.laravel.com v0.3.0**: with a guard that compared the plain token to the stored hash, the Incorrect test passed and the Correct test failed with "want status 200 OK"; with no guard on the route, the `ActingAs` test also passed while a guest request returned `500`
 
 ## Incorrect
 

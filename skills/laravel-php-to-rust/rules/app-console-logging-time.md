@@ -25,7 +25,7 @@ config('app.timezone'); // 'Asia/Kuala_Lumpur'
 ## What Changes
 
 - **Commands are functions**: `#[command("posts:publish")] pub async fn publish_post(id: i64, #[arg(long)] force: bool, console: &mut Console)`. Arguments and options are typed clap arguments; there is no `$signature` string. The doc comment becomes the description. Like jobs and listeners, they are discovered only in modules Rust compiles
-- **Generators**: only `make:migration` and `make:user` exist; write other files by hand, following sibling files
+- **Generators**: only `make:migration` exists (the app's `list` command shows every command); write other files by hand, following sibling files
 - **Logging is `tracing`**: `tracing::info!(post.id = post.id, "Post published")`. Channels are `stderr`, `stdout` and `daily` (`LOG_CHANNEL=stderr,daily`); "Laravel doesn't write log files unless you enable the `daily` channel". Other destinations need a `tracing` layer
 - **Time is Jiff, in UTC**: `laravel::now()` returns a `ZonedDateTime`. "Laravel has no application-wide timezone setting"; convert with `in_tz("Asia/Kuala_Lumpur")` when displaying. Formats use strftime (`%Y-%m-%d`), not PHP's letters; an invalid format panics
 - **Read the time through Laravel**: `laravel::now()`, not `ZonedDateTime::now()` or `SystemTime::now()`, so tests can travel
@@ -41,7 +41,7 @@ pub async fn today() -> String {
 }
 ```
 
-Tested on laravel-rust 0.2.0: this returned the text `Y-m-d`; the version below returned a `YYYY-MM-DD` date.
+Tested on laravel-rust 0.3.0: this returned the text `Y-m-d`; the version below returned a `YYYY-MM-DD` date.
 
 ## Correct
 

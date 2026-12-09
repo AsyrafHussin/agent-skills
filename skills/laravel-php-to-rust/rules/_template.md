@@ -22,13 +22,13 @@ tags: laravel-rust, laravel-php, porting, tag1
 ## Incorrect
 
 ```rust
-// ❌ A port that follows the PHP habit (compiles against laravel-rust 0.2.0, but is wrong)
+// ❌ A port that follows the PHP habit (compiles against laravel-rust 0.3.0, but is wrong)
 ```
 
 ## Correct
 
 ```rust
-// ✅ The Laravel for Rust way (compiled against laravel-rust 0.2.0)
+// ✅ The Laravel for Rust way (compiled against laravel-rust 0.3.0)
 ```
 
 Reference: `<docs>/<guide>.md` · Internal: related rules

@@ -16,7 +16,7 @@ tags: laravel-go, pagination, paginate, appends, withquerystring, orderby
 - **`Appends` keeps only what you name**; "`WithQueryString` keeps every parameter in the request, including ones your handler never reads"
 - **Order the query**: "Always order the query, so each row lands on the same page from one request to the next". End the order with a unique column (`id`) so rows that share a value cannot swap pages
 - **Send rows, not models**: `Map` "Returns a new paginator with each item on the current page replaced by what `fn` returns" (`http-responses-send-only-needed`)
-- **Tested on go.laravel.com v0.2.0**: with `?status=published`, the `next_page_url` had no `status` parameter after a discarded `Appends` call, and kept `status=published` with the paginator `Appends` returned; the response held only `id` and `title` for each post
+- **Tested on go.laravel.com v0.3.0**: with `?status=published`, the `next_page_url` had no `status` parameter after a discarded `Appends` call, and kept `status=published` with the paginator `Appends` returned; the response held only `id` and `title` for each post
 
 ## Incorrect
 

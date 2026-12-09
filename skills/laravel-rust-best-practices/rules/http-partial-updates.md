@@ -16,7 +16,7 @@ tags: laravel-rust, rust, validation, patch, sometimes, update
 - **`required` changes meaning**: on a `Sometimes` field it means "not empty, if sent". So a PATCH input makes required fields `Sometimes<String>` too; a plain `String` field would reject a PATCH that leaves it out with `422`
 - **When `Option` is right**: a classic HTML form that always submits every field
 - **Not for create forms**: "`create!` also skips missing `Sometimes` fields so their columns receive database defaults. Omit `Sometimes` on fields that a creation form must always supply"
-- **Tested on laravel-rust 0.2.0**: a PATCH with `{"title": "new"}` cleared the omitted `Option` column (`summary`) and kept the `Sometimes` one
+- **Tested on laravel-rust 0.3.0**: a PATCH with `{"title": "new"}` cleared the omitted `Option` column (`summary`) and kept the `Sometimes` one
 
 ## Incorrect
 

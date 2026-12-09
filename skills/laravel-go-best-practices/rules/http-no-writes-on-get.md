@@ -13,8 +13,8 @@ tags: laravel-go, csrf, routing, get, security
 
 - **CSRF protection skips GET**: "The `web` middleware group includes a middleware that checks every request except `GET`, `HEAD`, and `OPTIONS` requests. Since those three methods are never checked, make sure your routes that respond to them don't change any data"
 - **Authorization does not help**: the request carries the victim's own session, so the policy check passes. A link on another site, or a page that sends the user's browser to the URL, triggers it
-- **Other requests need the token**: "Otherwise, the request must carry the CSRF token stored in the user's session. If the token is missing or doesn't match, the middleware rejects the request with a `419` response"
-- **Tested on go.laravel.com v0.2.0**: after a real session login, a cross-site `GET /posts/{post}/delete` deleted the post (`204`); a cross-site `DELETE /posts/{post}` without a token returned `419` and the post stayed
+- **Other requests need the token**: a request whose `Sec-Fetch-Site` header does not show it comes from the app's own origin must carry the CSRF token stored in the user's session. "If the token is missing or doesn't match, the middleware rejects the request with a `403` response carrying an `X-CSRF-Error: token-mismatch` header" (apps on 0.2.x got `419`)
+- **Tested on go.laravel.com v0.3.0**: after a real session login, a cross-site `GET /posts/{post}/delete` deleted the post (`204`); a cross-site `DELETE /posts/{post}` without a token returned `403` with `X-CSRF-Error: token-mismatch` and the post stayed, and the same `DELETE` from the app's own origin deleted it
 
 ## Incorrect
 

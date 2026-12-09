@@ -17,7 +17,7 @@ tags: laravel-rust, testing, assertions, inertia, json, props
 - **Negative text checks need a body**: `assert_dont_see` passes on a redirect's empty body. Pair it with the status and an `assert_see` of what must be there
 - **Name the component**: `.component("Posts/Show")` checks the component name, and when `resources/js/pages` exists it also checks that the page file exists there; `assert_ok()` and a bare `assert_inertia()` pass when it is missing
 - **A typo in a negative assertion passes** (`missing("user.passwrd")`): prefer exhaustive matchers to lists of `missing`
-- **Tested on laravel-rust 0.2.0**: `.has("user").missing("user.password")` passed while the page sent `user.email` and `user.is_admin`; `scope("user", ..)` without `etc()` failed with "unexpected props in Inertia prop `user`". `assert_inertia()` passed on a `403` page
+- **Tested on laravel-rust 0.3.0**: `.has("user").missing("user.password")` passed while the page sent `user.email` and `user.is_admin`; `scope("user", ..)` without `etc()` failed with ``unexpected props in Inertia prop `user` ``. `assert_inertia()` passed on a `403` page
 
 ## Incorrect
 

@@ -15,7 +15,7 @@ tags: laravel-go, testing, eventtest, queuetest, notificationtest, mailtest
 - **The notification fake stops the email**: with `notificationtest` installed, a mail notification is recorded on it and never reaches `mailtest`, so `emails.AssertNothingSent()` passes while the customer was notified by email. Assert notification mail on the notification fake
 - **Broadcasts are the same**: "An event fake records the event without broadcasting it, so use `broadcasttest.New` on its own when testing broadcasts"
 - **One layer per assertion**: fake the layer the test asserts on, and let the layers above it run
-- **Tested on go.laravel.com v0.2.0**: with the declined-order branch firing `OrderPlaced` (whose queued listener pushes `listeners.SendReceipt`), the Incorrect test with both fakes passed; the Correct test with only the queue fake failed with "expected no listeners.SendReceipt to be dispatched, but 1 were"; with both notification and mail fakes installed, `AssertNothingSent` on the mail fake passed while a notification email was recorded
+- **Tested on go.laravel.com v0.3.0**: with the declined-order branch firing `OrderPlaced` (whose queued listener pushes `listeners.SendReceipt`), the Incorrect test with both fakes passed; the Correct test with only the queue fake failed with "expected no listeners.SendReceipt to be dispatched, but 1 were"; with both notification and mail fakes installed, `AssertNothingSent` on the mail fake passed while a notification email was recorded
 
 ## Incorrect
 

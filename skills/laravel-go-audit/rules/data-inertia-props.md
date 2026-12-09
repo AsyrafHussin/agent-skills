@@ -18,7 +18,7 @@ tags: laravel-go, audit, inertia, props, partial-reloads, data-exposure
   - `grep -rnE 'inertia\.(Optional|Defer|Lazy|Always|Merge|Scroll)\(' handlers/`: is the prop added for everyone, while the data is meant for some users?
   - `grep -rn 'inertia.Props{' handlers/` with a `grep -rn 'isAdmin &&\|can\.' resources/js/pages/` on the page: a prop the page shows conditionally must be added conditionally on the server
   - The `share` function in `bootstrap/app.go` and `inertia.Share(` calls: shared props go to every page, guests included (`laravel-go-best-practices`)
-- **Tested on go.laravel.com v0.2.0**: with the Incorrect handler, a non-admin's dashboard had no `recentOrders`, and `ReloadOnly("recentOrders")` returned `200` with another customer's email. With the Correct handler the same reload had no `recentOrders`, and an admin's reload had it. A prop wrapped in `inertia.Defer` reached a guest through `LoadDeferredProps`, and a plain prop the page never renders was in the first response
+- **Tested on go.laravel.com v0.3.0**: with the Incorrect handler, a non-admin's dashboard had no `recentOrders`, and `ReloadOnly("recentOrders")` returned `200` with another customer's email. With the Correct handler the same reload had no `recentOrders`, and an admin's reload had it. A prop wrapped in `inertia.Defer` reached a guest through `LoadDeferredProps`, and a plain prop the page never renders was in the first response
 
 ## Incorrect
 

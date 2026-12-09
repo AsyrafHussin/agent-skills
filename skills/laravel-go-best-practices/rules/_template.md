@@ -11,8 +11,8 @@ tags: laravel-go, go, tag
 
 ## Why It Matters
 
-- **The practice**: One or two sentences, with a quote from the docs bundled with go.laravel.com v0.2.0
-- **What goes wrong**: What the common version does: a wrong write, a 500, a leak, lost work. Say "Tested on go.laravel.com v0.2.0" only when a test or command showed it
+- **The practice**: One or two sentences, with a quote from the docs bundled with go.laravel.com v0.3.0
+- **What goes wrong**: What the common version does: a wrong write, a 500, a leak, lost work. Say "Tested on go.laravel.com v0.3.0" only when a test or command showed it
 
 ## Incorrect
 

@@ -11,8 +11,8 @@ tags: laravel-rust, rust, tag
 
 ## Why It Matters
 
-- **The practice**: One or two sentences, with a quote from the bundled docs for laravel-rust 0.2.0
-- **What goes wrong**: What the common version does: a compile error, a panic, a wrong status, lost data. Say "Tested on laravel-rust 0.2.0" only when a test or command showed it
+- **The practice**: One or two sentences, with a quote from the bundled docs for laravel-rust 0.3.0
+- **What goes wrong**: What the common version does: a compile error, a panic, a wrong status, lost data. Say "Tested on laravel-rust 0.3.0" only when a test or command showed it
 
 ## Incorrect
 

@@ -48,12 +48,14 @@ public function show(Post $post): PostResource
 | `->withExceptions(...)` in `bootstrap/app.php` | `Errors: web.Errors{...}` in `bootstrap/app.go` |
 | `ValidationException::withMessages([...])` | `web.Invalid(field, message)` |
 | `resources/views/errors/404.blade.php` | `resources/views/errors/404.html` |
+| `Route::fallback(...)` | `route.Fallback(...)`, for `GET` and `HEAD` only; `/api` needs none when the app registers API routes, as new apps do |
 | `JsonResource` | a struct with `json` tags passed to `web.JSON` |
 
 - **No exceptions**: `abort()` throws, so nothing after it runs. In Go, "`web.Abort` and `web.Abortf` return a response, so only a handler or a middleware can return them." A bare `web.Abort(...)` statement builds the response and drops it, and the handler carries on. It compiles and `go vet` passes. The same goes for a `web.Fail(err)` without `return`
 - **Code below the handler returns an error**: "Code below the handler returns an `error` instead." Use `web.Errorf` there, as a service class used `abort`
 - **No resource wrapping**: by default, `JsonResource` wraps the outermost record in `data`, unless the PHP app called `JsonResource::withoutWrapping()`. `web.JSON(post)` sends the model's fields at the top level, every one without `json:"-"`, including columns such as `user_id`. To keep existing API clients working, build the shape the PHP app actually sent as a struct: with `data` as below, or without it if wrapping was turned off
-- **Tested on go.laravel.com v0.2.0**: another user's `DELETE` on the Incorrect handler answered `204` and the post was deleted; the Correct handler answered `403` and the post stayed. `web.JSON(post)` had `id` and `user_id` at the top level and no `data`; the Correct `Show` had `data.id` and no `data.user_id`, and answered `404` for a draft to a guest and to another user, and `200` to its author
+- **Unknown paths**: "A fallback handles `GET` and `HEAD` requests." Any other method to a path with no route gets a `404` without running the fallback or the `web` middleware. When the app registers API routes, as new apps do, "You don't need to write an API fallback yourself: Laravel already answers unknown paths under `/api` with a JSON `404`." A route that exists but not for the request's method answers `405`; an unmatched `OPTIONS` request gets `200` with an `Allow` header (`http-routes-and-handlers`)
+- **Tested on go.laravel.com v0.3.0**: another user's `DELETE` on the Incorrect handler answered `204` and the post was deleted; the Correct handler answered `403` and the post stayed. `web.JSON(post)` had `id` and `user_id` at the top level and no `data`; the Correct `Show` had `data.id` and no `data.user_id`, and answered `404` for a draft to a guest and to another user, and `200` to its author. A cross-site `POST` to an unknown web path answered `404` without an `X-CSRF-Error` header; `GET /api/no-such-thing` answered `404` with a JSON body (with and without `Accept: application/json`), and a `POST` to a `GET`-only `/api` route answered `405` with `{"message":"Method Not Allowed"}`
 
 ## Incorrect
 
@@ -164,4 +166,4 @@ func Show(r *web.Request) *web.Response {
 }
 ```
 
-Reference: `<docs>/errors.md` (HTTP errors, Errors that build their own response, Reporting and carrying on, Customizing the error handler, Error pages) · `<docs>/responses.md` (Text and JSON, Created and no content, Redirects, Redirecting with flashed session data, Redirecting to the intended page) · Internal: `auth-policies`, `http-routes-and-handlers`
+Reference: `<docs>/errors.md` (HTTP errors, Errors that build their own response, Reporting and carrying on, Customizing the error handler, Error pages) · `<docs>/routing.md` (Fallback routes) · `<docs>/responses.md` (Text and JSON, Created and no content, Redirects, Redirecting with flashed session data, Redirecting to the intended page) · Internal: `auth-policies`, `http-routes-and-handlers`

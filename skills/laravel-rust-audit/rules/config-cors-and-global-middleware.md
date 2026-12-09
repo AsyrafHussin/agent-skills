@@ -42,7 +42,7 @@ fn cors() -> Cors {
 }
 ```
 
-Tested on laravel-rust 0.2.0: a request to `/api/version` with `Origin: https://evil.example` got `Access-Control-Allow-Origin: https://evil.example` and `Access-Control-Allow-Credentials: true`.
+Tested on laravel-rust 0.3.0: a request to `/api/version` with `Origin: https://evil.example` got `Access-Control-Allow-Origin: https://evil.example` and `Access-Control-Allow-Credentials: true`.
 
 ## Correct
 

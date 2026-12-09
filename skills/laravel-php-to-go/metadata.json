@@ -1,12 +1,12 @@
 {
-  "version": "1.1.1",
+  "version": "1.2.0",
   "organization": "AsyrafHussin",
   "date": "December 2026",
-  "laravelGoVersion": "0.2.x (tested 0.2.0)",
+  "laravelGoVersion": "0.3.x (tested 0.3.0)",
   "laravelPhpVersion": "13.x",
   "goVersion": "1.27+",
   "rulesTotal": 32,
-  "abstract": "Port a Laravel PHP (Laravel 13) application, or Laravel PHP habits, to Laravel for Go (the go.laravel.com module, 0.2.x). Contains 32 rules across 9 categories: porting method, data, HTTP, authentication and authorization, application services, background work, tests, deployment and views. Each rule maps the PHP concepts to their Go equivalents, lists the PHP features with no equivalent and what replaces them, and shows the PHP habit that compiles in Go but behaves differently: an unlisted listener never runs; an accessor never reaches the JSON; false on a defaulted column stores the default; model.Save writes every column; First returns an error where PHP gave null; an unloaded relation panics; rows stored as App\\Models\\Post are invisible; model.Delete hard-deletes; a model event listener cannot stop a write; r inside db.Transaction runs outside it; a renamed migration runs again; seeders fire model events; nested records are not scoped; Authorize runs before binding; r.FormValue misses JSON; an unreturned web.Abort or auth.Authorize does nothing; session numbers read back as float64; commands have no user; Sanctum tokens need their own guard; a model.Update password change logs out every device; a nil pointer renders <nil> in a template; inertia.Lazy is sent on the first visit; os.Getenv ignores test overrides; the cache drops hidden fields; time.Now ignores the test clock; unexported job fields arrive empty; listeners wait for the commit; the schedule runs in UTC; queued mail is rendered when queued; ActingAs as a statement does nothing; queue:work --tries does not exist. Every Go example compiles against go.laravel.com v0.2.0 as a file of a test app, and the main differences were tested there.",
+  "abstract": "Port a Laravel PHP (Laravel 13) application, or Laravel PHP habits, to Laravel for Go (the go.laravel.com module, 0.3.x). Contains 32 rules across 9 categories: porting method, data, HTTP, authentication and authorization, application services, background work, tests, deployment and views. Each rule maps the PHP concepts to their Go equivalents, lists the PHP features with no equivalent and what replaces them, and shows the PHP habit that compiles in Go but behaves differently: an unlisted listener never runs; an accessor never reaches the JSON; false on a defaulted column stores the default; model.Save writes every column; First returns an error where PHP gave null; an unloaded relation panics; rows stored as App\\Models\\Post are invisible; model.Delete hard-deletes; a model event listener cannot stop a write; r inside db.Transaction runs outside it; a renamed migration runs again; seeders fire model events; nested records are not scoped; Authorize runs before binding; r.FormValue misses JSON; an unreturned web.Abort or auth.Authorize does nothing; session numbers read back as float64; commands have no user; Sanctum tokens need their own guard; a model.Update password change logs out every device; a nil pointer renders <nil> in a template; inertia.Lazy is sent on the first visit; os.Getenv ignores test overrides; the cache drops hidden fields; time.Now ignores the test clock; unexported job fields arrive empty; listeners wait for the commit; the schedule runs in UTC; queued mail is rendered when queued; ActingAs as a statement does nothing; queue:work --tries does not exist. Every Go example compiles against go.laravel.com v0.3.0 as a file of a test app, and the main differences were tested there.",
   "references": [
     "https://laravel.com/go",
     "https://laravel.com/go/docs",
@@ -74,8 +74,8 @@
     "A PHP to Go mapping table in every rule",
     "The PHP features with no equivalent, and what replaces them",
     "PHP habits that compile in Go but behave differently, each with the version to write",
-    "Every Go example is a file of a test app that compiles against go.laravel.com v0.2.0, and the tests there assert the behaviour each rule describes",
+    "Every Go example is a file of a test app that compiles against go.laravel.com v0.3.0, and the tests there assert the behaviour each rule describes",
     "Claims that rest on the docs only are marked"
   ],
-  "lastUpdated": "2026-12-06"
+  "lastUpdated": "2026-12-09"
 }

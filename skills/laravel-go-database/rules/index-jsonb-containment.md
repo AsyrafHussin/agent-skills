@@ -14,7 +14,7 @@ tags: laravel-go, postgresql, indexes, jsonb, gin
 - **Use `JSONB` and a GIN index for documents you filter by**: "Only PostgreSQL distinguishes `JSONB`", and "To choose an index algorithm, such as `gin` for a PostgreSQL `JSONB` column, call `.Algorithm`". A `JSON` column cannot take that index
 - **`WhereJSONContains` does not use the GIN index on PostgreSQL 18**: it writes `coalesce(("attributes"::jsonb) @> $1, false)`, and the `coalesce` around the operator hides it from the index. `WhereEq("attributes->color", ..)` writes `"attributes"->>'color' = $1`, which a GIN index on the column does not serve either
 - **`WhereRaw` with the bare `@>` operator does**: `WhereRaw("attributes @> ?", db.NewJSON(filter))` keeps the value a bound parameter: the docs say to "Wrap values with `db.NewJSON`, bind them in queries as you would a string or a number"
-- **Tested on go.laravel.com v0.2.0 on PostgreSQL 18** (200,000 products, 2,000 red): with a GIN index on `attributes`, the Incorrect query ran as a `Seq Scan`, and so did `WhereEq("attributes->color", "red")`; the Correct query ran as a `Bitmap Index Scan` on `products_attributes_index`. Both returned the same 2,000 rows. Creating a GIN index on a `json` column failed with `data type json has no default operator class for access method "gin"`
+- **Tested on go.laravel.com v0.3.0 on PostgreSQL 18** (200,000 products, 2,000 red): with a GIN index on `attributes`, the Incorrect query ran as a `Seq Scan`, and so did `WhereEq("attributes->color", "red")`; the Correct query ran as a `Bitmap Index Scan` on `products_attributes_index`. Both returned the same 2,000 rows. Creating a GIN index on a `json` column failed with `data type json has no default operator class for access method "gin"`
 
 ## Incorrect
 

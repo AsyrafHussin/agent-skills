@@ -16,7 +16,7 @@ tags: laravel-go, database, transactions, mail, after-commit, side-effects
 - **Your own calls do not wait either**: "Some work should happen only once the data it describes is committed (like emailing a receipt for an order). `db.AfterCommit` registers that work from anywhere inside a transaction". "If the transaction rolls back, Laravel discards it"
 - **Retried transactions repeat them**: `TransactionWithAttempts` runs the function again on a deadlock. "Keep side effects that can't run twice (for example, sending an email) out of the function, and hold them until the commit with `AfterCommit` instead"
 - **`AfterCommit` work lives in memory**: "Held functions live in memory, so they are lost if the process stops before they run. For durable follow-up work, dispatch a queued job instead". Queued mail is a job, and "The worker tries three times"
-- **Tested on go.laravel.com v0.2.0**: for an out-of-stock product, the transaction rolled back after `Send` with the transaction's `ctx` had sent the receipt (recorded by the mail fake); in the same order of steps, `Queue` recorded nothing; for an in-stock product, `Queue` recorded the receipt once the transaction completed; a function held with `db.AfterCommit` did not run on rollback and ran once on commit
+- **Tested on go.laravel.com v0.3.0**: for an out-of-stock product, the transaction rolled back after `Send` with the transaction's `ctx` had sent the receipt (recorded by the mail fake); in the same order of steps, `Queue` recorded nothing; for an in-stock product, `Queue` recorded the receipt once the transaction completed; a function held with `db.AfterCommit` did not run on rollback and ran once on commit
 
 ## Incorrect
 

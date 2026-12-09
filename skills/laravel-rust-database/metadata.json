@@ -1,12 +1,12 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "organization": "AsyrafHussin",
   "date": "December 2026",
-  "laravelRustVersion": "0.2.x (tested 0.2.0)",
+  "laravelRustVersion": "0.3.x (tested 0.3.0)",
   "postgresqlVersion": "18 (tested 18.7)",
   "rustVersion": "1.99+",
   "rulesTotal": 29,
-  "abstract": "PostgreSQL database practices for apps built with Laravel for Rust (the laravel-rust crate, 0.2.x). Contains 29 rules across 7 categories: locking and concurrency, queries, indexes, schema changes, diagnosing, column types, and connections and operations. Each rule shows the common version and the version to write, and states what a test on laravel-rust 0.2.0 with PostgreSQL 18 showed: two concurrent withdrawals both passing a balance check; skip_locked outside a transaction letting two workers claim the same row; opposite lock orders deadlocking; SERIALIZABLE plus transaction_with_attempts holding a three-drafts limit; is_today() and date() compiling to a ::date cast that the plain index on the column did not serve as a range; contains and starts_with compiling to ilike, which a B-tree index did not serve and a GIN trigram index did; json_contains compiling to coalesce(..) that a GIN index does not serve; cursor_paginate ordered by two columns reading every row before a deep cursor in the tested plan; an ID list failing past 65,535 parameters; ALTER TABLE queueing every query behind a long transaction without lock_timeout; a dropped column failing every model-loading query of the running release; a failed online index leaving an invalid index that breaks reruns; a one-off SET statement_timeout reaching one pooled connection; stale replica reads across requests without PreventStaleDatabaseReads; a cache forgotten before the commit caching the old value. Every Rust example compiles against laravel-rust 0.2.0, and plan claims come from EXPLAIN (ANALYZE) in the tests.",
+  "abstract": "PostgreSQL database practices for apps built with Laravel for Rust (the laravel-rust crate, 0.3.x). Contains 29 rules across 7 categories: locking and concurrency, queries, indexes, schema changes, diagnosing, column types, and connections and operations. Each rule shows the common version and the version to write, and states what a test on laravel-rust 0.3.0 with PostgreSQL 18 showed: two concurrent withdrawals both passing a balance check; skip_locked outside a transaction letting two workers claim the same row; opposite lock orders deadlocking; SERIALIZABLE plus transaction_with_attempts holding a three-drafts limit; is_today() and date() compiling to a ::date cast that the plain index on the column did not serve as a range; contains and starts_with compiling to ilike, which a B-tree index did not serve and a GIN trigram index did; json_contains compiling to coalesce(..) that a GIN index does not serve; cursor_paginate ordered by two columns reading every row before a deep cursor in the tested plan; an ID list failing past 65,535 parameters; ALTER TABLE queueing every query behind a long transaction without lock_timeout; a dropped column failing every model-loading query of the running release; a failed online index leaving an invalid index that breaks reruns; a one-off SET statement_timeout reaching one pooled connection; stale replica reads across requests without PreventStaleDatabaseReads; a cache forgotten before the commit caching the old value. Every Rust example compiles against laravel-rust 0.3.0, and plan claims come from EXPLAIN (ANALYZE) in the tests.",
   "references": [
     "https://laravel.com/rust",
     "https://laravel.com/rust/docs",
@@ -61,9 +61,9 @@
   "keyFeatures": [
     "PostgreSQL behaviour of the builder's SQL, measured with EXPLAIN (ANALYZE) on PostgreSQL 18",
     "Concurrency claims tested with two or more real connections: lost updates, double claims, deadlocks, lock waits",
-    "Every Rust example compiles against laravel-rust 0.2.0",
+    "Every Rust example compiles against laravel-rust 0.3.0",
     "A review checklist of search patterns mapped to rules",
     "Builds on laravel-rust-best-practices, laravel-rust-audit and laravel-rust-testing, and says where each rule extends them"
   ],
-  "lastUpdated": "2026-12-06"
+  "lastUpdated": "2026-12-09"
 }

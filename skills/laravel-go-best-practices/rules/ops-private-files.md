@@ -15,7 +15,7 @@ tags: laravel-go, storage, filesystem, public-disk, downloads, authorization
 - **The default disk is private unless you change it**: `local` is "`storage/app/private` (the default disk)", reached by "Your handlers and temporary URLs". `FILESYSTEM_DISK` picks the default, so check that it names a private disk (not `public`, nor a public bucket) wherever the code relies on it
 - **Serve private files from a handler that authorizes**: "Because downloads pass through your handler, you can authorize every request. Use `web.DiskDownload` for private files such as invoices rather than exposing a public URL"
 - **Local disks belong to one server**: "A local `storage/` directory belongs to one server, and many hosts erase it on every deploy", so with several servers or ephemeral hosts, use S3-compatible storage (`s3` disk) with the same private-by-default rule
-- **Tested on go.laravel.com v0.2.0**: an invoice stored on the `public` disk was served to a guest at `/storage/invoices/<id>.pdf` with `200`; stored on the default disk, it was served to its owner through the handler below, `404` to another user, and not at `/storage`
+- **Tested on go.laravel.com v0.3.0**: an invoice stored on the `public` disk was served to a guest at `/storage/invoices/<id>.pdf` with `200`; stored on the default disk, it was served to its owner through the handler below, `404` to another user, and not at `/storage` (on 0.3.0, `route:list` shows the public disk's mount as a regular `GET|HEAD|PUT /storage/{path...}` route)
 
 ## Incorrect
 

@@ -16,7 +16,7 @@ tags: laravel-go, workflows, durable, replay, steps, determinism
 - **`defer` runs on every suspend**: "When an operation suspends the run, it doesn't return, and code after it doesn't run in that advance. Deferred functions in `Handle` still run, so don't defer work that should happen once, like sending an email"
 - **Step names are keys**: "Each name must be unique within a run, so include an index or a key when you call a step in a loop". "Reusing a step's name or a wait's token fails the run". Renaming a step later makes runs in flight run it again: "Rename a step | The run runs the step again under its new name, so don't rename a step that has side effects"
 - **A step can run twice anyway**: "If a worker crashes after a step's work is done but before Laravel saves its result, the step runs again, so make your steps safe to repeat". For a payment, pass `workflow.CurrentStep(ctx).Key` as the idempotency key, and start runs from forms and webhooks with `workflow.StartOnce`
-- **Tested on go.laravel.com v0.2.0** (`workflowtest`): the Incorrect run queued the "all set" summary on each of its three advances, starting before the first tip, and failed on the third advance with "runs twice" when the loop reused the step name `send tip`; the Correct run completed with one email per tip and one summary, in order
+- **Tested on go.laravel.com v0.3.0** (`workflowtest`): the Incorrect run queued the "all set" summary on each of its three advances, starting before the first tip, and failed on the third advance with "runs twice" when the loop reused the step name `send tip`; the Correct run completed with one email per tip and one summary, in order
 
 ## Incorrect
 

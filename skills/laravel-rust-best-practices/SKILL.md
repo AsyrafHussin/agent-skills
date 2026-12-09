@@ -1,19 +1,19 @@
 ---
 name: laravel-rust-best-practices
-description: "Best practices for apps built with Laravel for Rust (the laravel-rust crate, 0.2.x). Use when writing or reviewing Laravel for Rust code — handlers, input structs, models and queries, migrations, transactions, jobs, events, the scheduler, the HTTP client, cache, config and deployment. Each rule shows the common version (usually code that compiles but behaves wrongly: a panic into a 500, data cleared by a PATCH, another user's record changed, a job lost on deploy, an HTTP 500 handled as success, a time test that cannot pass; a few are configuration or deploy mistakes) and the version to write. Every Rust example compiles against laravel-rust 0.2.0, and the main claims were tested on that version. Complements the eight skills a new app ships in .agents/skills/ (upgrades are upgrading-laravel-rust). For porting from Laravel PHP use laravel-php-to-rust; for a security audit use laravel-rust-audit; for the Rust language itself use rust-for-laravel-developers."
+description: "Best practices for apps built with Laravel for Rust (the laravel-rust crate, 0.3.x). Use when writing or reviewing Laravel for Rust code — handlers, input structs, models and queries, migrations, transactions, jobs, events, the scheduler, the HTTP client, cache, config and deployment. Each rule shows the common version (usually code that compiles but behaves wrongly: a panic into a 500, data cleared by a PATCH, another user's record changed, a job lost on deploy, an HTTP 500 handled as success, a time test that cannot pass; a few are configuration or deploy mistakes) and the version to write. Every Rust example compiles against laravel-rust 0.3.0, and the main claims were tested on that version. Complements the eight skills a new app ships in .agents/skills/ (upgrades are upgrading-laravel-rust). For porting from Laravel PHP use laravel-php-to-rust; for a security audit use laravel-rust-audit; for the Rust language itself use rust-for-laravel-developers."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.1.1"
-  laravelRustVersion: "0.2.x (tested 0.2.0)"
+  version: "1.2.0"
+  laravelRustVersion: "0.3.x (tested 0.3.0)"
   rustVersion: "1.99+"
 ---
 
 # Laravel for Rust Best Practices
 
-Best practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.2.x). Contains 30 rules across 7 categories. Every Rust example compiles against `laravel-rust` 0.2.0, and each "Tested on laravel-rust 0.2.0" note records what a test on that version showed.
+Best practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.3.x). Contains 30 rules across 7 categories. Every Rust example compiles against `laravel-rust` 0.3.0, and each "Tested on laravel-rust 0.3.0" note records what a test on that version showed.
 
-**Version 1.1.1 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh`, which needs `cargo`, `rustc`, `awk` and `python3` on `PATH`; otherwise the docs are in `~/.cargo/registry/src/*/laravel-rust-<version>/docs`).
+**Version 1.2.0 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs`, which needs `node`, `cargo` and `rustc` on `PATH`; otherwise the docs are in `~/.cargo/registry/src/*/laravel-rust-<version>/docs`).
 
 ## When to Apply
 
@@ -23,7 +23,7 @@ Best practices for apps built with [Laravel for Rust](https://laravel.com/rust) 
 
 ## How This Skill Fits
 
-A new app ships eight skills in `.agents/skills/` (writing, testing, database, validation, auth, queues, Inertia, upgrading) that describe how the framework works; to move an app to a new `laravel-rust` release, use the shipped `upgrading-laravel-rust` skill, which applies the upgrade guide bundled with the release. This skill adds what they leave out: the mistakes that compile and still behave wrongly, each with the version to write and, where it matters, a test that proves the difference.
+A new app ships eight skills in `.agents/skills/` (writing, testing, database, validation, auth, queues, Inertia, upgrading) that describe how the framework works; to move an app to a new `laravel-rust` release, use the shipped `upgrading-laravel-rust` skill, which applies the upgrade guide bundled with the release (from 0.2.x, its v0.3.0 section: for example, migrations take `&mut Transaction<'_>` instead of `&mut AnyTransaction<'_>`). This skill adds what they leave out: the mistakes that compile and still behave wrongly, each with the version to write and, where it matters, a test that proves the difference.
 
 - **Writing**: before writing code in an area below, read its rules and follow their Correct examples
 - **Reviewing**: follow "Reviewing Laravel for Rust Code" below
@@ -147,7 +147,7 @@ rules/http-partial-updates.md
 ```
 
 Each rule file contains:
-- Why it matters, with quotes from the docs bundled with `laravel-rust` 0.2.0
+- Why it matters, with quotes from the docs bundled with `laravel-rust` 0.3.0
 - The common version that compiles, and what it does (tested where noted)
 - The version to write
 

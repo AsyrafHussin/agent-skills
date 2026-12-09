@@ -34,20 +34,20 @@ return new class extends Migration {
 ## What Changes
 
 - **Forward-only**: "there is no `down` function or rollback command". A migration that already ran in a shared environment is never edited or renamed; write a new one. Locally, `laravel migrate:fresh` rebuilds from scratch
-- **A function, not a class**: `pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()>`, run inside a transaction. Take `&AnyConnection` instead for statements that cannot run in one (a concurrent PostgreSQL index)
+- **A function, not a class**: `pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()>`, run inside a transaction. Take `&Connection` instead for statements that cannot run in one (a concurrent PostgreSQL index). Before 0.3 these were `AnyTransaction` and `AnyConnection`; the upgrade guide lists the renames
 - **Compiled into the binary**: `laravel::db::migrations!(fn migrations = "database/migrations");` in `src/app.rs` embeds the folder at compile time and defines a `migrations()` function, passed to `.with_migrations(migrations())`. (Before 0.2 it was an expression, `with_migrations(laravel::db::migrations!("database/migrations"))`; the app's `upgrading-laravel-rust` skill walks through that change.) "Subdirectories are not scanned", and the app's `build.rs` must keep `cargo::rerun-if-changed=database/migrations` so new files are picked up
 - **Commands**: `laravel make:migration create_posts_table`, `laravel migrate`, `migrate:status`, `migrate:fresh --seed`
 - **The schema builder is close to PHP's**, with Rust names: `foreign_id(..).constrained().cascade_on_delete()`, `soft_deletes()`, `timestamps()`, `enumeration`, `date_time`. On MySQL, InnoDB creates an index for a foreign key itself; on PostgreSQL and SQLite, `constrained()` adds no index, so add `table.index(..)` for the column when no existing index already covers it (`data-indexes-and-migrations` in `laravel-rust-best-practices`). On MySQL and MariaDB, DDL is not transactional: keep one table change per migration
-- **`migrate:fresh` drops every table**, including ones Laravel did not create
+- **`migrate:fresh` drops the tables**, including ones Laravel did not create; on PostgreSQL see `<docs>/migrations.md` (Rebuilding the database) for what else it drops
 
 ## Incorrect
 
 ```rust
 // database/migrations/posts/2026_12_02_000000_create_posts_table.rs
 // ❌ In a subfolder (never embedded), and a down() nobody will ever call
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("posts", |table| {
             table.id();
@@ -56,21 +56,21 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
         .await
 }
 
-pub async fn down(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn down(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema().drop_if_exists("posts").await
 }
 ```
 
-Tested on laravel-rust 0.2.0: once the test database was migrated, the table from a migration in `database/migrations/posts/` did not exist, and the one from a migration directly in `database/migrations` did.
+Tested on laravel-rust 0.3.0: once the test database was migrated, the table from a migration in `database/migrations/posts/` did not exist, and the one from a migration directly in `database/migrations` did.
 
 ## Correct
 
 ```rust
 // database/migrations/2026_12_02_000000_create_posts_table.rs
 // ✅ Directly in database/migrations, forward-only
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("posts", |table| {
             table.id();

@@ -48,6 +48,7 @@ $post->published_at->format('Y-m-d');
 | Laravel PHP | Laravel for Go |
 |---|---|
 | `class Post extends Model` | a plain struct in `models/` with an `ID` field and one field per column |
+| `class User extends Authenticatable implements MustVerifyEmail` | `models.User` with value-receiver methods: `AuthIdentifier`, `AuthPassword`, `AuthRememberToken` (`auth.Authenticatable`), and `HasVerifiedEmail`, `EmailForVerification` (`auth.MustVerifyEmail`) |
 | `$table = 'members'` | `func (Person) TableName() string` |
 | attribute `github_id` | field `GitHubID` maps to `git_hub_id`; tag `db:"github_id"` |
 | `$primaryKey = 'post_id'` | the key is always the field named `ID`; map it to the column with `db:"post_id"` |
@@ -67,9 +68,10 @@ $post->published_at->format('Y-m-d');
 - **The excerpt matches `Str::limit` for most titles**: both trim the characters in PHP `rtrim`'s default set (space, tab, newline, carriage return, NUL, vertical tab) at the cut before adding `...`. `Str::limit` measures display width, where this method counts characters, so titles with wide characters (such as CJK) still give a different excerpt
 - **Column names come from field names in snake case**: the docs' own example is that "`GitHubToken` is `git_hub_token`". Go initialisms (`ID`, `URL`, `GitHub`) often differ from the PHP column. Tag the field with the column the PHP app created
 - **NULL needs a pointer**: `table.Timestamps()` in both frameworks makes nullable columns, and PHP rows written with `DB::table()->insert()` or `$timestamps = false` may hold NULL. A `time.Time` field cannot read them; use `*time.Time` for any column that is NULL in the existing data
+- **The user type implements interfaces, not field names** (v0.3.0): "Authentication no longer reads your user type's `ID`, `Password`, `RememberToken`, `Email`, and `EmailVerifiedAt` fields by name." A new app's `models.User` already has the three `auth.Authenticatable` methods; a user type written during the port needs them too. "Keep the value receivers. A pointer receiver doesn't satisfy the interface." The methods do not rename columns: the built-in user provider, `auth.ModelUsers`, still finds a login by `email` (its `Username` field names another column) and writes the `password`, `remember_token` and `email_verified_at` columns, per its source comments
 - **Dates are `time.Time`**: "A layout is the date January 2, 2006 at 3:04:05 PM, written the way you'd like your date to look". A Carbon format string is not an error in Go: it is printed as literal text. "Laravel has no application-wide timezone setting": store UTC and convert with `In`. For `now()` and the test clock, see `app-console-logging-time`
 - **No equivalent**: accessors, mutators, `$appends`, `$visible`, `makeHidden()`, `$with`, `$touches`, `$connection` on the model, `$perPage`, and dirty tracking (`isDirty`, `getOriginal`)
-- **Tested on go.laravel.com v0.2.0**: the Incorrect handler's JSON had no `excerpt` path; the Correct one had `excerpt` = `"A long pos..."` and still had `title`, `Excerpt()` of `"Ten chars here"` was `"Ten chars..."`, and a no-break space at the cut was kept. `model.Create` with an untagged `GitHubID` failed with `table social_accounts has no column named git_hub_id`; with `db:"github_id"` the row was stored. A row inserted without timestamps failed `model.Find` into `CreatedAt time.Time` with `declare the field as a *time.Time`, and loaded with `*time.Time` as `nil`. `Format("Y-m-d")` returned `"Y-m-d"`; `Format(time.DateOnly)` returned `"2029-06-01"`
+- **Tested on go.laravel.com v0.3.0** (PostgreSQL 18): the Incorrect handler's JSON had no `excerpt` path; the Correct one had `excerpt` = `"A long pos..."` and still had `title`, `Excerpt()` of `"Ten chars here"` was `"Ten chars..."`, and a no-break space at the cut was kept. `model.Create` with an untagged `GitHubID` failed with `column "git_hub_id" of relation "social_accounts" does not exist`; with `db:"github_id"` the row was stored. A row inserted without timestamps failed `model.Find` into `CreatedAt time.Time` with `unsupported Scan, storing driver.Value type <nil> into type *time.Time`, and loaded with `*time.Time` as `nil`. `Format("Y-m-d")` returned `"Y-m-d"`; `Format(time.DateOnly)` returned `"2029-06-01"`. A user type whose `Auth*` methods have pointer receivers, passed to `auth.Session`, stopped the build with `User does not satisfy auth.Authenticatable (method AuthIdentifier has pointer receiver)`
 
 ## Incorrect
 
@@ -184,4 +186,4 @@ type SocialAccount struct {
 }
 ```
 
-Reference: `<docs>/models.md` (Table and column names, Defining fields, Timestamps, Serializing models) · `<docs>/time.md` (Formatting dates, Timezones, Storing dates) · Internal: `data-fillable-and-defaults`, `data-observers-to-hooks`, `app-console-logging-time`
+Reference: `<docs>/models.md` (Table and column names, Defining fields, Timestamps, Serializing models) · `<docs>/time.md` (Formatting dates, Timezones, Storing dates) · `<docs>/authentication.md` (Your user type) · Internal: `data-fillable-and-defaults`, `data-observers-to-hooks`, `app-console-logging-time`

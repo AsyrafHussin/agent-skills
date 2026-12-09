@@ -19,7 +19,7 @@ tags: laravel-rust, audit, sql-injection, queries, raw-sql, sorting
 
 ```rust
 use laravel::db;
-use laravel::db::sqlx::AssertSqlSafe;
+use laravel::db::AssertSqlSafe;
 use laravel::prelude::*;
 
 use crate::models::Post;
@@ -41,7 +41,7 @@ pub async fn index(Query(filters): Query<PostFilters>) -> laravel::Result<Json<V
 }
 ```
 
-Tested on laravel-rust 0.2.0 (SQLite): a signed-in user read another user's data. With `?sort=(case when (select substr(email,1,1) from users where id=2) = 'v' then -id else id end)` the posts came back in one order, and with `'x'` in the other, so each request answers one yes-or-no question about any column. `?sort=(select no_such_column from users)` returned `500` with the SQL in the debug page.
+Tested on laravel-rust 0.3.0 (SQLite): a signed-in user read another user's data. With `?sort=(case when (select substr(email,1,1) from users where id=2) = 'v' then -id else id end)` the posts came back in one order, and with `'x'` in the other, so each request answers one yes-or-no question about any column. `?sort=(select no_such_column from users)` returned `500` with the SQL in the debug page.
 
 ## Correct
 

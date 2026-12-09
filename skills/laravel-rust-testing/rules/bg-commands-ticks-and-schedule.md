@@ -17,7 +17,7 @@ tags: laravel-rust, testing, console, commands, scheduling, ticks
 - **Background work**: "Tests do not wait for a command's background work", so assert it by testing the function the task runs
 - **The schedule**: tests "don't need to run" the scheduler, and "An inline closure in `schedule` can't be called from a test". Schedule a named function or a job and test that directly; travel the clock first when the function reads the date
 - **Ticks**: "Tests do not run ticks on a timer"; `app.tick("name").await?` runs one directly (it panics on an unknown name, and its `Result` must be checked)
-- **Tested on laravel-rust 0.2.0**: for a `drafts:prune` command that ends with `console.success("Pruned stale drafts.")`, `assert_output_contains("Pruned")` failed and `assert_error_output_contains("Pruned")` passed; a command's `task::background` work had not run when `app.command(..)` returned, and had after a short wait
+- **Tested on laravel-rust 0.3.0**: for a `drafts:prune` command that ends with `console.success("Pruned stale drafts.")`, `assert_output_contains("Pruned")` failed and `assert_error_output_contains("Pruned")` passed; a command's `task::background` work had not run when `app.command(..)` returned, and had after a short wait
 
 ## Incorrect
 

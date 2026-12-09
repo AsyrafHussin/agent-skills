@@ -16,7 +16,7 @@ tags: laravel-go, testing, redirects, withoutredirects, assertredirect
 - **`AssertOK` on a protected page passes for a guest**: the guest is redirected to the login page, which answers `200`. The docs' `laptop.Get("/dashboard").AssertOK()` would pass after a logout too
 - **Decide which response the test is about**: check the landing page's status and content, or use `WithoutRedirects()` to check the redirect itself
 - **Name the target**: `AssertRedirect("/login")` with a path matches that path "on any host", so prefer `AssertRedirectToRoute("login")`, which checks the app's own URL
-- **Tested on go.laravel.com v0.2.0**: with the posts index broken (a `500`), the Incorrect test passed and the Correct test failed with "want status 200 OK"; a guest's `Get("/dashboard").AssertOK()` passed on the login page
+- **Tested on go.laravel.com v0.3.0**: with the posts index broken (a `500`), the Incorrect test passed and the Correct test failed with "want status 200 OK"; a guest's `Get("/dashboard").AssertOK()` passed on the login page
 
 ## Incorrect
 

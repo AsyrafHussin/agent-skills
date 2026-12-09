@@ -1,11 +1,11 @@
 {
-  "version": "1.1.1",
+  "version": "1.2.0",
   "organization": "AsyrafHussin",
   "date": "December 2026",
-  "laravelRustVersion": "0.2.x (tested 0.2.0)",
+  "laravelRustVersion": "0.3.x (tested 0.3.0)",
   "rustVersion": "1.99+",
   "rulesTotal": 30,
-  "abstract": "Best practices for apps built with Laravel for Rust (the laravel-rust crate, 0.2.x). Contains 30 rules across 7 categories: data, authorization, architecture, HTTP, runtime, background work and operations. Each rule shows the common version, usually code that compiles but behaves wrongly, and the version to write: relationships read without eager loading panic into a 500; authenticated input lets any user edit any record; nested routes without scope_bindings serve other users' records; Option fields in a PATCH clear omitted columns; request.parse skips validation and authorization; errors without a Status become 500s; whole models in props send every column by default; std::env::var ignores test settings; HTTP error statuses come back as Ok; background tasks are lost on restart; SystemTime does not move with app.travel; tags().delete() deletes tags; a configured driver without its Cargo feature fails on first use. Also covers transactions and what waits for the commit, typed queries and raw SQL, pagination order, chunking, indexes, config sections, container services, concurrency, blocking work, job retries and idempotency, the scheduler, listeners, logging, cache locks and deployment. Includes a review checklist of search patterns mapped to rules. Every Rust example compiles against laravel-rust 0.2.0, and the main claims were tested on that version.",
+  "abstract": "Best practices for apps built with Laravel for Rust (the laravel-rust crate, 0.3.x). Contains 30 rules across 7 categories: data, authorization, architecture, HTTP, runtime, background work and operations. Each rule shows the common version, usually code that compiles but behaves wrongly, and the version to write: relationships read without eager loading panic into a 500; authenticated input lets any user edit any record; nested routes without scope_bindings serve other users' records; Option fields in a PATCH clear omitted columns; request.parse skips validation and authorization; errors without a Status become 500s; whole models in props send every column by default; std::env::var ignores test settings; HTTP error statuses come back as Ok; background tasks are lost on restart; SystemTime does not move with app.travel; tags().delete() deletes tags; a configured driver without its Cargo feature fails on first use. Also covers transactions and what waits for the commit, typed queries and raw SQL, pagination order, chunking, indexes, config sections, container services, concurrency, blocking work, job retries and idempotency, the scheduler, listeners, logging, cache locks and deployment. Includes a review checklist of search patterns mapped to rules. Every Rust example compiles against laravel-rust 0.3.0, and the main claims were tested on that version.",
   "references": [
     "https://laravel.com/rust",
     "https://laravel.com/rust/docs",
@@ -58,10 +58,10 @@
   ],
   "keyFeatures": [
     "Mistakes that compile and still behave wrongly, each with the version to write",
-    "Behaviour claims tested on laravel-rust 0.2.0 with #[laravel::test]",
-    "Every Rust example compiles against laravel-rust 0.2.0",
+    "Behaviour claims tested on laravel-rust 0.3.0 with #[laravel::test]",
+    "Every Rust example compiles against laravel-rust 0.3.0",
     "A review checklist of search patterns mapped to rules",
     "Complements the eight skills a new Laravel for Rust app ships, including upgrading-laravel-rust"
   ],
-  "lastUpdated": "2026-12-06"
+  "lastUpdated": "2026-12-09"
 }

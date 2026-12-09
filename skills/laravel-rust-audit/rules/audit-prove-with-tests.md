@@ -23,7 +23,7 @@ tags: laravel-rust, audit, testing, proof, remediation
 4. **Fix at the decision point.** Put the check in the policy, the input struct or the route, not in the React page.
 5. **Keep the test** as the regression test.
 
-Three details for 0.2.0:
+Three details for 0.3.0:
 
 - `acting_as` is a method on the test request, not on `Application`. Write `app.put(..).acting_as(&user)`; `app.acting_as(&user).put(..)` does not compile
 - Test requests send `Sec-Fetch-Site: same-origin`, which `PreventRequestForgery` lets through. To prove a CSRF finding, send the request as another site would, with `.header("sec-fetch-site", "cross-site")`

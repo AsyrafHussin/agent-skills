@@ -14,7 +14,7 @@ tags: laravel-go, postgresql, queries, aggregates, group-by, memory
 - **Loading rows to add them up moves the whole table into the app**: `Get` "returns a slice of rows", so a revenue report over every paid order holds every paid order in memory at once, and sends each one over the connection
 - **The query builder aggregates in SQL**: "`Count` and `CountDistinct` return an `int`. `Sum`, `Avg`, `Min`, and `Max` return the column's aggregate as the type in brackets", and `GroupBy` with `SelectRaw` returns one row per group
 - **Keep money exact**: "Sum a `decimal` column, such as an order's total, into a `numeric.Decimal`, which keeps every digit that a `float64` would round"
-- **Tested on go.laravel.com v0.2.0 on PostgreSQL 18** (100,000 paid orders across 1,000 users): the Incorrect report read 100,000 rows into Go; the Correct report read 1,000 rows, one per user, and every user's total was equal (`numeric.Decimal.Equal`) in both
+- **Tested on go.laravel.com v0.3.0 on PostgreSQL 18** (100,000 paid orders across 1,000 users): the Incorrect report read 100,000 rows into Go; the Correct report read 1,000 rows, one per user, and every user's total was equal (`numeric.Decimal.Equal`) in both
 
 ## Incorrect
 

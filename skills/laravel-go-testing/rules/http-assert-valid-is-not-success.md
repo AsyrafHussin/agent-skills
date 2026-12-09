@@ -15,7 +15,7 @@ tags: laravel-go, testing, validation, assertvalid, forms
 - **The docs' own example uses it as the only check** (`laptop.Put("/settings/password", ..).AssertValid()`); add the checks below
 - **`AssertInvalid` fails when validation did not fail**, so it suits the negative test; send that request with `WithoutRedirects()`, so the errors are read from the response to the request you sent
 - **Check the outcome**: the redirect, the flash message, the page it lands on, and the row
-- **Tested on go.laravel.com v0.2.0**: with a handler that wrote to a column that does not exist (a `500` for every valid submission), the Incorrect test passed; the Correct test failed with "want a redirect to /profile" and "no row in users has ... name=Taylor"
+- **Tested on go.laravel.com v0.3.0**: with a handler that wrote to a column that does not exist (a `500` for every valid submission), the Incorrect test passed; the Correct test failed with "want a redirect to /profile" and "no row in users has ... name=Taylor"
 
 ## Incorrect
 

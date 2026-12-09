@@ -1,10 +1,10 @@
 # Laravel for Go Testing
 
-Testing apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.2.x) with `go test` and `laraveltest`: tests that pass while the app is broken, fail for the wrong reason or are flaky, and the test to write. 28 rules across 6 categories.
+Testing apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.3.x) with `go test` and `laraveltest`: tests that pass while the app is broken, fail for the wrong reason or are flaky, and the test to write. 28 rules across 6 categories.
 
-**Version:** 1.1.0 (December 2026)
+**Version:** 1.2.0 (December 2026)
 
-**Targets:** `go.laravel.com` 0.2.x on Go 1.27+; every example compiles against v0.2.0, and the examples were run against a working and a deliberately broken test app (two rules are proved by repeated runs instead)
+**Targets:** `go.laravel.com` 0.3.x on Go 1.27+; every example compiles against v0.3.0, and the examples were run against a working and a deliberately broken test app (two rules are proved by repeated runs instead)
 
 ## Overview
 

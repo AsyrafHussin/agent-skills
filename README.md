@@ -258,7 +258,7 @@ npx skills add AsyrafHussin/agent-skills --skill laravel-mcp
 
 #### [laravel-rust-best-practices](skills/laravel-rust-best-practices)
 
-Best practices for Laravel for Rust apps (`laravel-rust` 0.2.x). Contains 30 rules across 7 categories: code that compiles but behaves wrongly, and the fix. Examples compile against 0.2.0.
+Best practices for Laravel for Rust apps (`laravel-rust` 0.3.x). Contains 30 rules across 7 categories: code that compiles but behaves wrongly, and the fix. Examples compile against 0.3.0.
 
 **Example:** `Review this Laravel for Rust handler module for bugs that compile`
 
@@ -282,7 +282,7 @@ npx skills add AsyrafHussin/agent-skills --skill laravel-rust-testing
 
 #### [laravel-rust-database](skills/laravel-rust-database)
 
-PostgreSQL practices for Laravel for Rust apps (`laravel-rust` 0.2.x). Contains 29 rules across 7 categories: locking and concurrent writes, queries, indexes, changes to live tables, diagnosing slow queries, column types, and connections. Each claim was tested on PostgreSQL 18.
+PostgreSQL practices for Laravel for Rust apps (`laravel-rust` 0.3.x). Contains 29 rules across 7 categories: locking and concurrent writes, queries, indexes, changes to live tables, diagnosing slow queries, column types, and connections. Each claim was tested on PostgreSQL 18.
 
 **Example:** `Check this Laravel for Rust migration and query for PostgreSQL performance and locking problems`
 
@@ -332,7 +332,7 @@ npx skills add AsyrafHussin/agent-skills --skill rust-for-laravel-developers
 
 #### [laravel-go-best-practices](skills/laravel-go-best-practices)
 
-Best practices for Laravel for Go apps (`go.laravel.com` 0.2.x). Contains 42 rules across 7 categories: code that compiles but behaves wrongly, and the fix. Examples compile against v0.2.0.
+Best practices for Laravel for Go apps (`go.laravel.com` 0.3.x). Contains 42 rules across 7 categories: code that compiles but behaves wrongly, and the fix. Examples compile against v0.3.0.
 
 **Example:** `Review this Laravel for Go handler package for bugs that compile`
 
@@ -356,7 +356,7 @@ npx skills add AsyrafHussin/agent-skills --skill laravel-go-testing
 
 #### [laravel-go-database](skills/laravel-go-database)
 
-PostgreSQL practices for Laravel for Go apps (`go.laravel.com` 0.2.x). Contains 29 rules across 7 categories: indexes, locking and concurrent writes, changes to live tables, queries, column types, connections and caching, and diagnosing slow queries. Each claim was tested on PostgreSQL 18.
+PostgreSQL practices for Laravel for Go apps (`go.laravel.com` 0.3.x). Contains 29 rules across 7 categories: indexes, locking and concurrent writes, changes to live tables, queries, column types, connections and caching, and diagnosing slow queries. Each claim was tested on PostgreSQL 18.
 
 **Example:** `Check this Laravel for Go migration and query for PostgreSQL performance and locking problems`
 

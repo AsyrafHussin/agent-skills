@@ -1,20 +1,20 @@
 ---
 name: laravel-php-to-rust
-description: "Port a Laravel PHP (Laravel 13) application, or Laravel PHP habits, to Laravel for Rust (the laravel-rust crate). Use when moving routes, controllers, form requests, Eloquent models, migrations, policies, Sanctum, jobs, events, the scheduler, mail, Blade, Inertia pages or Pest tests from PHP to Rust, or when a Laravel PHP developer writes Laravel for Rust code and reaches for facades, route names, $fillable, lazy loading, soft deletes, down() migrations or Carbon formats. Maps each concept to its Rust equivalent, lists the PHP features with no equivalent and what replaces them, and flags the behaviour that differs. Every Rust example compiles against laravel-rust 0.2.0, and the main differences were tested on that version. Not for auditing an existing Rust app (use laravel-rust-audit)."
+description: "Port a Laravel PHP (Laravel 13) application, or Laravel PHP habits, to Laravel for Rust (the laravel-rust crate). Use when moving routes, controllers, form requests, Eloquent models, migrations, policies, Sanctum, jobs, events, the scheduler, mail, Blade, Inertia pages or Pest tests from PHP to Rust, or when a Laravel PHP developer writes Laravel for Rust code and reaches for facades, route names, $fillable, lazy loading, soft deletes, down() migrations or Carbon formats. Maps each concept to its Rust equivalent, lists the PHP features with no equivalent and what replaces them, and flags the behaviour that differs. Every Rust example compiles against laravel-rust 0.3.0, and the main differences were tested on that version. Not for auditing an existing Rust app (use laravel-rust-audit)."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.1.1"
-  laravelRustVersion: "0.2.x (tested 0.2.0)"
+  version: "1.2.0"
+  laravelRustVersion: "0.3.x (tested 0.3.0)"
   laravelPhpVersion: "13.x"
   rustVersion: "1.99+"
 ---
 
 # Laravel PHP to Laravel for Rust
 
-Port a Laravel PHP application, or the habits of a Laravel PHP developer, to [Laravel for Rust](https://laravel.com/rust). Contains 28 rules across 9 categories. Every Rust example compiles against `laravel-rust` 0.2.0, and each "Tested" note records what a test or command run on that version showed.
+Port a Laravel PHP application, or the habits of a Laravel PHP developer, to [Laravel for Rust](https://laravel.com/rust). Contains 28 rules across 9 categories. Every Rust example compiles against `laravel-rust` 0.3.0, and each "Tested" note records what a test or command run on that version showed.
 
-**Version 1.1.1 (December 2026).** Laravel for Rust is in beta, and releases before 1.0 may change APIs. The bundled docs never mention PHP, so there is no official porting guide; check every API against the docs bundled with the version you install. To move an app to a newer release, use the `upgrading-laravel-rust` skill that new apps ship in `.agents/skills/`.
+**Version 1.2.0 (December 2026).** Laravel for Rust is in beta, and releases before 1.0 may change APIs. The bundled docs never mention PHP, so there is no official porting guide; check every API against the docs bundled with the version you install. To move an app to a newer release, use the `upgrading-laravel-rust` skill that new apps ship in `.agents/skills/`, with the bundled `upgrade.md` guide (from 0.2.x to 0.3.x: `Transaction` instead of `AnyTransaction`, `403` instead of `419` for CSRF).
 
 ## When to Apply
 
@@ -60,6 +60,7 @@ Not for: auditing a Laravel for Rust app (`laravel-rust-audit`), or writing new 
 | Events, listeners, `Schedule` | `#[listener]` functions, `#[schedule::tasks]` in UTC | `async-events-and-scheduling` |
 | Mailables, notifications, Echo | `#[derive(Mailable)]`, `#[notification]`, `namespace: false` | `async-mail-notifications-broadcasting` |
 | Blade | MiniJinja templates | `view-blade-to-templates` |
+| CSRF `419 Page Expired` | `403` with `X-CSRF-Error: token-mismatch` | `view-blade-to-templates` |
 | `Inertia::render`, `Inertia::optional` (older apps: `Inertia::lazy`) | `inertia::render`, `inertia::optional`; not `inertia::lazy` | `view-inertia` |
 | Pest, `actingAs`, fakes | `#[laravel::test]`, `.acting_as(&user)` on the request, bound fakes | `test-pest-to-laravel-test` |
 | `artisan optimize`, `storage:link` | A release binary with `public/`, `resources/views/`, `storage/` | `deploy-release-binary` |
@@ -148,7 +149,7 @@ rules/http-form-requests.md
 Each porting rule contains:
 - The Laravel PHP code being ported
 - What changes, with quotes from the bundled docs
-- Incorrect Rust that follows the PHP habit, and, where it was run, what it did on 0.2.0 (a "Tested" note)
+- Incorrect Rust that follows the PHP habit, and, where it was run, what it did on 0.3.0 (a "Tested" note)
 - Correct Rust
 - References to the bundled guides
 

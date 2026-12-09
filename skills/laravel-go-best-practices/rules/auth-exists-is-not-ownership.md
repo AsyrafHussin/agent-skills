@@ -15,7 +15,7 @@ tags: laravel-go, authorization, validation, exists, bulk-actions, tenancy
 - **A handler that then acts on the IDs acts on other users' rows**: a bulk delete, archive or export with `rule.Each(model.Exists[models.Post]())` and `WhereIn("id", form.IDs)` works on any ID a client sends
 - **Limit the rule to the user's rows**: "`Where` limits a `Unique` or `Exists` rule to the rows whose column holds a value". The user comes from the request, so use the `Rules(r *web.Request)` form ("When a condition needs a route parameter, build the rules from the request")
 - **And limit the write**: the rule gives a clear `422`; the `user_id` condition on the query is what guarantees nothing else changes, even if the rule is edited later
-- **Tested on go.laravel.com v0.2.0**: Alice's bulk delete with Bob's post ID returned `204` and deleted it with the plain `Exists` rule; with the scoped rule it returned `422` and Bob's post stayed
+- **Tested on go.laravel.com v0.3.0**: Alice's bulk delete with Bob's post ID returned `204` and deleted it with the plain `Exists` rule; with the scoped rule it returned `422` and Bob's post stayed
 
 ## Incorrect
 

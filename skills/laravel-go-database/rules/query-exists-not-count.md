@@ -14,7 +14,7 @@ tags: laravel-go, postgresql, queries, exists, count
 - **`Count` must find every matching row**: to return 170,000 it reads 170,000 rows, even when the code only compares the result with 0
 - **`Exists` can stop at the first match**: the query builder lists it as "Whether any row matches", and model queries have the same method
 - **The same goes for a yes-or-no badge**: a badge that shows whether a user has unread notifications needs `Exists`; a badge that shows how many needs `Count`, ideally on an index (`index-composite-column-order`)
-- **Tested on go.laravel.com v0.2.0 on PostgreSQL 18** (200,000 posts, 170,000 drafts, no index on `status`): the Incorrect `Count` query's scan returned 170,000 rows to the aggregate; the Correct `Exists` query's scan stopped after 1 row. Both answered `true`. The Incorrect SQL was `select count(*) from "posts" where "posts"."status" = $1`
+- **Tested on go.laravel.com v0.3.0 on PostgreSQL 18** (200,000 posts, 170,000 drafts, no index on `status`): the Incorrect `Count` query's scan returned 170,000 rows to the aggregate; the Correct `Exists` query's scan stopped after 1 row. Both answered `true`. The Incorrect SQL was `select count(*) from "posts" where "posts"."status" = $1`
 
 ## Incorrect
 

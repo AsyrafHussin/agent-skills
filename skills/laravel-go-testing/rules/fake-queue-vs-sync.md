@@ -17,7 +17,7 @@ tags: laravel-go, testing, queues, sync, queuetest, delay
   - Retries: `sync` "Runs each job as soon as you dispatch it, in the current process, and returns its error from the dispatch". A job with `Tries: 3` that fails its first try turns the request into a `500` in the test, although a worker would retry it
 - **Fake the queue to test the dispatch**: `queuetest.New` records the job with its `Delay` and `Queue`, so the test checks what was queued and when; test the job's own work separately with `client.Attempt` (`bg-attempt-assert-the-effect`)
 - **`Connection` cannot check `OnConnection` in an app test**: the docs say "`Connection` reflects the connection requested at dispatch", but under `APP_ENV=testing` the queue routes every job to the test's connection before the fake records it, so a job sent with `OnConnection("redis")` is recorded with `Connection == "sync"` (or the connection set with `laraveltest.Queue`)
-- **Tested on go.laravel.com v0.2.0**: with the delay removed from the handler, the Incorrect test still passed; the Correct test failed with "expected a jobs.SendReminder that matches, but none of the 1 dispatched matches"; a job dispatched with `OnConnection("redis")` was recorded with `Connection` `"sync"`
+- **Tested on go.laravel.com v0.3.0**: with the delay removed from the handler, the Incorrect test still passed; the Correct test failed with "expected a jobs.SendReminder that matches, but none of the 1 dispatched matches"; a job dispatched with `OnConnection("redis")` was recorded with `Connection` `"sync"`
 
 ## Incorrect
 

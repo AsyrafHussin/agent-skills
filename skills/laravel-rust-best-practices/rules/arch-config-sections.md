@@ -15,7 +15,7 @@ tags: laravel-rust, rust, configuration, env, section, testing
 - **Checked at boot**: with `required`, "your application won't start without it", and an invalid value such as `APP_DEBUG=maybe` lists every problem before the server starts
 - **What goes wrong with `std::env::var`**: it works in production, but a missing key surfaces only when a request reaches it, as a panic or an error and a `500`. In tests it ignores the test's settings: the framework reads `.env`, `.env.testing` and `with_env` into each application's own configuration and leaves the process environment unchanged, so those values never reach `std::env::var`
 - **Not every value**: framework settings (database, cache, mail) already have sections; add your own for your services
-- **Tested on laravel-rust 0.2.0**: in a test app built with `.with_env("STRIPE_KEY", ..)`, the `std::env::var` handler returned `500` and the `Section` handler saw the test's key
+- **Tested on laravel-rust 0.3.0**: in a test app built with `.with_env("STRIPE_KEY", ..)`, the `std::env::var` handler returned `500` and the `Section` handler saw the test's key
 
 ## Incorrect
 

@@ -16,7 +16,7 @@ tags: laravel-rust, rust, postgresql, bulk-insert, upsert, imports, parameters
 - **Rows that may exist**: `upsert` inserts new rows and updates existing ones "in a single statement"; on PostgreSQL "the identifying columns must have a unique index"
 - **What bulk writes skip**: this rule builds on `data-writes-with-fill-structs` in `laravel-rust-best-practices`, which covers that `insert` and `upsert` skip hooks, events and search syncing
 - **One transaction is a trade-off**: it makes the import all or nothing, and it also holds its row locks and grows its rollback work for the whole import. For very large imports, commit per chunk and make the import resumable instead (`schema-backfill-in-batches`)
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18**: importing 2,000 rows with the Incorrect loop ran 2,000 `insert` statements; the Correct import ran 2 (chunks of 1,000) and inserted the same 2,000 rows. A single `Post::insert` of 14,000 rows failed with `too many arguments for query: 70000`; 13,000 rows in one statement succeeded
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18**: importing 2,000 rows with the Incorrect loop ran 2,000 `insert` statements; the Correct import ran 2 (chunks of 1,000) and inserted the same 2,000 rows. A single `Post::insert` of 14,000 rows failed with `value too large to transmit` (observed; the 70,000 parameters are over the limit); 13,000 rows in one statement succeeded
 
 ## Incorrect
 

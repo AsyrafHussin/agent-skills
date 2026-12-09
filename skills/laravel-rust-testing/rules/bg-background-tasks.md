@@ -16,7 +16,7 @@ tags: laravel-rust, testing, background, tasks, flaky-tests
 - **What goes wrong**: asserting the side effect right after the request fails (the work has not run) or passes by luck; adding a sleep makes the test slow and still flaky; and a negative assertion ("nothing was written") passes because the work has not happened yet
 - **Outside the test's transaction**: background work runs without the caller's database transaction, so it cannot rely on rows the test created and never committed
 - **The fix**: put the work in a named function and test it directly. That test covers the work, not whether the handler starts it; when starting it is part of the contract, test that at the boundary (or queue the work and assert the dispatch). If the work must happen reliably, it belongs on the queue (`run-background-vs-queue` in `laravel-rust-best-practices`), where `queue::fake()` asserts the dispatch
-- **Tested on laravel-rust 0.2.0**: right after a request that started a background task, its cache write was missing; it appeared after a short wait
+- **Tested on laravel-rust 0.3.0**: right after a request that started a background task, its cache write was missing; it appeared after a short wait
 
 ## Incorrect
 

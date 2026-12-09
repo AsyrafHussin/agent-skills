@@ -14,7 +14,7 @@ tags: laravel-go, authorization, policies, guests, guestability, nil-pointer
 - **A plain ability never sees guests**: "By default, Laravel denies guests an `auth.Ability` without running it, so the ability always receives a user. To decide for guests yourself, return an `auth.GuestAbility` instead, which receives `nil` for a visitor who isn't logged in"
 - **So a policy that opens published posts to everyone, written as an `auth.Ability`, never opens them to guests**: "A guest gets a `403` from `auth.Authorize` and `false` from `auth.Can`, unless the ability is a `GuestAbility`"
 - **The other mistake panics**: on a route guests can reach, `models.CurrentUser(r)` is nil, so `models.CurrentUser(r).ID` in the handler (or `user.ID` in a `GuestAbility` that does not check for nil first) dereferences nil and answers `500`
-- **Tested on go.laravel.com v0.2.0**: a guest got `403` on a published post with `auth.Ability`, and `200` with `auth.GuestAbility`; the same guest still got `403` on a draft; reading `models.CurrentUser(r).ID` for a guest returned `500` with a nil pointer panic
+- **Tested on go.laravel.com v0.3.0**: a guest got `403` on a published post with `auth.Ability`, and `200` with `auth.GuestAbility`; the same guest still got `403` on a draft; reading `models.CurrentUser(r).ID` for a guest returned `500` with a nil pointer panic
 
 ## Incorrect
 

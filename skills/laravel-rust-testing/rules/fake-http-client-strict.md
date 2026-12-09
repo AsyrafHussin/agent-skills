@@ -19,7 +19,7 @@ tags: laravel-rust, testing, http-client, fakes, external-apis
 - **Sequences**: `client::sequence().push(503).push(json!(..))` for a failure then a success; an exhausted sequence fails unless `when_empty` sets a fallback
 - **Processes too**: `process::fake()` answers every unmatched command with success and empty output, the same trap; add `.prevent_stray_processes()`
 - **The fake's limits**: "Third-party SDKs that create their own internal HTTP client bypass this fake"; test them behind a swapped service (`fake-bind-before-use`)
-- **Tested on laravel-rust 0.2.0**: a bare `client::fake()` answered an unfaked URL with `200` and an empty body; a catch-all registered before a specific pattern won; with `prevent_stray_requests`, the stray request made the handler fail with `500`
+- **Tested on laravel-rust 0.3.0**: a bare `client::fake()` answered an unfaked URL with `200` and an empty body; a catch-all registered before a specific pattern won; with `prevent_stray_requests`, the stray request made the handler fail with `500`
 
 ## Incorrect
 

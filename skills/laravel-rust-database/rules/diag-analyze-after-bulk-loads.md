@@ -17,7 +17,7 @@ tags: laravel-rust, rust, postgresql, analyze, statistics, imports, planner
 - **Analyze where you load**: an import job, a seeder or a backfill migration can run `ANALYZE` on the tables it filled before it, or the code after it, queries them. Inside a transaction, `ANALYZE` sees that transaction's own rows (the test ran inside one)
 - **GIN indexes can hold pending entries**: a GIN index (full text, `jsonb`, trigram) can keep newly inserted entries in a pending list that `ANALYZE` does not clear; `VACUUM` or `gin_clean_pending_list` is an option after a bulk load (`type-jsonb-with-gin` has the measurements). `VACUUM` cannot run inside a transaction
 - **Check estimates against actuals**: in `EXPLAIN ANALYZE`, compare a node's estimated rows with its actual rows (`diag-explain-built-queries`); a large gap is the sign
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18** (200,000 posts inserted by the import below into an empty table, with an index on `status`): before `ANALYZE`, `status = 'draft'` (every row) was estimated at under 1,000 rows and planned with an index scan (asserted; 80 and 1 observed in different runs); after the Correct import's `ANALYZE` it was estimated above 190,000 and planned as a `Seq Scan` (asserted; 200,000 observed)
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (200,000 posts inserted by the import below into an empty table, with an index on `status`): before `ANALYZE`, `status = 'draft'` (every row) was estimated at under 1,000 rows and planned with an index scan (asserted; 80 and 1 observed in different runs); after the Correct import's `ANALYZE` it was estimated above 190,000 and planned as a `Seq Scan` (asserted; 200,000 observed)
 
 ## Incorrect
 

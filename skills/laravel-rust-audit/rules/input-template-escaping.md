@@ -28,7 +28,7 @@ tags: laravel-rust, audit, xss, templates, minijinja, views
 <div data-bio="{{ bio|tojson }}"></div>
 ```
 
-Tested on laravel-rust 0.2.0: a `bio` of `"><script>alert(1)</script>` rendered as a real `<script>` element through `|safe`. A `bio` of `x onmouseover=alert(1) y` rendered `<div data-bio=""x onmouseover=alert(1) y""></div>`, so `onmouseover` became an attribute of the element.
+Tested on laravel-rust 0.3.0: a `bio` of `"><script>alert(1)</script>` rendered as a real `<script>` element through `|safe`. A `bio` of `x onmouseover=alert(1) y` rendered `<div data-bio=""x onmouseover=alert(1) y""></div>`, so `onmouseover` became an attribute of the element.
 
 ## Correct
 

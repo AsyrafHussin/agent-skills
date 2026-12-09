@@ -15,7 +15,7 @@ tags: laravel-go, vite, assets, deployment, inertia, ssr
 - **Build in order**: "Build your frontend assets first, then the binary". "Until you run `npm run build` or start the development server, `vite` writes an HTML comment in place of the tags and logs a warning", so a forgotten build is an unstyled site, not an error
 - **Restart after rebuilding**: "Outside debug mode, Laravel reads the manifest only once, so restart your application after you rebuild"
 - **Server-side rendering has its own build**: "If you use Inertia's server-side rendering, build with `npm run build:ssr` instead, and set `INERTIA_SSR=true` in your production environment"
-- **Tested on go.laravel.com v0.2.0**: with a `public/hot` file containing `http://localhost:5173`, the welcome page loaded `http://localhost:5173/@vite/client`; without it, the page did not reference the dev server
+- **Tested on go.laravel.com v0.3.0**: with a `public/hot` file containing `http://localhost:5173`, the welcome page loaded `http://localhost:5173/@vite/client`; without it, the page did not reference the dev server
 
 ## Incorrect
 

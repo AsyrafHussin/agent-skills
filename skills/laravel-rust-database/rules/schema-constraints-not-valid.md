@@ -16,15 +16,15 @@ tags: laravel-rust, rust, postgresql, migrations, check-constraint, not-valid
 - **A `CHECK` passes `NULL`**: `CHECK (total >= 0)` accepts a `NULL` total; `orders.total` is already `NOT NULL` here. For a nullable column, a required value needs its own `NOT NULL` (or `CHECK (... IS NOT NULL)`)
 - **Validation fails on bad rows**: fix existing violations (a backfill, `schema-backfill-in-batches`) before the validating migration runs
 - **Catch the violation in code**: "Check constraints enforce a condition on every row written to a table"; `db::is_check_violation(&error)` matches a "`CHECK` constraint violation" so you can answer with a validation error instead of a `500`
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18** (`orders`, 1,000,000 rows; checking them took under 0.1 s, so each migration's transaction was kept open 0.5 s longer to stand in for a larger table): an insert started during the Incorrect migration waited about 0.63 s, until it committed. An insert during the `VALIDATE CONSTRAINT` migration waited about 1 ms. After `NOT VALID`, an insert with a negative total failed and `db::is_check_violation` returned `true`, so did an update of the existing bad row, a `CHECK (x >= 0)` column accepted `NULL`, while an existing negative row did not stop the constraint being added; `VALIDATE CONSTRAINT` then failed with `check constraint "orders_total_check" of relation "orders" is violated by some row` until that row was fixed
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (`orders`, 1,000,000 rows; checking them took under 0.1 s, so each migration's transaction was kept open 0.5 s longer to stand in for a larger table): an insert started during the Incorrect migration waited about 0.5 s, until it committed. An insert during the `VALIDATE CONSTRAINT` migration waited about 1 ms. After `NOT VALID`, an insert with a negative total failed and `db::is_check_violation` returned `true`, so did an update of the existing bad row, a `CHECK (x >= 0)` column accepted `NULL`, while an existing negative row did not stop the constraint being added; `VALIDATE CONSTRAINT` then failed with `check constraint "orders_total_check" of relation "orders" is violated by some row` until that row was fixed
 
 ## Incorrect
 
 ```rust
-use laravel::db::{AnyTransaction, col};
+use laravel::db::{Transaction, col};
 
 // ❌ Checks every existing order while writes to orders wait
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("orders", |table| {
             table.check("orders_total_check", col("total").ge(0));
@@ -36,10 +36,10 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
 ## Correct
 
 ```rust
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // ✅ Migration 1: enforced for new rows at once, existing rows not checked yet
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.query("SET LOCAL lock_timeout = '3s'").statement().await?;
 
     tx.query("ALTER TABLE orders ADD CONSTRAINT orders_total_check CHECK (total >= 0) NOT VALID")
@@ -51,10 +51,10 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
 ```
 
 ```rust
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // ✅ Migration 2: checks the existing rows while writes continue
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.query("SET LOCAL lock_timeout = '3s'").statement().await?;
 
     tx.query("ALTER TABLE orders VALIDATE CONSTRAINT orders_total_check").statement().await?;

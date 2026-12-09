@@ -15,10 +15,11 @@ A Laravel for Rust app (`laravel-rust` crate) whose frontend is Inertia React v3
 - **Head**: the starters render head metadata on the server (`laravel::head`) and set `serverHead: true` in `app.tsx`, so crawlers see titles and social tags without JavaScript. Set the title, description, Open Graph tags and JSON-LD with `head::merge` in the handler, leave out the client `title` callback, and "reserve Inertia's `<Head>` component for tags the server doesn't render" (`page-head-management`)
 - **Pages**: the starters have no `resolve` in `app.tsx`; the Inertia Vite plugin resolves pages from lowercase `resources/js/pages/`, and the Flux starter keeps layouts in `resources/js/layouts/`. Keep that, skip the `import.meta.glob('./Pages/**')` resolvers in `layout-persistent`, and set a default layout with the `layout` option
 - **File uploads**: Inertia sends real `PUT` and `PATCH` requests, so `put(url)` with files works; a form that spoofs the method must put `_method` before its file inputs, as `form-file-uploads` does
+- **Expired forms**: a missing or wrong CSRF token is a `403` `TokenMismatch` error, not PHP's `419`, and Laravel sends an `X-CSRF-Error: token-mismatch` header with it. To send the user back to the form, register a renderer for `TokenMismatch` in `src/app.rs`; to keep unsaved input, listen for Inertia's `httpException` event and check that header (`<docs>/inertia.md`, Expired pages)
 
 **Server side**
 
-| In this skill (Laravel PHP) | In Laravel for Rust (`laravel-rust` 0.2.x) |
+| In this skill (Laravel PHP) | In Laravel for Rust (`laravel-rust` 0.3.x) |
 |---|---|
 | `Inertia::render('Posts/Show', [...])` | `inertia::render("Posts/Show", props! { post => PostSummary::from(post) })` with a response struct; `props! { post }` would send every column (see `laravel-rust-best-practices`, `http-responses-send-only-needed`) |
 | `HandleInertiaRequests::share()` in PHP | `impl inertia::Middleware for HandleInertiaRequests { async fn share(&self, request: &Request) -> laravel::Result<Props> }` in `src/http/middleware/` |
@@ -45,11 +46,12 @@ A Laravel for Go app (`go.laravel.com` module) is set up with Inertia React v3 f
 - **Head**: the starter renders head metadata on the server (`{{.Head}}` in `resources/views/app.html`) and sets `serverHead: true` in `app.tsx`, so crawlers see titles and social tags without JavaScript. Set the title, description and social tags with `head.Merge` in the handler, leave out the client `title` callback, and "keep Inertia's `<Head>` component for tags the server doesn't render" (`page-head-management`)
 - **Pages**: the starter has no `resolve` in `app.tsx`; the Inertia Vite plugin resolves pages from lowercase `resources/js/pages/` ("Page components live in `resources/js/pages`"), and the app's `inertia-frontend` skill puts layouts in `resources/js/layouts/`. Keep that, skip the `import.meta.glob('./Pages/**')` resolvers in `layout-persistent`, and set a default layout with the `layout` option
 - **File uploads**: Inertia sends real `PUT`, `PATCH` and `DELETE` requests, "so they don't need `_method`", and `put(url)` with files works; a form that spoofs the method must put `_method` before its file inputs, "because Laravel only looks for the field at the start of the body", as `form-file-uploads` does
-- **CSRF**: as in Laravel PHP, every `web` response sets an `XSRF-TOKEN` cookie that the Inertia client sends back as `X-XSRF-TOKEN`, so `<Form>`, `useForm`, `router` and `useHttp` need nothing extra. The starter's root view has no `csrf-token` meta tag; a bare `fetch` needs `<meta name="csrf-token" content="{{csrfToken}}">` in `resources/views/app.html` and an `X-CSRF-TOKEN` header
+- **CSRF**: as in Laravel PHP, the `ValidateCSRFToken` middleware puts the token in an `XSRF-TOKEN` cookie on `web` responses, and the Inertia client sends it back as `X-XSRF-TOKEN`, so `<Form>`, `useForm`, `router` and `useHttp` need nothing extra. The starter's root view has no `csrf-token` meta tag; a bare `fetch` needs `<meta name="csrf-token" content="{{csrfToken}}">` in `resources/views/app.html` and an `X-CSRF-TOKEN` header
+- **Expired forms**: a missing or wrong CSRF token is a `403` `middleware.ErrCSRFTokenMismatch` error, not PHP's `419`, and Laravel sends an `X-CSRF-Error: token-mismatch` header with it. To send the user back to the form, match the error with `errors.Is` in the `Render` function of `web.Errors`; to keep unsaved input, listen for Inertia's `httpException` event and check that header (`<docs>/inertia.md`, Expired pages)
 
 **Server side**
 
-| In this skill (Laravel PHP) | In Laravel for Go (`go.laravel.com` 0.2.x) |
+| In this skill (Laravel PHP) | In Laravel for Go (`go.laravel.com` 0.3.x) |
 |---|---|
 | `Inertia::render('Posts/Show', [...])` | `inertia.Render("Posts/Show", inertia.Props{"post": post})`, or `inertia.RenderPage` with a struct whose `json` tags name the props; `route.Inertia("/about", "About")` for a page with no handler logic |
 | `HandleInertiaRequests::share()` in PHP | The `Share` function of `inertia.Middleware` in `bootstrap/app.go`, `func share(r *web.Request) (inertia.Props, error)`, plus `inertia.Share(r, key, value)` from a route group's middleware or a handler. "`Share` runs on every request before your handler", so wrap a value the handler changes in `inertia.Lazy` (see `laravel-go-best-practices`, `http-inertia-shared-props`) |
@@ -363,6 +365,6 @@ For issues or questions about this skill:
 
 ---
 
-**Version**: 1.3.1
+**Version**: 1.3.2
 **Last Updated**: December 2026
 **Maintainer**: Asyraf Hussin

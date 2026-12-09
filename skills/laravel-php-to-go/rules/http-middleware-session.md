@@ -45,6 +45,7 @@ public function show(): array
 | `->withoutMiddleware(...)` | `.Without(...)` |
 | `validateCsrfTokens(except: [...])` | `m.Replace(middleware.ValidateCSRFToken{Except: ...})` |
 | `@csrf` | `{{csrfField}}` |
+| `TokenMismatchException`, the `419` "Page Expired" response | a `403` with an `X-CSRF-Error: token-mismatch` header; match `middleware.ErrCSRFTokenMismatch` with `errors.Is` |
 | `session('k')`, `session(['k' => $v])` | `r.Session().Value[T]("k")`, `r.Session().Put("k", v)` |
 | `->pull()`, `->forget()`, `->flush()`, `->has()` | `Pull[T]`, `Forget`, `Flush`, `Has` |
 | `->flash()`, `->reflash()`, `->keep()`, `->now()` | `Flash`, `Reflash`, `Keep`, `Now` |
@@ -54,7 +55,8 @@ public function show(): array
 - **Middleware are values**: there are no alias strings to register. You pass the middleware value itself, and settings become struct fields, so a typo is a compile error rather than a missing alias
 - **The session holds JSON**: PHP sessions keep PHP types. Here "The session stores its data as JSON, so `Value` is the method to reach for when you need a specific type." `Get` returns what JSON decoded: "a number you stored as an `int` comes back from `Get` as a `float64`, and a struct comes back as a `map[string]any`". A type assertion such as `.(int)` then fails, and with the `, ok` form ignored it reads as zero every time
 - **Flash data needs a session**: `With`, `WithError`, `WithErrors` and `WithInput` on a redirect write to the session. By default only the `web` group runs `StartSession`; the `api` group is empty. On a route without a session, `With` logs a warning and drops the value instead of failing
-- **Tested on go.laravel.com v0.2.0**: three requests from one browser to the Incorrect handler returned visits `[1 1 1]`; the Correct handler returned `[1 2 3]`
+- **A CSRF failure is a `403`, not a `419`**: "If the token is missing or doesn't match, the middleware rejects the request with a `403` response carrying an `X-CSRF-Error: token-mismatch` header." Frontend code that checked for status `419` checks that header instead. An Inertia app that sent `419`s back to the form matches `middleware.ErrCSRFTokenMismatch` with `errors.Is` in `Errors.Render`, so other `403` responses, such as authorization denials, still render as usual
+- **Tested on go.laravel.com v0.3.0**: three requests from one browser to the Incorrect handler returned visits `[1 1 1]`; the Correct handler returned `[1 2 3]`. A cross-site `POST` without a token to a `web` route answered `403` with `X-CSRF-Error: token-mismatch` and the error `middleware.ErrCSRFTokenMismatch`, as a form (the test also matched the error), and as JSON (status and header checked); the same `POST` with the test client's default `Sec-Fetch-Site: same-origin` answered `204`. With an `Errors.Render` that matched the error with `errors.Is`, the cross-site `POST` with `X-Inertia` answered `303`, and without it still `403`
 
 ## Incorrect
 
@@ -91,4 +93,4 @@ func Show(r *web.Request) *web.Response {
 }
 ```
 
-Reference: `<docs>/middleware.md` (Defining middleware, Registering middleware, Assigning middleware to routes, Middleware with settings, Excluding middleware) · `<docs>/session.md` (Retrieving data, Storing data, Flash data) · `<docs>/csrf.md` (Excluding URIs from protection) · `<docs>/cookies.md` (Sending cookies) · `<docs>/responses.md` (Redirecting with flashed session data) · Internal: `http-input`, `auth-login-and-guards`
+Reference: `<docs>/middleware.md` (Defining middleware, Registering middleware, Assigning middleware to routes, Middleware with settings, Excluding middleware) · `<docs>/session.md` (Retrieving data, Storing data, Flash data) · `<docs>/csrf.md` (How Laravel protects your application, Excluding URIs from protection) · `<docs>/inertia.md` (Expired pages) · `<docs>/cookies.md` (Sending cookies) · `<docs>/responses.md` (Redirecting with flashed session data) · Internal: `http-input`, `auth-login-and-guards`

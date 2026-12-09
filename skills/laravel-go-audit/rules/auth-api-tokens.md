@@ -19,7 +19,7 @@ tags: laravel-go, audit, authentication, api-tokens, request-guard
   - Expiry, abilities and revocation are the app's own columns, since none are built in; check they exist when the API depends on them
   - A single shared key from config compared with `==` in Go should use `crypto/subtle`'s `ConstantTimeCompare`
   - A throttle on these routes goes after `auth.Via`: "Because a request guard logs the user in inside `auth.Via`, put the throttle after `auth.Via`, so the throttle can identify the user rather than falling back to their IP address"
-- **Tested on go.laravel.com v0.2.0** (SQLite): with the Incorrect guard, the value read from `users.api_token` worked as a bearer token (`200`). With the Correct guard, the column held a 64-character hex hash, and sending that value got `401`. With both, the issued token got `200` with the user's ID, and no token or a wrong token got `401`; after a second `Issue`, the first token got `401`
+- **Tested on go.laravel.com v0.3.0** (SQLite): with the Incorrect guard, the value read from `users.api_token` worked as a bearer token (`200`). With the Correct guard, the column held a 64-character hex hash, and sending that value got `401`. With both, the issued token got `200` with the user's ID, and no token or a wrong token got `401`; after a second `Issue`, the first token got `401`
 
 ## Incorrect
 

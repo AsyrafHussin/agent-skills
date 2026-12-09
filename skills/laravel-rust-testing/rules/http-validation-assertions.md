@@ -15,7 +15,7 @@ tags: laravel-rust, testing, validation, forms, json, assert-valid
 - **`from` sets the page to go back to**: `assert_redirect_back_with_errors` needs it, and fails loudly without it. Old input is flashed, except password fields, which "are never flashed"
 - **`assert_valid` alone proves nothing**: it checks that there are no validation errors, and a `500`, or a `404` from a route that does not exist, has none. Pair it with the success status, or assert the change in the database
 - **Check that nothing was saved** after invalid input
-- **Tested on laravel-rust 0.2.0**: `assert_valid(&["title", "body"])` and `assert_valid(&[])` both passed on a `500` response
+- **Tested on laravel-rust 0.3.0**: `assert_valid(&["title", "body"])` and `assert_valid(&[])` both passed on a `500` response
 
 ## Incorrect
 

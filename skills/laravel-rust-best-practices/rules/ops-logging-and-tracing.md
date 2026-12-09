@@ -13,7 +13,7 @@ tags: laravel-rust, rust, logging, tracing, observability, secrets
 
 - **Fields, not formatting**: "pass its IDs as structured fields rather than interpolating them into the message string": `tracing::info!(post.id = post.id, "Post published")`. Other types need a prefix: `%` for `Display`, `?` for `Debug`; "Without a prefix, types like `Timestamp` won't compile"
 - **Context is automatic**: "Each message automatically includes the context of the active request, command, or job", and the request ID is returned in `X-Request-Id`. Do not log it by hand
-- **Never secrets**: "Don't put secrets in paths, cache keys, or your own log messages." `#[tracing::instrument]` "records every function argument" unless you pass `skip_all`, so a function taking a `User` or a password logs it. Context values appear on every line; add secrets with `add_hidden`
+- **Never secrets**: "Don't put secrets in paths, cache keys, or your own log messages." `#[tracing::instrument]` "records every function argument" unless you pass `skip_all`, so a function taking a `User` or a password logs it. Context values appear on every line; add secrets with `add_hidden`. For an outgoing request to a URL with a secret in its path, such as a webhook, call `.redact_url()` so traces, logs and error messages keep only the scheme and host
 - **Files and levels**: "Laravel doesn't write log files unless you enable the `daily` channel" (`LOG_CHANNEL=stderr,daily`). Use `LOG_FORMAT=json` in production. A `RUST_LOG` variable in the process environment overrides `LOG_LEVEL`
 
 ## Incorrect
@@ -49,4 +49,4 @@ pub async fn connect_account(user: &User, api_token: &str) -> laravel::Result<()
 - **Searchable logs**: filter by `user.id` or `post.id` across requests
 - **No leaks** through logs, log shipping or tracing backends
 
-Reference: `<docs>/logging.md` (Writing log messages, Channels, Adding context) · `<docs>/tracing.md` (Your own spans) · Internal: `ops-cargo-features-and-drivers`
+Reference: `<docs>/logging.md` (Writing log messages, Channels, Adding context) · `<docs>/tracing.md` (Your own spans) · `<docs>/http-client.md` (Authentication) · Internal: `ops-cargo-features-and-drivers`

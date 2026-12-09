@@ -14,9 +14,9 @@ tags: laravel-rust, rust, postgresql, indexes, expression-index, unique, email
 - **`unique()` is case-sensitive here**: with the starter's `varchar` column and the database's default collation, `table.string("email").unique()` accepted `Taylor@Example.com` and `taylor@example.com` as two users
 - **`like` is no fix**: on PostgreSQL, `like`, `starts_with`, `contains` and `ends_with` compile to `ilike` ("`like` | `like`, or `ilike` on PostgreSQL"), which the plain unique index on `email` did not serve in the test (a `Seq Scan`), and `like(..)` treats `%` (any run of characters) and `_` (one character) in the input as wildcards
 - **An expression index serves an expression query**: a unique index on `lower(email)` rejects the second spelling (the stored value keeps its case), and a filter written as the same expression, `lower(email) = lower({email})` with `db::raw!` (which binds the value), uses it. The schema builder indexes columns only, so create it with SQL in the migration
-- **On a table that already holds data, build online**: a plain `CREATE INDEX` blocks writes to the table until it finishes, so build in a migration that takes `&AnyConnection` (`data-indexes-and-migrations` in `laravel-rust-best-practices`). If a run fails partway, it can leave an invalid index; `schema-online-index-retries` shows how to clear it and rerun
+- **On a table that already holds data, build online**: a plain `CREATE INDEX` blocks writes to the table until it finishes, so build in a migration that takes `&Connection` (`data-indexes-and-migrations` in `laravel-rust-best-practices`). If a run fails partway, it can leave an invalid index; `schema-online-index-retries` shows how to clear it and rerun
 - **Or normalize on write**: lowercasing emails before every insert and lookup works too, if every path does it; the index enforces it for paths that forget
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18** (50,000 users, after `ANALYZE`): with the starter's `users_email_unique` only, inserting `Taylor@Example.com` after `taylor@example.com` succeeded, and the `like` lookup below was a `Seq Scan` that removed 50,000 rows by filter. With `users_email_lower_unique`, the second insert failed with `duplicate key value violates unique constraint "users_email_lower_unique"` and `db::is_unique_violation` returned `true`, and the Correct lookup was an `Index Scan` on `users_email_lower_unique` that found the user from three spellings
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (50,000 users, after `ANALYZE`): with the starter's `users_email_unique` only, inserting `Taylor@Example.com` after `taylor@example.com` succeeded, and the `like` lookup below was a `Seq Scan` that removed 50,000 rows by filter. With `users_email_lower_unique`, the second insert failed with `duplicate key value violates unique constraint "users_email_lower_unique"` and `db::is_unique_violation` returned `true`, and the Correct lookup was an `Index Scan` on `users_email_lower_unique` that found the user from three spellings
 
 ## Incorrect
 
@@ -33,11 +33,11 @@ pub async fn find_by_email(email: &str) -> laravel::Result<Option<User>> {
 ## Correct
 
 ```rust
-use laravel::db::AnyConnection;
+use laravel::db::Connection;
 
 // ✅ One account per address in any letter case; built online.
 // Merge or fix accounts whose emails differ only in case first, or the build fails.
-pub async fn migrate(connection: &AnyConnection) -> laravel::Result<()> {
+pub async fn migrate(connection: &Connection) -> laravel::Result<()> {
     connection
         .query("CREATE UNIQUE INDEX CONCURRENTLY users_email_lower_unique ON users (lower(email))")
         .statement()

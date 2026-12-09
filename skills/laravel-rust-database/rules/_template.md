@@ -11,9 +11,9 @@ tags: laravel-rust, rust, postgresql, tag
 
 ## Why It Matters
 
-- **The practice**: One or two sentences, with a quote from the docs bundled with laravel-rust 0.2.0
+- **The practice**: One or two sentences, with a quote from the docs bundled with laravel-rust 0.3.0
 - **What goes wrong**: What the common version does on PostgreSQL: a plan node, an error, a wait, wrong data
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18**: only what a test in the lab asserted, with the observed values
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18**: only what a test in the lab asserted, with the observed values
 
 ## Incorrect
 

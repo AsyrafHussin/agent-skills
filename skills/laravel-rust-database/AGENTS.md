@@ -1,7 +1,7 @@
 # Laravel for Rust Database - Complete Guide
 
-**Version:** 1.0.0
-**Laravel for Rust:** 0.2.x (tested 0.2.0)
+**Version:** 1.1.0
+**Laravel for Rust:** 0.3.x (tested 0.3.0)
 **PostgreSQL:** 18 (tested 18.7)
 **Rust:** 1.99+
 **Organization:** AsyrafHussin
@@ -9,9 +9,9 @@
 
 ## Overview
 
-PostgreSQL practices for apps built with Laravel for Rust (the `laravel-rust` crate). Contains 29 rules across 7 categories. Each rule shows the common version and the version to write. Every Rust example compiles against `laravel-rust` 0.2.0, and each "Tested on laravel-rust 0.2.0 on PostgreSQL 18" note records what a test showed.
+PostgreSQL practices for apps built with Laravel for Rust (the `laravel-rust` crate). Contains 29 rules across 7 categories. Each rule shows the common version and the version to write. Every Rust example compiles against `laravel-rust` 0.3.0, and each "Tested on laravel-rust 0.3.0 on PostgreSQL 18" note records what a test showed.
 
-Laravel for Rust is in beta: check APIs against the docs bundled with the installed version (`.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh`), and re-check plans after an upgrade, since the SQL the builder generates can change. Topics already covered elsewhere are not repeated: eager loading, transactions, chunking, pagination order, foreign-key and online indexes and atomic increments are in `laravel-rust-best-practices`; raw SQL injection is in `laravel-rust-audit`; database assertions are in `laravel-rust-testing`.
+Laravel for Rust is in beta: check APIs against the docs bundled with the installed version (`node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs`), and re-check plans after an upgrade, since the SQL the builder generates can change. To upgrade from 0.2.x, follow the v0.3.0 section of the upgrade guide (`docs/upgrade.md`, or the `upgrading-laravel-rust` skill a new app ships): 0.3.0 replaced SQLx with its own driver (`Transaction`, `Connection`, `Row` and `db::AssertSqlSafe` replace the `Any*` types and `db::sqlx`). Topics already covered elsewhere are not repeated: eager loading, transactions, chunking, pagination order, foreign-key and online indexes and atomic increments are in `laravel-rust-best-practices`; raw SQL injection is in `laravel-rust-audit`; database assertions are in `laravel-rust-testing`.
 
 ## Categories
 
@@ -72,7 +72,7 @@ This guide is organized into 7 categories:
 - **Or put the check in the write**: when the decision is a simple comparison, one `update!` on a query whose filter holds the condition (`balance >= amount`) and `-=` changes the row only if the condition still holds, and returns how many rows it changed. PostgreSQL still locks the row for the update itself; what goes away is the separate locking read
 - **`-=` alone is not a check**: an atomic decrement (`data-writes-with-fill-structs` in `laravel-rust-best-practices`) never loses an update, but it takes the balance below zero; the condition has to be part of the same statement
 - **Validate the input and the owner**: a negative amount turns a withdrawal into a deposit, so reject amounts that are not positive (and, for money, have more than two decimal places). Scope the row to its owner in the same query (`Account::user_id.eq(user_id)`), so a handler that passes a user's ID cannot move another user's money (`auth-authorize-records` in `laravel-rust-best-practices`)
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18** (asserted): with a balance of 100.00 and two concurrent withdrawals of 80.00 (a third transaction held the row for 400 ms so both read before either wrote), the Incorrect function returned `true` for both and left a balance of 20.00, so two withdrawals were accepted and only one was reflected in the balance. Both Correct functions returned `true` once and `false` once and left 20.00. Both Correct functions returned `false` for an amount of `-5.00`, for `0.001`, and for another user's account, and left the balance unchanged
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (asserted): with a balance of 100.00 and two concurrent withdrawals of 80.00 (a third transaction held the row for 400 ms so both read before either wrote), the Incorrect function returned `true` for both and left a balance of 20.00, so two withdrawals were accepted and only one was reflected in the balance. Both Correct functions returned `true` once and `false` once and left 20.00. Both Correct functions returned `false` for an amount of `-5.00`, for `0.001`, and for another user's account, and left the balance unchanged
 
 ## Incorrect
 
@@ -182,8 +182,8 @@ Reference: `<docs>/queries.md` (Pessimistic locking) · `<docs>/models.md` (Incr
 - **The lock lasts as long as the transaction**: row locks are held "until your transaction ends". Outside `db::transaction`, the `SELECT ... FOR UPDATE SKIP LOCKED` is its own transaction, so the lock is gone by the time your code runs the `update!`, and a second worker can select the same row. The queries docs' own `skip_locked` snippet runs a bare query; put it in a transaction with the write that claims the row
 - **What `skip_locked` adds**: on a query without a lock, it adds `for update skip locked` (the doc comment on `skip_locked` in the `laravel-rust-database` crate says so, and `to_sql()` showed `for update skip locked`)
 - **Filter and order on an index**: the claim query runs on every poll; index the filter, such as a partial index on unclaimed rows (`index-partial`)
-- **Queue jobs instead when you can**: for background work in general, dispatch queued jobs (`run-background-vs-queue` in `laravel-rust-best-practices`). Use this pattern for rows that are your own domain data, such as exports or payouts
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18**: two workers running the Incorrect claim at the same moment claimed the same export in some rounds and not others (observed, timing dependent: 0, 4, 5, 6 and 7 of 20 rounds in five runs), so the bug can pass a quick test. When a third transaction held writes to the table back for 300 ms (`LOCK TABLE ... IN SHARE MODE`, which lets `FOR UPDATE` reads through), as a slow server can, both workers claimed the same export in 20 of 20 rounds (asserted), and the row kept whichever `worker` wrote last. Under the same hold, the Correct claim gave the two workers different exports in all 20 rounds
+- **Queue jobs instead when you can**: for background work in general, dispatch queued jobs (`run-background-vs-queue` in `laravel-rust-best-practices`). On PostgreSQL, the 0.3.0 `database` queue driver claims each job this way itself (`skip_locked` on the next job's id, in the `laravel-rust-queue` crate's `queue/database.rs`), so queued jobs need none of this code. Use this pattern for rows that are your own domain data, such as exports or payouts
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18**: two workers running the Incorrect claim at the same moment claimed the same export in some rounds and not others (observed, timing dependent: 0, 0, 0, 1 and 3 of 20 rounds in five runs), so the bug can pass a quick test. When a third transaction held writes to the table back for 300 ms (`LOCK TABLE ... IN SHARE MODE`, which lets `FOR UPDATE` reads through), as a slow server can, both workers claimed the same export in 20 of 20 rounds (asserted), and the row kept whichever `worker` wrote last. Under the same hold, the Correct claim gave the two workers different exports in all 20 rounds
 
 ## Incorrect
 
@@ -257,10 +257,10 @@ Reference: `<docs>/queries.md` (Pessimistic locking) · `<docs>/database.md` (Tr
 ## Why It Matters
 
 - **Row locks wait without limit by default**: "By default, a locking query waits until conflicting locks are released." If the holder is a slow job, or a transaction that makes an HTTP call, every request for that row waits as long, each one holding a pooled connection (`ops-pool-size`)
-- **Fail fast**: `no_wait()` makes the query "fail immediately when a row is locked". It covers row locks only: a conflicting table lock still makes the query wait (bound that with `lock_timeout`). Turn that error into an answer that the row is busy, instead of a `500`. PostgreSQL reports it with SQLSTATE `55P03`; Laravel has no helper for it (the helpers are `is_unique_violation`, `is_foreign_key_violation`, `is_check_violation` and `is_lost_connection`), so check the code through the SQLx error
+- **Fail fast**: `no_wait()` makes the query "fail immediately when a row is locked". It covers row locks only: a conflicting table lock still makes the query wait (bound that with `lock_timeout`). Turn that error into an answer that the row is busy, instead of a `500`. PostgreSQL reports it with SQLSTATE `55P03`; Laravel has no helper for it (the helpers are `is_unique_violation`, `is_foreign_key_violation`, `is_check_violation` and `is_lost_connection`), so check the code on `db::DatabaseError` with `as_server_error()`
 - **Or wait a little**: `SET LOCAL lock_timeout` as the first statement of a `db::transaction` limits every lock wait in that transaction and ends with the transaction; call such code outside any other transaction. It fails with the same `55P03`
 - **Keep the holder short**: lock, write and commit; send mail, call APIs and render after the commit (`db::after_commit`, or a queued job). A transaction stays open, and its locks held, for as long as its closure runs
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18**: while another transaction held the export row for 1.5 s, the Incorrect function waited about 1.4 s; `start_export_now` returned `None` after a few milliseconds with the error `could not obtain lock on row in relation "exports"`, and `start_export_within` returned `None` after about 0.3 s (the 200 ms timeout plus the round trips; 0.28 s and 0.35 s observed) with `canceling statement due to lock timeout`. Afterwards, `SHOW lock_timeout` on five pooled connections returned `0` on each, so the `SET LOCAL` had ended with its transaction. With no other holder, `start_export_now` started the export, and a second call for the same export returned `None` instead of overwriting `started_at` and `worker`; `start_export_within` did the same on a fresh export
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18**: while another transaction held the export row for 1.5 s, the Incorrect function waited about 1.4 s; `start_export_now` returned `None` after a few milliseconds with the error `could not obtain lock on row in relation "exports"`, and `start_export_within` returned `None` after about 0.3 s (the 200 ms timeout plus the round trips; 0.28 s and 0.35 s observed) with `canceling statement due to lock timeout`. Afterwards, `SHOW lock_timeout` on five pooled connections returned `0` on each, so the `SET LOCAL` had ended with its transaction. With no other holder, `start_export_now` started the export, and a second call for the same export returned `None` instead of overwriting `started_at` and `worker`; `start_export_within` did the same on a fresh export
 
 ## Incorrect
 
@@ -294,10 +294,9 @@ use crate::models::Export;
 /// PostgreSQL's SQLSTATE for "lock not available", from `no_wait` and `lock_timeout`.
 fn is_lock_not_available(error: &laravel::Error) -> bool {
     error
-        .downcast_ref::<db::sqlx::Error>()
-        .and_then(|error| error.as_database_error())
-        .and_then(|error| error.code())
-        .is_some_and(|code| code == "55P03")
+        .downcast_ref::<db::DatabaseError>()
+        .and_then(|error| error.as_server_error())
+        .is_some_and(|server| server.code.as_deref() == Some("55P03"))
 }
 
 // ✅ Fails at once when the row is locked. None: busy, already started, or no such export
@@ -375,7 +374,7 @@ Reference: `<docs>/queries.md` (Pessimistic locking) · `<docs>/database.md` (Ha
 - **Retry what is left**: `transaction_with_attempts` "retries the closure automatically when a deadlock or MySQL/SQLite lock wait timeout occurs". On PostgreSQL it also retries serialization failures (`lock-serializable-retries`). "Each attempt runs a fresh copy of the closure, so the closure must be `Clone`", and "Keep side effects that can't run twice, including sending an email, out of the closure"
 - **Only the outermost transaction can retry**: called inside another transaction on the same connection, the closure runs once in a savepoint (the crate's doc comment for `transaction_with_attempts`)
 - **Validate before locking**: reject a transfer to the same account, an amount that is not positive or not in whole cents, a source account the caller does not own, and a balance that does not cover the amount, so a transfer can neither reverse direction nor overdraw
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18** (asserted): running the Incorrect transfer from 1 to 2 and from 2 to 1 at the same time, 10 times, failed with `deadlock detected` in 8 or 9 of the 10 rounds in the runs recorded (the observed error message also names the connection, the driver and the locking `select`). The Correct transfer never failed in 10 rounds, and the two balances always added up to the starting total. The Correct transfer returned `false`, and changed nothing, for a negative amount, an amount above the balance, the same account on both sides, and a source account owned by another user
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (asserted): running the Incorrect transfer from 1 to 2 and from 2 to 1 at the same time, 10 times, failed with `deadlock detected` in 7 to 9 of the 10 rounds in the runs recorded (the observed error message also names the connection, the driver and the locking `select`). The Correct transfer never failed in 10 rounds, and the two balances always added up to the starting total. The Correct transfer returned `false`, and changed nothing, for a negative amount, an amount above the balance, the same account on both sides, and a source account owned by another user
 
 ## Incorrect
 
@@ -475,7 +474,7 @@ Reference: `<docs>/database.md` (Handling deadlocks, Transactions) · `<docs>/qu
 - **Laravel has no isolation-level setting**: the `SET TRANSACTION` statement must come before any other query in the transaction, so make it the closure's first line, and call the function outside any other transaction: inside one, `transaction_with_attempts` runs the closure once in a savepoint (the doc comment on `transaction_with_attempts` in the `laravel-rust-database` crate), where `SET TRANSACTION` comes too late and nothing is retried
 - **Every path must follow the same protocol**: the database detects conflicts only among serializable transactions. Every write that can change a user's draft count is part of the protocol: creating a draft, moving a post into or out of `draft`, and moving a post to another owner. Each must run as a serializable transaction (`SET TRANSACTION ISOLATION LEVEL SERIALIZABLE` first, inside `transaction_with_attempts`) that re-counts the affected users' drafts before it writes; one that runs in a plain transaction bypasses the check. When all attempts fail, `transaction_with_attempts` returns the last error; report that the request could not be completed and let the caller retry, never treat it as success
 - **The simpler alternative** when the rule belongs to one parent row: lock that row first (`User::query().lock_for_update().find_or_fail(user_id)`), so requests for the same user run one at a time (`lock-read-modify-write`). It works only if every path that adds or moves a draft locks the same user row (both users' rows, in id order, for a move) and re-counts before writing
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18**: a user had two drafts and two requests created a draft at the same time (a third transaction held inserts back for 300 ms so both counted first). The Incorrect function returned `true` twice and left four drafts. The Correct function returned `true` once and `false` once and left three. The same race with a single attempt (no retry) failed with `could not serialize access due to read/write dependencies among transactions`. `SET TRANSACTION` after another query in the same transaction failed with `SET TRANSACTION ISOLATION LEVEL must be called before any query`
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18**: a user had two drafts and two requests created a draft at the same time (a third transaction held inserts back for 300 ms so both counted first). The Incorrect function returned `true` twice and left four drafts. The Correct function returned `true` once and `false` once and left three. The same race with a single attempt (no retry) failed with `could not serialize access due to read/write dependencies among transactions`. `SET TRANSACTION` after another query in the same transaction failed with `SET TRANSACTION ISOLATION LEVEL must be called before any query`
 
 ## Incorrect
 
@@ -549,7 +548,7 @@ Reference: `<docs>/database.md` (Handling deadlocks, After-commit work) · Inter
 - **Rows that may exist**: `upsert` inserts new rows and updates existing ones "in a single statement"; on PostgreSQL "the identifying columns must have a unique index"
 - **What bulk writes skip**: this rule builds on `data-writes-with-fill-structs` in `laravel-rust-best-practices`, which covers that `insert` and `upsert` skip hooks, events and search syncing
 - **One transaction is a trade-off**: it makes the import all or nothing, and it also holds its row locks and grows its rollback work for the whole import. For very large imports, commit per chunk and make the import resumable instead (`schema-backfill-in-batches`)
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18**: importing 2,000 rows with the Incorrect loop ran 2,000 `insert` statements; the Correct import ran 2 (chunks of 1,000) and inserted the same 2,000 rows. A single `Post::insert` of 14,000 rows failed with `too many arguments for query: 70000`; 13,000 rows in one statement succeeded
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18**: importing 2,000 rows with the Incorrect loop ran 2,000 `insert` statements; the Correct import ran 2 (chunks of 1,000) and inserted the same 2,000 rows. A single `Post::insert` of 14,000 rows failed with `value too large to transmit` (observed; the 70,000 parameters are over the limit); 13,000 rows in one statement succeeded
 
 ## Incorrect
 
@@ -620,8 +619,8 @@ Reference: `<docs>/models.md` (Inserting many rows) · `<docs>/queries.md` (Inse
 
 - **What the helpers send**: on PostgreSQL, `Order::placed_at.is_today()` compiles to `"orders"."placed_at"::date = $1` and `col("placed_at").date().eq(day)` to `"placed_at"::date = $1`. The cast is applied to each row's value, so a plain index on `placed_at` cannot serve it as a range (for this `timestamp without time zone` column an expression index on `(placed_at::date)` could, but the range below needs no extra index)
 - **Compare the column itself**: `ge(start)` and `lt(end)` on the timestamp leave the column bare, so the index can serve the range as an index condition. The docs build exactly this range for a user's day: "When you need "today" in a specific user's timezone, query the range between the start and end of their day instead"
-- **Same result in UTC**: `is_today` compares with "today's date in UTC". The schema builder's `timestamp` columns are `timestamp without time zone` holding UTC, and the app's sessions reported `TimeZone` `UTC`, so the range from UTC midnight to the next UTC midnight matched the same rows. Compute each boundary as the start of its own day (`tomorrow()` then `start_of_day()`), not start plus 24 hours, so a day that is 23 or 25 hours long in the user's zone is still one calendar day
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18** (200,000 orders over 200 days, an index on `placed_at`, after `VACUUM ANALYZE`; asserted): the Incorrect count applied `::date` as a `Filter`, never as an index condition, so it read every row (a parallel `Seq Scan` in most runs, a parallel `Index Only Scan` over the whole index in one); the range count returned the same 1,000 orders using `orders_placed_at_index` (an `Index Only Scan` in the runs observed). `to_sql()` showed the two SQL forms above
+- **Same result in UTC**: `is_today` compares with "today's date in UTC". The schema builder's `timestamp` columns are `timestamp without time zone` holding UTC, and the app's sessions reported `TimeZone` `UTC` (Laravel sets it on each new connection; do not change it in `initialize`, see `ops-statement-timeout`), so the range from UTC midnight to the next UTC midnight matched the same rows. Compute each boundary as the start of its own day (`tomorrow()` then `start_of_day()`), not start plus 24 hours, so a day that is 23 or 25 hours long in the user's zone is still one calendar day
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (200,000 orders over 200 days, an index on `placed_at`, after `VACUUM ANALYZE`; asserted): the Incorrect count applied `::date` as a `Filter`, never as an index condition, so it read every row (a parallel `Seq Scan` in most runs, a parallel `Index Only Scan` over the whole index in one); the range count returned the same 1,000 orders using `orders_placed_at_index` (an `Index Only Scan` in the runs observed). `to_sql()` showed the two SQL forms above
 
 ## Incorrect
 
@@ -658,7 +657,7 @@ pub async fn todays_orders(timezone: &str) -> laravel::Result<u64> {
 - **The index can do the work**: in the test the range read one day's rows, not every row
 - **The day is the user's day**, not the server's
 
-Reference: `<docs>/queries.md` (Dates) · `<docs>/models.md` (Filtering with typed columns) · `<docs>/time.md` · Internal: `index-composite-order`, `diag-explain-built-queries`
+Reference: `<docs>/queries.md` (Dates) · `<docs>/models.md` (Filtering with typed columns) · `<docs>/time.md` · Internal: `index-composite-order`, `diag-explain-built-queries`, `ops-statement-timeout`
 
 ---
 
@@ -670,11 +669,11 @@ Reference: `<docs>/queries.md` (Dates) · `<docs>/models.md` (Filtering with typ
 
 - **`contains` on long text**: "A `like` condition gets slow on large text columns and can't rank its matches." `db::search(columns, terms)` "matches rows whose columns contain the search terms as words", and PostgreSQL "stems words, so "running" finds "run""
 - **The index must match the search exactly**: "The columns need a full-text index on exactly the searched columns", created with `table.full_text([..])`. Both sides build the same expression, `to_tsvector('english', coalesce("title", '')) || to_tsvector('english', coalesce("body", ''))`. Search different columns, or another language than the index's (the schema docs say to chain `.language("simple")` on the index and pass the same language to `db::search`), and the search cannot use that index (in the test, the plan was a `Seq Scan`)
-- **Build it online on a table with data**: `.online()` in a migration that takes `&AnyConnection` (`data-indexes-and-migrations` in `laravel-rust-best-practices`; if a run fails, `schema-online-index-retries`). After a bulk load, a GIN index can hold new entries in a pending list; see `type-jsonb-with-gin` for what the tests measured and the options
+- **Build it online on a table with data**: `.online()` in a migration that takes `&Connection` (`data-indexes-and-migrations` in `laravel-rust-best-practices`; if a run fails, `schema-online-index-retries`). After a bulk load, a GIN index can hold new entries in a pending list; see `type-jsonb-with-gin` for what the tests measured and the options
 - **Input from a search box**: use `.websearch()` ("Search engine syntax: quotes for a phrase, `or`, and `-` to exclude a word"); the terms are bound as a parameter
 - **Ranking**: "Filtering by a search does not sort the results, so pass the same search to `order_by` if you want the most relevant matches first"
-- **Model search**: on the `database` engine, a `#[search(full_text)]` field "runs a word-based full-text search ranked by relevance", and "A `full_text` field requires a full-text index on PostgreSQL, MySQL, and MariaDB"
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18** (100,000 articles, after `VACUUM ANALYZE`; asserted unless marked): `Article::body.contains("rust")` read the whole table (a `Seq Scan` that removed 100,000 rows, observed). `db::search(["title", "body"], ..)` with the Correct migration's index ran as a `Bitmap Index Scan` on `articles_title_body_fulltext`; with an index created with `.language("simple")` and a search without `.language("simple")`, it used no bitmap index scan (a `Seq Scan`, observed). A search for `running` found the one article whose body said `run`
+- **Model search**: on the `database` engine, a `#[search(full_text)]` field "runs a word-based full-text search ranked by relevance", and "A `full_text` field requires a full-text index on PostgreSQL, MySQL, and MariaDB". When a model mixes a bare `#[search]` field with a `full_text` one, 0.3.0 on PostgreSQL sends the two as subqueries joined with `union` (`"articles"."id" in ((select .. "title"::text ilike $1) union (select .. @@ plainto_tsquery('english', $2)))`), so the full-text index can serve its branch; 0.2.x joined them with `or` in one condition (in the `laravel-rust-search` crate source). The `ilike` branch still reads every row unless a trigram index covers it (`index-trigram-for-contains`)
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (100,000 articles, after `VACUUM ANALYZE`; asserted unless marked): `Article::body.contains("rust")` read the whole table (a `Seq Scan` that removed 100,000 rows, observed). `db::search(["title", "body"], ..)` with the Correct migration's index ran as a `Bitmap Index Scan` on `articles_title_body_fulltext`; with an index created with `.language("simple")` and a search without `.language("simple")`, it used no bitmap index scan (a `Seq Scan`, observed). A search for `running` found the one article whose body said `run`. With `#[search] title` and `#[search(full_text)] body` on `Article` and a full-text index on `body` only, `Article::search("running")` found the same article; its plan used a `Bitmap Index Scan` on that index for the `body` branch (asserted) and a `Seq Scan` for the `title` branch (observed), while the same two conditions joined with `or` in one query used no index (a `Seq Scan`, asserted)
 
 ## Incorrect
 
@@ -695,10 +694,10 @@ pub async fn search(term: &str) -> laravel::Result<Vec<Article>> {
 ## Correct
 
 ```rust
-use laravel::db::AnyConnection;
+use laravel::db::Connection;
 
 // ✅ A full-text index on exactly the columns the search reads; built online
-pub async fn migrate(connection: &AnyConnection) -> laravel::Result<()> {
+pub async fn migrate(connection: &Connection) -> laravel::Result<()> {
     connection
         .schema()
         .alter("articles", |table| {
@@ -741,7 +740,7 @@ Reference: `<docs>/queries.md` (Full-text search) · `<docs>/schema.md` (Creatin
 - **`cursor_paginate` sought only with one order column in the tests**: the docs say it resumes "directly after that row". Ordered by `id` alone it sends `"posts"."id" < $1`, and the index scan starts at the cursor. Ordered by two columns (`created_at desc, id desc`) it sends `"posts"."created_at" < $1 or ("posts"."created_at" = $2 and "posts"."id" < $3)`, which PostgreSQL 18 applied as a filter while walking the index from the top in the tested query (no other filters), so a deep page read every row before the cursor, like an offset. Other filters can change the plan; check yours (`diag-explain-built-queries`). It still gives stable pages and needs no count (`data-pagination-order` in `laravel-rust-best-practices`)
 - **Two order columns, seekable**: write the cursor condition as a row comparison, `(created_at, id) < ({at}, {id})` in `db::raw!`, whose values are bound; it matches an index on `["created_at", "id"]`. It needs both columns `NOT NULL` and both sorted in the same direction
 - **A rough table total**: when a page only needs an approximate count of the whole table, read PostgreSQL's estimate (`reltuples` in `pg_class`, which `ANALYZE` updates) instead of counting. It is an estimate for the unfiltered table, not for a filtered result, and it is `-1` when PostgreSQL has no estimate (in the test, right after `TRUNCATE`)
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18** (200,000 posts, index on `["created_at", "id"]`, after `ANALYZE`): the count behind `paginate` read all 200,000 rows (asserted; a `Seq Scan` or an `Index Only Scan`, depending on the run). `for_page(5000, 20)` read 100,000 index rows to return 20 (asserted). `cursor_paginate(20)` ordered by `created_at, id`, with the cursor after row 99,980, ran as an `Index Scan` that removed 99,980 rows by filter (asserted); ordered by `id` alone, the same depth read at most 21 rows of the primary key (asserted). The row comparison returned the same 20 posts as the offset page (asserted) from an `Index Scan` that read at most 21 rows with none removed (asserted; 20 observed). `reltuples` for `posts` was within 10,000 of the real count (asserted; 198,318 to 203,473 observed), and `estimated_posts` returned `None` right after `TRUNCATE`
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (200,000 posts, index on `["created_at", "id"]`, after `ANALYZE`): the count behind `paginate` read all 200,000 rows (asserted; a `Seq Scan` or an `Index Only Scan`, depending on the run). `for_page(5000, 20)` read 100,000 index rows to return 20 (asserted). `cursor_paginate(20)` ordered by `created_at, id`, with the cursor after row 99,980, ran as an `Index Scan` that removed 99,980 rows by filter (asserted); ordered by `id` alone, the same depth read at most 21 rows of the primary key (asserted). The row comparison returned the same 20 posts as the offset page (asserted) from an `Index Scan` that read at most 21 rows with none removed (asserted; 20 observed). `reltuples` for `posts` was within 10,000 of the real count (asserted; 198,318 to 203,473 observed), and `estimated_posts` returned `None` right after `TRUNCATE`
 
 ## Incorrect
 
@@ -820,7 +819,7 @@ Reference: `<docs>/pagination.md` (Paginating query results, Cursor pagination) 
 - **IDs through the app**: `pluck` the matching IDs, then `is_in(&ids)`. Each ID becomes a bound parameter, and "PostgreSQL and MySQL allow 65,535 parameters in one query". The query works in development and fails once the list grows
 - **Let the database join**: pass the query itself. "You may pass another query directly into `is_in` to filter against a subquery's results"; on a model query, `select_column` narrows it to one column. For a relationship, `has` and `has_where` write the `exists` subquery for you (the example assumes `User` declares `#[has_many] pub posts: HasMany<Post>`)
 - **One round trip**, and the planner chooses the join strategy with the indexes it has
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18** (70,000 verified users): the Incorrect function failed with `too many arguments for query: 70000` from the PostgreSQL driver; the Correct `posts_by_verified_users` returned the post in one query built as `"posts"."user_id" in (select "users"."id" from "users" where ...)`, and `authors` returned its author in one query built with `exists (select * from "posts" where ...)`
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (70,000 verified users): the Incorrect function failed with `value too large to transmit` from the PostgreSQL driver (70,000 bound ids); the Correct `posts_by_verified_users` returned the post in one query built as `"posts"."user_id" in (select "users"."id" from "users" where ...)`, and `authors` returned its author in one query built with `exists (select * from "posts" where ...)`
 
 ## Incorrect
 
@@ -876,17 +875,17 @@ Reference: `<docs>/models.md` (Comparing with subqueries) · `<docs>/model-relat
 - **One index per query shape**: a list of one user's posts, newest first, filters on `user_id` with `=` and sorts by `created_at, id`. An index on `["user_id", "created_at", "id"]` lets PostgreSQL jump to the user's entries, already in order, and stop after the `limit`. Two separate indexes (`user_id`, `created_at`) cannot do both: the database uses one and filters or sorts the rest
 - **Column order matters**: put the columns compared with `=` first, then the column you sort or compare with a range. The leading columns of an index serve queries on their own, so `["user_id", "created_at", "id"]` also serves a filter on `user_id` alone, and no separate `user_id` index is needed
 - **Match the pagination order**: `data-pagination-order` in `laravel-rust-best-practices` ends every order with a unique column (`id`); put it at the end of the index too, so `paginate` and `cursor_paginate` read in index order
-- **On a table that already holds data, build online**: a plain `CREATE INDEX` blocks writes to the table until it finishes, so build in a migration that takes `&AnyConnection` (`data-indexes-and-migrations` in `laravel-rust-best-practices`). If a run fails partway, it can leave an invalid index; `schema-online-index-retries` shows how to clear it and rerun
+- **On a table that already holds data, build online**: a plain `CREATE INDEX` blocks writes to the table until it finishes, so build in a migration that takes `&Connection` (`data-indexes-and-migrations` in `laravel-rust-best-practices`). If a run fails partway, it can leave an invalid index; `schema-online-index-retries` shows how to clear it and rerun
 - **Index what you filter, sort and join on** (`data-indexes-and-migrations` in `laravel-rust-best-practices`): this rule is about which columns go together, and in what order
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18** (200,000 posts over 100 users, 2,000 each, after `VACUUM ANALYZE`; asserted): with the two single-column indexes, `EXPLAIN ANALYZE` of the query below walked `posts_created_at_index` backward, removed 1,986 other users' rows by filter to find 20 (asserted), with an `Incremental Sort` for the `id` tie-breaker (observed); the fewer posts a user has, the more rows that walk discards. With the composite index the plan was a `Limit` over an `Index Scan` on `posts_user_id_created_at_id_index` returning 20 rows, with no rows removed and no sort. A count of one user's posts used the same index (a `Bitmap Index Scan` in one run, an `Index Only Scan` after `VACUUM`)
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (200,000 posts over 100 users, 2,000 each, after `VACUUM ANALYZE`; asserted): with the two single-column indexes, `EXPLAIN ANALYZE` of the query below walked `posts_created_at_index` backward, removed 1,986 other users' rows by filter to find 20 (asserted), with an `Incremental Sort` for the `id` tie-breaker (observed); the fewer posts a user has, the more rows that walk discards. With the composite index the plan was a `Limit` over an `Index Scan` on `posts_user_id_created_at_id_index` returning 20 rows, with no rows removed and no sort. A count of one user's posts used the same index (a `Bitmap Index Scan` in one run, an `Index Only Scan` after `VACUUM`)
 
 ## Incorrect
 
 ```rust
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // ❌ Two single-column indexes: the database picks one, then filters or sorts the rest
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("posts", |table| {
             table.index("user_id");
@@ -899,10 +898,10 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
 ## Correct
 
 ```rust
-use laravel::db::AnyConnection;
+use laravel::db::Connection;
 
 // ✅ Equality column first, then the sort columns in the query's order; built online
-pub async fn migrate(connection: &AnyConnection) -> laravel::Result<()> {
+pub async fn migrate(connection: &Connection) -> laravel::Result<()> {
     connection
         .schema()
         .alter("posts", |table| {
@@ -945,9 +944,9 @@ Reference: `<docs>/schema.md` (Creating indexes) · `<docs>/models.md` (Filterin
 - **`unique()` is case-sensitive here**: with the starter's `varchar` column and the database's default collation, `table.string("email").unique()` accepted `Taylor@Example.com` and `taylor@example.com` as two users
 - **`like` is no fix**: on PostgreSQL, `like`, `starts_with`, `contains` and `ends_with` compile to `ilike` ("`like` | `like`, or `ilike` on PostgreSQL"), which the plain unique index on `email` did not serve in the test (a `Seq Scan`), and `like(..)` treats `%` (any run of characters) and `_` (one character) in the input as wildcards
 - **An expression index serves an expression query**: a unique index on `lower(email)` rejects the second spelling (the stored value keeps its case), and a filter written as the same expression, `lower(email) = lower({email})` with `db::raw!` (which binds the value), uses it. The schema builder indexes columns only, so create it with SQL in the migration
-- **On a table that already holds data, build online**: a plain `CREATE INDEX` blocks writes to the table until it finishes, so build in a migration that takes `&AnyConnection` (`data-indexes-and-migrations` in `laravel-rust-best-practices`). If a run fails partway, it can leave an invalid index; `schema-online-index-retries` shows how to clear it and rerun
+- **On a table that already holds data, build online**: a plain `CREATE INDEX` blocks writes to the table until it finishes, so build in a migration that takes `&Connection` (`data-indexes-and-migrations` in `laravel-rust-best-practices`). If a run fails partway, it can leave an invalid index; `schema-online-index-retries` shows how to clear it and rerun
 - **Or normalize on write**: lowercasing emails before every insert and lookup works too, if every path does it; the index enforces it for paths that forget
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18** (50,000 users, after `ANALYZE`): with the starter's `users_email_unique` only, inserting `Taylor@Example.com` after `taylor@example.com` succeeded, and the `like` lookup below was a `Seq Scan` that removed 50,000 rows by filter. With `users_email_lower_unique`, the second insert failed with `duplicate key value violates unique constraint "users_email_lower_unique"` and `db::is_unique_violation` returned `true`, and the Correct lookup was an `Index Scan` on `users_email_lower_unique` that found the user from three spellings
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (50,000 users, after `ANALYZE`): with the starter's `users_email_unique` only, inserting `Taylor@Example.com` after `taylor@example.com` succeeded, and the `like` lookup below was a `Seq Scan` that removed 50,000 rows by filter. With `users_email_lower_unique`, the second insert failed with `duplicate key value violates unique constraint "users_email_lower_unique"` and `db::is_unique_violation` returned `true`, and the Correct lookup was an `Index Scan` on `users_email_lower_unique` that found the user from three spellings
 
 ## Incorrect
 
@@ -964,11 +963,11 @@ pub async fn find_by_email(email: &str) -> laravel::Result<Option<User>> {
 ## Correct
 
 ```rust
-use laravel::db::AnyConnection;
+use laravel::db::Connection;
 
 // ✅ One account per address in any letter case; built online.
 // Merge or fix accounts whose emails differ only in case first, or the build fails.
-pub async fn migrate(connection: &AnyConnection) -> laravel::Result<()> {
+pub async fn migrate(connection: &Connection) -> laravel::Result<()> {
     connection
         .query("CREATE UNIQUE INDEX CONCURRENTLY users_email_lower_unique ON users (lower(email))")
         .statement()
@@ -1006,18 +1005,18 @@ Reference: `<docs>/queries.md` (Comparing columns and values, Raw expressions) �
 
 - **What the builder sends**: on PostgreSQL, `contains`, `starts_with`, `ends_with` and `like` compile to `"posts"."title"::text ilike $1` ("`like` | `like`, or `ilike` on PostgreSQL"). In the tests, a B-tree index on `title` served neither `contains("abc12")` nor `starts_with("Post 123")`
 - **A trigram index can**: `pg_trgm` provides GIN (`gin_trgm_ops`) and GiST (`gist_trgm_ops`) operator classes; the GIN one, tested here, served both `ilike '%term%'` and `ilike 'term%'` in the tests. Install the extension (`CREATE EXTENSION pg_trgm`) in an earlier migration and create the index with SQL (the schema builder's `algorithm("gin")` has no operator class option)
-- **On a table that already holds data, build online**: a plain `CREATE INDEX` blocks writes to the table until it finishes, so build in a migration that takes `&AnyConnection` (`data-indexes-and-migrations` in `laravel-rust-best-practices`). If a run fails partway, it can leave an invalid index; `schema-online-index-retries` shows how to clear it and rerun. The example assumes `pg_trgm` is already installed in a schema on the search path
+- **On a table that already holds data, build online**: a plain `CREATE INDEX` blocks writes to the table until it finishes, so build in a migration that takes `&Connection` (`data-indexes-and-migrations` in `laravel-rust-best-practices`). If a run fails partway, it can leave an invalid index; `schema-online-index-retries` shows how to clear it and rerun. The example assumes `pg_trgm` is already installed in a schema on the search path
 - **Short terms still scan**: trigrams are three-character fragments, and a two-letter search was still planned as a `Seq Scan` with the index in place (observed), so the example requires at least three characters before it filters. That is a product choice, not a guarantee: three characters of punctuation may still give no usable trigram, so check the plans for the terms your users type
 - **Whole words, ranked**: for article bodies, full-text search fits better (`query-full-text-search`). Trigrams fit names, titles, codes and email addresses, where users type part of a word
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18** (200,000 posts, after `VACUUM ANALYZE`; asserted unless marked): with a B-tree index on `title`, both `Post::title.contains("abc12")` and `Post::title.starts_with("Post 123")` ran as a `Seq Scan` (parallel, observed). After the Correct migration both ran as a `Bitmap Index Scan` on `posts_title_trgm_index`, and `search_titles("abc12")` returned the same post ids as before the index. `contains("ab")` (two letters) was still planned as a `Seq Scan` (observed)
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (200,000 posts, after `VACUUM ANALYZE`; asserted unless marked): with a B-tree index on `title`, both `Post::title.contains("abc12")` and `Post::title.starts_with("Post 123")` ran as a `Seq Scan` (parallel, observed). After the Correct migration both ran as a `Bitmap Index Scan` on `posts_title_trgm_index`, and `search_titles("abc12")` returned the same post ids as before the index. `contains("ab")` (two letters) was still planned as a `Seq Scan` (observed)
 
 ## Incorrect
 
 ```rust
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // ❌ A B-tree index: in the tests, `contains` and `starts_with` (ilike on PostgreSQL) did not use it
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("posts", |table| {
             table.index("title");
@@ -1029,11 +1028,11 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
 ## Correct
 
 ```rust
-use laravel::db::AnyConnection;
+use laravel::db::Connection;
 
 // ✅ A trigram index for ilike '%term%' and 'term%'; built online.
 // Needs pg_trgm installed (by an earlier migration) in a schema on the search path.
-pub async fn migrate(connection: &AnyConnection) -> laravel::Result<()> {
+pub async fn migrate(connection: &Connection) -> laravel::Result<()> {
     connection
         .query("CREATE INDEX CONCURRENTLY posts_title_trgm_index ON posts USING gin (title gin_trgm_ops)")
         .statement()
@@ -1078,17 +1077,18 @@ Reference: `<docs>/queries.md` (Comparing columns and values, Full-text search) 
 
 - **The shape**: a query that always reads the same small subset (unclaimed exports, unpaid invoices, unverified users) and runs often. A partial index holds entries only for the rows matching its `WHERE`, and its column can be the one you sort by
 - **The schema builder has no partial index method**: write the statement in the migration. The migrations docs show this exact case: "MySQL and MariaDB have no partial indexes, so they index every row", and branch on `tx.driver()` when the app supports several databases
-- **On a table that already holds data, build online**: a plain `CREATE INDEX` blocks writes to the table until it finishes, so build in a migration that takes `&AnyConnection` (`data-indexes-and-migrations` in `laravel-rust-best-practices`). If a run fails partway, it can leave an invalid index; `schema-online-index-retries` shows how to clear it and rerun
+- **On a table that already holds data, build online**: a plain `CREATE INDEX` blocks writes to the table until it finishes, so build in a migration that takes `&Connection` (`data-indexes-and-migrations` in `laravel-rust-best-practices`). If a run fails partway, it can leave an invalid index; `schema-online-index-retries` shows how to clear it and rerun
 - **The query's filter must imply the index's `WHERE`**: here the query filters on `started_at IS NULL`, the index's own condition; the same order and limit without that filter did not use it
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18** (200,000 claimed exports and 100 unclaimed, after `VACUUM ANALYZE`): the claim query below (`started_at IS NULL`, ordered by `id`, `limit 1`) ran as an `Index Scan` on the partial index (asserted). The partial index was under a fiftieth of the size of the full `started_at` index of the Incorrect migration (asserted; 16 kB against 1,368 kB observed). The same order and limit without the `started_at IS NULL` filter did not use the partial index (asserted; it used `exports_pkey`, observed). Without either index, the claim query removed 200,000 claimed rows by filter before it found one (asserted)
+- **Repeated runs can switch to a generic plan**: Laravel keeps a bounded cache of named prepared statements on each connection (keyed by the SQL and the kinds of its bound values), reuses one while its entry stays in that cache, and keeps PostgreSQL's default `plan_cache_mode`, "which uses custom plans for the first five runs of a prepared statement and switches to a generic plan when PostgreSQL estimates it is as cheap". The filter here, `started_at IS NULL`, binds no value. For a partial index whose condition the query matches with a bound value: "If a query on a heavily skewed column, a partial index, or a `LIKE` prefix degrades after repeated executions, you may force custom plans per connection" with an `initialize` that runs `SET plan_cache_mode = 'force_custom_plan'` (`ops-statement-timeout`). In a test on a pool of one connection, one builder query run 8 times stayed one prepared statement (`pg_prepared_statements`) and switched to a generic plan after the first runs (5 custom and 3 generic observed); with `force_custom_plan` all 8 runs used custom plans (asserted)
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (200,000 claimed exports and 100 unclaimed, after `VACUUM ANALYZE`): the claim query below (`started_at IS NULL`, ordered by `id`, `limit 1`) ran as an `Index Scan` on the partial index (asserted). The partial index was under a fiftieth of the size of the full `started_at` index of the Incorrect migration (asserted; 16 kB against 1,368 kB observed). The same order and limit without the `started_at IS NULL` filter did not use the partial index (asserted; it used `exports_pkey`, observed). Without either index, the claim query removed 200,000 claimed rows by filter before it found one (asserted)
 
 ## Incorrect
 
 ```rust
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // ❌ Indexes all 200,000 claimed rows to find the few unclaimed ones
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("exports", |table| {
             table.index("started_at");
@@ -1100,10 +1100,10 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
 ## Correct
 
 ```rust
-use laravel::db::AnyConnection;
+use laravel::db::Connection;
 
 // ✅ Only unclaimed rows, ordered by id; built online
-pub async fn migrate(connection: &AnyConnection) -> laravel::Result<()> {
+pub async fn migrate(connection: &Connection) -> laravel::Result<()> {
     connection
         .query("CREATE INDEX CONCURRENTLY exports_unclaimed_index ON exports (id) WHERE started_at IS NULL")
         .statement()
@@ -1126,7 +1126,7 @@ pub async fn next_unclaimed() -> laravel::Result<Option<Export>> {
 
 - **Small**: it indexes only the rows still to be claimed (16 kB against 1,368 kB, observed in the test)
 
-Reference: `<docs>/migrations.md` (Supporting several databases, Migration structure) · `<docs>/schema.md` (Creating indexes) · Internal: `lock-skip-locked-claims`, `diag-explain-built-queries`
+Reference: `<docs>/migrations.md` (Supporting several databases, Migration structure) · `<docs>/schema.md` (Creating indexes) · `<docs>/database.md` (Connection options and session initialization) · Internal: `lock-skip-locked-claims`, `diag-explain-built-queries`, `ops-statement-timeout`
 
 ---
 
@@ -1137,20 +1137,20 @@ Reference: `<docs>/migrations.md` (Supporting several databases, Migration struc
 ## Why It Matters
 
 - **One `UPDATE` holds every row**: an `UPDATE` of the whole table inside the migration's transaction locks each row it changes until the migration commits. Any request that updates one of those rows (a user saving a widget) waits for the entire backfill
-- **Commit in batches**: "large data backfills often need to commit in batches rather than holding a single long-running transaction. To opt out of the automatic transaction, accept `&AnyConnection` instead of `&mut AnyTransaction<'_>`". "Each statement commits immediately", so a request that updates one row waits for at most the one batch holding that row
+- **Commit in batches**: "large data backfills often need to commit in batches rather than holding a single long-running transaction. To opt out of the automatic transaction, accept `&Connection` instead of `&mut Transaction<'_>`". "Each statement commits immediately", so a request that updates one row waits for at most the one batch holding that row
 - **Make it safe to run again**: "If a non-transactional migration fails partway through, statements that already ran remain applied and the next `migrate` run will execute the file from the top, so write these migrations to be idempotent". The loop below walks every id from the lowest on every run: it reads each batch of ids again and sends an `UPDATE` for each batch, which changes only the selected rows still missing the value (`public_id IS NULL`). A rerun therefore costs a full pass over the ids, with no writes for finished batches; it does not resume from a saved position
 - **Stop new gaps first**: rows inserted behind the loop's position while it runs are not revisited. Before the backfill, deploy code in which every insert sets `public_id` and no update clears or replaces one already set. Keep the final check below: it fails the migration (so it is not recorded and runs again) if it finds a `NULL`
 - **Read from the writer**: on a connection with read replicas, `select` goes to a replica that may lag; `use_write_connection()` keeps batch discovery on the writer
 - **The column comes first**: add it as nullable in an earlier migration (`schema-table-rewrites`)
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18** (`widgets`, 300,000 rows): an update of the first widget, started 300 ms into the Incorrect backfill, waited until the backfill committed (asserted; 0.4 to 1.1 s observed). With the Correct migration the same update waited under 100 ms (asserted; under 2 ms observed). The Correct migration filled every row, and running it a second time left the values unchanged. A row with id `i64::MIN` was filled like any other. A `NULL` row inserted with id `-1` while the migration ran (behind the loop, since the first batch had already started at id 1) made the Correct migration return its error, and the next run filled it
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (`widgets`, 300,000 rows): an update of the first widget, started 300 ms into the Incorrect backfill, waited until the backfill committed (asserted; 0.3 to 0.9 s observed). With the Correct migration the same update waited under 100 ms (asserted; under 2 ms observed). The Correct migration filled every row, and running it a second time left the values unchanged. A row with id `i64::MIN` was filled like any other. A `NULL` row inserted with id `-1` while the migration ran (behind the loop, since the first batch had already started at id 1) made the Correct migration return its error, and the next run filled it
 
 ## Incorrect
 
 ```rust
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // ❌ One statement in the migration's transaction: every row stays locked until it commits
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.query("UPDATE widgets SET public_id = gen_random_uuid() WHERE public_id IS NULL")
         .update()
         .await?;
@@ -1162,11 +1162,11 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
 ## Correct
 
 ```rust
-use laravel::db::{self, AnyConnection};
+use laravel::db::{self, Connection};
 
 // ✅ Updates the 1,000 ids it selected (only those still NULL), each batch committed on its own.
 // Deploy the code that sets public_id on every insert (and never clears it) before this runs.
-pub async fn migrate(connection: &AnyConnection) -> laravel::Result<()> {
+pub async fn migrate(connection: &Connection) -> laravel::Result<()> {
     let mut last_id: Option<i64> = None;
 
     loop {
@@ -1224,18 +1224,18 @@ Reference: `<docs>/migrations.md` (Running a migration without a transaction, Ru
 
 - **Models read every column they declare**: "Because hydrating a model requires every column, model queries always select all columns". When a migration drops a column that the running binary's model still declares, every query that loads that model (`find`, `first`, `get`, pagination) fails until the new binary replaces it; aggregates such as `count` and `exists` do not load models and keep working. A deploy that migrates while the old binary still serves requests has that window
 - **Release order for a drop**: first deploy code that no longer declares or uses the field (an extra column in the table is ignored), and let old queue workers and scheduled commands finish; drop the column in a later release. If the column is `NOT NULL` without a default, release N must also make it nullable or give it a default, or its inserts fail once the model stops writing it. A rename is a drop plus an add: add the new column, write both, backfill (`schema-backfill-in-batches`), switch reads, then drop the old one
-- **Adding columns is safe for old code, with one catch**: a statement the app already prepared on a pooled connection (`select "widgets".* ...`), run again inside a transaction after another process added a column to the table, fails with `cached plan must not change result type`. The same query outside a transaction succeeded. Expect a few such failures while a migration adds columns to a busy table, and retry work that is safe to retry
+- **Adding columns is safe for model queries, not always for `SELECT *`**: a model query names each column its struct declares (`select "widgets"."id", "widgets"."name", ...` in the test), so a column added by another process does not change its result. A raw `SELECT *` that the connection already prepared does change: PostgreSQL rejects the cached statement with `cached plan must not change result type`, and Laravel will "retry once outside a transaction when DDL invalidates a cached plan". The test covered a buffered `select()` outside a transaction, which the retry fixed; for a streamed query the driver retries only an error raised before the stream is returned, not one raised while reading rows (`postgres.rs` in the `laravel-rust-database` crate). Inside a `db::transaction` the error reaches your code and the transaction must roll back. Name the columns in raw SQL that runs in transactions, and retry work that is safe to retry. On 0.2.x, model queries inside a transaction failed this way too
 - **Forward only**: "Migrations are forward-only: there is no `down` function or rollback command"; the drop is a new migration, never an edit to an old one. Rolling back a binary works only while the schema still has what that older binary reads, so keep the previous release's columns until you no longer need to roll back to it
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18** (asserted; an app holding pooled connections while `psql` changed the table): after `legacy_note` was dropped, `Widget::find_or_fail` with the Incorrect model failed on every call with the observed error `no column found for name: legacy_note`, while `Widget::query().count()` still worked; the Correct model worked before and after the drop. After a column was added, a warmed model query outside a transaction kept working, and the same query inside a `db::transaction` on that connection failed with `cached plan must not change result type`. An insert that left out a `NOT NULL` column without a default failed with `null value in column`
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (asserted; an app holding pooled connections while `psql` changed the table): after `legacy_note` was dropped, `Widget::find_or_fail` with the Incorrect model failed on every call with the observed error `column widgets.legacy_note does not exist`, while `Widget::query().count()` still worked; the Correct model worked before and after the drop. After a column was added, a warmed model query kept working both outside and inside a `db::transaction`. A warmed `SELECT * FROM widgets WHERE id = ..` kept working outside a transaction, failed inside one with `cached plan must not change result type`, and worked again on the next call outside. An insert that left out a `NOT NULL` column without a default failed with `null value in column`
 
 ## Incorrect
 
 ```rust
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // ❌ Release N drops the column while the running release still declares
 // `pub legacy_note: Option<String>` on Widget: every query that loads a Widget fails until restart
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("widgets", |table| {
             table.drop_column("legacy_note");
@@ -1261,10 +1261,10 @@ pub struct Widget {
 ```
 
 ```rust
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // ✅ Release N + 1: nothing reads the column any more, so it can go
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.query("SET LOCAL lock_timeout = '3s'").statement().await?;
 
     tx.schema()
@@ -1280,7 +1280,7 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
 - **No window where running code and the schema disagree**, so a deploy does not turn into a burst of `500`s
 - **The previous release stays a valid rollback target** while its columns are still in the schema
 
-Reference: `<docs>/models.md` (Retrieving models, Defining fields) · `<docs>/migrations.md` (Changing a migration that has run, Running migrations in production) · `<docs>/schema.md` (Renaming and dropping columns) · Internal: `schema-backfill-in-batches`, `schema-lock-timeout-in-migrations`
+Reference: `<docs>/models.md` (Retrieving models, Defining fields) · `<docs>/migrations.md` (Changing a migration that has run, Running migrations in production) · `<docs>/schema.md` (Renaming and dropping columns) · `<docs>/upgrade.md` (v0.3.0) · Internal: `schema-backfill-in-batches`, `schema-lock-timeout-in-migrations`
 
 ---
 
@@ -1292,17 +1292,17 @@ Reference: `<docs>/models.md` (Retrieving models, Defining fields) · `<docs>/mi
 
 - **Even instant changes need the strongest lock**: adding a nullable column changes only the catalog, but `ALTER TABLE` still takes a lock that conflicts with every query on the table, plain `SELECT`s included (PostgreSQL calls it `ACCESS EXCLUSIVE`)
 - **The queue is the outage**: if a long transaction (a report, a stuck job, an open `psql` session) has read the table, the `ALTER` waits for it. While it waits, every new query on the table waits behind the `ALTER`, so a change that takes milliseconds stops the app for as long as that transaction runs
-- **Give up instead of waiting**: run `SET LOCAL lock_timeout` first in the migration. "When `migrate` accepts `&mut AnyTransaction<'_>`, Laravel wraps both your migration and its entry in the `migrations` table inside a single transaction", so `SET LOCAL` covers just this migration's statements (each lock it waits for), and "On PostgreSQL and SQLite, a failed migration rolls back cleanly without leaving partial schema changes behind, so you can fix the file and re-run `migrate`". A timed-out migration fails the deploy step, and nothing is recorded; run it again when the long transaction is gone
+- **Give up instead of waiting**: run `SET LOCAL lock_timeout` first in the migration. "When `migrate` accepts `&mut Transaction<'_>`, Laravel wraps both your migration and its entry in the `migrations` table inside a single transaction", so `SET LOCAL` covers just this migration's statements (each lock it waits for), and "On PostgreSQL and SQLite, a failed migration rolls back cleanly without leaving partial schema changes behind, so you can fix the file and re-run `migrate`". A timed-out migration fails the deploy step, and nothing is recorded; run it again when the long transaction is gone
 - **One table per migration** keeps each lock short and each retry simple
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18**: while another transaction that had read `posts` stayed open for 5 s, the Incorrect migration waited about 4.7 s, and a plain `SELECT` on `posts` started after it waited about 4.4 s, behind the migration. With the Correct migration, the migration failed after about 3.15 s with `canceling statement due to lock timeout`, left no column behind, and the `SELECT` behind it waited about 2.85 s instead; with no other transaction open, the Correct migration added the column
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18**: while another transaction that had read `posts` stayed open for 5 s, the Incorrect migration waited about 4.7 s, and a plain `SELECT` on `posts` started after it waited about 4.4 s, behind the migration. With the Correct migration, the migration failed after about 3.1 s with `canceling statement due to lock timeout`, left no column behind, and the `SELECT` behind it waited about 2.8 s instead; with no other transaction open, the Correct migration added the column
 
 ## Incorrect
 
 ```rust
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // ❌ Waits as long as any open transaction has touched posts, and blocks every query meanwhile
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("posts", |table| {
             table.string("subtitle").nullable();
@@ -1314,10 +1314,10 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
 ## Correct
 
 ```rust
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // ✅ Gives up after 3 seconds; the transaction rolls back and migrate can run again later
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.query("SET LOCAL lock_timeout = '3s'").statement().await?;
 
     tx.schema()
@@ -1348,15 +1348,15 @@ Reference: `<docs>/migrations.md` (Migration structure, Running migrations, Runn
 - **Rewrites in the tests**: a column whose default is computed per row (`.default(db::raw!("gen_random_uuid()"))`), and a type change from `integer` to `big_integer` with `.change()`. Adding `NOT NULL` fails when any existing row is `NULL` (a `.change()` without `.nullable()` failed on the `NULL` rows in the test). For these, add a nullable column, fill it in batches (`schema-backfill-in-batches`), and switch over in later migrations
 - **`.change()` restates the whole column**: "Because `.change()` replaces the column's full definition, include every modifier the column should retain. Any modifier you omit is removed", so a forgotten `.nullable()` adds `NOT NULL`, and the migration fails if any row is `NULL`
 - **Check before you deploy**: compare the table's `pg_relation_filenode` before and after running the migration on a copy of production; a new file node means the table was rewritten. `to_sql()` on a schema operation shows the statements without running them
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18** (`widgets`, 100,000 rows): the Incorrect migration took about 0.1 s, a `SELECT` started 30 ms in waited until it finished, and the table got a new file node (rewritten), as it did for `integer` to `big_integer` with `.change()`. The Correct migration, and `.length(500).change()` on a `string`, kept the same file node. Every existing row read `false` from the new `archived` column. `table.uuid("public_id").change()` without `.nullable()` failed with `column "public_id" of relation "widgets" contains null values`
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (`widgets`, 100,000 rows): the Incorrect migration took about 0.1 s, a `SELECT` started 30 ms in waited until it finished, and the table got a new file node (rewritten), as it did for `integer` to `big_integer` with `.change()`. The Correct migration, and `.length(500).change()` on a `string`, kept the same file node. Every existing row read `false` from the new `archived` column. `table.uuid("public_id").change()` without `.nullable()` failed with `column "public_id" of relation "widgets" contains null values`
 
 ## Incorrect
 
 ```rust
-use laravel::db::{self, AnyTransaction};
+use laravel::db::{self, Transaction};
 
 // ❌ A default computed per row: PostgreSQL rewrites every row under an exclusive lock
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("widgets", |table| {
             table.uuid("public_id").default(db::raw!("gen_random_uuid()"));
@@ -1368,10 +1368,10 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
 ## Correct
 
 ```rust
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // ✅ Catalog-only changes: a constant default, and a nullable column to fill in batches later
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.query("SET LOCAL lock_timeout = '3s'").statement().await?;
 
     tx.schema()
@@ -1403,15 +1403,15 @@ Reference: `<docs>/schema.md` (Changing large tables, Changing columns, Defaults
 - **A `CHECK` passes `NULL`**: `CHECK (total >= 0)` accepts a `NULL` total; `orders.total` is already `NOT NULL` here. For a nullable column, a required value needs its own `NOT NULL` (or `CHECK (... IS NOT NULL)`)
 - **Validation fails on bad rows**: fix existing violations (a backfill, `schema-backfill-in-batches`) before the validating migration runs
 - **Catch the violation in code**: "Check constraints enforce a condition on every row written to a table"; `db::is_check_violation(&error)` matches a "`CHECK` constraint violation" so you can answer with a validation error instead of a `500`
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18** (`orders`, 1,000,000 rows; checking them took under 0.1 s, so each migration's transaction was kept open 0.5 s longer to stand in for a larger table): an insert started during the Incorrect migration waited about 0.63 s, until it committed. An insert during the `VALIDATE CONSTRAINT` migration waited about 1 ms. After `NOT VALID`, an insert with a negative total failed and `db::is_check_violation` returned `true`, so did an update of the existing bad row, a `CHECK (x >= 0)` column accepted `NULL`, while an existing negative row did not stop the constraint being added; `VALIDATE CONSTRAINT` then failed with `check constraint "orders_total_check" of relation "orders" is violated by some row` until that row was fixed
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (`orders`, 1,000,000 rows; checking them took under 0.1 s, so each migration's transaction was kept open 0.5 s longer to stand in for a larger table): an insert started during the Incorrect migration waited about 0.5 s, until it committed. An insert during the `VALIDATE CONSTRAINT` migration waited about 1 ms. After `NOT VALID`, an insert with a negative total failed and `db::is_check_violation` returned `true`, so did an update of the existing bad row, a `CHECK (x >= 0)` column accepted `NULL`, while an existing negative row did not stop the constraint being added; `VALIDATE CONSTRAINT` then failed with `check constraint "orders_total_check" of relation "orders" is violated by some row` until that row was fixed
 
 ## Incorrect
 
 ```rust
-use laravel::db::{AnyTransaction, col};
+use laravel::db::{Transaction, col};
 
 // ❌ Checks every existing order while writes to orders wait
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("orders", |table| {
             table.check("orders_total_check", col("total").ge(0));
@@ -1423,10 +1423,10 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
 ## Correct
 
 ```rust
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // ✅ Migration 1: enforced for new rows at once, existing rows not checked yet
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.query("SET LOCAL lock_timeout = '3s'").statement().await?;
 
     tx.query("ALTER TABLE orders ADD CONSTRAINT orders_total_check CHECK (total >= 0) NOT VALID")
@@ -1438,10 +1438,10 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
 ```
 
 ```rust
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // ✅ Migration 2: checks the existing rows while writes continue
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.query("SET LOCAL lock_timeout = '3s'").statement().await?;
 
     tx.query("ALTER TABLE orders VALIDATE CONSTRAINT orders_total_check").statement().await?;
@@ -1465,21 +1465,21 @@ Reference: `<docs>/schema.md` (Check constraints, Changing large tables) · `<do
 
 ## Why It Matters
 
-- **Online builds run outside a transaction**: `.online()` and `CREATE INDEX CONCURRENTLY` need a migration that takes `&AnyConnection` (this rule builds on `data-indexes-and-migrations` in `laravel-rust-best-practices`). Without the migration's transaction, a failure is not rolled back: "statements that already ran remain applied and the next `migrate` run will execute the file from the top"
+- **Online builds run outside a transaction**: `.online()` and `CREATE INDEX CONCURRENTLY` need a migration that takes `&Connection` (this rule builds on `data-indexes-and-migrations` in `laravel-rust-best-practices`). Without the migration's transaction, a failure is not rolled back: "statements that already ran remain applied and the next `migrate` run will execute the file from the top"
 - **A failed build can leave an index behind**: "A failed concurrent build leaves an invalid index behind, so drop it before trying again." In the test, the rerun then failed on that leftover. A build that fails before it starts (a typo, an unknown operator class) leaves nothing; fix the cause first
 - **The recipe, for a standalone index**: before building, look the index up in `pg_index` by name and table. If it is invalid, drop it with `DROP INDEX CONCURRENTLY`, then build. The check does not compare definitions, so it would also drop a different invalid index with that name on that table. If a valid one exists (built by an earlier run, including one that stopped before the migration was recorded, or by something else), the build fails with `already exists`; inspect it by hand. The builder's `unique(..).online()` also attaches a constraint in a second statement, which this recipe does not cover
 - **Statement timeouts apply to the build**: the concurrent build uses the connection's `statement_timeout`. "Migrations run against your default connection unless you pass `--database`", so a limit set with `initialize` on the default connection (`ops-statement-timeout`) applies to the build too and can cancel it partway
 - **Unique builds fail on existing duplicates**: clean them up in an earlier migration
 - **One runner at a time**: "When deploying across multiple servers, run `migrate` from a single server or deployment step"
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18** (asserted; `widgets` with two rows named the same): the Incorrect migration failed (observed error `could not create unique index "widgets_name_unique"`) and left `widgets_name_unique` with `indisvalid = false`; after the duplicate was removed, running it again failed (observed: `relation "widgets_name_unique" already exists`). From that state the Correct migration dropped the invalid index and built a valid one; running it again then failed with `already exists` (observed) and left that index in place
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (asserted; `widgets` with two rows named the same): the Incorrect migration failed (observed error `could not create unique index "widgets_name_unique"`) and left `widgets_name_unique` with `indisvalid = false`; after the duplicate was removed, running it again failed (observed: `relation "widgets_name_unique" already exists`). From that state the Correct migration dropped the invalid index and built a valid one; running it again then failed with `already exists` (observed) and left that index in place
 
 ## Incorrect
 
 ```rust
-use laravel::db::AnyConnection;
+use laravel::db::Connection;
 
 // ❌ If a failed build leaves an invalid index, every rerun fails on it
-pub async fn migrate(connection: &AnyConnection) -> laravel::Result<()> {
+pub async fn migrate(connection: &Connection) -> laravel::Result<()> {
     connection
         .query("CREATE UNIQUE INDEX CONCURRENTLY widgets_name_unique ON public.widgets (name)")
         .statement()
@@ -1492,10 +1492,10 @@ pub async fn migrate(connection: &AnyConnection) -> laravel::Result<()> {
 ## Correct
 
 ```rust
-use laravel::db::{self, AnyConnection};
+use laravel::db::{self, Connection};
 
 // ✅ Drops an invalid leftover from a failed run on this table, then builds online
-pub async fn migrate(connection: &AnyConnection) -> laravel::Result<()> {
+pub async fn migrate(connection: &Connection) -> laravel::Result<()> {
     let invalid = db::query!(
         connection,
         "SELECT NOT indisvalid FROM pg_index
@@ -1537,7 +1537,7 @@ Reference: `<docs>/migrations.md` (Running a migration without a transaction, Ch
 - **Explain what the builder sends, not a rewrite of it**: the builder's SQL is often not what you would type. On PostgreSQL `Order::placed_at.is_today()` sends `"orders"."placed_at"::date = $1`, `Post::title.contains(..)` sends `"posts"."title"::text ilike $1`, and `json_contains` wraps its test in `coalesce(..)`. `cursor_paginate` adds its `or` condition when it runs, so `to_sql()` on the query you built does not show it, and this helper does not explain it.
 - **Read the plan**: it shows the plan PostgreSQL chose for this query and these values, not every plan it could use. A `Seq Scan` with a large `Rows Removed by Filter` means the chosen plan read rows the filter then discarded; an `Index Scan` that removes many rows means the index served only part of the filter (`index-composite-order`); a condition listed under `Filter` rather than `Index Cond` was checked row by row; a `Sort` above a scan means the chosen plan did not read in index order. `EXPLAIN ANALYZE` runs the query, so the helper only adds `ANALYZE` when asked
 - **Same connection, same context**: the helper explains on the default connection's writer (`use_write_connection()`). A query that runs on a named connection, or on a replica, may get another plan there; explain it on that connection
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18** (200,000 orders, an index on `placed_at`): the Incorrect hand-written range query showed an `Index Only Scan` on `orders_placed_at_index`, while the app's `is_today()` query, explained with the Correct helper, applied `(placed_at)::date = ...` as a `Filter` and read every row. A listener registered with `db::listen` received the `SELECT` with `elapsed` and `location`, and binding values of `None`; a query cancelled by `statement_timeout` did not reach it
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (200,000 orders, an index on `placed_at`): the Incorrect hand-written range query showed an `Index Only Scan` on `orders_placed_at_index`, while the app's `is_today()` query, explained with the Correct helper, applied `(placed_at)::date = ...` as a `Filter` and read every row. A listener registered with `db::listen` received the `SELECT` with `elapsed` and `location`, and binding values of `None`; a query cancelled by `statement_timeout` did not reach it
 
 ## Incorrect
 
@@ -1558,7 +1558,7 @@ pub async fn explain_todays_orders() -> laravel::Result<Vec<String>> {
 
 ```rust
 use laravel::db::{self, Builder, col};
-use laravel::db::sqlx::AssertSqlSafe;
+use laravel::db::AssertSqlSafe;
 use laravel::time::ToSpan;
 
 use crate::models::Order;
@@ -1607,7 +1607,7 @@ pub fn log_slow_queries() {
 - **You look at the plan PostgreSQL chooses for the SQL the app sends**, with those values, in your diagnostic session
 - **No values are pasted into SQL**: the helper binds them; keep its input to builder queries written in code (`input-raw-sql` in `laravel-rust-audit`)
 
-Reference: `<docs>/database.md` (Listening for queries, Native SQLx access) · `<docs>/queries.md` (Debugging, Raw expressions) · Internal: `index-composite-order`, `query-dates-as-ranges`, `ops-pool-size`, `laravel-rust-audit`
+Reference: `<docs>/database.md` (Listening for queries) · `<docs>/queries.md` (Debugging, Raw expressions) · Internal: `index-composite-order`, `query-dates-as-ranges`, `ops-pool-size`, `laravel-rust-audit`
 
 ---
 
@@ -1623,7 +1623,7 @@ Reference: `<docs>/database.md` (Listening for queries, Native SQLx access) · `
 - **Analyze where you load**: an import job, a seeder or a backfill migration can run `ANALYZE` on the tables it filled before it, or the code after it, queries them. Inside a transaction, `ANALYZE` sees that transaction's own rows (the test ran inside one)
 - **GIN indexes can hold pending entries**: a GIN index (full text, `jsonb`, trigram) can keep newly inserted entries in a pending list that `ANALYZE` does not clear; `VACUUM` or `gin_clean_pending_list` is an option after a bulk load (`type-jsonb-with-gin` has the measurements). `VACUUM` cannot run inside a transaction
 - **Check estimates against actuals**: in `EXPLAIN ANALYZE`, compare a node's estimated rows with its actual rows (`diag-explain-built-queries`); a large gap is the sign
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18** (200,000 posts inserted by the import below into an empty table, with an index on `status`): before `ANALYZE`, `status = 'draft'` (every row) was estimated at under 1,000 rows and planned with an index scan (asserted; 80 and 1 observed in different runs); after the Correct import's `ANALYZE` it was estimated above 190,000 and planned as a `Seq Scan` (asserted; 200,000 observed)
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (200,000 posts inserted by the import below into an empty table, with an index on `status`): before `ANALYZE`, `status = 'draft'` (every row) was estimated at under 1,000 rows and planned with an index scan (asserted; 80 and 1 observed in different runs); after the Correct import's `ANALYZE` it was estimated above 190,000 and planned as a `Seq Scan` (asserted; 200,000 observed)
 
 ## Incorrect
 
@@ -1686,15 +1686,15 @@ Reference: `<docs>/models.md` (Inserting many rows) · `<docs>/database.md` (Run
 - **Use `decimal` and `Decimal`**: "For exact decimals such as prices or account balances, use `laravel::numeric::Decimal` rather than floating-point numbers". `table.decimal(name, total, places)` creates "An exact decimal with `total` digits, `places` of them after the decimal point", and it decodes to `laravel::numeric::Decimal`; "`Decimal` maps to `NUMERIC` on PostgreSQL"
 - **Parse, do not convert from floats**: "Parse decimals from strings rather than floats so they preserve every digit". Exact arithmetic does not validate anything: check the sign, the range the column holds (`decimal(12, 2)` holds values up to 9999999999.99) and the number of decimal places the currency allows. `.round(2)` rounds half to even (the crate's doc comment on `Decimal::round`), so reject extra places, as the example does, unless your rules name a rounding mode
 - **Sums stay exact in SQL too**: "A `sum` of integers decodes into `i64` or `Decimal`, and a sum of decimals into `Decimal`"
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18**: ten rows of 0.10 summed to `0.9999999999999999` as `f64` from the Incorrect `double` column, and to `1.00` as `Decimal` from the Correct `decimal(12, 2)` column. `record_payment` refused `-1.00`, `0`, `0.105` and `10000000000.00`. The `double` column's SQL type was `double precision`, the `decimal` column's `numeric(12,2)`
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18**: ten rows of 0.10 summed to `0.9999999999999999` as `f64` from the Incorrect `double` column, and to `1.00` as `Decimal` from the Correct `decimal(12, 2)` column. `record_payment` refused `-1.00`, `0`, `0.105` and `10000000000.00`. The `double` column's SQL type was `double precision`, the `decimal` column's `numeric(12,2)`
 
 ## Incorrect
 
 ```rust
-use laravel::db::{self, AnyTransaction};
+use laravel::db::{self, Transaction};
 
 // ❌ A binary floating-point column for money
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("payments", |table| {
             table.id();
@@ -1712,11 +1712,11 @@ pub async fn total_paid() -> laravel::Result<f64> {
 ## Correct
 
 ```rust
-use laravel::db::{self, AnyTransaction, values};
+use laravel::db::{self, Transaction, values};
 use laravel::numeric::Decimal;
 
 // ✅ An exact decimal column: 12 digits, 2 after the point
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("payments", |table| {
             table.id();
@@ -1762,19 +1762,19 @@ Reference: `<docs>/database.md` (Decimals) · `<docs>/schema.md` (Column types) 
 
 - **Two column types**: "`json`, `jsonb` | A JSON document. Only PostgreSQL distinguishes `jsonb`". A GIN index can be built on a `jsonb` column, not on a `json` one
 - **GIN for containment**: "To choose a specific index algorithm, such as `gin` for a PostgreSQL `jsonb` column, chain `.algorithm(..)`". The index serves the containment operator on the bare column, `attributes @> '{"color": "red"}'`
-- **`json_contains` does not reach the index in 0.2.0**: on PostgreSQL it compiles to `coalesce(("attributes")::jsonb @> $1, false)`, and with that wrapper around it the planner did not use the index. Write the containment with `db::raw!`, which binds the value (`{filter}::jsonb`), and check the plan (`diag-explain-built-queries`) after upgrading, in case a later release changes the generated SQL
-- **A new table can take the index in its create migration**, as below; adding it to a table that already holds data is an online build (`.online()` in a migration that takes `&AnyConnection`)
+- **`json_contains` does not reach the index in 0.3.0 (as in 0.2.x)**: on PostgreSQL it compiles to `coalesce(("attributes")::jsonb @> $1, false)`, and with that wrapper around it the planner did not use the index. Write the containment with `db::raw!`, which binds the value (`{filter}::jsonb`), and check the plan (`diag-explain-built-queries`) after upgrading, in case a later release changes the generated SQL
+- **A new table can take the index in its create migration**, as below; adding it to a table that already holds data is an online build (`.online()` in a migration that takes `&Connection`)
 - **Pending entries after a bulk load**: a GIN index can keep newly inserted entries in a pending list that `ANALYZE` does not clear. In the test, after inserting 100,000 products and running `ANALYZE`, the index reported pending pages (`pgstatginindex`; 443 observed); `VACUUM` emptied the list. After 50,000 more rows the index had pending pages again, which `SELECT gin_clean_pending_list('products_attributes_index')` emptied, while a second GIN index on the column created `WITH (fastupdate = off)` had none. The plans below were measured after `VACUUM ANALYZE`. When a workload queries a GIN-indexed table right after a bulk load, `VACUUM` or `gin_clean_pending_list` is an option to run after the load
 - **Path comparisons are not covered either**: `col("attributes->color").eq("red")` compiles to `"attributes"->>'color' = $1`, an expression the index on the whole column does not cover
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18** (100,000 products, 50 of them red, after `VACUUM ANALYZE`): the Incorrect migration failed with `data type json has no default operator class for access method "gin"`. With the Correct migration, the Incorrect query (`json_contains`) was a `Seq Scan` that removed 99,950 rows by filter (asserted), and a `->>` path comparison was a `Seq Scan` too (99,950 removed, observed); the Correct query, `attributes @> $1::jsonb`, was a `Bitmap Index Scan` on `products_attributes_index` and returned the same 50 products
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (100,000 products, 50 of them red, after `VACUUM ANALYZE`): the Incorrect migration failed with `data type json has no default operator class for access method "gin"`. With the Correct migration, the Incorrect query (`json_contains`) was a `Seq Scan` that removed 99,950 rows by filter (asserted), and a `->>` path comparison was a `Seq Scan` too (99,950 removed, observed); the Correct query, `attributes @> $1::jsonb`, was a `Bitmap Index Scan` on `products_attributes_index` and returned the same 50 products
 
 ## Incorrect
 
 ```rust
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // ❌ A json column: the GIN index cannot be created, so the migration fails
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("products", |table| {
             table.id();
@@ -1808,10 +1808,10 @@ pub async fn red_products() -> laravel::Result<Vec<Product>> {
 ## Correct
 
 ```rust
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // ✅ jsonb with a GIN index
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("products", |table| {
             table.id();
@@ -1862,7 +1862,8 @@ Reference: `<docs>/schema.md` (Column types, Creating indexes) · `<docs>/querie
 - **`string` has a limit**: "`char`, `string` | Text of up to 255 characters. Set another length with `.length(n)`". On PostgreSQL it is `varchar(255)`, and an ordinary insert of the 300-character test value was rejected
 - **The database error is a `500`**: "Query failures return standard `laravel::Error` values, so propagating them with `?` from a handler produces a `500` response". Validate the length first, so the user gets a validation error instead
 - **Keep the two numbers together**: the input struct's `max_length` should not exceed the column's length. `max_length` counts characters (the validation crate compares `chars().count()`). For free text with no natural limit (bios, comments, notes), use `text`, which has no declared length (PostgreSQL still limits the size of one value), and still cap input length in validation. Length is not the only check: PostgreSQL rejected a value containing a NUL character in both column types, so the Correct struct refuses it with `not_regex(r"\x00")`
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18**: a 300-character title in a `string` column failed with `value too long for type character varying(255)`; the same title went into a `text` column. A JSON handler that took `Valid<NewPost>` and created the post answered a 300-character title with `500` using the Incorrect struct, and `422` using the Correct one. A value containing a NUL character failed in both a `text` and a `varchar` column (observed error `invalid byte sequence for encoding "UTF8": 0x00`), and the Correct struct answered a title containing NUL with `422`
+- **Native enum columns take plain strings (0.3.0)**: "Native PostgreSQL `ENUM` columns bind and cursor-paginate from Rust string and `#[derive(Enum)]` values without manual casts". The other side of that change: "raw SQL expressions that give no type hint for those parameters, such as `concat('%', $1, '%')` or `($1 IS NULL OR status = $2)`, need an explicit cast like `$1::text`". In a test, a `&str` matched a row of an `ENUM` column through `db::query!` and through a builder `eq` with no cast, and `concat('%', {search}, '%')` failed with `could not determine data type of parameter $1` until written `{search}::text` (asserted)
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18**: a 300-character title in a `string` column failed with `value too long for type character varying(255)`; the same title went into a `text` column. A JSON handler that took `Valid<NewPost>` and created the post answered a 300-character title with `500` using the Incorrect struct, and `422` using the Correct one. A value containing a NUL character failed in both a `text` and a `varchar` column (observed error `invalid byte sequence for encoding "UTF8": 0x00`), and the Correct struct answered a title containing NUL with `422`
 
 ## Incorrect
 
@@ -1898,7 +1899,7 @@ pub struct NewPost {
 - **Bad input is a validation error** (a `422` from the tested JSON endpoint), not a server error in your logs
 - **The schema and the rules agree**, so neither surprises the other
 
-Reference: `<docs>/schema.md` (Column types) · `<docs>/database.md` (Handling errors) · `<docs>/validation.md` · Internal: `schema-table-rewrites`
+Reference: `<docs>/schema.md` (Column types) · `<docs>/database.md` (Handling errors, Running queries) · `<docs>/upgrade.md` (v0.3.0) · `<docs>/validation.md` · Internal: `schema-table-rewrites`
 
 ---
 
@@ -1912,7 +1913,8 @@ Reference: `<docs>/schema.md` (Column types) · `<docs>/database.md` (Handling e
 - **A transaction holds its connection until it ends**: a closure that calls an API, sends mail or sleeps keeps one of the pool's connections the whole time. When every connection is held, other queries wait: "Queries wait up to 30 seconds to acquire a connection from the pool before returning an error". Shorten that with `.acquire_timeout(5.seconds())` on the `ConnectionConfig`, so a starved pool fails fast
 - **Slow requests with fast queries**: the wait for a connection is not part of `elapsed` in `db::listen` (`diag-explain-built-queries`), so pool starvation does not show up as slow queries
 - **Move the slow call out, and keep it recoverable**: in the transaction, mark the order with a conditional update and dispatch a queued job; "Jobs dispatched inside a transaction automatically wait for the commit". The job makes the call with the order id as its idempotency key (so a retry does not ship twice) and records the result only if the order is still `shipping`. If the call fails, the queue retries the job. The job is pushed after the commit, so a crash between the commit and the push, a failed push, or a job that used up its tries leaves the order in `shipping` with no job; a scheduled reconciler re-queues orders that have sat in `shipping` for 15 minutes, re-claiming each one first so the next run skips it (the job is idempotent, so a duplicate is harmless). The queue must be durable for any of this to survive a restart: `QUEUE_CONNECTION=database` (or another durable driver) with a worker running, and the scheduler must be running for the reconciler to fire. The candidate query reads from the writer, since a lagging replica could leave stuck orders out. The example uses `updated_at` as the claim time, so any other write to a shipping order also postpones its re-queue (`run-background-vs-queue` in `laravel-rust-best-practices`)
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18** (`DB_MAX_CONNECTIONS=2`, `QUEUE_CONNECTION=sync`): while two Incorrect `ship` calls held both connections for about 1 s, a simple query started 200 ms in waited more than 0.6 s (asserted; about 0.8 s observed), and `db::listen` reported its `elapsed` as under 1 ms (observed). With the Correct `ship`, the same query waited under 50 ms (asserted; under 1 ms observed), both orders ended `shipped`, and a second `ship` of a shipped order changed nothing. An order left in `shipping` with an `updated_at` 20 minutes old was re-queued by `requeue_stuck_shipments` and ended `shipped`, an order claimed just now stayed in `shipping`, and with `queue::fake()` (so the job did not run and the order stayed in `shipping`) the first run pushed one job and a second run straight after pushed none. The tests used the `sync` queue and called the function directly, not through the scheduler. On a connection made with `max_connections(1)` and `acquire_timeout(1.seconds())`, a second concurrent query failed after about 1 s; the observed error was ``couldn't acquire a connection to database `on-demand` ``, caused by `pool timed out while waiting for an open connection`
+- **Behind PgBouncer in transaction mode**: Laravel caches prepared statements on each connection. "When connecting through a transaction-mode pooler such as PgBouncer, add `statement_cache_capacity=0` to the connection URL". In a test, 8 runs of one query left one named statement in `pg_prepared_statements` by default and none with `?statement_cache_capacity=0` (asserted)
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (`DB_MAX_CONNECTIONS=2`, `QUEUE_CONNECTION=sync`): while two Incorrect `ship` calls held both connections for about 1 s, a simple query started 200 ms in waited more than 0.6 s (asserted; about 0.8 s observed), and `db::listen` reported its `elapsed` as a few milliseconds at most (0.3 to 5.6 ms observed in five runs). With the Correct `ship`, the same query waited under 50 ms (asserted; under 1 ms observed), both orders ended `shipped`, and a second `ship` of a shipped order changed nothing. An order left in `shipping` with an `updated_at` 20 minutes old was re-queued by `requeue_stuck_shipments` and ended `shipped`, an order claimed just now stayed in `shipping`, and with `queue::fake()` (so the job did not run and the order stayed in `shipping`) the first run pushed one job and a second run straight after pushed none. The tests used the `sync` queue and called the function directly, not through the scheduler. On a connection made with `max_connections(1)` and `acquire_timeout(1.seconds())`, a second concurrent query failed after about 1 s; the observed error was ``couldn't acquire a connection to database `on-demand` ``, caused by `timed out waiting for a database connection`
 
 ## Incorrect
 
@@ -2051,7 +2053,7 @@ pub async fn ship(order_id: i64) -> laravel::Result<()> {
 - **A failed call is retried**, by the queue and then by the reconciler, and the order's status says where it stands
 - **The total stays under the server's limit** when every process and every pool is counted
 
-Reference: `<docs>/database.md` (Defining more connections, Read and write connections, Listening for queries, After-commit work) · `<docs>/queues.md` (Database transactions) · `<docs>/scheduling.md` (Defining schedules, Running the scheduler) · Internal: `lock-bounded-waits`, `diag-explain-built-queries`
+Reference: `<docs>/database.md` (Defining more connections, Connection options and session initialization, Read and write connections, Listening for queries, After-commit work) · `<docs>/queues.md` (Database transactions) · `<docs>/scheduling.md` (Defining schedules, Running the scheduler) · Internal: `lock-bounded-waits`, `diag-explain-built-queries`
 
 ---
 
@@ -2066,7 +2068,7 @@ Reference: `<docs>/database.md` (Defining more connections, Read and write conne
 - **Forget after the commit**: `db::after_commit` runs its callback once the outermost transaction commits ("If the transaction rolls back, Laravel discards it"), so a miss after the forget that reads from the writer gets the committed value (the Correct `cached_product_name` reads with `use_write_connection()`; a replica may still return the old row). "When no transaction is active, the callback runs immediately". If the callback fails, the data stays committed and `db::transaction` returns an `AfterCommitError` (`data-transactions` in `laravel-rust-best-practices`); the old entry then stays until its TTL
 - **What it does not close**: `remember` reads, runs the closure, then stores. A request that misses the cache, reads the old row before the commit, and stores it after the forget still caches the old value for the whole TTL. Reads routed to a lagging replica can do the same (`ops-read-replicas`). Where a stale value matters, keep the TTL short or skip the cache
 - **Which stores this concerns**: a `database` cache store on the same connection joins the transaction ("cache writes participate in the transaction and roll back if the transaction fails"); the `memory` store does not, and neither does a store on another connection or service. The `memory` store is also per process: a forget in one process leaves the entry in every other process, so share a `database` or `redis` store when more than one process caches
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18** (`memory` cache store): while another transaction held the product's row so the update waited, a `cached_product_name` call returned and cached the old name. With the Incorrect `rename_product`, `cached_product_name` still returned the old name after the update committed; with the Correct one it returned the new name.
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (`memory` cache store): while another transaction held the product's row so the update waited, a `cached_product_name` call returned and cached the old name. With the Incorrect `rename_product`, `cached_product_name` still returned the old name after the update committed; with the Correct one it returned the new name.
 
 ## Incorrect
 
@@ -2157,7 +2159,7 @@ Reference: `<docs>/cache.md` (Configuration, Retrieve and store, Removing items,
 - **Within one request, job or command it is handled**: "once a request, queued job, or console command writes to the connection, subsequent reads use the writer for the remainder of that request, job, or command" (`DB_STICKY`, on by default)
 - **Across requests it is not**: "If a user updates a post and then reloads the page, a read replica may still show the old title. The `sticky` option ends when the update request ends." Append `PreventStaleDatabaseReads` to the `web` group: "For two seconds after a write to the default connection, the middleware sends reads on that connection to the writer for requests in the same session." It is temporary routing: after two seconds (or the duration passed to `PreventStaleDatabaseReads::new(..)`), in another session, or on another connection, reads go to the replicas again. The docs say it "must run after `StartSession`", which the `web` group already has
 - **Reads that decide something**: an ownership check (for a write or for what a user may see), a balance before a charge, or a row written by another request belongs on the writer. Put the owner check in the write itself (a query `update!` filtered by `user_id` runs on the writer and changes nothing if the post is not the user's), or read with `use_write_connection()` or inside the transaction that acts on it, with a lock where needed (`lock-read-modify-write`). In the Incorrect handler, the ownership check is a read on a replica that may still list the old owner
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18**, with `DB_READ_HOSTS` pointing at a second database that never received the writes (so a read that saw a new row went to the writer): a plain `find` of a row written by another process returned `None`; `use_write_connection()`, a read inside `db::transaction` and a `lock_for_update` read returned it; after the app wrote any row, a plain `find` in the same test returned it too. Over HTTP, with the same Incorrect handlers (replica reads), a `GET` right after the session's `POST` changed a title returned the old title without the middleware and the new title with `PreventStaleDatabaseReads`. The Correct handlers also returned the new title. The Correct `update` returned `404` for another user's post and left it unchanged. With the post's owner changed on the writer only, the Correct `show` returned `404` to the old owner, and `current_balance` returned `None` for another user's account; the Incorrect `show`, reading the replica, still returned `200` to the old owner (observed)
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18**, with `DB_READ_HOSTS` pointing at a second database that never received the writes (so a read that saw a new row went to the writer): a plain `find` of a row written by another process returned `None`; `use_write_connection()`, a read inside `db::transaction` and a `lock_for_update` read returned it; after the app wrote any row, a plain `find` in the same test returned it too. Over HTTP, with the same Incorrect handlers (replica reads), a `GET` right after the session's `POST` changed a title returned the old title without the middleware and the new title with `PreventStaleDatabaseReads`. The Correct handlers also returned the new title. The Correct `update` returned `404` for another user's post and left it unchanged. With the post's owner changed on the writer only, the Correct `show` returned `404` to the old owner, and `current_balance` returned `None` for another user's account; the Incorrect `show`, reading the replica, still returned `200` to the old owner (observed)
 
 ## Incorrect
 
@@ -2281,10 +2283,11 @@ Reference: `<docs>/database.md` (Read and write connections, Preventing stale re
 
 - **No limit by default**: a query with a bad plan, or one waiting on a lock, runs until it finishes, holding a pooled connection (`ops-pool-size`) and whatever it has locked
 - **A plain `SET` reaches one connection**: `db::query!("SET statement_timeout = ..")` runs on whichever pooled connection the query gets; the other connections in the pool keep the server's default
-- **Set it on every pool**: "`initialize` runs SQL each time the pool opens a new connection". Chain it on each connection in `src/config/database.rs` that runs app queries (the starter's default connection is named `postgres`; add it to named connections such as `reporting` too). `apply_env` keeps it on the default connection ("the connection keeps the settings whose variables aren't set")
-- **Raise it where work is meant to be long, to another finite value**: a report or a migration can run `SET LOCAL statement_timeout = '10min'` as the first statement in its transaction; `SET LOCAL` ends with the transaction; call such code outside any other transaction. In a migration that takes `&AnyConnection`, each statement commits on its own, so a `SET LOCAL` there has no effect on the next statement: run the long statement inside `connection.transaction(..)` with its own `SET LOCAL`, or keep each batch under the limit. A concurrent index build runs outside any transaction, so it gets the connection's limit (`schema-online-index-retries`)
+- **Set it on every pool**: "When you need to run SQL statements each time the pool opens a new physical connection, call `initialize` in `src/config/database.rs`". Chain it on each connection in `src/config/database.rs` that runs app queries (the starter's default connection is named `postgres`; add it to named connections such as `reporting` too). `apply_env` keeps it on the default connection ("the connection keeps the settings whose variables aren't set")
+- **Raise it where work is meant to be long, to another finite value**: a report or a migration can run `SET LOCAL statement_timeout = '10min'` as the first statement in its transaction; `SET LOCAL` ends with the transaction; call such code outside any other transaction. In a migration that takes `&Connection`, each statement commits on its own, so a `SET LOCAL` there has no effect on the next statement: run the long statement inside `connection.transaction(..)` with its own `SET LOCAL`, or keep each batch under the limit. A concurrent index build runs outside any transaction, so it gets the connection's limit (`schema-online-index-retries`)
+- **Session settings only, not the time zone**: Laravel sets each new PostgreSQL connection to UTC (`SET TIME ZONE 'UTC'` in the `laravel-rust-database` driver), and `initialize` runs after that. A `SET TIME ZONE` in `initialize` therefore changes the zone used to store times in `timestamp` columns (see the test below). A `timezone=` or `options=-c TimeZone=..` in `DATABASE_URL` did not change it on 0.3.0
 - **Failed queries do not reach `db::listen`**, which receives "every successful query", so log the error itself (`diag-explain-built-queries`)
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18**: on a connection configured without `initialize` and a pool of 5, after the Incorrect one-off `SET` of 200 ms, 5 concurrent `SHOW statement_timeout` queries reported `200ms` on one connection and `0` on the others. With the Correct section, every connection reported `5s`, a `pg_sleep(6)` failed after about 5 s with `canceling statement due to statement timeout`, and a `pg_sleep(6)` after `SET LOCAL statement_timeout = '10s'` in a transaction completed; afterwards every connection showed `5s` again. `rebuild_report` refreshed the view with `CONCURRENTLY` (the view had a unique index on `month`)
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18**: on a connection configured without `initialize` and a pool of 5, after the Incorrect one-off `SET` of 200 ms, 5 concurrent `SHOW statement_timeout` queries reported `200ms` on one connection and `0` on the others. With the Correct section, every connection reported `5s`, a `pg_sleep(6)` failed after about 5 s with `canceling statement due to statement timeout`, and a `pg_sleep(6)` after `SET LOCAL statement_timeout = '10s'` in a transaction completed; afterwards every connection showed `5s` again. `rebuild_report` refreshed the view with `CONCURRENTLY` (the view had a unique index on `month`). With `?timezone=Asia/Kuala_Lumpur` or `?options=-c%20TimeZone%3DAsia%2FKuala_Lumpur` in the URL, `SHOW TimeZone` returned `UTC` and the time `2026-01-01T12:00:00Z` was stored as `2026-01-01 12:00:00` and read back unchanged; with an `initialize` that ran `SET TIME ZONE 'Asia/Kuala_Lumpur'` it was stored as `2026-01-01 20:00:00` and read back as `2026-01-01T20:00:00Z`, eight hours off
 
 ## Incorrect
 
@@ -2347,4 +2350,4 @@ pub async fn rebuild_report() -> laravel::Result<()> {
 - **Every connection of a configured pool has the same limit**, whichever one a query gets
 - **Long work is an explicit exception**, visible in the code that needs it
 
-Reference: `<docs>/database.md` (Driver options, Read and write connections, Listening for queries) · `<docs>/configuration.md` · Internal: `schema-online-index-retries`, `ops-pool-size`, `lock-bounded-waits`
+Reference: `<docs>/database.md` (Connection options and session initialization, Read and write connections, Listening for queries) · `<docs>/configuration.md` · Internal: `schema-online-index-retries`, `ops-pool-size`, `lock-bounded-waits`

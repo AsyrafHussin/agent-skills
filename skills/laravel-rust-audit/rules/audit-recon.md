@@ -18,12 +18,13 @@ tags: laravel-rust, audit, recon, route-list, clippy, docs
 ## Steps
 
 1. **Confirm the stack and version.** `Cargo.toml` depends on `laravel-rust`. Read the exact version from `Cargo.lock`. Some starters do not commit a lock file. Then prefer the version the deployment built with (its lock file or build log); otherwise `cargo generate-lockfile` resolves one, or read the version from the path that step 2 prints. A freshly resolved version is what this checkout would build today, which may not be what production runs, so say which you used.
-2. **Read the docs for that version.** The crate bundles its guides. Run `.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh` (shipped with new apps) and read `<docs>/documentation.md`, then the guide for each area you audit. If the script is missing, the docs are in the `docs/` folder of the `laravel-rust` package that `cargo metadata` lists.
+2. **Read the docs for that version.** The crate bundles its guides. Run `node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs` (shipped with new apps; apps created before 0.3 ship `docs-path.sh`) and read `<docs>/documentation.md`, then the guide for each area you audit. If the script is missing, the docs are in the `docs/` folder of the `laravel-rust` package that `cargo metadata` lists.
 3. **Map the routes.** `laravel route:list --json` (or `cargo run -- route:list --json`) lists every route as an object with `methods` (an array), `uri`, `handler` and `middleware`, such as `laravel::auth::middleware::Authenticate` and `laravel::session::forgery::PreventRequestForgery`. It does **not** show `scope_bindings`, so read the route files in `src/routes/` for nested routes.
 4. **Know the framework's own routes.** These appear in the list and are not findings by themselves:
    - `/_workflow/resume` has no middleware; it checks the signature of each resume and webhook link itself. Anyone holding a link can use it, so sensitive approvals sent this way are candidates for `access-signed-urls`
    - `/broadcasting/auth` runs in the `web` group and authorizes each channel with the callbacks in `src/routes/channels.rs` (see `access-broadcast-channels`)
    - `/up` is the health check
+   - `/api/{fallback}` (since 0.3.0, when the app has API routes) answers unknown API URIs with a JSON `404`; with the default API group, `route:list` shows no middleware for it (global middleware still runs)
 5. **Run clippy with extra lints.** The default `cargo clippy` warns about a bare unused `Result` or fake, but not about `unwrap()`, `expect()` or a value dropped with `let _ =`, which are the forms these rules look for. These lints surface candidates for `runtime-panics-and-ignored-results` and `test-bind-fakes`:
 
 ```bash
@@ -55,7 +56,7 @@ cargo clippy --all-targets -- -W clippy::unwrap_used -W clippy::expect_used -W c
 | `#[workflow]` | `background-workflow-replay` |
 | `std::fs::`, `std::thread::sleep`, `spawn_blocking` | `runtime-blocking-work` |
 
-## Do Not Report (the compiler or the framework stops these in 0.2.0)
+## Do Not Report (the compiler or the framework stops these in 0.3.0)
 
 - A `#[laravel::input]` struct validated from a request with no `#[validate(anyone)]`, `#[validate(authenticated)]` or `authorize` hook: it fails to compile
 - `PasswordHash`, `RememberToken` or `Encrypted<T>` on a model without `#[serde(skip)]`: `#[model]` rejects it at compile time
@@ -79,7 +80,7 @@ cargo clippy --all-targets -- -W clippy::unwrap_used -W clippy::expect_used -W c
 
 ```markdown
 ### Scope
-- laravel-rust 0.2.0 (Cargo.lock), docs read from the bundled `docs/` for 0.2.0
+- laravel-rust 0.3.0 (Cargo.lock), docs read from the bundled `docs/` for 0.3.0
 - 23 routes from `route:list --json`; 3 nested routes read in `src/routes/web.rs`
 - `cargo clippy` with `unwrap_used` and `let_underscore_must_use`: 4 candidates
 

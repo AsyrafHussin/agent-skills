@@ -16,7 +16,7 @@ tags: laravel-go, queues, jobs, job-name, refactoring, deploy
 - **Fields need the same care**: "When renaming a field, keep its old name in a `json` tag so previously queued jobs still decode", and "If you add a new model field to a job, make it a pointer or a slice"
 - **Queued listeners and workflows too**: a queued listener's job takes a `JobName` the same way, and "give a workflow you might move a `WorkflowName` method"
 - **Dispatch the value you registered**: `&jobs.SendInvoice{..}` is a different type from the `jobs.SendInvoice{}` in `jobs.All`, and `queue.Dispatch` returns an error for it
-- **Tested on go.laravel.com v0.2.0** (database queue): a queued payload whose job name no longer matched a registered type went to `failed_jobs` with "no job type is named app/jobs.SendInvoice", although the job has `Tries: 3`; a job with `JobName` was stored as `invoices.send` and ran; dispatching a pointer returned "isn't a job the application knows"
+- **Tested on go.laravel.com v0.3.0** (database queue): a queued payload whose job name no longer matched a registered type went to `failed_jobs` with "no job type is named app/jobs.SendInvoice", although the job has `Tries: 3`; a job with `JobName` was stored as `invoices.send` and ran; dispatching a pointer returned "isn't a job the application knows"
 
 ## Incorrect
 

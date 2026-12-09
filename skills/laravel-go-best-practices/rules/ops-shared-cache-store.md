@@ -18,7 +18,7 @@ tags: laravel-go, cache, cache-store, queue-restart, locks, rate-limiting, deplo
   - Throttles: "Because the `memory` store is local to a single process and resets when the process restarts, use it only for local development and tests"
   - Atomic locks and cached values, which each server and worker would otherwise keep separately
 - **The warning is easy to miss**: `queue:restart` on `memory` prints a warning, then "Restart signal sent." and exits `0`, so a deploy script carries on
-- **Tested on go.laravel.com v0.2.0**: with `CACHE_STORE=memory`, `queue:restart` printed "Cache store `memory` only reaches this process" and exited successfully; for a schedule with `OnOneRunner` tasks, `schedule:list` printed that the store "keeps its locks in one process"
+- **Tested on go.laravel.com v0.3.0**: with `CACHE_STORE=memory`, `queue:restart` printed "Cache store `memory` only reaches this process" and exited successfully; for a schedule with `OnOneRunner` tasks, `schedule:list` printed that the store "keeps its locks in one process"
 
 ## Incorrect
 

@@ -14,7 +14,7 @@ tags: laravel-go, signed-urls, validate-signature, unsubscribe, security
 - **The signature covers the URL only**: "The signature covers the URL, not the request body. Read signed values from route parameters with `r.PathValue` or from the query string with `r.Query`, never from `r.Validate` or `r.Bind`"
 - **So a body field is whatever the client sends**: with a signed unsubscribe link for user 1, a POST whose body says `user_id: 999` passes `ValidateSignature` and unsubscribes user 999
 - **Ignored parameters are not signed either**: "Because ignored parameters aren't covered by the signature, anyone can modify them, so never trust their values"
-- **Tested on go.laravel.com v0.2.0**: opening the signed link rendered the confirmation page and changed nothing; a POST to the link with `{"user_id": <another user>}` in the body unsubscribed that other user through `r.Bind`, and unsubscribed the user in the URL through the route parameter; the same signature on another user's URL returned `403`
+- **Tested on go.laravel.com v0.3.0**: opening the signed link rendered the confirmation page and changed nothing; a POST to the link with `{"user_id": <another user>}` in the body unsubscribed that other user through `r.Bind`, and unsubscribed the user in the URL through the route parameter; the same signature on another user's URL returned `403`
 
 ## Incorrect
 

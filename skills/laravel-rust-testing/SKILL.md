@@ -1,19 +1,19 @@
 ---
 name: laravel-rust-testing
-description: "Testing apps built with Laravel for Rust (the laravel-rust crate, 0.2.x) with #[laravel::test]. Use when writing, reviewing or fixing tests — fakes for the queue, mail, events, notifications, the HTTP client and storage; acting_as and real logins; authorization; response, Inertia, validation and error assertions; database assertions; factories; jobs, commands, workflows and background tasks; time travel. Each rule shows a test that passes while the app is broken, fails for the wrong reason or is flaky (a dropped fake, acting_as hiding a broken logout, assert_valid passing on a 500, a lenient Inertia assertion, an unawaited database assertion, an unasserted job, stacked fakes, the sync queue running delayed jobs at once) and the test to write. Every example compiles against laravel-rust 0.2.0, and the main claims were tested on that version. Complements the testing skill a new app ships; for writing app code use laravel-rust-best-practices."
+description: "Testing apps built with Laravel for Rust (the laravel-rust crate, 0.3.x) with #[laravel::test]. Use when writing, reviewing or fixing tests — fakes for the queue, mail, events, notifications, the HTTP client and storage; acting_as and real logins; authorization; response, Inertia, validation and error assertions; database assertions; factories; jobs, commands, workflows and background tasks; time travel. Each rule shows a test that passes while the app is broken, fails for the wrong reason or is flaky (a dropped fake, acting_as hiding a broken logout, assert_valid passing on a 500, a lenient Inertia assertion, an unawaited database assertion, an unasserted job, stacked fakes, the sync queue running delayed jobs at once) and the test to write. Every example compiles against laravel-rust 0.3.0, and the main claims were tested on that version. Complements the testing skill a new app ships; for writing app code use laravel-rust-best-practices."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.1.0"
-  laravelRustVersion: "0.2.x (tested 0.2.0)"
+  version: "1.2.0"
+  laravelRustVersion: "0.3.x (tested 0.3.0)"
   rustVersion: "1.99+"
 ---
 
 # Laravel for Rust Testing
 
-Testing apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.2.x) with `#[laravel::test]`. Contains 20 rules across 6 categories. Every example compiles against `laravel-rust` 0.2.0, and each "Tested on laravel-rust 0.2.0" note records what a test on that version showed. Examples use the routes, handlers and commands of a typical app (`/login`, `/posts`, `/orders/{id}/ship`, `drafts:prune`); adapt the names to yours.
+Testing apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.3.x) with `#[laravel::test]`. Contains 20 rules across 6 categories. Every example compiles against `laravel-rust` 0.3.0, and each "Tested on laravel-rust 0.3.0" note records what a test on that version showed. Examples use the routes, handlers and commands of a typical app (`/login`, `/posts`, `/orders/{id}/ship`, `drafts:prune`); adapt the names to yours.
 
-**Version 1.1.0 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh`, which needs `cargo`, `rustc`, `awk` and `python3` on `PATH`; otherwise `~/.cargo/registry/src/*/laravel-rust-<version>/docs`).
+**Version 1.2.0 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs`, which needs `node`, `cargo` and `rustc` on `PATH`; apps created before 0.3 ship `docs-path.sh` instead; otherwise `~/.cargo/registry/src/*/laravel-rust-<version>/docs`).
 
 ## When to Apply
 
@@ -23,7 +23,7 @@ Testing apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-r
 
 ## How This Skill Fits
 
-A new app ships `testing-laravel-rust-apps` in `.agents/skills/`, which lists the testing tools. This skill covers the ways those tools give false confidence, with the test to write instead. The copy a new app gets on 0.2 shows `acting_as` as a method on the request (`app.post(..).acting_as(&user)`) and `feature::fake(flag, value)` with two arguments and no handle; the copy shipped with 0.1.4 apps got both wrong, so prefer these rules if your app still has it. The app also ships eight skills in all, including `upgrading-laravel-rust` for moving to a new release. For the app code itself use `laravel-rust-best-practices`; for a security audit, `laravel-rust-audit`.
+A new app ships `testing-laravel-rust-apps` in `.agents/skills/`, which lists the testing tools. This skill covers the ways those tools give false confidence, with the test to write instead. The copy a new app gets on 0.3 shows `acting_as` as a method on the request (`app.post(..).acting_as(&user)`) and `feature::fake(flag, value)` with two arguments and no handle; the copy shipped with 0.1.4 apps got both wrong, so prefer these rules if your app still has it. The app also ships eight skills in all, including `upgrading-laravel-rust` for moving to a new release (it follows the crate's `docs/upgrade.md`; on 0.3.0, search tests for `419` and `Page Expired`, since a CSRF failure is now a `403`). For the app code itself use `laravel-rust-best-practices`; for a security audit, `laravel-rust-audit`.
 
 ## Rule Categories by Priority
 
@@ -102,7 +102,7 @@ Search the tests for these patterns. A match is a place to read, not a finding.
 | `with_step("` names; `assert_step_tries(.., 0)` alone; workflow tests without a state assertion | Exact step names with `assert_step_ran`; the expected final or suspended state | `bg-workflows` |
 | Assertions right after a request or command that starts background work | The function tested directly | `bg-background-tasks` |
 | `sleep` used to wait for business time; `SystemTime::now`, `ZonedDateTime::now` or `Instant::now` in the code under test | `app.travel(..)`; `laravel::now()` | `time-travel` |
-| Requests whose response is never asserted (`.await;` alone), or asserted only with `assert_valid`, `assert_guest` or `assert_dont_see` | A status assertion (`assert_valid` and `assert_dont_see` pass on a `404` from a route that does not exist, and so does `assert_guest` when the `404` comes from a `web` fallback route, as in new apps) | `http-validation-assertions`, `http-real-login-vs-acting-as`, `http-exhaustive-assertions` |
+| Requests whose response is never asserted (`.await;` alone), or asserted only with `assert_valid`, `assert_guest` or `assert_dont_see` | A status assertion (`assert_valid` and `assert_dont_see` pass on a `404` from a route that does not exist, and so does `assert_guest` when a `GET` or `HEAD` gets its `404` from a `web` fallback route, as in new apps; since 0.3.0 other methods get a `404` without the fallback or a session, and `assert_guest` panics there) | `http-validation-assertions`, `http-real-login-vs-acting-as`, `http-exhaustive-assertions` |
 | Tests whose only subject is a framework API (`client::get`, `cache::put` called directly, with no app code involved) | A test of the app's handler, job or function (a general check, no dedicated rule) | — |
 | `feature::fake` in tests about which users or teams get a flag | `fake_using` or the real resolver | `fake-storage-and-flags` |
 | `.rs` files in subfolders of `tests/` | A discovered target declares them as modules (`tests/<folder>/main.rs`, or `#[path]` in a `tests/*.rs` file), or a `[[test]]` entry in `Cargo.toml` names them: the tests are compiled and run at all | `setup-isolation-and-ids` |
@@ -118,7 +118,7 @@ rules/http-real-login-vs-acting-as.md
 rules/bg-assert-job-outcomes.md
 ```
 
-Each rule file contains why it matters (with quotes from the docs bundled with `laravel-rust` 0.2.0), the test that passes for the wrong reason, and the test to write.
+Each rule file contains why it matters (with quotes from the docs bundled with `laravel-rust` 0.3.0), the test that passes for the wrong reason, and the test to write.
 
 ## References
 

@@ -15,7 +15,7 @@ tags: laravel-rust, testing, authorization, policies, idor, security
 - **Check the data too**: a status alone does not prove nothing changed. After each denied request, assert the row still has its old values (`assert_database_has` with the old columns; `assert_model_exists` only checks the row is there). For protected reads, assert the response does not disclose the record
 - **Policies are functions**: "a unit test may also call it directly ... `PostPolicy::update(&user, &post)`. `before` runs in a direct call too"
 - **What happy-path tests miss**: an update input marked `#[validate(authenticated)]` lets any logged-in user edit any post; only the "another user" case catches it
-- **Tested on laravel-rust 0.2.0**: another user's delete returned `403` and the post still existed; the owner's delete redirected and the post was gone
+- **Tested on laravel-rust 0.3.0**: another user's delete returned `403` and the post still existed; the owner's delete redirected and the post was gone
 
 ## Incorrect
 

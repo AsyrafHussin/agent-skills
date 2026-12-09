@@ -1,10 +1,10 @@
 # Laravel for Go Audit
 
-Security and correctness audit for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.2.x). 28 rules across 9 categories.
+Security and correctness audit for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.3.x). 28 rules across 9 categories.
 
-**Version:** 1.1.0 (December 2026)
+**Version:** 1.2.0 (December 2026)
 
-**Targets:** `go.laravel.com` 0.2.x on Go 1.27+; every Go example is a file of a test app that compiles against v0.2.0, and each rule records what its tests asserted and what rests on the docs or browser behaviour
+**Targets:** `go.laravel.com` 0.3.x on Go 1.27+; every Go example is a file of a test app that compiles against v0.3.0, and each rule records what its tests asserted and what rests on the docs or browser behaviour
 
 ## Overview
 
@@ -19,7 +19,7 @@ A four-step audit: confirm the version and read the bundled docs, map the routes
 - An `inertia.Optional` admin prop is sent to any user who asks for it in a partial reload
 - `Proxies: "*"` on a server that can be reached without the load balancer lets a client choose `r.IP()`, so a per-IP login throttle never triggers
 
-`audit-recon` also lists what not to report, because the compiler or the framework already rejects it (bound query values, quoted column names, `html/template` escaping, disk paths with `..`, stripped forwarded headers without trusted proxies, guests on `channel.Private` channels, and more). Apps still on 0.1.x lack two v0.2.0 defaults (guests refused on `channel.Private` and `channel.Presence`, and `"*"` trusting only the calling proxy); the `upgrading-laravel-go` skill from the current `laravel/go` starter covers the upgrade.
+`audit-recon` also lists what not to report, because the compiler or the framework already rejects it (bound query values, quoted column names, `html/template` escaping, disk paths with `..`, stripped forwarded headers without trusted proxies, guests on `channel.Private` channels, and more). Apps still on 0.1.x lack two v0.2.0 defaults (guests refused on `channel.Private` and `channel.Presence`, and `"*"` trusting only the calling proxy); on 0.2.x a CSRF failure is a `419`, where 0.3.x sends a `403` with `X-CSRF-Error: token-mismatch`. The `upgrading-laravel-go` skill from the current `laravel/go` starter, or the v0.3.0 section of `docs/upgrade.md`, covers the upgrade.
 
 For writing the code use `laravel-go-best-practices`; for tests use `laravel-go-testing`; for Laravel on PHP use `laravel-owasp-security`.
 

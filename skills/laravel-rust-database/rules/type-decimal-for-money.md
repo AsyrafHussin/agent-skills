@@ -15,15 +15,15 @@ tags: laravel-rust, rust, postgresql, decimal, numeric, money, column-types
 - **Use `decimal` and `Decimal`**: "For exact decimals such as prices or account balances, use `laravel::numeric::Decimal` rather than floating-point numbers". `table.decimal(name, total, places)` creates "An exact decimal with `total` digits, `places` of them after the decimal point", and it decodes to `laravel::numeric::Decimal`; "`Decimal` maps to `NUMERIC` on PostgreSQL"
 - **Parse, do not convert from floats**: "Parse decimals from strings rather than floats so they preserve every digit". Exact arithmetic does not validate anything: check the sign, the range the column holds (`decimal(12, 2)` holds values up to 9999999999.99) and the number of decimal places the currency allows. `.round(2)` rounds half to even (the crate's doc comment on `Decimal::round`), so reject extra places, as the example does, unless your rules name a rounding mode
 - **Sums stay exact in SQL too**: "A `sum` of integers decodes into `i64` or `Decimal`, and a sum of decimals into `Decimal`"
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18**: ten rows of 0.10 summed to `0.9999999999999999` as `f64` from the Incorrect `double` column, and to `1.00` as `Decimal` from the Correct `decimal(12, 2)` column. `record_payment` refused `-1.00`, `0`, `0.105` and `10000000000.00`. The `double` column's SQL type was `double precision`, the `decimal` column's `numeric(12,2)`
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18**: ten rows of 0.10 summed to `0.9999999999999999` as `f64` from the Incorrect `double` column, and to `1.00` as `Decimal` from the Correct `decimal(12, 2)` column. `record_payment` refused `-1.00`, `0`, `0.105` and `10000000000.00`. The `double` column's SQL type was `double precision`, the `decimal` column's `numeric(12,2)`
 
 ## Incorrect
 
 ```rust
-use laravel::db::{self, AnyTransaction};
+use laravel::db::{self, Transaction};
 
 // ❌ A binary floating-point column for money
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("payments", |table| {
             table.id();
@@ -41,11 +41,11 @@ pub async fn total_paid() -> laravel::Result<f64> {
 ## Correct
 
 ```rust
-use laravel::db::{self, AnyTransaction, values};
+use laravel::db::{self, Transaction, values};
 use laravel::numeric::Decimal;
 
 // ✅ An exact decimal column: 12 digits, 2 after the point
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("payments", |table| {
             table.id();

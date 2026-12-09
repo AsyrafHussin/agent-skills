@@ -1,26 +1,26 @@
 ---
 name: laravel-rust-audit
-description: "Security and correctness audit for Laravel for Rust apps (the laravel-rust crate). Use when asked to audit, security-review or check a Laravel for Rust codebase or pull request, covering record authorization, nested route scoping, broadcast channels, signed and resume links, raw SQL, shell commands and HTTP URLs, template escaping, models serialized to Inertia or JSON, uploads and file paths, login throttling, email verification, debug mode and secrets, trusted proxies, CSRF exclusions, public cache headers, CORS, undeclared job and listener modules, workflow replay, blocking work, panics and dropped test fakes. Every Rust example compiles against laravel-rust 0.2.0, and the main claims were tested on that version. Not for writing new features (use the skills the app ships in .agents/skills/) or Laravel on PHP (use laravel-owasp-security)."
+description: "Security and correctness audit for Laravel for Rust apps (the laravel-rust crate). Use when asked to audit, security-review or check a Laravel for Rust codebase or pull request, covering record authorization, nested route scoping, broadcast channels, signed and resume links, raw SQL, shell commands and HTTP URLs, template escaping, models serialized to Inertia or JSON, uploads and file paths, login throttling, email verification, debug mode and secrets, trusted proxies, CSRF exclusions, public cache headers, CORS, undeclared job and listener modules, workflow replay, blocking work, panics and dropped test fakes. Every Rust example compiles against laravel-rust 0.3.0, and the main claims were tested on that version. Not for writing new features (use the skills the app ships in .agents/skills/) or Laravel on PHP (use laravel-owasp-security)."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.1.0"
-  laravelRustVersion: "0.2.x (tested 0.2.0)"
+  version: "1.2.0"
+  laravelRustVersion: "0.3.x (tested 0.3.0)"
   rustVersion: "1.99+"
 ---
 
 # Laravel for Rust Audit
 
-Audit a [Laravel for Rust](https://laravel.com/rust) application for security holes and silent correctness bugs. Contains 26 rules across 9 categories. Every Rust example compiles against `laravel-rust` 0.2.0. Each "Tested" note in a rule records what a test, build or clippy run on that version showed.
+Audit a [Laravel for Rust](https://laravel.com/rust) application for security holes and silent correctness bugs. Contains 26 rules across 9 categories. Every Rust example compiles against `laravel-rust` 0.3.0. Each "Tested" note in a rule records what a test, build or clippy run on that version showed.
 
-**Version 1.1.0 (December 2026).** Laravel for Rust is in beta, and releases before 1.0 may change APIs. Read the docs bundled with the app's installed version before you report an API as wrong or missing.
+**Version 1.2.0 (December 2026).** Laravel for Rust is in beta, and releases before 1.0 may change APIs. Read the docs bundled with the app's installed version before you report an API as wrong or missing.
 
 ## What This Skill Is For
 
 New Laravel for Rust apps ship `AGENTS.md` and eight skills in `.agents/skills/` that teach agents how to **write** and **upgrade** the app. None of them reviews or audits it. This skill does that: it finds what the compiler lets through.
 
 - **Writing or changing features**: use the app's own skills (`writing-laravel-rust-apps` and the rest), with `laravel-rust-best-practices` for the mistakes that compile but behave wrongly
-- **Upgrading `laravel-rust`**: use the app's `upgrading-laravel-rust` skill, then audit the result
+- **Upgrading `laravel-rust`**: use the app's `upgrading-laravel-rust` skill and the crate's `docs/upgrade.md`, then audit the result
 - **Laravel on PHP**: use `laravel-owasp-security`
 - **Auditing a Laravel for Rust app or pull request**: use this skill
 
@@ -35,7 +35,7 @@ New Laravel for Rust apps ship `AGENTS.md` and eight skills in `.agents/skills/`
 ### Step 1: Confirm the stack and read the right docs
 
 - `Cargo.toml` depends on `laravel-rust`; note the version from `Cargo.lock` (if the repository has none, see `audit-recon`)
-- Run `.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh` and read `<docs>/documentation.md`, then the guide for each area you check. Name only APIs that exist in that version
+- Run `node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs` (apps created before 0.3 ship `docs-path.sh` instead) and read `<docs>/documentation.md`, then the guide for each area you check. Name only APIs that exist in that version
 - If arguments were given (`$ARGUMENTS`), audit only those files or features; otherwise the whole app
 
 ### Step 2: Map the attack surface
@@ -110,7 +110,7 @@ A rule's impact says how early to look. Grade each finding by what you demonstra
 ### 6. Configuration (HIGH)
 
 - `config-debug-and-secrets` - `APP_DEBUG=false` in production; a leaked `APP_KEY` must not stay in `APP_PREVIOUS_KEYS`
-- `config-trusted-proxies` - List every proxy; on 0.2.0 `"*"` trusts only the calling proxy, so it fails behind a CDN or with the origin open
+- `config-trusted-proxies` - List every proxy; since 0.2.0 `"*"` trusts only the calling proxy, so it fails behind a CDN or with the origin open
 - `config-csrf-exclusions` - Exclude only signed webhooks; watch `allow_same_site`; `GET` never writes
 - `config-public-cache-headers` - No `CacheHeaders::public()` on responses that differ per user
 - `config-cors-and-global-middleware` - No `Allowed::Any` origins with `credentials: true`; keep `TrustHosts`, `SecurityHeaders` and cookie encryption
@@ -163,7 +163,7 @@ rules/input-raw-sql.md
 
 Each rule file contains:
 - Why it matters, and how to find candidates
-- Incorrect code, with what happened when it was tested on 0.2.0
+- Incorrect code, with what happened when it was tested on 0.3.0
 - Correct code
 - References to the bundled guides
 

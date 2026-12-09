@@ -15,7 +15,7 @@ tags: laravel-go, audit, verdicts, severity, findings
 - **Impact**: Owners fix the easy items and ship the real hole
 - **Rule impact is not finding severity**: a rule's impact says how early to look. Grade each finding by the result you showed. The Incorrect handler below is an authorization hole (a CRITICAL-impact rule), yet what it leaks is a draft's title and vote count, so the finding is Medium
 - **How to find it**: run every candidate through the gate below before writing it up
-- **Tested on go.laravel.com v0.2.0**: with the Incorrect handler a guest's `GET /posts/{Bob's draft}/stats` returned `200` with `{"title":"Unannounced launch","votes":0}`. With the Correct handler the guest and another user got `403`, Bob got his draft's stats, and a guest still got a published post's stats
+- **Tested on go.laravel.com v0.3.0**: with the Incorrect handler a guest's `GET /posts/{Bob's draft}/stats` returned `200` with `{"title":"Unannounced launch","votes":0}`. With the Correct handler the guest and another user got `403`, Bob got his draft's stats, and a guest still got a published post's stats
 
 ## The Gate
 

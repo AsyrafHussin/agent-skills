@@ -1,16 +1,16 @@
 # Laravel for Go Testing - Complete Guide
 
-**Version:** 1.1.0
-**Laravel for Go:** 0.2.x (tested 0.2.0)
+**Version:** 1.2.0
+**Laravel for Go:** 0.3.x (tested 0.3.0)
 **Go:** 1.27+
 **Organization:** AsyrafHussin
 **Date:** December 2026
 
 ## Overview
 
-Testing apps built with Laravel for Go (the `go.laravel.com` module) with `go test` and `laraveltest`. Contains 28 rules across 6 categories. Each rule shows a test that passes while the app is broken, fails for the wrong reason or is flaky, and the test to write. Every example compiles against `go.laravel.com` v0.2.0, and each was run against a working and a deliberately broken test app.
+Testing apps built with Laravel for Go (the `go.laravel.com` module) with `go test` and `laraveltest`. Contains 28 rules across 6 categories. Each rule shows a test that passes while the app is broken, fails for the wrong reason or is flaky, and the test to write. Every example compiles against `go.laravel.com` v0.3.0, and each was run against a working and a deliberately broken test app.
 
-Laravel for Go is in beta: check APIs against the docs bundled with the installed version (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`). To move an app to a new version, use the `upgrading-laravel-go` skill a new app ships. This guide complements the testing skill a new app ships in `.agents/skills/` (one of eight skills there), and corrects two points in it: `ActingAs` bypasses the session and request guards, and `schedule:run` can and should be tested on the test's clock. For app code use `laravel-go-best-practices`.
+Laravel for Go is in beta: check APIs against the docs bundled with the installed version (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`). To move an app to a new version, use the `upgrading-laravel-go` skill a new app ships, with the docs' `upgrade.md`. On v0.3.0 a CSRF refusal is a `403` with `middleware.ErrCSRFTokenMismatch` instead of a `419`, so tests that expect `419` need updating (`http-csrf-cross-site`). This guide complements the testing skill a new app ships in `.agents/skills/` (one of eight skills there), and corrects two points in it: `ActingAs` bypasses the session and request guards, and `schedule:run` can and should be tested on the test's clock. For app code use `laravel-go-best-practices`.
 
 ## Categories
 
@@ -40,7 +40,7 @@ This guide is organized into 6 categories:
 | `ActingAs` in tests of login, logout, sessions, or middleware that reads the user | A real login through the routes | `http-real-login-vs-acting-as` |
 | `ActingAs` on `/api/` routes | `WithToken` with a real token, plus wrong and missing tokens | `http-api-tokens` |
 | Authorization tests with one actor; `AssertForbidden()` with no row check | Guest, other user, owner; the row checked after each | `http-authorization-matrix` |
-| Routes in `ValidateCSRFToken`'s `Except`; forms that change accounts or money | A cross-site test expecting `419` | `http-csrf-cross-site` |
+| Routes in `ValidateCSRFToken`'s `Except`; forms that change accounts or money; `AssertStatus(419)` | A cross-site test expecting `403` with `AssertError(middleware.ErrCSRFTokenMismatch)` | `http-csrf-cross-site` |
 | `AssertValid()` as the last assertion | The redirect, the landing page and the row | `http-assert-valid-is-not-success` |
 | `AssertRedirect(..)` with nothing after it; `Get(protected).AssertOK()` | The landing page's status and content, or `WithoutRedirects` | `http-redirects-are-followed` |
 | `AssertJSON`, `AssertJSONFragment`, `AssertJSONMissing(map..)`, `.Etc()` in tests about private fields | `AssertJSONMatches` without `Etc`, `AssertJSONMissingPath`, `AssertExactJSON` | `http-json-exhaustive` |
@@ -83,7 +83,7 @@ This guide is organized into 6 categories:
   - Retries: `sync` "Runs each job as soon as you dispatch it, in the current process, and returns its error from the dispatch". A job with `Tries: 3` that fails its first try turns the request into a `500` in the test, although a worker would retry it
 - **Fake the queue to test the dispatch**: `queuetest.New` records the job with its `Delay` and `Queue`, so the test checks what was queued and when; test the job's own work separately with `client.Attempt` (`bg-attempt-assert-the-effect`)
 - **`Connection` cannot check `OnConnection` in an app test**: the docs say "`Connection` reflects the connection requested at dispatch", but under `APP_ENV=testing` the queue routes every job to the test's connection before the fake records it, so a job sent with `OnConnection("redis")` is recorded with `Connection == "sync"` (or the connection set with `laraveltest.Queue`)
-- **Tested on go.laravel.com v0.2.0**: with the delay removed from the handler, the Incorrect test still passed; the Correct test failed with "expected a jobs.SendReminder that matches, but none of the 1 dispatched matches"; a job dispatched with `OnConnection("redis")` was recorded with `Connection` `"sync"`
+- **Tested on go.laravel.com v0.3.0**: with the delay removed from the handler, the Incorrect test still passed; the Correct test failed with "expected a jobs.SendReminder that matches, but none of the 1 dispatched matches"; a job dispatched with `OnConnection("redis")` was recorded with `Connection` `"sync"`
 
 ## Incorrect
 
@@ -164,7 +164,7 @@ Reference: `<docs>/queues.md` (Connections and queues, Testing, Faking the queue
 - **Installed late, it records nothing**: the request ran with no fake, so on the test's `sync` queue the job really ran, and the fake installed afterwards passes `AssertNotPushed` and `AssertNothingPushed`
 - **One fake of each kind per application**: "An application holds one fake of each kind, so a second call to the same package's `New` for one client fails the test. Keep the fake that the first call returned". A helper that installs a fake, called by a test that installs it again, stops the test
 - **Create rows before the fake when the assertions count dispatches**: "Create the rows your test needs before you install the fake ... so the fake records only what the request dispatched" (for model events, which factories dispatch too)
-- **Tested on go.laravel.com v0.2.0**: with the declined-order branch dispatching `jobs.NotifyWarehouse`, the Incorrect test passed (the job ran on the sync queue before the fake existed); the Correct test failed with "expected no jobs.NotifyWarehouse to be dispatched, but 1 were"; a second `queuetest.New` for the same client failed the test with "the application under test has this kind of fake already"
+- **Tested on go.laravel.com v0.3.0**: with the declined-order branch dispatching `jobs.NotifyWarehouse`, the Incorrect test passed (the job ran on the sync queue before the fake existed); the Correct test failed with "expected no jobs.NotifyWarehouse to be dispatched, but 1 were"; a second `queuetest.New` for the same client failed the test with "the application under test has this kind of fake already"
 
 ## Incorrect
 
@@ -241,7 +241,7 @@ Reference: `<docs>/testing.md` (Fakes) · `<docs>/events.md` (Testing events) ·
 - **The notification fake stops the email**: with `notificationtest` installed, a mail notification is recorded on it and never reaches `mailtest`, so `emails.AssertNothingSent()` passes while the customer was notified by email. Assert notification mail on the notification fake
 - **Broadcasts are the same**: "An event fake records the event without broadcasting it, so use `broadcasttest.New` on its own when testing broadcasts"
 - **One layer per assertion**: fake the layer the test asserts on, and let the layers above it run
-- **Tested on go.laravel.com v0.2.0**: with the declined-order branch firing `OrderPlaced` (whose queued listener pushes `listeners.SendReceipt`), the Incorrect test with both fakes passed; the Correct test with only the queue fake failed with "expected no listeners.SendReceipt to be dispatched, but 1 were"; with both notification and mail fakes installed, `AssertNothingSent` on the mail fake passed while a notification email was recorded
+- **Tested on go.laravel.com v0.3.0**: with the declined-order branch firing `OrderPlaced` (whose queued listener pushes `listeners.SendReceipt`), the Incorrect test with both fakes passed; the Correct test with only the queue fake failed with "expected no listeners.SendReceipt to be dispatched, but 1 were"; with both notification and mail fakes installed, `AssertNothingSent` on the mail fake passed while a notification email was recorded
 
 ## Incorrect
 
@@ -320,7 +320,7 @@ Reference: `<docs>/events.md` (Testing events, Testing queued listeners) · `<do
 - **Some assertions read only one of them**: `AssertSentTimes[M](0)`, `Sent[M]()` and `Emails()` look only at sent mail, so a test that a declined order gets no receipt passes while the handler queues one
 - **The negative assertions check both**: "`AssertNotSent[T]()` | No mailable of type `T` was sent or queued", and `AssertNothingSent()` fails on any sent or queued email
 - **Positive assertions name the path**: `AssertSent` for mail sent in the request, `AssertQueued` for mail the queue delivers; with the mail fake installed, queued mail is recorded there and never reaches the queue fake
-- **Tested on go.laravel.com v0.2.0**: with the declined-order branch queuing a receipt, the Incorrect test passed; the Correct test failed with "expected no mails.OrderReceipt to be sent, but 1 were queued"
+- **Tested on go.laravel.com v0.3.0**: with the declined-order branch queuing a receipt, the Incorrect test passed; the Correct test failed with "expected no mails.OrderReceipt to be sent, but 1 were queued"
 
 ## Incorrect
 
@@ -402,7 +402,7 @@ Reference: `<docs>/mail.md` (Testing) · Internal: `fake-stacked-fakes`
 - **The first matching pattern answers**: "Each request gets the answer of the first pattern that matches it", so a catch-all registered first swallows the specific stub after it
 - **Assert the call itself**: a stub that answers is not proof the code called it; check the method, URL and body with `AssertSent`, and a command with `AssertRan`
 - **A refused call is an error the code must not swallow**: a stray request or process gets `ErrNotFaked` and is not recorded, so the test catches it only through the code's own error handling (the response or the result the test checks)
-- **Tested on go.laravel.com v0.2.0**: with the handler posting to `/v1/charge` instead of `/v1/charges`, the Incorrect test passed (the stray request got an empty `200`); the Correct test failed with "no fake matches POST https://api.pay.test/v1/charge, and stray requests are prevented"; a deploy handler running `git pul` passed a test with no `PreventStrayProcesses`, and failed one with it
+- **Tested on go.laravel.com v0.3.0**: with the handler posting to `/v1/charge` instead of `/v1/charges`, the Incorrect test passed (the stray request got an empty `200`); the Correct test failed with "no fake matches POST https://api.pay.test/v1/charge, and stray requests are prevented"; a deploy handler running `git pul` passed a test with no `PreventStrayProcesses`, and failed one with it
 
 ## Incorrect
 
@@ -498,7 +498,7 @@ Reference: `<docs>/http-client.md` (Faking responses, Inspecting requests, Stray
 - **`AssertSentTo` records both**: it matches a notification that was sent and one that was queued, so a handler that switches from `Queue` to `Send` passes. The fake's "`Queued` field tells you whether it was queued rather than sent"
 - **The recipient must match exactly**: the mail route is the full address, name included, so build the notifiable the way the app does
 - **Assert notification mail on the notification fake**: with it installed, the email never reaches the mail fake (`fake-stacked-fakes`)
-- **Tested on go.laravel.com v0.2.0**: with the shipping handler calling `notification.Send` instead of `Queue`, the Incorrect test passed and the Correct test failed with "no matching notifications.OrderShipped was sent to the *notifications.Customer"
+- **Tested on go.laravel.com v0.3.0**: with the shipping handler calling `notification.Send` instead of `Queue`, the Incorrect test passed and the Correct test failed with "no matching notifications.OrderShipped was sent to the *notifications.Customer"
 
 ## Incorrect
 
@@ -571,7 +571,7 @@ Reference: `<docs>/notifications.md` (Sending notifications, Queueing notificati
 - **Leftover files make later runs pass**: once a passing run has written `avatars/ada.txt`, `AssertExists` keeps passing after the handler stops writing the file
 - **The fake is empty and private to the test**: "Pass `laraveltest.FakeDisk` the disks to fake when you build a test's client, and Laravel replaces each one, including `s3`, with an isolated, empty temporary directory for the duration of the test". "Each test's fake is a directory of its own, so tests that run at the same time never share files"
 - **Check the contents**, not only that a file exists
-- **Tested on go.laravel.com v0.2.0**: on a clean checkout the Incorrect test failed against a handler that writes nothing; after one passing run against the working handler it passed against the broken one, because the file was still in `storage/app/public`; the Correct test failed against the broken handler every time
+- **Tested on go.laravel.com v0.3.0**: on a clean checkout the Incorrect test failed against a handler that writes nothing; after one passing run against the working handler it passed against the broken one, because the file was still in `storage/app/public`; the Correct test failed against the broken handler every time
 
 ## Incorrect
 
@@ -635,7 +635,7 @@ Reference: `<docs>/filesystem.md` (Testing) · `<docs>/testing.md` (Configuring 
 - **`ActingAs` is not a login**: it puts the user straight into the request's context, "bypassing passwords, sessions, and route request guards". The skill a new app ships calls it the tool "for session auth"; it is the opposite
 - **The session assertions do not see it**: "The authentication assertions read the session, and `ActingAs` logs its user in without it. A request sent with `ActingAs` counts as a guest in these assertions unless the handler logs a user in". So `ActingAs(&user).Post("/logout").AssertGuest()` passes for a logout handler that does nothing
 - **Use `ActingAs` to reach a page, not to test authentication**: when the test is about who is logged in, log in through the login route, then check what the next request sees
-- **Tested on go.laravel.com v0.2.0**: with a logout handler that only redirects, the Incorrect test passed; the Correct test failed with "want no user logged in to the session, but the user with ID 1 is" and a failed redirect check for the route `login`
+- **Tested on go.laravel.com v0.3.0**: with a logout handler that only redirects, the Incorrect test passed; the Correct test failed with "want no user logged in to the session, but the user with ID 1 is" and a failed redirect check for the route `login`
 
 ## Incorrect
 
@@ -707,7 +707,7 @@ Reference: `<docs>/testing.md` (Acting as a user, Cookies and sessions) · `<doc
 - **It also hides a missing guard**: on a route with no `auth.Via`, `ActingAs` supplies the user anyway, while a real request panics reading the user (`has no authentication for models.User`) and answers `500`
 - **Send the token the way clients do**: store it as the app stores it, then call the route with `WithToken`, and check a wrong token and no token too
 - **No session on API routes**: "Because there's no session there, `Attempt`, `Login`, `Logout`, and `UpdatePassword` return an error on those routes", and the session assertions (`AssertGuest`, `AssertAuthenticated`) fail there
-- **Tested on go.laravel.com v0.2.0**: with a guard that compared the plain token to the stored hash, the Incorrect test passed and the Correct test failed with "want status 200 OK"; with no guard on the route, the `ActingAs` test also passed while a guest request returned `500`
+- **Tested on go.laravel.com v0.3.0**: with a guard that compared the plain token to the stored hash, the Incorrect test passed and the Correct test failed with "want status 200 OK"; with no guard on the route, the `ActingAs` test also passed while a guest request returned `500`
 
 ## Incorrect
 
@@ -783,7 +783,7 @@ Reference: `<docs>/authentication.md` (Stateless authentication, Testing) · `<d
 - **The docs' method**: "To test a handler's authorization, send requests as different users with `ActingAs`, and check each response". Cover the guest too: on a web route, `auth.Authenticate` sends guests to the login page
 - **A denial is about the data, not the status**: a handler that writes and then authorizes answers `403` after changing the row. Check the row after each denied request
 - **Stop at the redirect**: the client follows redirects, so check the guest with `WithoutRedirects()` or `AssertRedirect("/login")` (`http-redirects-are-followed`)
-- **Tested on go.laravel.com v0.2.0**: on a route with no authentication and no policy, the Incorrect test passed and the Correct test failed on the guest's redirect check for the route `login` and with "want status 403 Forbidden"; on a handler that wrote before authorizing, a test that only checked the `403` passed, and the row check failed
+- **Tested on go.laravel.com v0.3.0**: on a route with no authentication and no policy, the Incorrect test passed and the Correct test failed on the guest's redirect check for the route `login` and with "want status 403 Forbidden"; on a handler that wrote before authorizing, a test that only checked the `403` passed, and the row check failed
 
 ## Incorrect
 
@@ -865,10 +865,11 @@ Reference: `<docs>/authorization.md` (Testing) · `<docs>/authentication.md` (Pr
 
 - **The test client is always same-origin**: "The client sends `Sec-Fetch-Site: same-origin` with each request, as a browser does for your own pages, so its requests pass CSRF protection without a token"
 - **So CSRF is never exercised**: a route added to `ValidateCSRFToken`'s `Except` list (an over-broad `account/*`, for example) behaves the same in every ordinary test
-- **How protection decides**: "If the browser's `Sec-Fetch-Site` header says the request comes from your application's own origin, the middleware lets the request through"; otherwise "the request must carry the CSRF token stored in the user's session. If the token is missing or doesn't match, the middleware rejects the request with a `419` response"
+- **How protection decides**: "If the browser's `Sec-Fetch-Site` header says the request comes from your application's own origin, the middleware lets the request through"; otherwise "the request must carry the CSRF token stored in the user's session. If the token is missing or doesn't match, the middleware rejects the request with a `403` response carrying an `X-CSRF-Error: token-mismatch` header"
 - **One test per route that must stay protected**: send it with `WithHeader("Sec-Fetch-Site", "cross-site")` and check the refusal and the unchanged row. A test of one URL says nothing about other routes under a broad `Except` prefix
-- **The refusal is `419` with the default token check**; with the origin-only check it is `403`, and an app may render its own response (an Inertia app can send the user back with a message), so assert what your app returns, and always the unchanged row
-- **Tested on go.laravel.com v0.2.0**: with `account/*` excluded from CSRF checks, the Incorrect test passed and the Correct test failed with "want status 419" and the row check
+- **A `403` alone does not prove CSRF refused the request**: a policy denial is a `403` too. Check the error with `AssertError(middleware.ErrCSRFTokenMismatch)` (or the `X-CSRF-Error` header). That holds for the default token check; `OriginOnly` refuses with a plain `403` and the message `Origin mismatch.`, without that error or header. An app may also render its own response (an Inertia app can send the user back with a message), so assert what your app returns, and always the unchanged row
+- **Apps on 0.2.x and earlier answer `419`**: v0.3.0 replaced the `419` with the `403`, so a test written for 0.2.x that expects `419` fails after the upgrade (the docs' `upgrade.md` and the `upgrading-laravel-go` skill cover the move)
+- **Tested on go.laravel.com v0.3.0**: with `account/*` excluded from CSRF checks, the Incorrect test passed and the Correct test failed with "want status 403 Forbidden" and the row check; with the route protected, the refusal was a `403` with `middleware.ErrCSRFTokenMismatch` and `X-CSRF-Error: token-mismatch`; with `OriginOnly`, a `403` with `Origin mismatch.` and no `X-CSRF-Error` header; a policy denial was a `403` without the header
 
 ## Incorrect
 
@@ -905,19 +906,21 @@ import (
 	"testing"
 
 	"go.laravel.com/db"
+	"go.laravel.com/middleware"
 
 	"app/database/factories"
 	"app/tests"
 )
 
-// ✅ A cross-site request without a token is refused, and the email is unchanged
+// ✅ A cross-site request without a token is refused by CSRF protection, and the email is unchanged
 func TestAnotherSiteCannotChangeTheEmail(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
 
 	client.WithHeader("Sec-Fetch-Site", "cross-site").ActingAs(&user).
 		Post("/account/email", url.Values{"email": {"attacker@example.com"}}).
-		AssertStatus(419)
+		AssertForbidden().
+		AssertError(middleware.ErrCSRFTokenMismatch)
 	client.AssertDatabaseHas("users", db.Values{"id": user.ID, "email": user.Email})
 }
 ```
@@ -927,7 +930,7 @@ func TestAnotherSiteCannotChangeTheEmail(t *testing.T) {
 - **The protection is tested, not assumed**: a later change that drops this route's protection fails the test
 - **Keep the same-origin default for every other test**: it matches how your own pages call the app
 
-Reference: `<docs>/testing.md` (Making requests, Customizing request headers) · `<docs>/csrf.md` (How Laravel protects your application, Excluding URIs from protection)
+Reference: `<docs>/testing.md` (Making requests, Customizing request headers, Testing errors) · `<docs>/csrf.md` (How Laravel protects your application, Excluding URIs from protection) · `<docs>/upgrade.md` (v0.3.0)
 
 ---
 
@@ -941,7 +944,7 @@ Reference: `<docs>/testing.md` (Making requests, Customizing request headers) ·
 - **The docs' own example uses it as the only check** (`laptop.Put("/settings/password", ..).AssertValid()`); add the checks below
 - **`AssertInvalid` fails when validation did not fail**, so it suits the negative test; send that request with `WithoutRedirects()`, so the errors are read from the response to the request you sent
 - **Check the outcome**: the redirect, the flash message, the page it lands on, and the row
-- **Tested on go.laravel.com v0.2.0**: with a handler that wrote to a column that does not exist (a `500` for every valid submission), the Incorrect test passed; the Correct test failed with "want a redirect to /profile" and "no row in users has ... name=Taylor"
+- **Tested on go.laravel.com v0.3.0**: with a handler that wrote to a column that does not exist (a `500` for every valid submission), the Incorrect test passed; the Correct test failed with "want a redirect to /profile" and "no row in users has ... name=Taylor"
 
 ## Incorrect
 
@@ -1013,7 +1016,7 @@ Reference: `<docs>/testing.md` (Validation assertions, Redirect assertions, Data
 - **`AssertOK` on a protected page passes for a guest**: the guest is redirected to the login page, which answers `200`. The docs' `laptop.Get("/dashboard").AssertOK()` would pass after a logout too
 - **Decide which response the test is about**: check the landing page's status and content, or use `WithoutRedirects()` to check the redirect itself
 - **Name the target**: `AssertRedirect("/login")` with a path matches that path "on any host", so prefer `AssertRedirectToRoute("login")`, which checks the app's own URL
-- **Tested on go.laravel.com v0.2.0**: with the posts index broken (a `500`), the Incorrect test passed and the Correct test failed with "want status 200 OK"; a guest's `Get("/dashboard").AssertOK()` passed on the login page
+- **Tested on go.laravel.com v0.3.0**: with the posts index broken (a `500`), the Incorrect test passed and the Correct test failed with "want status 200 OK"; a guest's `Get("/dashboard").AssertOK()` passed on the login page
 
 ## Incorrect
 
@@ -1089,7 +1092,7 @@ Reference: `<docs>/testing.md` (Following redirects, Redirect assertions, Status
 - **Most JSON assertions ignore extra keys**: "`AssertJSON` checks that the body contains a value ... Laravel ignores the keys of an object that you don't mention". `AssertJSONFragment`, and `AssertJSONMatches` ending in `Etc()`, accept extra keys too
 - **`AssertJSONMissing` checks a fragment, not a key**: it "checks that it appears nowhere", where "it" is the object you pass, key and value together. `AssertJSONMissing(map[string]any{"password": "password"})` passes while the bcrypt hash is in the body, because the hash is not the string `"password"`
 - **The exhaustive tools**: "To check that a path has no value, use `AssertJSONMissingPath`". "`AssertJSONMatches` ... fails if any key in the body is left unchecked, unless you allow the rest with `Etc`". "To match the whole body, with no other keys or items, use `AssertExactJSON`"
-- **Tested on go.laravel.com v0.2.0**: with the user endpoint also sending `password` (the hash), the Incorrect test passed; the Correct test failed with "has keys that no assertion checks: [\"password\"]"
+- **Tested on go.laravel.com v0.3.0**: with the user endpoint also sending `password` (the hash), the Incorrect test passed; the Correct test failed with "has keys that no assertion checks: [\"password\"]"
 
 ## Incorrect
 
@@ -1163,7 +1166,7 @@ Reference: `<docs>/testing.md` (Testing JSON APIs, Fluent JSON assertions) · In
 - **`AssertInertiaMatches` leaves the top level open**: "At the top level, you may leave props unchecked, including `errors` and the props that every page shares", and `Has("post")` marks the whole `post` object as checked without looking inside it
 - **A scope is exhaustive**: "A scoped function fails if any prop inside the scoped object goes unasserted, catching unexpected props that slip onto a page, such as a user's email address on a public list"
 - **The component check is real**: `AssertInertia` "also verifies that a matching page file exists in `resources/js/pages`" (when that folder exists)
-- **Tested on go.laravel.com v0.2.0**: with the page sending the post loaded with its author, the Incorrect test passed; the Correct test failed with "has keys that no assertion checks" listing `post.user`, `post.user_id`, `post.votes` and more
+- **Tested on go.laravel.com v0.3.0**: with the page sending the post loaded with its author, the Incorrect test passed; the Correct test failed with "has keys that no assertion checks" listing `post.user`, `post.user_id`, `post.votes` and more
 
 ## Incorrect
 
@@ -1245,7 +1248,7 @@ Reference: `<docs>/inertia.md` (Testing pages, Scoping assertions) · `<docs>/te
 - **A status can come from somewhere else**: a `404` from a typo in the test's path comes from the fallback route, not from the handler hiding a draft. "A response rendered for an error keeps the error it came from, so you can check the error itself ... `AssertError` checks the response's error as `errors.Is` does". A record the handler did not find is a `*db.NotFoundError`, which matches `sql.ErrNoRows`
 - **Build paths from route names**: `client.Route` fails the test on an unknown route name, so the path cannot drift from the route
 - **Errors outside a request**: "When `laravel.Report` reports an error outside a request, such as from a job, no response holds that error. Call `AssertReported` on the client instead"
-- **Tested on go.laravel.com v0.2.0**: with the stock handler writing to a misspelled table and reporting the error, the Incorrect test passed; the Correct test failed with "the request reported *db.QueryError ... want none" and the row check; with a show page that served drafts to anyone, the Correct test's `AssertError(sql.ErrNoRows)` failed
+- **Tested on go.laravel.com v0.3.0**: with the stock handler writing to a misspelled table and reporting the error, the Incorrect test passed; the Correct test failed with "the request reported *db.QueryError ... want none" and the row check; with a show page that served drafts to anyone, the Correct test's `AssertError(sql.ErrNoRows)` failed
 
 ## Incorrect
 
@@ -1346,7 +1349,7 @@ Reference: `<docs>/testing.md` (Testing errors, Named routes) · `<docs>/errors.
 - **So a hard-coded ID hides bugs**: a handler that ignores the route parameter and returns the first post passes a test that requests `/posts/1` and expects ID 1
 - **On PostgreSQL and MySQL it breaks**: "Auto-increment IDs keep counting from one test to the next, because a rollback doesn't reset them. Assert the IDs that your application returns, not fixed ones like `1`." The skill a new app ships gives that reason; on SQLite the cause is the fresh database instead
 - **Create two rows and ask for the second**: the test then fails if the handler ignores the ID
-- **Tested on go.laravel.com v0.2.0** (SQLite): every test's first user had ID 1; with a handler that returned the oldest post whatever the URL said, the Incorrect test passed and the Correct test failed with a post ID of 1 instead of 2. On PostgreSQL 18 (`RefreshDatabase` on a copy of the `DATABASE_URL` database), a second test's first user had ID 2 after the first test's had 1; the Incorrect test passed only on a freshly built copy, where the post had ID 1, and on later runs failed with "got post 2, want 1" with that handler and with a `404` with the working one; the Correct test passed with the working handler and failed with the broken one. MySQL rests on the docs
+- **Tested on go.laravel.com v0.3.0** (SQLite): every test's first user had ID 1; with a handler that returned the oldest post whatever the URL said, the Incorrect test passed and the Correct test failed with a post ID of 1 instead of 2. On PostgreSQL 18 (`RefreshDatabase` on a copy of the `DATABASE_URL` database), a second test's first user had ID 2 after the first test's had 1; the Incorrect test passed only on a freshly built copy, where the post had ID 1, and on later runs failed with "got post 2, want 1" with that handler and with a `404` with the working one; the Correct test passed with the working handler and failed with the broken one. MySQL rests on the docs
 
 ## Incorrect
 
@@ -1426,7 +1429,7 @@ Reference: `<docs>/testing.md` (Refreshing the database) · `<docs>/factories.md
 - **It cannot see the first client's rows**: "Rows that a test writes aren't visible to other connections" (on SQLite the second client even has a database of its own). A helper that calls `tests.New` again, then checks `AssertDatabaseMissing`, passes whenever no committed row matches, so a delete endpoint that deletes nothing goes green
 - **Fakes and the clock are per client too**: a fake installed on one client records nothing from another
 - **Pass the client (or `client.Context()`) into helpers**; never build a second client inside one
-- **Tested on go.laravel.com v0.2.0**: with a delete handler that answered `204` and deleted nothing, the Incorrect test passed (the second client's table was empty) while the first client still had the row; the Correct test failed with "the row of models.Post ... exists, want it missing". On PostgreSQL 18 both clients used the same test database, the second client's transaction saw no posts and no users while the first client still had the row, and the Incorrect and Correct tests gave the same results
+- **Tested on go.laravel.com v0.3.0**: with a delete handler that answered `204` and deleted nothing, the Incorrect test passed (the second client's table was empty) while the first client still had the row; the Correct test failed with "the row of models.Post ... exists, want it missing". On PostgreSQL 18 both clients used the same test database, the second client's transaction saw no posts and no users while the first client still had the row, and the Incorrect and Correct tests gave the same results
 
 ## Incorrect
 
@@ -1496,7 +1499,7 @@ Reference: `<docs>/testing.md` (Writing tests, Refreshing the database, Database
 - **Applications are isolated, packages are not**: each `tests.New` "builds a new application that has its own services, clock, sessions, and configuration", and "Each test's application has its own clock, so tests running in parallel don't move each other's time". A package-level variable is shared by every test in the binary
 - **So before-and-after counts break under `t.Parallel()`**: another test's job moves the same counter between the two reads, and the assertion fails at random
 - **Keep counters and recorded calls on the application**: on the app's services (built per application by `services.New`), in the database, or on a fake, and read them through the test's own client
-- **Tested on go.laravel.com v0.2.0**: 20 parallel subtests that asserted a package-level counter moved by exactly 1 failed in 8, 8 and 9 of 10 runs in three batches (from 1 to 10 subtests per failed run; the other runs passed), and passed when run one at a time; the same check on a counter kept on the app's services passed in parallel in every run, with and without `-race`
+- **Tested on go.laravel.com v0.3.0**: 20 parallel subtests that asserted a package-level counter moved by exactly 1 failed in 4 to 10 of 10 runs in each of twelve batches (the other runs passed), and passed when run one at a time; the same check on a counter kept on the app's services passed in parallel in every run (50 runs, and 50 with `-race`)
 
 ## Incorrect
 
@@ -1579,7 +1582,7 @@ Reference: `<docs>/testing.md` (Writing tests, Time travel) · `<docs>/services.
 - **`AssertDatabaseHas` matches any row**: "`AssertDatabaseHas(table, values)` | That a row has all the given column values". Without the ID, a handler that published the wrong post passes `AssertDatabaseHas("posts", {"published": true})`
 - **Seeded rows match too**: with `SeedOnce`, "every test starts with the seeded rows, including tests that count or list rows". A test that invites `test@example.com` passes when the handler creates nothing, because the seeder made that user
 - **Name the row, and check the rows that must not change**: include `id`, assert the untouched row too, and use values the test generated (`client.Faker().Unique().Email()`), or "assert against values your test set, or read them from the models the factory returned"
-- **Tested on go.laravel.com v0.2.0**: with a handler that published the oldest draft instead of the one in the URL, the Incorrect test passed and the Correct test failed with "no row in posts has id=2 published=true"; with an invite handler that created nothing, a check on the seeded email passed
+- **Tested on go.laravel.com v0.3.0**: with a handler that published the oldest draft instead of the one in the URL, the Incorrect test passed and the Correct test failed with "no row in posts has id=2 published=true"; with an invite handler that created nothing, a check on the seeded email passed
 
 ## Incorrect
 
@@ -1655,7 +1658,7 @@ Reference: `<docs>/testing.md` (Database assertions, Seeding the database) · `<
 - **A factory makes its own parent**: "Ending the factory with `For("user", User)` gives each post a user of its own". "Before the factory inserts each post, it creates a user with the `User` factory". So `client.Create(factories.Post)` belongs to a stranger, not to the user the test acts as
 - **The owner test then tests the wrong thing**: a test that the owner can delete their post passes only while the policy is missing (anyone can delete); once the check is added, the test fails with `403` and looks like an app bug
 - **Pass the owner**: "Whenever a caller supplies a user itself, through a later `For` ... Laravel skips the `User` factory completely". Add a stranger and check both
-- **Tested on go.laravel.com v0.2.0**: `client.Create(factories.Post)` created a second user and gave the post that user's ID; with no policy check, the Incorrect test passed; with the check, the same test failed with "want status 204 No Content"; the Correct test failed against the missing check with "want status 403 Forbidden"
+- **Tested on go.laravel.com v0.3.0**: `client.Create(factories.Post)` created a second user and gave the post that user's ID; with no policy check, the Incorrect test passed; with the check, the same test failed with "want status 204 No Content"; the Correct test failed against the missing check with "want status 403 Forbidden"
 
 ## Incorrect
 
@@ -1728,7 +1731,7 @@ Reference: `<docs>/factories.md` (Parents in a factory, Belongs to) · Internal:
 - **A query with the outer context fails there**: "Inside a nested `db.Transaction`, run queries with the `ctx` that the inner function receives, because a query with the outer function's `ctx` fails with the same error" (`db.ErrSavepointOpen`). In the test, a handler that queries with `r` inside `db.Transaction(r, ..)` answers `500`
 - **In production it misbehaves instead**: the same query runs on another connection, outside the transaction, so a read misses the row the transaction just wrote, and a write escapes the rollback (on SQLite, a write waits for the transaction's lock and fails)
 - **Fix the handler, not the test**: pass the callback's `ctx`; never turn off `RefreshDatabase` or wrap the test to make the error go away
-- **Tested on go.laravel.com v0.2.0**: in a test, the handler that counted orders with `r` inside its transaction answered `500` with `db.ErrSavepointOpen`; in a production-like run without the test transaction, it answered `200` with a count of 0, missing the order it had just created; with `ctx` it counted 1. On PostgreSQL 18 the same: the test answered `500` with `db.ErrSavepointOpen`, and without the test transaction the handler answered `200` with `{"orders":0}` with `r` and `{"orders":1}` with `ctx`; a write with `r` stayed after the rollback (the `laravel-go-best-practices` rule on transactions). MySQL rests on the docs
+- **Tested on go.laravel.com v0.3.0**: in a test, the handler that counted orders with `r` inside its transaction answered `500` with `db.ErrSavepointOpen`; in a production-like run without the test transaction, it answered `200` with a count of 0, missing the order it had just created; with `ctx` it counted 1. On PostgreSQL 18 the same: the test answered `500` with `db.ErrSavepointOpen`, and without the test transaction the handler answered `200` with `{"orders":0}` with `r` and `{"orders":1}` with `ctx`; a write with `r` stayed after the rollback (the `laravel-go-best-practices` rule on transactions). MySQL rests on the docs
 
 ## Incorrect
 
@@ -1789,7 +1792,7 @@ Reference: `<docs>/testing.md` (Refreshing the database) · `<docs>/database.md`
 - **`client.Attempt` runs one attempt**: "To test a job's `Handle` method directly, execute a single attempt with `client.Attempt` and assert on the outcome"
 - **The outcome is only how the attempt ended**: `AssertSucceeded` means the attempt (the job's middleware, which may skip `Handle`, and then `Handle`) returned `nil`. A job that finds nothing to do (a wrong status filter, a missing row it treats as "already done") and returns early passes it
 - **Check the side effects too**: the row the job should change, the mail or notification it should send (on a fake), the HTTP call it should make
-- **Tested on go.laravel.com v0.2.0**: with a shipping job that only looked for `paid` orders while orders start `pending`, the Incorrect test passed and the order stayed `pending`; the Correct test failed with "no row in orders has id=1 status=shipped"
+- **Tested on go.laravel.com v0.3.0**: with a shipping job that only looked for `paid` orders while orders start `pending`, the Incorrect test passed and the order stayed `pending`; the Correct test failed with "no row in orders has id=1 status=shipped"
 
 ## Incorrect
 
@@ -1857,7 +1860,7 @@ Reference: `<docs>/queues.md` (Testing a job) · Internal: `bg-attempt-retries-a
 - **So the last attempt is untested by default**: a job that releases itself until its final attempt and then gives up passes a test of attempt 1, even when the final-attempt branch is off by one and never runs
 - **`Number(n)` does not check `Tries`**: `Attempt` runs whatever attempt number you give, so assert the job's `Tries` too, or the "last attempt" in the test may be one the worker never reaches
 - **And `Failed` is untested**: "Once a job fails permanently, the worker records it in the failed jobs table, calls its `Failed` method". `AssertFailed` does not call it, so a broken cleanup in `Failed` passes. Call it yourself after the attempt when the hook needs only the job's fields and the context; a hook that reads `queue.AttemptOf(ctx)` needs the real worker (`laraveltest.Queue("database")` and `queue:work --stop-when-empty`)
-- **Tested on go.laravel.com v0.2.0**: with a `Tries: 3` job that kept releasing on attempt 3, a test of attempt 1 passed; the Correct test failed with "expected the job to have failed, but it released"; with a `Failed` hook that updated the wrong row, `AssertFailedWith` passed, and calling the hook and checking the order failed; the real worker did call `Failed`
+- **Tested on go.laravel.com v0.3.0**: with a `Tries: 3` job that kept releasing on attempt 3, a test of attempt 1 passed; the Correct test failed with "expected the job to have failed, but it released"; with a `Failed` hook that updated the wrong row, `AssertFailedWith` passed, and calling the hook and checking the order failed; the real worker did call `Failed`
 
 ## Incorrect
 
@@ -1943,7 +1946,7 @@ Reference: `<docs>/queues.md` (Testing a job, Retries and timeouts, Testing the 
 
 - **Two kinds of failure look the same**: a job that returns a plain error fails the attempt and is retried while its `Tries` allow; a job that returns `queue.Fail(err)` fails for good. `AssertFailed` and `AssertFailedWith(target)` ("which checks the error with `errors.Is`") pass for both
 - **The result says which**: the attempt's result carries `Retryable` ("Retryable reports whether a worker would retry this failure if the job's options allow another attempt"); check it when a retry would repeat a side effect, such as a charge. Whether the worker then retries also depends on `Tries`, `RetryFor` and `MaxErrors`
-- **Tested on go.laravel.com v0.2.0**: with a `Tries: 3` charge job that returned the decline as a plain error, the Incorrect test passed and the Correct test failed on `Retryable`; on a real worker, that job went back on the queue instead of into `failed_jobs`
+- **Tested on go.laravel.com v0.3.0**: with a `Tries: 3` charge job that returned the decline as a plain error, the Incorrect test passed and the Correct test failed on `Retryable`; on a real worker, that job went back on the queue instead of into `failed_jobs`
 
 ## Incorrect
 
@@ -2025,7 +2028,7 @@ Reference: `<docs>/queues.md` (Testing a job, Releasing, deleting, and failing, 
 - **Tests wait for background work**: "When a handler starts background work, the request returns once the work has finished, so the test may check what the work did"
 - **Its failure does not change the response**: "When the work returns an error or panics, Laravel reports it", but the response was already decided, so a status check passes while the webhook failed
 - **Check reports on the client, not the response**: the response collects reports made while it was being built; a report from background work can land after that and be missed, so `res.AssertNothingReported()` catches it only some of the time. The client "checks every error the application reported during the test"
-- **Tested on go.laravel.com v0.2.0**: with background work that always failed, the Incorrect test passed; the Correct test's `client.AssertNothingReported()` failed in all 100 runs, while the same check on the response caught it in only 5 of 100 runs (three batches of 100 gave 5 each)
+- **Tested on go.laravel.com v0.3.0**: with background work that always failed, the Incorrect test passed; the Correct test's `client.AssertNothingReported()` failed in all 100 runs, while the same check on the response caught it in only 10 of 1,200 runs (twelve batches of 100, from 0 to 5 each)
 
 ## Incorrect
 
@@ -2096,7 +2099,7 @@ Reference: `<docs>/testing.md` (Introduction, Testing errors) · `<docs>/context
 - **Calling the function tests the function**: the docs say your tests "don't need to run" `schedule:run`, and the skill a new app ships says never to. That leaves the schedule entry itself untested: a task registered `Weekly()` instead of `DailyAt("02:00")`, or not registered at all, passes
 - **`schedule:run` works in a test, on the test's clock**: in the source, "time travel in tests runs the tasks due at the simulated time". Travel to a time it must not run and to the minute it is due, run `schedule:run`, and check the effect each time
 - **`client.Tick` ignores `When`**: it runs the tick's function directly ("call the client's `Tick` method with the tick's name"), so a tick limited to queue workers passes its test while the HTTP server, where its data lives, never runs it. Check `When` against the host the tick must run in (a nil `When` runs in every host)
-- **Tested on go.laravel.com v0.2.0**: with the cleanup scheduled `Weekly()`, calling the function directly passed and the `schedule:run` test failed with "no row in orders has id=1 status=closed"; with a tick limited to workers, `client.Tick` passed and the `When` check failed
+- **Tested on go.laravel.com v0.3.0**: with the cleanup scheduled `Weekly()`, calling the function directly passed and the `schedule:run` test failed with "no row in orders has id=1 status=closed"; with a tick limited to workers, `client.Tick` passed and the `When` check failed
 
 ## Incorrect
 
@@ -2205,7 +2208,7 @@ Reference: `<docs>/scheduling.md` (Testing, Frequencies and constraints) · `<do
 - **App code must read the app's clock**: "Always read the time with `date.Now`, not the standard library's `time.Now`, so your tests can move the clock". "In your own code, read the time with `date.Now(ctx)` rather than `time.Now()`, so tests can move it"
 - **A wall-clock window cannot tell them apart**: a test that checks the time is set and later than the start of the test passes for code that stamps `time.Now()`, because both clocks agree when the test does not move them
 - **Move the clock, then compare exactly**: travel to a fixed time far from now and compare with `client.Now()` ("`Now()` returns the application's current time"). "After it travels, the application's time stands still until you call `TravelBack`", so the comparison is exact; use a whole-second time for columns that store seconds
-- **Tested on go.laravel.com v0.2.0**: with a handler that stamped `time.Now()`, the Incorrect test passed; the Correct test failed with the real date of the run instead of 2 January 2030
+- **Tested on go.laravel.com v0.3.0**: with a handler that stamped `time.Now()`, the Incorrect test passed; the Correct test failed with the real date of the run instead of 2 January 2030
 
 ## Incorrect
 

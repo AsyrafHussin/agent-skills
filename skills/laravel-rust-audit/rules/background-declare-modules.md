@@ -22,6 +22,8 @@ head -1 "$out/lib.d" | cut -d: -f2- | tr ' ' '\n' | grep '\.rs$' | sort -u > "$o
 find src -name '*.rs' | sort | comm -13 "$out/compiled.txt" -
 ```
 
+A module included with `#[path = "../.."]` is recorded under its unresolved path and is listed too; check those by hand.
+
 ## Incorrect
 
 ```rust
@@ -57,7 +59,7 @@ pub async fn send_receipt(event: Event<OrderPlaced>) -> laravel::Result<()> {
 }
 ```
 
-Tested on laravel-rust 0.2.0: `cargo build` and `cargo clippy --all-targets` passed with no warnings. Dispatching `OrderPlaced` ran `record_order` and never ran `send_receipt`, and the command above listed `src/listeners/send_receipt.rs`.
+Tested on laravel-rust 0.3.0: `cargo build` and `cargo clippy --all-targets` passed with no warnings. Dispatching `OrderPlaced` ran `record_order` and never ran `send_receipt`, and the command above listed the undeclared `send_receipt.rs`.
 
 ## Correct
 

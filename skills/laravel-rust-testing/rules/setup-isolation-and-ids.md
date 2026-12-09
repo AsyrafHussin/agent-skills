@@ -17,7 +17,7 @@ tags: laravel-rust, testing, isolation, ids, parallel, database
 - **Tables come from migrations**: "Create tables in migrations, not in tests. On MySQL, a statement like `CREATE TABLE` commits the transaction"
 - **Test files in subfolders are not test targets on their own**: Cargo's auto-discovery makes a target of each `tests/*.rs` and `tests/<folder>/main.rs`, nothing deeper. `tests/jobs/receipt.rs` is compiled only if a target reaches it: a module declared from a discovered target (`mod receipt;` in `tests/jobs/main.rs`, or `#[path = "jobs/receipt.rs"] mod receipt;` in a `tests/*.rs` file), or an explicit `[[test]]` entry in `Cargo.toml` with that `path`. The shipped testing skill suggests such paths, so check that every test file is reached
 - **The library is `app`**: `#[laravel::test]` builds the app with `app::testing::create`, so keep `[lib] name = "app"`
-- **Tested on laravel-rust 0.2.0**: an `async` test without `Application` that called `User::factory()` panicked with the message above; on SQLite, parallel tests each saw IDs starting at 1; on PostgreSQL 18, two tests run one after another on the same database copy got IDs 1 and 2, and the first test's row was rolled back
+- **Tested on laravel-rust 0.3.0**: an `async` test without `Application` that called `User::factory()` panicked with the message above; on SQLite, parallel tests each saw IDs starting at 1; on PostgreSQL 18, two tests run one after another on the same database copy got IDs 1 and 2, and the first test's row was rolled back
 
 ## Incorrect
 

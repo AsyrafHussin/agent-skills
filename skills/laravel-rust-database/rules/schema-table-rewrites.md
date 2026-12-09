@@ -16,15 +16,15 @@ tags: laravel-rust, rust, postgresql, migrations, alter-table, rewrite, defaults
 - **Rewrites in the tests**: a column whose default is computed per row (`.default(db::raw!("gen_random_uuid()"))`), and a type change from `integer` to `big_integer` with `.change()`. Adding `NOT NULL` fails when any existing row is `NULL` (a `.change()` without `.nullable()` failed on the `NULL` rows in the test). For these, add a nullable column, fill it in batches (`schema-backfill-in-batches`), and switch over in later migrations
 - **`.change()` restates the whole column**: "Because `.change()` replaces the column's full definition, include every modifier the column should retain. Any modifier you omit is removed", so a forgotten `.nullable()` adds `NOT NULL`, and the migration fails if any row is `NULL`
 - **Check before you deploy**: compare the table's `pg_relation_filenode` before and after running the migration on a copy of production; a new file node means the table was rewritten. `to_sql()` on a schema operation shows the statements without running them
-- **Tested on laravel-rust 0.2.0 on PostgreSQL 18** (`widgets`, 100,000 rows): the Incorrect migration took about 0.1 s, a `SELECT` started 30 ms in waited until it finished, and the table got a new file node (rewritten), as it did for `integer` to `big_integer` with `.change()`. The Correct migration, and `.length(500).change()` on a `string`, kept the same file node. Every existing row read `false` from the new `archived` column. `table.uuid("public_id").change()` without `.nullable()` failed with `column "public_id" of relation "widgets" contains null values`
+- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (`widgets`, 100,000 rows): the Incorrect migration took about 0.1 s, a `SELECT` started 30 ms in waited until it finished, and the table got a new file node (rewritten), as it did for `integer` to `big_integer` with `.change()`. The Correct migration, and `.length(500).change()` on a `string`, kept the same file node. Every existing row read `false` from the new `archived` column. `table.uuid("public_id").change()` without `.nullable()` failed with `column "public_id" of relation "widgets" contains null values`
 
 ## Incorrect
 
 ```rust
-use laravel::db::{self, AnyTransaction};
+use laravel::db::{self, Transaction};
 
 // ❌ A default computed per row: PostgreSQL rewrites every row under an exclusive lock
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("widgets", |table| {
             table.uuid("public_id").default(db::raw!("gen_random_uuid()"));
@@ -36,10 +36,10 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
 ## Correct
 
 ```rust
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // ✅ Catalog-only changes: a constant default, and a nullable column to fill in batches later
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.query("SET LOCAL lock_timeout = '3s'").statement().await?;
 
     tx.schema()

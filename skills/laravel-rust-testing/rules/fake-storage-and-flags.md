@@ -16,7 +16,7 @@ tags: laravel-rust, testing, storage, uploads, feature-flags, cache
 - **Fake uploads**: "Because `Attachment::fake` fills the file with zero bytes, validation rules that inspect file contents (`image` or `mimes`, for example) will reject it." For images, `Attachment::fake_image(name, width, height)` "generates a valid PNG"
 - **Feature flags**: tests use the memory store; `feature::fake(features::new_api, true)` pins a flag "for the remainder of the test", for every scope. It takes the flag and its value and returns nothing, so there is no handle to bind. When the test is about which users or teams get the flag, use `fake_using` (varies by scope) or the real resolver instead. Prefer either to fixing lotteries
 - **Cache**: "Each test runs with an isolated application and starts with an empty cache", in memory; it follows `app.travel`, so travelling can expire keys a test uses as probes
-- **Tested on laravel-rust 0.2.0**: a handler that wrote to the default disk, run without a storage fake, created a real file in `storage/app/private`; `storage::fake` after that request returned the error above
+- **Tested on laravel-rust 0.3.0**: a handler that wrote to the default disk, run without a storage fake, created a real file in `storage/app/private`; `storage::fake` after that request returned the error above
 
 ## Incorrect
 

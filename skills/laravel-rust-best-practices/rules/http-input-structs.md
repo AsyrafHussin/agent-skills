@@ -17,7 +17,7 @@ tags: laravel-rust, rust, validation, input, extractors, valid, query
 - **`parse` skips the rules**: `request.parse::<T>()` only deserializes, for structs "When you don't need validation rules". On a struct with `#[validate]` rules and an `authorize` check, it compiles and runs **neither**. Use `request.validate::<T>()` when you need the request first
 - **Not Axum's extractors**: Axum's `Form`, `Json` and `Query` "respond with plain text and skip your application's error handling, so the user never sees their errors"
 - **Query errors are `400`**: a missing or invalid required query field returns `400 Bad Request`, not `422`
-- **Tested on laravel-rust 0.2.0**: a 600-character body passed through `parse` despite `max_length(500)` (`200`); through `request.validate()` it got `422`
+- **Tested on laravel-rust 0.3.0**: a 600-character body passed through `parse` despite `max_length(500)` (`200`); through `request.validate()` it got `422`
 
 ## Incorrect
 
