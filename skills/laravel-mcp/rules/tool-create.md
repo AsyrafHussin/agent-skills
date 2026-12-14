@@ -141,6 +141,36 @@ class PremiumWeatherTool extends Tool
 }
 ```
 
+```php
+// Check what the client declared before relying on it
+namespace App\Mcp\Tools;
+
+use Laravel\Mcp\Enums\Extension;
+use Laravel\Mcp\Request;
+use Laravel\Mcp\Response;
+use Laravel\Mcp\Server\Tool;
+
+class ShowDashboardTool extends Tool
+{
+    public function handle(Request $request): Response
+    {
+        // Capabilities use dot notation
+        if ($request->clientSupports('sampling.tools')) {
+            // ...
+        }
+
+        // Extension IDs contain dots, which clientSupports() reads as nesting, so
+        // clientSupports('extensions.io.modelcontextprotocol/ui') does not find the extension.
+        // Use clientSupportsExtension() (laravel/mcp 1.4+) with the enum or the full ID.
+        if ($request->clientSupportsExtension(Extension::Ui)) {
+            // ...
+        }
+
+        return Response::text('Done.');
+    }
+}
+```
+
 ## Why
 
 - **Discoverable**: Input schema tells AI clients exactly what arguments to send

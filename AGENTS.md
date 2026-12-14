@@ -30,7 +30,7 @@ This repository contains comprehensive skills for AI coding agents, optimized fo
 | laravel-go-audit | 28 | Security and correctness audit for Laravel for Go (go.laravel.com 0.3.x) apps, with the main exploits proven by tests |
 | go-for-laravel-developers | 29 | The Go language for Laravel and PHP developers: PHP habits that compile in Go and do something else |
 | laravel-inertia-react | 27 | Inertia 3 + React 19 pages, forms, deferred props |
-| laravel-mcp | 8 | laravel/mcp 1.x servers, tools, prompts, resources |
+| laravel-mcp | 9 | laravel/mcp 1.x servers, tools, prompts, resources, skills |
 | laravel-owasp-security | 12 | OWASP Top 10:2025, secure coding, gated and test-proved audits |
 | laravel-php-to-rust | 28 | Port Laravel PHP apps to Laravel for Rust (laravel-rust 0.3.x) |
 | laravel-queues | 22 | Jobs, retries, batches, workers, Horizon |

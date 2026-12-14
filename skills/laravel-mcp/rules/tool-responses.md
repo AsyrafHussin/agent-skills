@@ -2,14 +2,14 @@
 title: Tool Responses
 impact: HIGH
 impactDescription: Return text, errors, structured data, and streaming content from tools
-tags: tool, response, text, error, structured, streaming, image, audio
+tags: tool, response, text, error, structured, streaming, image, audio, embedded-resource
 ---
 
 ## Tool Responses
 
 **Impact: HIGH (Return text, errors, structured data, and streaming content from tools)**
 
-Tools return `Response` instances with multiple content types: text, errors, images, audio, structured data, and streaming generators.
+Tools return `Response` instances with multiple content types: text, errors, images, audio, embedded resources, structured data, and streaming generators.
 
 ## Bad Example
 
@@ -83,6 +83,52 @@ public function handle(Request $request): array
 ```
 
 ```php
+// Embedded resource (laravel/mcp 1.4+): the client gets the resource's URI, MIME type,
+// annotations and contents in the response, without a separate resources/read call
+namespace App\Mcp\Tools;
+
+use App\Mcp\Resources\OrderResource;
+use App\Mcp\Resources\ReturnPolicyResource;
+use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Laravel\Mcp\Request;
+use Laravel\Mcp\Response;
+use Laravel\Mcp\Server\Tool;
+
+class CheckReturnTool extends Tool
+{
+    public function handle(Request $request): array
+    {
+        ['order_id' => $orderId] = $request->validate([
+            'order_id' => ['required', 'integer:strict'],
+        ]);
+        $report = "# Return check\n\nOrder {$orderId} can be returned.";
+
+        return [
+            Response::text('The order can be returned.'),
+
+            // A resource class; `annotations` is merged over the resource's own annotations
+            Response::embeddedResource(ReturnPolicyResource::class, annotations: ['priority' => 0.9]),
+
+            // A resource template (shop://orders/{orderId}): pass its variables
+            Response::embeddedResource(OrderResource::class, ['orderId' => $orderId]),
+
+            // Text (or Response::blob()) with no resource class: give it a URI and an optional MIME type
+            Response::text($report)->asResource("file:///reports/returns-{$orderId}.md", 'text/markdown'),
+        ];
+    }
+
+    public function schema(JsonSchema $schema): array
+    {
+        return [
+            'order_id' => $schema->integer()->required(),
+        ];
+    }
+}
+```
+
+`embeddedResource()` calls the resource's `handle()` with a new request. That request carries the resource URI and the template variables read back from it as strings (here `orderId`), not the tool's arguments; the authenticated user is the same. It does not check the resource's `shouldRegister()`, and the resource does not have to be registered on the server, so a tool that embeds a restricted resource must check access itself. If the resource returns `Response::error()`, the embedded response is an error. Passing variables for a resource that is not a template throws `InvalidArgumentException`, which a tool call returns as an error result.
+
+```php
 // Structured response — parseable data for AI clients
 public function handle(Request $request): Response
 {
@@ -140,6 +186,7 @@ return Response::make(
 
 - **Protocol-compliant**: `Response` class handles MCP serialization correctly
 - **Multiple formats**: Text, images, audio, structured data — all through one API
+- **Embedded resources**: Send a resource's contents with the answer instead of a link the client has to read
 - **Streaming**: Generators enable progress updates for long-running tools
 - **Structured**: AI clients can parse structured responses programmatically
 - **Metadata**: Attach source, caching, and tracking info to responses

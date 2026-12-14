@@ -1,11 +1,11 @@
 {
-  "version": "1.1.2",
+  "version": "1.2.0",
   "organization": "Laravel Community",
   "date": "December 2026",
   "laravelVersion": "13.x",
   "phpVersion": "8.3+",
-  "rulesTotal": 8,
-  "abstract": "Comprehensive Laravel MCP guide for AI agents and LLMs. Contains 8 rules across 5 categories covering MCP server creation, tool development with schemas and responses, searchable tool catalogs and progress notifications, prompt and resource definitions, authentication with OAuth and Sanctum, and unit testing. Targets laravel/mcp ^1.0 (tested on 1.3) and MCP protocol revision 2026-07-28. All examples use PHP 8.3 syntax and Laravel 13 conventions.",
+  "rulesTotal": 9,
+  "abstract": "Comprehensive Laravel MCP guide for AI agents and LLMs. Contains 9 rules across 5 categories covering MCP server creation, tool development with schemas and responses (including embedded resources), searchable tool catalogs and progress notifications, prompt and resource definitions, Agent Skills served from directories or Skill::make, authentication with OAuth and Sanctum, and unit testing. Targets laravel/mcp ^1.0 (tested on 1.4) and MCP protocol revision 2026-07-28. All examples use PHP 8.3 syntax and Laravel 13 conventions.",
   "references": [
     "https://laravel.com/docs/13.x/mcp",
     "https://modelcontextprotocol.io/docs/getting-started/intro",
@@ -22,13 +22,13 @@
       "name": "Tools",
       "prefix": "tool",
       "impact": "HIGH",
-      "description": "Building tools with schemas, validation, responses, catalogs, and progress"
+      "description": "Building tools with schemas, validation, responses, embedded resources, catalogs, and progress"
     },
     {
-      "name": "Prompts & Resources",
-      "prefix": "prompt, resource",
+      "name": "Prompts, Resources & Skills",
+      "prefix": "prompt, resource, skill",
       "impact": "MEDIUM",
-      "description": "Reusable prompt templates and data resources for AI clients"
+      "description": "Reusable prompt templates, data resources, and Agent Skills for AI clients"
     },
     {
       "name": "Authentication",
@@ -52,6 +52,8 @@
     "Searchable tool catalogs (ToolSearch) and Response::progress notifications",
     "Prompt templates with arguments and validation",
     "Resources and resource templates with URI patterns",
+    "Embedded resource responses and client extension checks",
+    "Agent Skills from directories or Skill::make",
     "OAuth 2.1 authentication via Passport",
     "Rate-limited OAuth dynamic client registration",
     "Sanctum token-based authentication",
@@ -60,7 +62,7 @@
     "Unit tests with assertOk, assertSee, assertHasErrors, structured content and progress assertions"
   ],
   "packageVersions": {
-    "laravel/mcp": "^1.0 (tested on 1.3.0)",
+    "laravel/mcp": "^1.0 (tested on 1.4.0)",
     "mcpProtocolRevision": "2026-07-28"
   }
 }

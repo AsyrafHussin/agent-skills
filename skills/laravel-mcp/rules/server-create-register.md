@@ -86,4 +86,4 @@ Mcp::local('weather', WeatherServer::class);
 - **Protocol 2026-07-28**: Since laravel/mcp 1.0 the server speaks revision `2026-07-28`: clients call `server/discover` instead of the `initialize` handshake, every request carries its protocol version and client capabilities in `params._meta`, and web requests must send matching `MCP-Protocol-Version` / `Mcp-Method` / `Mcp-Name` headers. Legacy `initialize` clients (2025-11-25, 2025-06-18, 2025-03-26) still work
 - **Stateless**: There are no MCP sessions: `Request::sessionId()`, `MCP-Session-Id`, and the `SessionInitialized` event were removed. Do not keep per-session state in a tool; pass your own identifier through the arguments or `_meta` if you need to correlate calls
 
-Reference: [Laravel MCP — Creating Servers](https://laravel.com/docs/13.x/mcp#creating-servers) · [Upgrade guide — 1.0](https://github.com/laravel/mcp/blob/v1.3.0/UPGRADE.md)
+Reference: [Laravel MCP — Creating Servers](https://laravel.com/docs/13.x/mcp#creating-servers) · [Upgrade guide — 1.0](https://github.com/laravel/mcp/blob/v1.4.0/UPGRADE.md)

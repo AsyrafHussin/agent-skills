@@ -1,11 +1,11 @@
 # Laravel MCP - Complete Guide
 
-**Version:** 1.1.2
+**Version:** 1.2.0
 **Laravel Version:** 13.x
 **PHP Version:** 8.3+
 **Organization:** Laravel Community
 **Date:** December 2026
-**Targets:** `laravel/mcp` ^1.0, tested on 1.3 (1.3.0), MCP protocol revision `2026-07-28`
+**Targets:** `laravel/mcp` ^1.0, tested on 1.4 (1.4.0), MCP protocol revision `2026-07-28`
 
 **Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), this skill does not apply: it assumes a Laravel PHP backend. Use the agent skills the app ships in `.agents/skills/` and the version-matched docs bundled with the crate.
 
@@ -13,7 +13,7 @@
 
 ## Overview
 
-Comprehensive guide for building MCP (Model Context Protocol) servers with Laravel. Contains 8 rules across 5 categories covering server creation, tool development, tool catalogs and progress, prompts, resources, authentication, and testing.
+Comprehensive guide for building MCP (Model Context Protocol) servers with Laravel. Contains 9 rules across 5 categories covering server creation, tool development, tool catalogs and progress, prompts, resources, skills, authentication, and testing.
 
 ### Key Features
 
@@ -25,6 +25,8 @@ Comprehensive guide for building MCP (Model Context Protocol) servers with Larav
 - Searchable tool catalogs (ToolSearch) and Response::progress notifications
 - Prompt templates with arguments and validation
 - Resources and resource templates with URI patterns
+- Embedded resource responses and client extension checks
+- Agent Skills from directories or Skill::make
 - OAuth 2.1 authentication via Passport
 - Rate-limited OAuth dynamic client registration
 - Sanctum token-based authentication
@@ -38,7 +40,7 @@ This guide is organized into 5 categories:
 
 1. **Servers** (CRITICAL) — Creating and registering MCP servers
 2. **Tools** (HIGH) — Building tools with schemas, validation, responses, catalogs, and progress
-3. **Prompts & Resources** (MEDIUM) — Prompt templates and data resources
+3. **Prompts, Resources & Skills** (MEDIUM) — Prompt templates, data resources, and Agent Skills
 4. **Authentication** (HIGH) — OAuth 2.1, Sanctum, and authorization
 5. **Testing** (HIGH) — MCP Inspector and unit tests
 
@@ -47,7 +49,7 @@ This guide is organized into 5 categories:
 - [Laravel MCP Documentation](https://laravel.com/docs/13.x/mcp)
 - [Model Context Protocol](https://modelcontextprotocol.io/docs/getting-started/intro)
 - [Laravel MCP Repository](https://github.com/laravel/mcp)
-- [Laravel MCP Upgrade Guide](https://github.com/laravel/mcp/blob/v1.3.0/UPGRADE.md)
+- [Laravel MCP Upgrade Guide](https://github.com/laravel/mcp/blob/v1.4.0/UPGRADE.md)
 
 ---
 
@@ -138,7 +140,7 @@ Mcp::local('weather', WeatherServer::class);
 - **Protocol 2026-07-28**: Since laravel/mcp 1.0 the server speaks revision `2026-07-28`: clients call `server/discover` instead of the `initialize` handshake, every request carries its protocol version and client capabilities in `params._meta`, and web requests must send matching `MCP-Protocol-Version` / `Mcp-Method` / `Mcp-Name` headers. Legacy `initialize` clients (2025-11-25, 2025-06-18, 2025-03-26) still work
 - **Stateless**: There are no MCP sessions: `Request::sessionId()`, `MCP-Session-Id`, and the `SessionInitialized` event were removed. Do not keep per-session state in a tool; pass your own identifier through the arguments or `_meta` if you need to correlate calls
 
-Reference: [Laravel MCP — Creating Servers](https://laravel.com/docs/13.x/mcp#creating-servers) · [Upgrade guide — 1.0](https://github.com/laravel/mcp/blob/v1.3.0/UPGRADE.md)
+Reference: [Laravel MCP — Creating Servers](https://laravel.com/docs/13.x/mcp#creating-servers) · [Upgrade guide — 1.0](https://github.com/laravel/mcp/blob/v1.4.0/UPGRADE.md)
 
 ---
 
@@ -284,6 +286,36 @@ class PremiumWeatherTool extends Tool
 }
 ```
 
+```php
+// Check what the client declared before relying on it
+namespace App\Mcp\Tools;
+
+use Laravel\Mcp\Enums\Extension;
+use Laravel\Mcp\Request;
+use Laravel\Mcp\Response;
+use Laravel\Mcp\Server\Tool;
+
+class ShowDashboardTool extends Tool
+{
+    public function handle(Request $request): Response
+    {
+        // Capabilities use dot notation
+        if ($request->clientSupports('sampling.tools')) {
+            // ...
+        }
+
+        // Extension IDs contain dots, which clientSupports() reads as nesting, so
+        // clientSupports('extensions.io.modelcontextprotocol/ui') does not find the extension.
+        // Use clientSupportsExtension() (laravel/mcp 1.4+) with the enum or the full ID.
+        if ($request->clientSupportsExtension(Extension::Ui)) {
+            // ...
+        }
+
+        return Response::text('Done.');
+    }
+}
+```
+
 ## Why
 
 - **Discoverable**: Input schema tells AI clients exactly what arguments to send
@@ -299,14 +331,14 @@ Reference: [Laravel MCP — Tools](https://laravel.com/docs/13.x/mcp#tools)
 title: Tool Responses
 impact: HIGH
 impactDescription: Return text, errors, structured data, and streaming content from tools
-tags: tool, response, text, error, structured, streaming, image, audio
+tags: tool, response, text, error, structured, streaming, image, audio, embedded-resource
 ---
 
 ## Tool Responses
 
 **Impact: HIGH (Return text, errors, structured data, and streaming content from tools)**
 
-Tools return `Response` instances with multiple content types: text, errors, images, audio, structured data, and streaming generators.
+Tools return `Response` instances with multiple content types: text, errors, images, audio, embedded resources, structured data, and streaming generators.
 
 ## Bad Example
 
@@ -380,6 +412,52 @@ public function handle(Request $request): array
 ```
 
 ```php
+// Embedded resource (laravel/mcp 1.4+): the client gets the resource's URI, MIME type,
+// annotations and contents in the response, without a separate resources/read call
+namespace App\Mcp\Tools;
+
+use App\Mcp\Resources\OrderResource;
+use App\Mcp\Resources\ReturnPolicyResource;
+use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Laravel\Mcp\Request;
+use Laravel\Mcp\Response;
+use Laravel\Mcp\Server\Tool;
+
+class CheckReturnTool extends Tool
+{
+    public function handle(Request $request): array
+    {
+        ['order_id' => $orderId] = $request->validate([
+            'order_id' => ['required', 'integer:strict'],
+        ]);
+        $report = "# Return check\n\nOrder {$orderId} can be returned.";
+
+        return [
+            Response::text('The order can be returned.'),
+
+            // A resource class; `annotations` is merged over the resource's own annotations
+            Response::embeddedResource(ReturnPolicyResource::class, annotations: ['priority' => 0.9]),
+
+            // A resource template (shop://orders/{orderId}): pass its variables
+            Response::embeddedResource(OrderResource::class, ['orderId' => $orderId]),
+
+            // Text (or Response::blob()) with no resource class: give it a URI and an optional MIME type
+            Response::text($report)->asResource("file:///reports/returns-{$orderId}.md", 'text/markdown'),
+        ];
+    }
+
+    public function schema(JsonSchema $schema): array
+    {
+        return [
+            'order_id' => $schema->integer()->required(),
+        ];
+    }
+}
+```
+
+`embeddedResource()` calls the resource's `handle()` with a new request. That request carries the resource URI and the template variables read back from it as strings (here `orderId`), not the tool's arguments; the authenticated user is the same. It does not check the resource's `shouldRegister()`, and the resource does not have to be registered on the server, so a tool that embeds a restricted resource must check access itself. If the resource returns `Response::error()`, the embedded response is an error. Passing variables for a resource that is not a template throws `InvalidArgumentException`, which a tool call returns as an error result.
+
+```php
 // Structured response — parseable data for AI clients
 public function handle(Request $request): Response
 {
@@ -437,6 +515,7 @@ return Response::make(
 
 - **Protocol-compliant**: `Response` class handles MCP serialization correctly
 - **Multiple formats**: Text, images, audio, structured data — all through one API
+- **Embedded resources**: Send a resource's contents with the answer instead of a link the client has to read
 - **Streaming**: Generators enable progress updates for long-running tools
 - **Structured**: AI clients can parse structured responses programmatically
 - **Metadata**: Attach source, caching, and tracking info to responses
@@ -855,6 +934,168 @@ class PremiumDataResource extends Resource
 - **Conditional**: Show resources based on auth state or subscription
 
 Reference: [Laravel MCP — Resources](https://laravel.com/docs/13.x/mcp#resources)
+
+---
+
+title: Serve Agent Skills from an MCP Server
+impact: MEDIUM
+impactDescription: An invalid skill is left out of the list and only reported to the log
+tags: skill, skills, skill-make, make-mcp-skill, extension, resources
+---
+
+## Serve Agent Skills from an MCP Server
+
+**Impact: MEDIUM (An invalid skill is left out of the list and only reported to the log)**
+
+Since laravel/mcp 1.3, a server can serve [Agent Skills](https://agentskills.io/specification) through the MCP Skills extension (`io.modelcontextprotocol/skills`). Clients find them with `skills/list` and `skills/get`, and read their files with `resources/read`. A skill comes from a directory holding a `SKILL.md`, or since 1.4 from `Skill::make()` with its contents.
+
+Laravel MCP checks every skill when it builds the list. A skill that fails the check is passed to `report()` (by default, the log) and not served: `skills/list` and `resources/list` leave it out, and `skills/get` and `resources/read` do not return it. Common causes:
+
+- the `name` is not lowercase letters or digits in hyphen-separated groups, or is longer than 64 characters
+- the `name` does not match the directory name
+- the directory or its `SKILL.md` does not exist
+- `SKILL.md` does not start with a YAML frontmatter block, or the YAML does not parse
+- the `description` is missing, not a string, or longer than 1024 characters (`compatibility` and `metadata` are checked too)
+- a custom `#[Uri]` does not end in `/{name}/SKILL.md`
+- the skill has more than 512 files or more than 16 MiB
+- another skill already uses the same URI (the later one is dropped)
+
+## Bad Example
+
+```php
+use App\Models\SkillRecord;
+use Laravel\Mcp\Server;
+use Laravel\Mcp\Server\Skill;
+
+class ProjectServer extends Server
+{
+    protected array $skills = [
+        // resources/skills/returns/SKILL.md says `name: handle-returns`.
+        // The name does not match the directory, so this skill is left out.
+        'skills/returns',
+    ];
+
+    protected function boot(): void
+    {
+        // A title such as "Handle Returns" is not a valid skill name,
+        // so each of these skills is left out too.
+        foreach (SkillRecord::all() as $record) {
+            $this->skills[] = Skill::make(
+                name: $record->title,
+                description: $record->description,
+                instructions: $record->instructions,
+            );
+        }
+    }
+}
+```
+
+## Good Example
+
+`resources/skills/handle-returns/SKILL.md`, with the policy in `resources/skills/handle-returns/references/policy.md`:
+
+```markdown
+---
+name: handle-returns
+description: Decide whether an order can be returned. Use when a customer asks to return an item.
+---
+
+# Handle Returns
+
+Read [the policy](references/policy.md) before you answer.
+```
+
+```php
+use App\Mcp\Skills\ReleaseChecklist;
+use App\Models\SkillRecord;
+use Laravel\Mcp\Server;
+use Laravel\Mcp\Server\Skill;
+
+class ProjectServer extends Server
+{
+    protected array $skills = [
+        'skills/handle-returns',      // relative paths resolve from resource_path()
+        ReleaseChecklist::class,      // php artisan make:mcp-skill ReleaseChecklist
+    ];
+
+    protected function boot(): void
+    {
+        // $skills is read after boot() runs. Add to the list rather than assigning
+        // a new array, which would drop the skills declared above.
+        $this->skills = [
+            ...$this->skills,
+            ...SkillRecord::query()
+                ->where('published', true)
+                ->get()
+                ->map(fn (SkillRecord $record) => Skill::make(
+                    name: $record->slug,
+                    description: $record->description,
+                    instructions: $record->instructions,
+                    files: [
+                        'references/policy.md' => $record->policy,
+                    ],
+                ))
+                ->all(),
+        ];
+    }
+}
+```
+
+```php
+// Validate the slug when the record is saved, so every stored skill has a valid name
+$request->validate([
+    'slug' => ['required', 'string', 'max:64', 'regex:/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', 'unique:skill_records'],
+    'description' => ['required', 'string', 'max:1024'],
+]);
+```
+
+```php
+// A skill class can hide itself. shouldRegister() is resolved through the container,
+// and a hidden skill is left out of skills/list, skills/get, resources/list and resources/read.
+namespace App\Mcp\Skills;
+
+use Laravel\Mcp\Request;
+use Laravel\Mcp\Server\Attributes\Uri;
+use Laravel\Mcp\Server\Skill;
+
+#[Uri('skill://engineering/release-checklist/SKILL.md')] // default: skill://{name}/SKILL.md
+class ReleaseChecklist extends Skill
+{
+    public function path(): string
+    {
+        return 'skills/release-checklist';
+    }
+
+    public function shouldRegister(Request $request): bool
+    {
+        return $request->user()?->can('prepare-releases') ?? false;
+    }
+}
+```
+
+```php
+// Pest: the server only reports an invalid skill, so check each skill in a test.
+// files() and uri() throw InvalidArgumentException when this skill is invalid on its own.
+// A duplicate URI is only found when the server builds the whole list.
+use App\Mcp\Skills\ReleaseChecklist;
+
+test('release checklist skill is valid', function () {
+    $skill = new ReleaseChecklist;
+
+    expect($skill->files())->toContain('SKILL.md'); // a symlinked SKILL.md is not in files()
+    expect($skill->uri())->toBe('skill://engineering/release-checklist/SKILL.md');
+});
+```
+
+## Why
+
+- **Left out, not an error**: An invalid skill only reaches `report()`, so the client sees fewer skills. Validate stored names when they are saved, and test skill classes with `files()` and `uri()`.
+- **Name and directory**: The `name` in `SKILL.md` must equal the directory name. `Skill::make()` writes the frontmatter from `name` and `description`, and its generated `SKILL.md` replaces a `SKILL.md` key in `files`.
+- **Discovery**: Only `SKILL.md` is listed in `resources/list`. The other files are read through `resources/read`. Dotfiles and symbolic links in a skill directory are not served, so keep `SKILL.md` a regular file.
+- **Capability**: A non-empty `$skills` makes the server advertise the skills extension and the `resources` capability.
+- **Hiding**: A skill class hides itself with `shouldRegister()`. A `Skill::make()` skill has no such method, so leave it out of the list in `boot()`.
+
+Reference: [Laravel MCP — Skills](https://laravel.com/docs/13.x/mcp#skills)
 
 ---
 

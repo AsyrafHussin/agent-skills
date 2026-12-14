@@ -244,7 +244,7 @@ npx skills add AsyrafHussin/agent-skills --skill laravel-ai-sdk
 
 #### [laravel-mcp](skills/laravel-mcp)
 
-Laravel MCP server development (`laravel/mcp` 1.x, MCP revision 2026-07-28). Contains 8 rules across 5 categories covering server creation, tools with schemas, tool catalogs and progress, prompts, resources, authentication (OAuth/Sanctum), and testing.
+Laravel MCP server development (`laravel/mcp` 1.x, MCP revision 2026-07-28). Contains 9 rules across 5 categories covering server creation, tools with schemas, tool catalogs and progress, prompts, resources, Agent Skills, authentication (OAuth/Sanctum), and testing.
 
 **Example:** `Create an MCP tool that exposes weather data to AI clients`
 

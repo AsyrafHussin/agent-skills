@@ -1,19 +1,19 @@
 ---
 name: laravel-mcp
-description: Laravel MCP server development. Use when building MCP servers, tools, prompts, or resources for AI client integration. Triggers on tasks involving laravel/mcp, MCP tools, MCP prompts, MCP resources, or AI client protocols. Not for Laravel for Rust or Laravel for Go apps (laravel-rust crate, go.laravel.com module).
+description: Laravel MCP server development. Use when building MCP servers, tools, prompts, resources, or skills for AI client integration. Triggers on tasks involving laravel/mcp, MCP tools, MCP prompts, MCP resources, MCP skills, or AI client protocols. Not for Laravel for Rust or Laravel for Go apps (laravel-rust crate, go.laravel.com module).
 license: MIT
 metadata:
   author: Laravel Community
-  version: "1.1.2"
+  version: "1.2.0"
   laravelVersion: "13.x"
   phpVersion: "8.3+"
 ---
 
 # Laravel MCP
 
-Comprehensive guide for building MCP (Model Context Protocol) servers with Laravel. Contains 8 rules across 5 categories for exposing tools, prompts, and resources to AI clients.
+Comprehensive guide for building MCP (Model Context Protocol) servers with Laravel. Contains 9 rules across 5 categories for exposing tools, prompts, resources, and skills to AI clients.
 
-**Version 1.1.2 (December 2026).** Targets `laravel/mcp` ^1.0, tested on 1.3 (1.3.0), MCP protocol revision `2026-07-28` (`server/discover`, no sessions; legacy `initialize` clients still served).
+**Version 1.2.0 (December 2026).** Targets `laravel/mcp` ^1.0, tested on 1.4 (1.4.0), MCP protocol revision `2026-07-28` (`server/discover`, no sessions; legacy `initialize` clients still served).
 
 ## When to Apply
 
@@ -22,6 +22,7 @@ Reference these guidelines when:
 - Building tools that AI clients can call
 - Defining prompts for reusable AI interactions
 - Exposing resources for AI context
+- Serving Agent Skills from a server
 - Protecting MCP servers with OAuth or Sanctum
 - Testing MCP servers, tools, prompts, and resources
 - Servers with many tools (searchable catalogs) or long-running tools (progress)
@@ -36,7 +37,7 @@ Reference these guidelines when:
 |----------|----------|--------|--------|
 | 1 | Servers | CRITICAL | `server-` |
 | 2 | Tools | HIGH | `tool-` |
-| 3 | Prompts & Resources | MEDIUM | `prompt-`, `resource-` |
+| 3 | Prompts, Resources & Skills | MEDIUM | `prompt-`, `resource-`, `skill-` |
 | 4 | Authentication | HIGH | `auth-` |
 | 5 | Testing | HIGH | `test-` |
 
@@ -49,13 +50,14 @@ Reference these guidelines when:
 ### 2. Tools (HIGH)
 
 - `tool-create` - Create tools with input/output schemas, constructor or `handle()` DI, and annotations
-- `tool-responses` - Text, error, structured, streaming, and multi-content responses
+- `tool-responses` - Text, error, embedded resource, structured, streaming, and multi-content responses
 - `tool-catalog-progress` - `ToolSearch` catalogs (`search_tools` / `execute_tools`) and `Response::progress()`
 
-### 3. Prompts & Resources (MEDIUM)
+### 3. Prompts, Resources & Skills (MEDIUM)
 
 - `prompt-create` - Create prompts with arguments, validation, and responses
 - `resource-create` - Create resources and resource templates with URI patterns
+- `skill-serve` - Serve Agent Skills from directories or `Skill::make()`; an invalid skill is left out and only reported to the log
 
 ### 4. Authentication (HIGH)
 
