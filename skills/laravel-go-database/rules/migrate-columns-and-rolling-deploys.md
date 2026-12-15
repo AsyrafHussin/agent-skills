@@ -77,5 +77,6 @@ func dropPostsLegacy(ctx context.Context) error {
 - **No build ever maps a column that is gone**, so a rolling or slow deploy serves no errors from reads of the dropped column
 - **Renames follow the same steps**: add the new column, write both, backfill (`migrate-avoid-table-rewrites`), read the new one, stop writing the old one, then drop it. `RenameColumn` in one deploy breaks the old build the same way
 - **Set a lock timeout on the drop** (`migrate-set-lock-timeout`), as on any schema change to a busy table
+- **A CI check can catch half of this**: a third-party tool such as [laravel-model-sync](https://github.com/hclabsco/laravel-model-sync) runs after `migrate` and fails when a model in the same build still maps a column the table lacks (`column posts.legacy does not exist` before any request). It does not see the previous build still serving, so the two-deploy order above still applies
 
 Reference: `<docs>/database.md` (Mapping rows to structs) · `<docs>/migrations.md` (Running migrations in production) · `<docs>/schema.md` (Renaming and dropping columns) · source `db/postgres/postgres.go` · lab tests `TestMigrateColumnsAndRollingDeploys` · Internal: `migrate-avoid-table-rewrites`, `migrate-set-lock-timeout`
