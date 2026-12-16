@@ -22,7 +22,7 @@ head -1 "$out/lib.d" | cut -d: -f2- | tr ' ' '\n' | grep '\.rs$' | sort -u > "$o
 find src -name '*.rs' | sort | comm -13 "$out/compiled.txt" -
 ```
 
-A module included with `#[path = "../.."]` is recorded under its unresolved path and is listed too; check those by hand.
+A module included with `#[path = "../.."]` is recorded under its unresolved path and is listed too; check those by hand. For listeners, `laravel event:list` (0.4.0 and later) lists every registered listener under its event. A listener missing from it is not registered: its module may not be compiled (the command above tells you), or it lives in a crate that does not opt into discovery, or a listener meant for `events.listen` was never passed to it.
 
 ## Incorrect
 
@@ -59,7 +59,7 @@ pub async fn send_receipt(event: Event<OrderPlaced>) -> laravel::Result<()> {
 }
 ```
 
-Tested on laravel-rust 0.3.0: `cargo build` and `cargo clippy --all-targets` passed with no warnings. Dispatching `OrderPlaced` ran `record_order` and never ran `send_receipt`, and the command above listed the undeclared `send_receipt.rs`.
+Tested on laravel-rust 0.4.0: `cargo build` and `cargo clippy --all-targets` passed with no warnings. Dispatching `OrderPlaced` ran `record_order` and never ran `send_receipt`, the command above listed the undeclared `send_receipt.rs`, and `laravel event:list` showed only `record_order` under `OrderPlaced`. With the `mod` line, both listeners ran and both were listed.
 
 ## Correct
 

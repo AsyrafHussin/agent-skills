@@ -64,7 +64,7 @@ pub async fn show(Params(id): Params<i64>) -> laravel::Result<Json<User>> {
 }
 ```
 
-Tested on laravel-rust 0.3.0: the banned user's page returned `200`; with the version below it returned `404`.
+Tested on laravel-rust 0.4.0: the banned user's page returned `200`; with the version below it returned `404`.
 
 ## Correct
 
@@ -88,7 +88,7 @@ pub async fn show(Params(id): Params<i64>) -> laravel::Result<Json<PublicUser>> 
 // ✅ Only the fields this endpoint shows; Json(user) would send every column without #[serde(skip)], email included
 #[derive(Serialize)]
 pub struct PublicUser {
-    pub id: i64,
+    pub id: u64,
     pub name: String,
 }
 ```

@@ -1,7 +1,7 @@
 # Laravel PHP to Laravel for Go - Complete Guide
 
-**Version:** 1.2.0
-**Laravel for Go:** 0.3.x (tested 0.3.0)
+**Version:** 1.3.0
+**Laravel for Go:** 0.4.x (tested 0.4.0)
 **Laravel PHP:** 13.x
 **Go:** 1.27+
 **Organization:** AsyrafHussin
@@ -9,7 +9,7 @@
 
 ## Overview
 
-Port a Laravel PHP (Laravel 13) application, or Laravel PHP habits, to Laravel for Go (the `go.laravel.com` module). Contains 32 rules across 9 categories. Each rule maps the PHP concepts to their Go equivalents, lists the PHP features with no equivalent and what replaces them, and shows the PHP habit that compiles in Go but behaves differently, with the version to write. Every Go example is a file of a test app that compiles against `go.laravel.com` v0.3.0, and each "Tested" note records what a test there asserted; claims that rest on the docs say so.
+Port a Laravel PHP (Laravel 13) application, or Laravel PHP habits, to Laravel for Go (the `go.laravel.com` module). Contains 32 rules across 9 categories. Each rule maps the PHP concepts to their Go equivalents, lists the PHP features with no equivalent and what replaces them, and shows the PHP habit that compiles in Go but behaves differently, with the version to write. Every Go example is a file of a test app that compiles against `go.laravel.com` v0.4.0, and each "Tested" note records what a test there asserted; claims that rest on the docs say so.
 
 Laravel for Go is in beta: check APIs against the docs bundled with the installed version (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`). To move an app to a newer release, use the `upgrading-laravel-go` skill a new app ships in `.agents/skills/`; it applies the breaking changes in the release's `docs/upgrade.md` (`docs/upgrading.md` explains how it works). For code with no PHP original use `laravel-go-best-practices`; for tests use `laravel-go-testing`.
 
@@ -81,7 +81,7 @@ ShipOrder::dispatch($order->id);
 - **A forgotten job fails, a forgotten listener is silent**: "If you forget to list a job, dispatching it returns an error that tells you to add it. If you forget to list a listener, though, Laravel never calls the listener, and nothing warns you." A ported `app/Listeners` folder can be dead code that compiles
 - **Port one feature at a time, end to end**: the migration, the model, the handler, its jobs and listeners, and its Pest test as a Go feature test (see `test-pest-to-go-test`). Register each job, listener and command in the same change, and port the next feature when the test passes
 - **Check what has no equivalent before you start** (`port-missing-features`), so a package such as Sanctum or Horizon does not surprise you halfway through
-- **Tested on go.laravel.com v0.3.0**: with the Incorrect `listeners.All`, `event.Dispatch` of `OrderPlaced` returned `nil` and `mailtest` recorded 0 receipts; with the Correct one, 1 receipt. Dispatching a job type that `jobs.All` does not list returned `queue: struct { OrderID int64 } isn't a job the application knows: add struct { OrderID int64 }{} to laravel.Options.Jobs`
+- **Tested on go.laravel.com v0.4.0**: with the Incorrect `listeners.All`, `event.Dispatch` of `OrderPlaced` returned `nil` and `mailtest` recorded 0 receipts; with the Correct one, 1 receipt. Dispatching a job type that `jobs.All` does not list returned `queue: struct { OrderID int64 } isn't a job the application knows: add struct { OrderID int64 }{} to laravel.Options.Jobs`
 
 ## Incorrect
 
@@ -186,22 +186,24 @@ Route::get('/posts/search', function (Request $request) {
 | Telescope, Pulse | none; OpenTelemetry tracing to an OTLP tool, and `LOG_LEVEL=debug` |
 | Database notification channel | none; channels are email, SMS, Slack and package channels |
 | Cache tags | none (the cache guide has no tags) |
-| `ShouldBeUnique` | none; debounced jobs, cache locks, or a workflow started once |
+| `ShouldBeUnique`, `uniqueId()`, `$uniqueFor` | `Unique: true` or `UniqueFor` in the job's `JobOptions`, and a `UniqueID() string` method (`async-jobs-and-queues`) |
+| Laravel Precognition (`HandlePrecognitiveRequests`) | `Precognitive()` on a route or group (`http-form-requests`) |
 | `php artisan tinker` | none; write a command |
-| `php artisan down`, `up`, `PreventRequestsDuringMaintenance` | none; maintenance mode was removed in v0.3.0: take the app offline at the load balancer or hosting platform |
+| `php artisan down`, `up`, `PreventRequestsDuringMaintenance` | none; Laravel for Go removed maintenance mode: take the app offline at the load balancer or hosting platform |
 | `migrate:rollback`, `down()` | none; migrations only run forward (`data-migrations`) |
 | `make:model`, `make:controller`, `make:listener` ... | only `make:command`, `make:job`, `make:migration` |
+| `php artisan event:list` | `laravel event:list` |
 | `optimize`, `config:cache`, `route:cache`, `view:cache`, `storage:link` | none (`deploy-binary`) |
 
-- **How absence was checked**: none of Horizon, Telescope, Livewire, Filament, Socialite, Scout, Cashier, Sanctum, Passport, Pennant, Pulse, Octane, Nova, Dusk, Sail or Tinker appears in the bundled `docs/*.md` of v0.3.0 (Reverb and Echo do), and the commands come from the lab app's `list`. A later version may add some; check the docs of the version you install
+- **How absence was checked**: none of Horizon, Telescope, Livewire, Filament, Socialite, Scout, Cashier, Sanctum, Passport, Pennant, Pulse, Octane, Nova, Dusk, Sail or Tinker appears in the bundled `docs/*.md` of v0.4.0 (Reverb, Echo and Precognition do), and the commands come from the lab app's `list`. A later version may add some; check the docs of the version you install
 - **Built-ins replace several packages**: "The `search` package can add full-text and semantic search to your models", and "The `auth/social` package lets your users log in with their Google, GitHub, or Microsoft accounts". Look for a built-in before writing your own, because the built-in already handles cases a quick port forgets
-- **A hand-rolled search forgets the LIKE wildcards**: `%` and `_` in the reader's terms are wildcards in a `like` pattern. The `search` package's `database` engine escapes them, and its `text` tag "runs a case-insensitive substring `like` match (`%terms%`)"
+- **A hand-rolled search forgets the LIKE wildcards**: `%` and `_` in the reader's terms are wildcards in a `like` pattern. The `search` package's `database` engine escapes them, and its `text` tag "runs a case-insensitive substring `like` match (`%terms%`)". For a plain query without the `search` package, use `WhereContains`: "It treats `%` and `_` literally, so a search for `50%` won't match `500`"
 - **The search setup**: tag the fields (`search:"text"` on `Title`, `search:"filterable"` on `Published`) and list the model: "List a zero value of each searchable model in `Searchable` inside `bootstrap/app.go`". Filters need the tag too: "a search can only filter or sort on fields that the index tracks"
 - **Keep drafts out of the reload, not only the filter**: with Meilisearch, Typesense or Turbopuffer, `WhereEq("published", true)` is answered by the index, and Laravel then reads the rows for the keys the index returned. If the index missed a sync after a post was unpublished, the filter alone lets the draft through. Define `SearchIndexed` on the model (`return q.WhereEq("published", true)`): "Every search, sync, and import starts from the query it returns, so drafts never appear even without `WhereEq("published", true)`", and the reload goes through it too ("load returns the models with keys in their order, through SearchIndexed and With"
-- **No maintenance mode**: "Laravel no longer has a maintenance mode." v0.2.x had `down` and `up`; v0.3.0 removed them, so a PHP deploy script that wraps the release in `php artisan down` and `up` has nothing to call. "To take an application offline during a deploy, use your load balancer or hosting platform instead."
+- **No maintenance mode**: "Laravel no longer has a maintenance mode." Laravel for Go removed the `down` and `up` commands, so a PHP deploy script that wraps the release in `php artisan down` and `up` has nothing to call. "To take an application offline during a deploy, use your load balancer or hosting platform instead."
 - **Notifications have no database channel**: "Laravel delivers notifications over email, SMS, Slack, and package channels like Discord". A `$user->notifications` inbox becomes your own table and model
-- **No unique jobs**: debounced jobs keep only the latest dispatch, which is not what `ShouldBeUnique` does (see `async-jobs-and-queues`)
-- **Tested on go.laravel.com v0.3.0**: with published posts "1000 tips" and "100% cotton" and a draft "100% draft", a search for `100%` through the Incorrect handler returned "1000 tips" and "100% cotton"; the Correct handler returned only "100% cotton". Neither returned the draft. With `models.Post` defining `SearchIndexed` and a stand-in engine registered as `SEARCH_ENGINE` that returned the keys of both a published post and a draft, the Correct handler returned the published post and not the draft. `tinker`, `storage:link`, `migrate:rollback`, `optimize`, `config:cache`, `route:cache`, `view:cache`, `down` and `up` each exited with code 2, with error output whose first line is ``unknown command `<name>` ``. No real Meilisearch, Typesense or Turbopuffer server was used
+- **Unique jobs are built in**: set `Unique: true` in `JobOptions`, and Laravel ignores a dispatch "while an existing instance is waiting or running", as `ShouldBeUnique` did. Debounced jobs are different: they keep the latest dispatch (see `async-jobs-and-queues`)
+- **Tested on go.laravel.com v0.4.0**: with published posts "1000 tips" and "100% cotton" and a draft "100% draft", a search for `100%` through the Incorrect handler returned "1000 tips" and "100% cotton"; the Correct handler returned only "100% cotton". Neither returned the draft. `WhereContains("title", "100%")` with `WhereEq("published", true)` returned only "100% cotton". With `models.Post` defining `SearchIndexed` and a stand-in engine registered as `SEARCH_ENGINE` that returned the keys of both a published post and a draft, the Correct handler returned the published post and not the draft. `tinker`, `storage:link`, `migrate:rollback`, `optimize`, `config:cache`, `route:cache`, `view:cache`, `down` and `up` each exited with code 2, with error output whose first line is ``unknown command `<name>` ``. The app's `list` showed `event:list` and, of the `make:` commands, only `make:command`, `make:job` and `make:migration`. No real Meilisearch, Typesense or Turbopuffer server was used
 
 ## Incorrect
 
@@ -277,7 +279,7 @@ func Index(r *web.Request) *web.Response {
 
 In the lab, `models.Post` also defines `SearchIndexed` returning `q.WhereEq("published", true)`. With that method, moving to Meilisearch, Typesense or Turbopuffer later changes `SEARCH_ENGINE` and the index commands, not this handler.
 
-Reference: `<docs>/search.md` (Configuration, Search tags, Database, Searching) · `<docs>/social-login.md` (Introduction) · `<docs>/notifications.md` (Introduction) · `<docs>/migrations.md` · `<docs>/upgrade.md` (Maintenance mode has been removed) · Internal: `port-plan`, `async-jobs-and-queues`, `auth-api-tokens`, `data-migrations`, `view-blade-to-templates`, `view-inertia`, `deploy-binary`
+Reference: `<docs>/search.md` (Configuration, Search tags, Database, Searching) · `<docs>/queries.md` (Comparing columns and values) · `<docs>/queues.md` (Unique jobs) · `<docs>/validation.md` (Live validation with Precognition) · `<docs>/social-login.md` (Introduction) · `<docs>/notifications.md` (Introduction) · `<docs>/migrations.md` · `<docs>/upgrade.md` (Maintenance mode has been removed) · Internal: `port-plan`, `async-jobs-and-queues`, `auth-api-tokens`, `data-migrations`, `view-blade-to-templates`, `view-inertia`, `deploy-binary`
 
 ---
 
@@ -323,7 +325,7 @@ $post->published_at->format('Y-m-d');
 
 | Laravel PHP | Laravel for Go |
 |---|---|
-| `class Post extends Model` | a plain struct in `models/` with an `ID` field and one field per column |
+| `class Post extends Model` | a plain struct in `models/` with an `ID` field and one field per column; embed `model.Model` to track which relationships were loaded (`data-relationships`) |
 | `class User extends Authenticatable implements MustVerifyEmail` | `models.User` with value-receiver methods: `AuthIdentifier`, `AuthPassword`, `AuthRememberToken` (`auth.Authenticatable`), and `HasVerifiedEmail`, `EmailForVerification` (`auth.MustVerifyEmail`) |
 | `$table = 'members'` | `func (Person) TableName() string` |
 | attribute `github_id` | field `GitHubID` maps to `git_hub_id`; tag `db:"github_id"` |
@@ -344,10 +346,10 @@ $post->published_at->format('Y-m-d');
 - **The excerpt matches `Str::limit` for most titles**: both trim the characters in PHP `rtrim`'s default set (space, tab, newline, carriage return, NUL, vertical tab) at the cut before adding `...`. `Str::limit` measures display width, where this method counts characters, so titles with wide characters (such as CJK) still give a different excerpt
 - **Column names come from field names in snake case**: the docs' own example is that "`GitHubToken` is `git_hub_token`". Go initialisms (`ID`, `URL`, `GitHub`) often differ from the PHP column. Tag the field with the column the PHP app created
 - **NULL needs a pointer**: `table.Timestamps()` in both frameworks makes nullable columns, and PHP rows written with `DB::table()->insert()` or `$timestamps = false` may hold NULL. A `time.Time` field cannot read them; use `*time.Time` for any column that is NULL in the existing data
-- **The user type implements interfaces, not field names** (v0.3.0): "Authentication no longer reads your user type's `ID`, `Password`, `RememberToken`, `Email`, and `EmailVerifiedAt` fields by name." A new app's `models.User` already has the three `auth.Authenticatable` methods; a user type written during the port needs them too. "Keep the value receivers. A pointer receiver doesn't satisfy the interface." The methods do not rename columns: the built-in user provider, `auth.ModelUsers`, still finds a login by `email` (its `Username` field names another column) and writes the `password`, `remember_token` and `email_verified_at` columns, per its source comments
+- **The user type implements interfaces, not field names**: "Authentication no longer reads your user type's `ID`, `Password`, `RememberToken`, `Email`, and `EmailVerifiedAt` fields by name." A new app's `models.User` already has the three `auth.Authenticatable` methods; a user type written during the port needs them too. "Keep the value receivers. A pointer receiver doesn't satisfy the interface." The methods do not rename columns: the built-in user provider, `auth.ModelUsers`, still finds a login by `email` (its `Username` field names another column) and writes the `password`, `remember_token` and `email_verified_at` columns, per its source comments
 - **Dates are `time.Time`**: "A layout is the date January 2, 2006 at 3:04:05 PM, written the way you'd like your date to look". A Carbon format string is not an error in Go: it is printed as literal text. "Laravel has no application-wide timezone setting": store UTC and convert with `In`. For `now()` and the test clock, see `app-console-logging-time`
 - **No equivalent**: accessors, mutators, `$appends`, `$visible`, `makeHidden()`, `$with`, `$touches`, `$connection` on the model, `$perPage`, and dirty tracking (`isDirty`, `getOriginal`)
-- **Tested on go.laravel.com v0.3.0** (PostgreSQL 18): the Incorrect handler's JSON had no `excerpt` path; the Correct one had `excerpt` = `"A long pos..."` and still had `title`, `Excerpt()` of `"Ten chars here"` was `"Ten chars..."`, and a no-break space at the cut was kept. `model.Create` with an untagged `GitHubID` failed with `column "git_hub_id" of relation "social_accounts" does not exist`; with `db:"github_id"` the row was stored. A row inserted without timestamps failed `model.Find` into `CreatedAt time.Time` with `unsupported Scan, storing driver.Value type <nil> into type *time.Time`, and loaded with `*time.Time` as `nil`. `Format("Y-m-d")` returned `"Y-m-d"`; `Format(time.DateOnly)` returned `"2029-06-01"`. A user type whose `Auth*` methods have pointer receivers, passed to `auth.Session`, stopped the build with `User does not satisfy auth.Authenticatable (method AuthIdentifier has pointer receiver)`
+- **Tested on go.laravel.com v0.4.0** (PostgreSQL 18): the Incorrect handler's JSON had no `excerpt` path; the Correct one had `excerpt` = `"A long pos..."` and still had `title`, `Excerpt()` of `"Ten chars here"` was `"Ten chars..."`, and a no-break space at the cut was kept. `model.Create` with an untagged `GitHubID` failed with `column "git_hub_id" of relation "social_accounts" does not exist`; with `db:"github_id"` the row was stored. A row inserted without timestamps failed `model.Find` into `CreatedAt time.Time` with `unsupported Scan, storing driver.Value type <nil> into type *time.Time`, and loaded with `*time.Time` as `nil`. `Format("Y-m-d")` returned `"Y-m-d"`; `Format(time.DateOnly)` returned `"2029-06-01"`. A user type whose `Auth*` methods have pointer receivers, passed to `auth.Session`, stopped the build with `User does not satisfy auth.Authenticatable (method AuthIdentifier has pointer receiver)`
 
 ## Incorrect
 
@@ -514,7 +516,7 @@ public function store(StoreProductRequest $request)
 - **`db:",default"` cannot tell false from missing**: with the tag, `model.Create` leaves a zero field out of the `INSERT`, so the database default is stored. "Because Go cannot distinguish an explicit zero value from an omitted field, use a pointer when you need to write a zero value to a defaulted column". A PHP `create(['active' => false])` ported to a plain `bool` with the tag stores `true`
 - **Without the tag, the zero value is written**: a `status` column with default `'draft'` gets `""`. Tag every column that has a default and that the code may leave unset
 - **No equivalent**: `$fillable`, `$guarded`, `MassAssignmentException`, `$attributes`, `fill()`, `forceFill()`, `unguard()`
-- **Tested on go.laravel.com v0.3.0**: posting `{"name":"Old lamp","active":false,"locked":true}` as an admin to the Incorrect handler stored `active: true, locked: true`. The Correct handler stored `active: false, locked: false`, stored `active: true` when the body left `active` out, and returned 403 for a user who is not an admin
+- **Tested on go.laravel.com v0.4.0**: posting `{"name":"Old lamp","active":false,"locked":true}` as an admin to the Incorrect handler stored `active: true, locked: true`. The Correct handler stored `active: false, locked: false`, stored `active: true` when the body left `active` out, and returned 403 for a user who is not an admin
 
 ## Incorrect
 
@@ -662,7 +664,8 @@ Flight::upsert($rows, uniqueBy: ['departure', 'destination'], update: ['price'])
 | set attributes, then `$post->save()` | `model.Update` with the changed columns |
 | `$post->increment('votes')`, `decrement` | `model.Increment(ctx, &post, "votes", 1)`, `model.Decrement` |
 | `Post::where(...)->update([...])` | `model.Query[T]()...Update(ctx, db.Values{...})` (no hooks or events, as in PHP) |
-| `firstOrCreate`, `updateOrCreate`, `wasRecentlyCreated` | `model.FirstOrCreate[T]`, `model.UpdateOrCreate[T]`, which also return a `created bool` |
+| `firstOrCreate`, `updateOrCreate`, `wasRecentlyCreated` | `model.FirstOrCreate[T](ctx, lookup, values)`, `model.UpdateOrCreate[T](ctx, lookup, values)`, which also return a `created bool`; `lookup` must not be empty |
+| `DB::table(...)->updateOrInsert(...)` | `UpdateOrInsert`, with lookup attributes or a `Where` condition |
 | `Post::insert($rows)`, `upsert` | `model.InsertMany`, `model.Upsert` (no hooks, events or IDs) |
 | `$post->delete()`, `Post::destroy($ids)` | `model.Delete`, `model.Destroy[T](ctx, ids...)` |
 | `$post->refresh()`, `fresh()`, `replicate()` | `model.Refresh`, `model.Fresh`, `model.Replicate` then `model.Create` |
@@ -671,9 +674,10 @@ Flight::upsert($rows, uniqueBy: ['departure', 'destination'], update: ['price'])
 - **`save()` writes the dirty columns; `model.Save` writes all of them**: "`model.Save` writes every column except `id` and `created_at`, refreshes `updated_at`, and reloads the stored row". A copy loaded before another request's change writes the old values back. "`model.Update` writes only the columns you specify along with `updated_at`"
 - **`save()` inserts a new model; `model.Save` does not**: "`Save` only updates existing rows and returns an error if the model has a zero ID; use `model.Create` for new records"
 - **Counters change in SQL**: "To atomically adjust a numeric counter (like a post's vote count) without lost updates under concurrency, use `model.Increment` or `model.Decrement`"
+- **Find-or-create needs a lookup**: `FirstOrCreate` and `UpdateOrCreate` with empty lookup attributes return an error and write nothing, and so does `UpdateOrInsert` on a query without lookup attributes or a `Where` condition, which would otherwise update every row. Use `model.Create` when there is nothing to look up
 - **`model.Update` skips unchanged values**: it compares each value with the struct, not the row, and skips the query, the `Updating` hook and the `Updated` event when nothing changed
 - **No equivalent**: dirty tracking (`isDirty`, `getOriginal`, `wasChanged`), `push()`, `touch()`, `saveOrFail()`. The `model.Updated` event carries `e.Changes` instead (`data-observers-to-hooks`)
-- **Tested on go.laravel.com v0.3.0**: two copies of a post were loaded, the second got `model.Increment(.., "votes", 5)`, then the first was renamed. With `model.Save` the row ended with `votes: 0`; with `model.Update` it kept `votes: 5`. `model.Save` on a new post returned `model: Save writes a Post that exists, but this one's ID is zero: insert it with model.Create` and the table stayed empty; `model.Create` inserted it
+- **Tested on go.laravel.com v0.4.0**: two copies of a post were loaded, the second got `model.Increment(.., "votes", 5)`, then the first was renamed. With `model.Save` the row ended with `votes: 0`; with `model.Update` it kept `votes: 5`. `model.Save` on a new post returned `model: Save writes a Post that exists, but this one's ID is zero: insert it with model.Create` and the table stayed empty; `model.Create` inserted it. `model.FirstOrCreate[models.Tag](ctx, db.Values{}, ...)` returned `model: FirstOrCreate needs at least one lookup attribute: use model.Create to insert without a lookup`, and `UpdateOrCreate` the same message for itself; with `db.Values{"name": "go"}` the first call created the tag and the second returned it with `created` false. `db.Table("tags").UpdateOrInsert(ctx, db.Values{}, ...)` returned `db: UpdateOrInsert needs at least one lookup attribute or Where condition: use Insert to insert without a lookup` and inserted nothing
 
 ## Incorrect
 
@@ -697,7 +701,9 @@ func Rename(ctx context.Context, post *models.Post, title string) error {
 func Publish(ctx context.Context, userID int64, title string) (models.Post, error) {
 	post := models.Post{UserID: userID, Title: title}
 
-	return post, model.Save(ctx, &post) // ❌ Save never inserts: an error for a zero ID
+	err := model.Save(ctx, &post) // ❌ Save never inserts: an error for a zero ID
+
+	return post, err
 }
 ```
 
@@ -722,7 +728,9 @@ func Rename(ctx context.Context, post *models.Post, title string) error {
 func Publish(ctx context.Context, userID int64, title string) (models.Post, error) {
 	post := models.Post{UserID: userID, Title: title}
 
-	return post, model.Create(ctx, &post) // ✅ inserts and fills the ID, timestamps and defaults
+	err := model.Create(ctx, &post) // ✅ inserts and fills the ID, timestamps and defaults
+
+	return post, err
 }
 ```
 
@@ -771,9 +779,9 @@ public function index(Request $request)
 | `avg`, `min`, `max` returning `null` | `.Avg[*float64]`, `.Min[*int64]`, `.Max[*int64]` |
 | `sum`, `count`, `exists`, `pluck`, `value` | `.Sum[T]`, `.Count`, `.Exists`, `.Pluck[T]`, `.Value[T]` |
 | `where(fn ($q) => ...)` | `.WhereGroup(func(q *model.Builder[T]) *model.Builder[T] {...})` |
-| `when($cond, fn)` | `.When(cond, fn)` |
+| `when($cond, fn)` | `.When(cond, fn)`; for one clause, `WhereEqIf(cond, column, value)` or `WhereContainsIf` |
 | local scope `scopePopular($q)` | a plain function applied with `.Scope(models.Popular)` |
-| `latest()` | `.Latest("created_at")` (the column is required) |
+| `latest()`, `oldest()` | `.Latest()`, `.Oldest()` (`created_at` by default, as in PHP; pass another column as `Latest("published_at")`) |
 | `chunkById`, `lazyById`, `cursor` | `.ChunkByID`, `.LazyByID`, `.Cursor` |
 | `DB::select`, `DB::table` | `db.Select[T]`, `db.Table("posts")` |
 | `paginate(15)` | `.Paginate(r, r.Page(15))` |
@@ -787,7 +795,7 @@ public function index(Request $request)
 - **Bad query input is dropped, not used**: for optional fields, "Laravel drops the bad parameter and keeps the field's zero value". `?status[]=published` does not fit the `string` field, so `Status` stays empty and the filter is off; in PHP `filled()` counts an array as filled, so the filter stayed on. The owner condition still applies. Add `rule.Required` in `Rules()` when such input must fail (a 400)
 - **A misspelled column panics** when the query is built and lists the model's columns; PHP fails in SQL at run time
 - **No equivalent**: Collections and their methods (use slices and the `slices` and `maps` packages), `firstOr`, `findOr`, dynamic `whereEmail(...)`, builder macros, and `Model::all()`
-- **Tested on go.laravel.com v0.3.0**: for a user with no posts, the Incorrect dashboard returned 404 and the Correct one returned 200 with `latest` and `average` both `null`; `Avg[float64]` on no rows failed with `converting NULL to float64`, and `Avg[*float64]` returned `nil` with no error. With no `status`, both handlers counted all 4 of the user's posts, and so did the Correct handler for `?status[]=published`. With `?status=published`, 3 published rows and 2 per page, the Incorrect `next_page_url` was `http://example.com/port/i/list?page=2` and the Correct one `http://example.com/port/c/list?status=published&page=2`
+- **Tested on go.laravel.com v0.4.0**: for a user with no posts, the Incorrect dashboard returned 404 and the Correct one returned 200 with `latest` and `average` both `null`; `Avg[float64]` on no rows failed with `converting NULL to float64`, and `Avg[*float64]` returned `nil` with no error. With no `status`, both handlers counted all 4 of the user's posts, and so did the Correct handler for `?status[]=published`. With `?status=published`, 3 published rows and 2 per page, the Incorrect `next_page_url` was `http://example.com/port/i/list?page=2` and the Correct one `http://example.com/port/c/list?status=published&page=2`. With an older post whose ID was the larger one, `Latest()` returned the newer post and `Oldest()` the older one
 
 ## Incorrect
 
@@ -805,7 +813,7 @@ func Dashboard(r *web.Request) *web.Response {
 	user := r.User[models.User]()
 	posts := model.Query[models.Post]().WhereEq("user_id", user.ID)
 
-	latest, err := posts.Latest("created_at").First(r)
+	latest, err := posts.Latest().First(r)
 	if err != nil {
 		return web.Fail(err) // ❌ no posts yet: *db.NotFoundError, so the whole page is a 404
 	}
@@ -865,7 +873,7 @@ func Dashboard(r *web.Request) *web.Response {
 
 	// ✅ A missing row is a nil post, as PHP's first() gave null
 	var latest *models.Post
-	post, err := posts.Latest("created_at").First(r)
+	post, err := posts.Latest().First(r)
 	switch {
 	case err == nil:
 		latest = &post
@@ -909,7 +917,7 @@ func Index(r *web.Request) *web.Response {
 
 The routes sit behind `auth.Authenticate{}`, so `r.User` is never nil here.
 
-Reference: `<docs>/models.md` (Retrieving models, Filtering models, Aggregates, Scopes) · `<docs>/pagination.md` (Paginator methods, Customizing pagination URLs) · `<docs>/requests.md` (Query string input) · Internal: `data-relationships`, `data-soft-deletes-and-scopes`, `http-input`
+Reference: `<docs>/models.md` (Retrieving models, Filtering models, Aggregates, Scopes) · `<docs>/queries.md` (Conditional clauses) · `<docs>/pagination.md` (Paginator methods, Customizing pagination URLs) · `<docs>/requests.md` (Query string input) · Internal: `data-relationships`, `data-soft-deletes-and-scopes`, `http-input`
 
 ---
 
@@ -954,20 +962,25 @@ Post::withCount('comments')->get(); // adds comments_count on the fly
 | `belongsToMany(Role::class, 'role_user')` | `model:"belongs_to_many,table=role_user"` |
 | `latestOfMany()`, `hasManyThrough` | `model:"has_one,of_many=latest"`, `model:"has_many_through,through=..."` |
 | `$post->user` (lazy) | `.With("user")` on the query, `model.Load`, or `model.LoadMissing` |
-| `with('comments.user')`, `with(['posts' => fn ($q) => ...])` | `.With("comments.user")`, `.WithQuery("posts", fn)` |
+| `with('comments.user')`, `with(['posts' => fn ($q) => ...])` | `.With("comments.user")`, `.WithWhere("posts", fn)` |
+| `has('posts')->with('posts')`, `withWhereHas('posts', fn)` | `.WithRequired("posts")`, `.WithRequiredWhere("posts", fn)` |
+| `$post->relationLoaded('editor')` | `post.RelationLoaded("editor")`, on a model that embeds `model.Model` |
 | `withCount('comments')`, `withSum`, `withExists` | the same names, each filling a declared field such as `CommentsCount *int` tagged `model:"count"` |
-| `has('posts')`, `whereHas('posts', fn)`, `doesntHave` | `.Has`, `.WhereHas`, `.DoesntHave` |
-| `$user->posts()->where(...)->get()` | `model.Related[models.Post](&user, "posts").Where...Get(ctx)` |
-| `$post->comments()->create([...])` | `model.CreateRelated(ctx, &post, "comments", &comment)` |
-| `attach`, `detach`, `sync`, `toggle` | `model.Attach`, `model.Detach`, `model.Sync`, `model.Toggle` |
+| `has('posts')`, `whereHas('posts', fn)`, `doesntHave`, `whereDoesntHave` | `.Has`, `.HasWhere`, `.DoesntHave`, `.DoesntHaveWhere` |
+| `$user->posts()->where(...)->get()` | `model.Related[models.Post](&user).Where...Get(ctx)`; add the name (`&user, "posts"`) when `User` has more than one relationship to `Post` |
+| `$post->comments()->create([...])` | `model.CreateRelated(ctx, &post, &comment)`, with an optional name last |
+| `attach`, `detach` with models | `model.Attach(ctx, &post, tags...)`, `model.Detach(ctx, &post, tags...)` |
+| `attach`, `detach` with IDs, `sync`, `toggle` | `model.AttachTo(ctx, &post, "tags", ids...)`, `model.DetachFrom`, `model.Sync`, `model.Toggle` (the name comes first) |
 | `->pivot->level` | a join-row model |
-| scoped bindings for `/users/{user}/posts/{post}` | `model.Related[models.Post](&user, "posts").FromRoute(r, "post")` |
+| scoped bindings for `/users/{user}/posts/{post}` | `model.Related[models.Post](&user).FromRoute(r)` |
 
 - **No lazy loading**: "Reading a relationship field never runs a query behind the scenes." Every `$model->relation` in the PHP code must become a `With(...)` on the query that loaded the model, or a `model.Load` call
 - **The two failure modes differ**: an unloaded `belongs_to` or `has_one` is a nil pointer, so reading through it panics and the request is a 500. "Ranging over a `has_many` relationship that wasn't loaded doesn't panic, but finds no models", so a page shows no comments rather than failing
+- **Filtered eager loads keep every parent**: "`WithWhere` keeps every user, even if none of their posts match." PHP's `with(['posts' => fn])` behaves the same. For `withWhereHas`, which also drops the parents without a match, use `WithRequiredWhere`
+- **A nil field can mean two things**: with `model.Model` embedded, "A nil `post.Editor` alone can't tell you whether the post has no editor or your query didn't load the relationship"; `post.RelationLoaded("editor")` tells them apart without a query. A plain struct has no such record
 - **Counts need a field**: PHP adds `comments_count` to any model; in Go `WithCount("comments")` panics unless the model declares `CommentsCount` tagged `model:"count"`
 - **No equivalent**: lazy loading and `preventLazyLoading`, `$with` default eager loads, `$touches`, `chaperone()`, `withDefault()` (check the pointer for nil), and writes through `hasManyThrough`
-- **Tested on go.laravel.com v0.3.0**: for a published post with one comment, the Incorrect handler returned 500; the Correct one returned `comments: 1` and the author's name. A post loaded with `model.Find` had `Comments == nil`. `WithCount("comments")` on a model with no count field panicked with ``model: Post's comments has no count field: add CommentsCount *int `json:"comments_count,omitzero" model:"count"` ``
+- **Tested on go.laravel.com v0.4.0**: for a published post with one comment, the Incorrect handler returned 500; the Correct one returned `comments: 1` and the author's name. A post loaded with `model.Find` had `Comments == nil`. `WithCount("comments")` on a model with no count field panicked with ``model: Post's comments has no count field: add CommentsCount *int `json:"comments_count,omitzero" model:"count"` ``. With one user who has a published post and a draft, one with only a draft, and one with no posts, `WithWhere("posts", published)` returned all 3 users with 1, 0 and 0 posts, `WithRequired("posts")` the first two with 2 and 1, and `WithRequiredWhere("posts", published)` only the first with 1. `model.Related[models.Post](&user)`, `model.CreateRelated(ctx, &post, &comment)` and `model.Attach(ctx, &post, tag)` worked without a relationship name. On a post type that embeds `model.Model`, `RelationLoaded("user")` was false after `model.Find` and true after `With("user")`
 
 ## Incorrect
 
@@ -1024,7 +1037,7 @@ func Show(r *web.Request) *web.Response {
 
 `models.Post` declares `User *User` tagged `model:"belongs_to"` and `Comments []Comment` tagged `model:"has_many"`.
 
-Reference: `<docs>/model-relationships.md` (Introduction, Declaring relationships, Eager loading, Counting related models, Reading loaded relationships) · `<docs>/models.md` (Nested models) · Internal: `data-queries-and-pagination`, `data-polymorphic-types`, `auth-policies`
+Reference: `<docs>/model-relationships.md` (Introduction, Declaring relationships, Eager loading, Constraining eager loads, Counting related models, Reading loaded relationships, Checking whether a relationship is loaded, Attaching and syncing join rows) · `<docs>/models.md` (Nested models) · Internal: `data-queries-and-pagination`, `data-polymorphic-types`, `auth-policies`
 
 ---
 
@@ -1073,7 +1086,7 @@ $post->notes()->create(['body' => 'Checked']);
 - **A mismatch is silent**: `morph_many` and `morph_one` "read only the rows whose type column holds the parent's morph name", so every row the PHP app wrote is skipped with no error, and rows Go writes carry a name the PHP app does not know
 - **Keep the stored name**: "To keep a name that rows already hold (for example, after you rename `Clip` to `Video`), give the model a `MorphName` method". Return the exact string in the PHP app's `*_type` column. If the PHP app used `enforceMorphMap` with keys such as `post`, the Go default may already match; compare them with the data
 - **`morph_to` needs the list**: "If a row's type column holds a name that no model in `Morphs` uses, reading that row fails with an error"
-- **Tested on go.laravel.com v0.3.0**: with a `notes` row whose `notable_type` is `App\Models\Post`, the Incorrect `PostNotes` returned 0 notes and `model.MorphName` gave `"post"`; the Correct one returned the note, and `model.CreateRelated` wrote `notable_type = App\Models\Post`. A `morph_to` read of the PHP rows was not run
+- **Tested on go.laravel.com v0.4.0**: with a `notes` row whose `notable_type` is `App\Models\Post`, the Incorrect `PostNotes` returned 0 notes and `model.MorphName` gave `"post"`; the Correct one returned the note, and `model.CreateRelated` wrote `notable_type = App\Models\Post`. A `morph_to` read of the PHP rows was not run
 
 ## Incorrect
 
@@ -1232,7 +1245,7 @@ Route::middleware('auth')->group(function () {
 - **Route lookups take the scope too**: `model.FromRoute` loads by key only. To keep PHP's 404 for a trashed row, look it up through a query, which returns `404` "for records that don't match the query"
 - **Events change too**: setting `deleted_at` with `model.Update` runs the `Updating` hook and the `Updated` event, not `Deleting` or `Deleted` (`data-observers-to-hooks`)
 - **No equivalent**: `restoring`, `restored`, `trashed` and `forceDeleting` events, `withoutGlobalScope(...)`, and factory `trashed()`
-- **Tested on go.laravel.com v0.3.0**: the owner's `DELETE` on the Incorrect route returned 204 and the row was gone; on the Correct route it returned 204 and the row stayed with `deleted_at` set, and another user's `DELETE` returned 404. Afterwards a `GET` for the trashed document returned 200 with `title: B` on the Incorrect route and 404 on the Correct one. For the `MassPrunable` port, `Delete` on a query with `Limit` returned an error ("db: an update or delete can't have joins, groups, an order, or a limit"); the `Pluck[int64]` and `Delete` loop with a batch size of 2 removed the 4 matching rows in 2 batches and kept the other
+- **Tested on go.laravel.com v0.4.0**: the owner's `DELETE` on the Incorrect route returned 204 and the row was gone; on the Correct route it returned 204 and the row stayed with `deleted_at` set, and another user's `DELETE` returned 404. Afterwards a `GET` for the trashed document returned 200 with `title: B` on the Incorrect route and 404 on the Correct one. For the `MassPrunable` port, `Delete` on a query with `Limit` returned an error ("db: an update or delete can't have joins, groups, an order, or a limit"); the `Pluck[int64]` and `Delete` loop with a batch size of 2 removed the 4 matching rows in 2 batches and kept the other
 
 ## Incorrect
 
@@ -1396,7 +1409,7 @@ DB::transaction(fn () => Order::create([
 - **`Updating` sees the old model**: "During `Updating`, the model still holds its previous values while `values` contains the incoming changes"
 - **Hooks and events skip bulk writes**: `model.Upsert`, `model.InsertMany` and `Update` or `Delete` on a query run neither, as PHP's query `update()` and `delete()` fire no model events
 - **No equivalent**: `retrieved`, `saved`, `replicating`, `restoring`, `restored`, `trashed`, `forceDeleting` and `forceDeleted` events, `#[ObservedBy]`, and `$dispatchesEvents` (dispatch your own event from the code that writes)
-- **Tested on go.laravel.com v0.3.0**: the Incorrect `PlaceOrder` for `bad@blocked.test` returned `nil`, the order stayed in the table, and the test's `AssertReported(ErrBlockedDomain)` passed. The Correct `PlaceOrder` returned an error matching `errors.Is(err, ErrBlockedDomain)` for both `evil@blocked.test` and `evil@BLOCKED.TEST`, and neither order was stored
+- **Tested on go.laravel.com v0.4.0**: the Incorrect `PlaceOrder` for `bad@blocked.test` returned `nil`, the order stayed in the table, and the test's `AssertReported(ErrBlockedDomain)` passed. The Correct `PlaceOrder` returned an error matching `errors.Is(err, ErrBlockedDomain)` for both `evil@blocked.test` and `evil@BLOCKED.TEST`, and neither order was stored
 
 ## Incorrect
 
@@ -1538,7 +1551,7 @@ DB::afterCommit(fn () => Mail::to($user)->send(new OrderPlaced($order)));
 - **Name the callback's parameter `ctx`**: it shadows the outer one, so the outer context cannot be used by mistake inside the function
 - **Errors come back unchanged**: "`Transaction` returns the function's error as it is", so a `*db.NotFoundError` inside still becomes a 404 and `errors.Is(err, ErrOutOfStock)` matches. If the rollback itself fails, the source returns `errors.Join(err, rollbackErr)`: `errors.Is` and `errors.As` still find the function's error, but `err ==` no longer matches
 - **Side effects wait for the commit**: events, jobs and broadcasts dispatched with the transaction's `ctx` are held until it commits, so a failing listener cannot undo the write. Two things run at once instead: a listener registered with `laravel.ListenAtDispatch`, and every listener of an event whose `AtDispatch()` method returns `true`. Their errors fail `Dispatch`, and returning that error from the function rolls the transaction back (`data-observers-to-hooks`)
-- **Tested on go.laravel.com v0.3.0**: on a SQLite file opened outside any test transaction, the Incorrect `Checkout` returned an error with `db.FailureOf(err) == db.LockTimeout` containing `database is locked (5) (SQLITE_BUSY)` after at least 4 seconds, no order was stored and the stock stayed at 3; the Correct one returned `nil`, stored one order and left the stock at 2, and at stock 0 returned `ErrOutOfStock` with no new order and the stock still 0. Inside the test client's transaction, the Incorrect `Checkout` returned an error matching `db.ErrSavepointOpen`, the Correct one set the caller's `Stock` to 2 on success, and at stock 0 returned `ErrOutOfStock`, left the stored stock at 0 and left the caller's struct as it was. On PostgreSQL 18 with no test transaction, when the stock change failed (a lab hook refused it) and rolled the transaction back, the Incorrect `Checkout` left the order it had created with the outer `ctx` in the table (1 order, stock still 3), and the Correct one added none; on success both stored the order and decremented the stock. A failed commit was not forced
+- **Tested on go.laravel.com v0.4.0**: on a SQLite file opened outside any test transaction, the Incorrect `Checkout` returned an error with `db.FailureOf(err) == db.LockTimeout` containing `database is locked (5) (SQLITE_BUSY)` after at least 4 seconds, no order was stored and the stock stayed at 3; the Correct one returned `nil`, stored one order and left the stock at 2, and at stock 0 returned `ErrOutOfStock` with no new order and the stock still 0. Inside the test client's transaction, the Incorrect `Checkout` returned an error matching `db.ErrSavepointOpen`, the Correct one set the caller's `Stock` to 2 on success, and at stock 0 returned `ErrOutOfStock`, left the stored stock at 0 and left the caller's struct as it was. On PostgreSQL 18 with no test transaction, when the stock change failed (a lab hook refused it) and rolled the transaction back, the Incorrect `Checkout` left the order it had created with the outer `ctx` in the table (1 order, stock still 3), and the Correct one added none; on success both stored the order and decremented the stock. A failed commit was not forced
 
 ## Incorrect
 
@@ -1690,12 +1703,12 @@ return new class extends Migration
 
 - **The PHP database already has a `migrations` table**: "Laravel records each migration it runs in a `migrations` table, so the `migrate` command runs only the ones that a database hasn't seen", and Go uses the same table and columns. Give each ported migration the PHP file's name without `.php`, and `migrate` treats it as run. Under a new name it runs again on the live database and fails on the table that is already there
 - **Names are identities**: "an edited migration won't run again, and a renamed migration will run a second time". `migrate` runs entries in name order, so the PHP timestamps keep their order
-- **The starter's own migrations**: a new app lists `0001_01_01_000000_create_users_table`, `0001_01_01_000001_create_cache_table` and `0001_01_01_000002_create_jobs_table`, the same names as the PHP skeleton's files, so a database the PHP skeleton migrated skips them. The tables are not the same: Go's `queue.CreateTables` also makes `job_batch_jobs`, which the PHP jobs migration does not. Compare each table and add a new migration for what is missing
+- **The starter's own migrations do not match the PHP skeleton's names**: a new v0.4.0 app lists `0001_01_01_000000_create_users_table`, `0001_01_01_000001_create_sessions_table`, `0001_01_01_000002_create_cache_table` and `0001_01_01_000003_create_jobs_table`. The PHP skeleton creates `sessions` inside its users migration and names the other two `0001_01_01_000001_create_cache_table` and `0001_01_01_000002_create_jobs_table`. On a database the PHP skeleton migrated, `migrate` skips the users entry and runs the sessions entry, which fails on the `sessions` table that is already there. Before the first `migrate`, give the entries the PHP names: have the users entry also call `session.CreateTable`, as the PHP users migration also created `sessions`, and rename the cache and jobs entries. The tables are not the same either: Go's `queue.CreateTables` also makes `job_batch_jobs`, which the PHP jobs migration does not. Compare each table and add a new migration for what is missing
 - **Forward only**: "Migrations only run forward: there's no `down` function or rollback command". Drop the `down()` methods when porting, and plan a new migration for any undo
 - **Every migration must be listed**: "Go can't discover the functions in a directory at run time", so a file missing from `All` never runs; `migrate:status` warns about it
 - **Rows PHP migrations no longer cover**: rows in `migrations` that no Go entry lists show as `ran, not registered` in `migrate:status`. When the app has a schema dump, `migrate:status` leaves those migrations out of the table it prints (the rows stay in the database) and counts them on its "migrations are squashed into the schema dump" line instead (rests on the docs and `migrate.go`; not run here)
 - **MySQL DDL is not transactional in either framework**: keep each table change in its own migration
-- **Tested on go.laravel.com v0.3.0**: on a SQLite file holding a PHP-style `migrations` table with `2024_05_01_000000_create_posts_table` in batch 1 and its `posts` table, `db.Migrator.Migrate` with the Incorrect list failed with ``migration `2026_12_03_000000_create_posts_table` failed: SQL logic error: table "posts" already exists``; with the Correct list it ran 0 migrations and returned no error. On a fresh SQLite file, the Correct list ran 1 migration, the stored `posts` schema contained `"user_id" integer not null` and `foreign key ("user_id") references "users" ("id") on delete cascade`, and `posts_user_id_index` existed. SQLite writes `varchar` without a length, so `Length(100)` was not checked. On a fresh PostgreSQL 18 database the Correct list also created `posts_user_id_index`. On a PostgreSQL table with rows, after a failed build left an invalid `posts_user_id_index`, the create failed on the taken name; `drop index concurrently posts_user_id_index` and the create again left a valid index
+- **Tested on go.laravel.com v0.4.0**: on a SQLite file holding a PHP-style `migrations` table with `2024_05_01_000000_create_posts_table` in batch 1 and its `posts` table, `db.Migrator.Migrate` with the Incorrect list failed with ``migration `2026_12_03_000000_create_posts_table` failed: SQL logic error: table "posts" already exists``; with the Correct list it ran 0 migrations and returned no error. On a fresh SQLite file, the Correct list ran 1 migration, the stored `posts` schema contained `"user_id" integer not null` and `foreign key ("user_id") references "users" ("id") on delete cascade`, and `posts_user_id_index` existed. SQLite writes `varchar` without a length, so `Length(100)` was not checked. On a fresh PostgreSQL 18 database the Correct list also created `posts_user_id_index`. On a PostgreSQL table with rows, after a failed build left an invalid `posts_user_id_index`, the create failed on the taken name; `drop index concurrently posts_user_id_index` and the create again left a valid index. On a SQLite file with the PHP skeleton's `migrations` rows and tables, the starter's four entries failed with ``migration `0001_01_01_000001_create_sessions_table` failed: SQL logic error: table "sessions" already exists``; under the three PHP names, with `session.CreateTable` called from the users entry, they ran 0 migrations there, and on an empty database ran 3 and created `users`, `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches` and `failed_jobs`
 
 ## Incorrect
 
@@ -1757,7 +1770,7 @@ func createPostsTable(ctx context.Context) error {
 
 The function still runs on every new database, such as a test database or `migrate:fresh`, so its schema must match what the PHP migration created, plus the `user_id` index that PHP's `foreignId()->constrained()` does not add on PostgreSQL. It does not run on the existing PHP database: there, run `create index concurrently posts_user_id_index on posts (user_id)` outside `migrate` (for example in `psql`), and if it fails, run `drop index concurrently posts_user_id_index` and then the create again.
 
-Reference: `<docs>/migrations.md` (Introduction, Migration structure, Changing a migration that has run, Checking which migrations have run, Registering migrations, Running migrations in production) · `<docs>/schema.md` (Creating tables, Changing columns, Foreign keys) · Internal: `data-factories-seeders`, `deploy-binary`, `port-plan`, `laravel-go-database`
+Reference: `<docs>/session.md` (The database session table) · `<docs>/migrations.md` (Introduction, Migration structure, Changing a migration that has run, Checking which migrations have run, Registering migrations, Running migrations in production) · `<docs>/schema.md` (Creating tables, Changing columns, Foreign keys) · Internal: `data-factories-seeders`, `deploy-binary`, `port-plan`, `laravel-go-database`
 
 ---
 
@@ -1799,14 +1812,14 @@ Post::factory()->count(3)->published()->for($user)->create();
 | Laravel PHP | Laravel for Go |
 |---|---|
 | `class PostFactory extends Factory` with `definition()` | `var Post = factory.New(func(fake *factory.Faker) models.Post {...})` in `database/factories` |
-| `'user_id' => User::factory()` | `.For("user", User)` at the end of the factory |
+| `'user_id' => User::factory()` | `.For(User)` at the end of the factory (`.For(User, "user")` when `Post` has several parent relationships to `User`) |
 | a state method `published()` | a function applied with `.State(factories.Published)` |
 | `fake()->sentence()`, `fake()->unique()->safeEmail()` | `fake.Sentence()`, `fake.Unique()...` (check the docs' Fake data table) |
 | `->count(3)->create()` in a test | `client.CreateMany(3, factories.Post)` |
 | `->count(3)->create()` in a seeder | `factories.Post.CreateMany(ctx, 3)` |
 | `->create(['name' => 'Taylor'])` | an override: `func(u *models.User) { u.Name = "Taylor" }` |
 | `->make()`, `->sequence(...)`, `->recycle($users)` | `Make`, `.Sequence(...)`, `.Recycle(users)` |
-| `->for($user)`, `->has(Post::factory()->count(3))` | `.For("user", user)`, `.Has("posts", 3, factories.Post)` |
+| `->for($user)`, `->has(Post::factory()->count(3))` | `.For(user)`, `.Has(3, factories.Post)`; a relationship name, when needed, goes last |
 | `afterCreating(fn)` | `.AfterCreating(fn)` |
 | `HasFactory`, `Post::factory()` | no trait: use the package variable `factories.Post` |
 | a `Seeder` class with `run()` | `laravel.Seeder{Name: "demo-users", Run: demoUsers}` in `seeders.All` |
@@ -1817,9 +1830,9 @@ Post::factory()->count(3)->published()->for($user)->create();
 - **Events fire unless you mute them**: "Factories dispatch model events for every model they create, so a listener might send a welcome email to each seeded user". A PHP seeder with `use WithoutModelEvents` ported without its Go counterpart runs every `model.Created` listener. "Set `WithoutEvents: true` on a seeder in `database/seeders/seeders.go` to mute model events for the whole seeder". Hooks still run
 - **A seeder runs at most once per run**: "Each seeder runs at most once per `db:seed` run, even when `All` lists it and other seeders call it too". For work that must repeat with different arguments, write a plain function that takes `ctx` and call it
 - **One transaction for the run**: "Laravel wraps each `db:seed` run in a single transaction", so a failing seeder rolls back everything the run wrote, except on MySQL after a statement that changes a table
-- **Overriding the foreign key works**: an override that sets `UserID` skips the factory's own `For("user", User)`, as in PHP. `.For("user", user)` also fills `post.User`
+- **Overriding the foreign key works**: an override that sets `UserID` skips the factory's own `For(User)`, as in PHP. `.For(user)` also fills `post.User`
 - **No equivalent**: `HasFactory`, `newFactory()`, `configure()`, `->raw()`, and seeder classes found by name; each seeder is an entry in `All`
-- **Tested on go.laravel.com v0.3.0**: with a `model.Created[models.User]` listener counting welcome emails, seeding `demo-users` (the Incorrect entry) sent 3 and `demo-users-muted` (the Correct entry) sent 0; 6 users were stored either way. A seeder that called `laravel.CallSeeder(ctx, "counted")` twice ran `counted` once. `CreateMany(ctx, 3, ...)` with an override setting `UserID`, and `.For("user", user).CreateMany(ctx, 3)`, each created 3 posts and no extra user, and the `.For` posts had `User` filled
+- **Tested on go.laravel.com v0.4.0**: with a `model.Created[models.User]` listener counting welcome emails, seeding `demo-users` (the Incorrect entry) sent 3 and `demo-users-muted` (the Correct entry) sent 0; 6 users were stored either way. A seeder that called `laravel.CallSeeder(ctx, "counted")` twice ran `counted` once. `CreateMany(ctx, 3, ...)` with an override setting `UserID`, and `.For(user).CreateMany(ctx, 3)`, each created 3 posts and no extra user, and the `.For` posts had `User` filled. `factories.User.Has(2, factories.Post)` created a user with 2 posts
 
 ## Incorrect
 
@@ -1916,10 +1929,11 @@ public function link(Post $post): array
 | `Route::prefix/middleware/name/group` | `route.Prefix/Middleware/Name/Group` |
 | `->where('id', '[0-9]+')` | `.Where("id", routing.Number)` |
 | `{path}` with `->where('path', '.*')` | `{path...}` |
-| Implicit binding `Post $post` | `model.FromRoute[models.Post](r, "post")` (404 when missing) |
-| `->scoped()`, `scopeBindings()` | `model.Related[models.Post](&user, "posts").FromRoute(r, "post")` |
-| `route('users.posts.show', [$post->user_id, $post])` | `urls.Route(r, "users.posts.show", "user", post.UserID, "post", &post)`, which returns `(string, error)` |
-| `redirect()->route('posts.show', $post)` | `web.RedirectRoute("posts.show", "post", &post)` |
+| Implicit binding `Post $post` | `model.FromRoute[models.Post](r)`, which reads `{post}` from the type's name (404 when missing); pass the name for another one, as in `(r, "article")` |
+| `->scoped()`, `scopeBindings()` | `model.Related[models.Post](&user).FromRoute(r)` |
+| `route('users.posts.show', [$user, $post])` | `urls.Route(r, "users.posts.show", &user, &post)`, which returns `(string, error)`; models match parameters by type name, in either order |
+| `route('users.posts.show', [$post->user_id, $post])` | `urls.Route(r, "users.posts.show", "user", post.UserID, "post", &post)`: on a route with several parameters, an ID needs its name |
+| `redirect()->route('posts.show', $post)` | `web.RedirectRoute("posts.show", &post)` |
 | `$request->route('post')` | `r.PathValue("post")` |
 | `php artisan route:list` | `laravel route:list` |
 | `Route::fallback(...)` in `routes/web.php` | `route.Fallback(...)`, which handles only `GET` and `HEAD` |
@@ -1927,12 +1941,12 @@ public function link(Post $post): array
 
 - **Nothing is injected**: a handler gets only the request. Each record comes from a call such as `model.FromRoute`, and a handler that never calls it never sees a 404 for a missing ID
 - **No equivalent of `->scoped()`**: a nested route does not tie the child to the parent. The docs say "In a nested route like `/users/{user}/posts/{post}`, find the post through its user, so one user's post never shows under another user's URL." `model.Related` does that, and returns a 404 for a post of another user. It needs the relationship on the parent: `Posts []Post` tagged `model:"has_many"` on `models.User`; without it the request panics into a `500`
-- **Route parameters are names and values**: `urls.Route` and `web.RedirectRoute` take `params ...any`, so PHP's positional list compiles. It fails only when the request runs: an odd number of values gives an error that says "give the parameters as names and values in pairs, or as one urls.Params", and an even number whose first value is not a string gives an error that the parameter name isn't a string
+- **On a route with several parameters, positional values work only for models**: `urls.Route` and `web.RedirectRoute` take `params ...any`, so PHP's positional list compiles. "Laravel matches each model to the parameter with its snake-case name", so models alone work in any order, and a route with one parameter takes its value alone. Anything else fails only when the request runs: "Use explicit names when you pass IDs, when the parameter names differ from the model names, or when two parameters take the same model type." An ID without its name gives `can't match int64 to a route parameter; name the parameters explicitly`, and pairs with a value missing give "give the parameters as names and values in pairs, or as one urls.Params"
 - **Visibility is still yours**: scoping the post to the user in the URL does not hide a draft, since anyone can type the author's ID. Public reads check a guest-capable ability such as `policies.ViewPost` from `auth-policies`
 - **Route order does not matter**: "When several routes match a path, Laravel chooses the most specific route, not the first one you registered." Drop the PHP habit of registering `/users/create` before `/users/{user}`. Two routes that are equally specific stop the app from starting
 - **Fallbacks and API errors**: "A fallback handles `GET` and `HEAD` requests. Any other request to an unknown path, such as a form posted to a page that doesn't exist, gets a `404` without running the fallback or its middleware." When the app registers API routes, as new apps do, an API fallback that returns JSON is not needed: "Laravel already answers unknown paths under `/api` with a JSON `404`". A wrong method on an `/api` route gets a JSON `405`; an unmatched `OPTIONS` request gets `200` with an `Allow` header
 - **Route cache**: no route cache command is documented. Routes are Go code registered when the app starts
-- **Tested on go.laravel.com v0.3.0**: with Bob's published post, Alice's URL through `model.FromRoute` alone answered `200` with Bob's `user_id`; through `model.Related` it answered `404`, and Bob's URL answered `200`. Bob's draft answered `404` to a guest and to Alice and `200` to Bob. With Bob's ID 2 and the post's ID 1, the Incorrect link answered `500` with `urls: route "users.posts.show": the parameter name 2 isn't a string` (Bob's ID taken as a name); the Correct link returned `http://example.com/r1/good/users/2/posts/1`, and a request to that path answered `200` with the post. With a `User` type that has no `Posts` field, `model.Related` answered `500` with `model: User has no relationship "posts"`. A `route.Fallback` under `/v2` ran for `GET` and `HEAD` to an unknown path; a `POST` to an unknown path, inside `/v2` or not, answered `404` without running it. With no API fallback, `GET /api/missing` and `POST /api/missing` answered `404` with `application/json` and `{"message":"Not Found"}`, and `POST /api/version` (a `GET` route) answered `405` with `{"message":"Method Not Allowed"}` and `Allow: GET, HEAD`; `OPTIONS /api/version` answered `200` with `Allow: GET, HEAD`
+- **Tested on go.laravel.com v0.4.0**: with Bob's published post, Alice's URL through `model.FromRoute` alone answered `200` with Bob's `user_id`; through `model.Related` it answered `404`, and Bob's URL answered `200`. Bob's draft answered `404` to a guest and to Alice and `200` to Bob. With Bob's ID 2 and the post's ID 1, the Incorrect link answered `500` with `urls: route "users.posts.show": can't match int64 to a route parameter; name the parameters explicitly`; `urls.Route` with `&post, &bob` (models in reverse order) built the same path as the Correct link, `"user", post.UserID, &post` failed with the pairs message, and a route with one parameter built its URL from the post's ID alone; the Correct link returned `http://example.com/r1/good/users/2/posts/1`, and a request to that path answered `200` with the post. With a user type that has no relationship fields, `model.Related` answered `500` with `model: <type> has no relationship "posts": it has none, so tag a field such as model:"has_many"`. `model.FromRoute[models.User](r)` and `model.Related[models.Post](&user).FromRoute(r)`, with no names, answered `404` under another user's URL and `200` under the author's. A `route.Fallback` under `/v2` ran for `GET` and `HEAD` to an unknown path; a `POST` to an unknown path, inside `/v2` or not, answered `404` without running it. With no API fallback, `GET /api/missing` and `POST /api/missing` answered `404` with `application/json` and `{"message":"Not Found"}`, and `POST /api/version` (a `GET` route) answered `405` with `{"message":"Method Not Allowed"}` and `Allow: GET, HEAD`; `OPTIONS /api/version` answered `200` with `Allow: GET, HEAD`
 
 ## Incorrect
 
@@ -2092,19 +2106,21 @@ public function update(UpdatePostRequest $request): Post
 | Type-hinting the request (validates on injection) | `form, err := r.Validate[StorePost]()`, then `return web.Fail(err)` |
 | `rules(): array` | `func (f *StorePost) Rules() validation.Rules` with `validation.For(f, rule.Field(&f.Title, ...))` |
 | `rules()` that reads the user or the route | `func (f *StorePost) Rules(r *web.Request) (validation.Rules, error)` |
-| a rule that needs a record the handler loaded | rules passed inline: `r.ValidateInto(&form, rule.Field(&form.Name, ...))` (new in v0.2.0) |
+| a rule that needs a record the handler loaded | rules passed inline: `r.ValidateInto(&form, rule.Field(&form.Name, ...))` |
 | `authorize(): bool` | `func (StorePost) Authorize(r *web.Request) error`, returning `auth.Authorize(r, ...)`, `auth.Authenticated(r)` or `auth.Allow(bool)` |
 | `$request->validated()` | the returned struct; copy each field into the model yourself |
 | `prepareForValidation()` lowercasing | a `transform:"lowercase"` tag |
 | `nullable` | a pointer field |
 | `bail` | `rule.Bail` |
-| `$errorBag` | `r.ValidateIn[StorePost]("bag")` |
+| `$errorBag` | `r.ValidateIn[StorePost]("bag")`, or `r.ValidateIntoBag("bag", &form, ...)` |
+| `HandlePrecognitiveRequests` (Laravel Precognition) | `.Precognitive()` on the route or group; the handler returns `web.Fail(err)` when `r.Validate` fails |
 | `after()` hooks | return `web.Invalid(field, message)` from the handler after validating |
 
 - **Validation is a call**: nothing runs because of a type in a handler's signature. A handler that never calls `r.Validate` validates nothing, and `r.Bind` decodes the body without rules and without `Authorize`
 - **`Authorize` runs first**: "`Validate` calls `Authorize` first, before it binds the input, and calls `Rules` once the input is bound." In PHP, `authorize()` can read `$this->input(...)`; in Go every field is still its zero value inside `Authorize`. Take the record from the route with `model.FromRoute`, or authorize in the handler after `r.Validate`
 - **The struct is the allow-list**: every `json`-tagged field is filled from the body, whether it has a rule or not. Leave out the fields a client must not set, and copy the allowed ones into the model by name
-- **Tested on go.laravel.com v0.3.0**: the post's owner sent the post's ID as `post_id` with a new title to the Incorrect handler and got `404` with the message "db: no row in posts matched the query"; the title stayed "Original". With the Correct form the owner got `200` and the new title, and another user got `403`. A handler that loaded a post and passed `rule.Field(&form.Title, rule.Required, rule.Max(255), rule.NotIn(post.Title))` to `r.ValidateInto` answered `422` on `title` for the post's own title and `200` for a new one
+- **Precognition stops at the error check**: "Even when those fields pass, `r.Validate` returns a non-nil sentinel error during a live check so your handler stops before saving anything to the database." A handler that ignores the error, or writes before `r.Validate`, runs its side effects on every live check
+- **Tested on go.laravel.com v0.4.0**: the post's owner sent the post's ID as `post_id` with a new title to the Incorrect handler and got `404` with the message "db: no row in posts matched the query"; the title stayed "Original". With the Correct form the owner got `200` and the new title, and another user got `403`. A handler that loaded a post and passed `rule.Field(&form.Title, rule.Required, rule.Max(255), rule.NotIn(post.Title))` to `r.ValidateInto` answered `422` on `title` for the post's own title and `200` for a new one. On a route with `.Precognitive()`, a live check of `title` answered `204` with `Precognition-Success: true`, an empty title answered `422`, and neither ran the code after `r.Validate`; a normal submission did
 
 ## Incorrect
 
@@ -2174,7 +2190,7 @@ func Update(r *web.Request) *web.Response {
 
 ## Correct
 
-The post comes from the route, which `Authorize` can read:
+The post comes from the route, which `Authorize` can read; as with PHP's `$post->update()`, the write then goes by primary key:
 
 ```go
 package posts
@@ -2270,7 +2286,7 @@ func ViewPost(post *models.Post) auth.GuestAbility[models.User] {
 }
 ```
 
-Reference: `<docs>/validation.md` (Handling the request, Authorization and rules from the request, Authorizing the request, Authorizing with a policy, Adding rules from the request, Adding rules in the handler, Transforming input fields) · `<docs>/authorization.md` (Authorizing a form) · Internal: `http-input`, `auth-policies`, `data-fillable-and-defaults`
+Reference: `<docs>/validation.md` (Handling the request, Live validation with Precognition, Authorization and rules from the request, Authorizing the request, Authorizing with a policy, Adding rules from the request, Adding rules in the handler, Transforming input fields) · `<docs>/authorization.md` (Authorizing a form) · Internal: `http-input`, `auth-policies`, `data-fillable-and-defaults`
 
 ---
 
@@ -2313,7 +2329,7 @@ public function index(Request $request): array
 - **No merged input bag**: PHP's `input()` reads the query string and the body together. In Go, `r.Validate` and `r.Bind` read only the body (JSON, URL-encoded or multipart), "so your handler only sees what it asks for and query string parameters can't bleed into form or JSON bodies." `r.Query` and `r.QueryInto` read only the query string
 - **`r.FormValue` is not `input()`**: it is the standard library method on the embedded `*http.Request`. It reads a form body but not a JSON body. The docs say to "prefer `r.Validate` and the input methods above to `r.FormValue` and to decoding `r.Body` yourself."
 - **Query filters are lenient**: "`r.Query` and `r.QueryInto` are lenient for optional fields." A bad optional value such as `?page=abc` or `?page=0` (which fails `rule.Min(1)`) is dropped and the field keeps its starting value, so the Correct `Index` gives page `1` as the PHP `max(1, ...)` above does. They differ on `?page=3.5`: PHP's `integer()` casts it to `3`, while Go drops it and keeps `1`. If the PHP app instead ran `$request->validate(['page' => ['integer', 'min:1']])`, which rejects those values (a `422` for a JSON request, a redirect back for a browser), the lenient Go version changes that behaviour. To reject them, make the field required: a field required by `rule.Required` or by a conditional presence rule fails the request, and then with a `400`, not a `422`
-- **Tested on go.laravel.com v0.3.0**: the `r.FormValue` handler answered `422` with the message "The title field is required." to the JSON body `{"title":"Hello"}` and `201` to the same field as a form body. The Correct `Store` answered `201` to both. A POST with `title` only in the query string and `{}` as the body answered `422`. `?page=abc`, `?page=0` and `?page=3.5` gave `{"page":1}`; `?page=3` gave `{"page":3}`. With `page` required by `rule.Required`, `?page=abc` and `?page=0` answered `400`
+- **Tested on go.laravel.com v0.4.0**: the `r.FormValue` handler answered `422` with the message "The title field is required." to the JSON body `{"title":"Hello"}` and `201` to the same field as a form body. The Correct `Store` answered `201` to both. A POST with `title` only in the query string and `{}` as the body answered `422`. `?page=abc`, `?page=0` and `?page=3.5` gave `{"page":1}`; `?page=3` gave `{"page":3}`. With `page` required by `rule.Required`, `?page=abc` and `?page=0` answered `400`
 
 ## Incorrect
 
@@ -2455,7 +2471,7 @@ public function show(Post $post): PostResource
 - **Code below the handler returns an error**: "Code below the handler returns an `error` instead." Use `web.Errorf` there, as a service class used `abort`
 - **No resource wrapping**: by default, `JsonResource` wraps the outermost record in `data`, unless the PHP app called `JsonResource::withoutWrapping()`. `web.JSON(post)` sends the model's fields at the top level, every one without `json:"-"`, including columns such as `user_id`. To keep existing API clients working, build the shape the PHP app actually sent as a struct: with `data` as below, or without it if wrapping was turned off
 - **Unknown paths**: "A fallback handles `GET` and `HEAD` requests." Any other method to a path with no route gets a `404` without running the fallback or the `web` middleware. When the app registers API routes, as new apps do, "You don't need to write an API fallback yourself: Laravel already answers unknown paths under `/api` with a JSON `404`." A route that exists but not for the request's method answers `405`; an unmatched `OPTIONS` request gets `200` with an `Allow` header (`http-routes-and-handlers`)
-- **Tested on go.laravel.com v0.3.0**: another user's `DELETE` on the Incorrect handler answered `204` and the post was deleted; the Correct handler answered `403` and the post stayed. `web.JSON(post)` had `id` and `user_id` at the top level and no `data`; the Correct `Show` had `data.id` and no `data.user_id`, and answered `404` for a draft to a guest and to another user, and `200` to its author. A cross-site `POST` to an unknown web path answered `404` without an `X-CSRF-Error` header; `GET /api/no-such-thing` answered `404` with a JSON body (with and without `Accept: application/json`), and a `POST` to a `GET`-only `/api` route answered `405` with `{"message":"Method Not Allowed"}`
+- **Tested on go.laravel.com v0.4.0**: another user's `DELETE` on the Incorrect handler answered `204` and the post was deleted; the Correct handler answered `403` and the post stayed. `web.JSON(post)` had `id` and `user_id` at the top level and no `data`; the Correct `Show` had `data.id` and no `data.user_id`, and answered `404` for a draft to a guest and to another user, and `200` to its author. A cross-site `POST` to an unknown web path answered `404` without an `X-CSRF-Error` header; `GET /api/no-such-thing` answered `404` with a JSON body (with and without `Accept: application/json`), and a `POST` to a `GET`-only `/api` route answered `405` with `{"message":"Method Not Allowed"}`
 
 ## Incorrect
 
@@ -2566,6 +2582,8 @@ func Show(r *web.Request) *web.Response {
 }
 ```
 
+`Destroy` sits behind `auth.Authenticate{}` in `routes/web.go`, so `models.CurrentUser(r)` is never nil there; `Show` is public.
+
 Reference: `<docs>/errors.md` (HTTP errors, Errors that build their own response, Reporting and carrying on, Customizing the error handler, Error pages) · `<docs>/routing.md` (Fallback routes) · `<docs>/responses.md` (Text and JSON, Created and no content, Redirects, Redirecting with flashed session data, Redirecting to the intended page) · Internal: `auth-policies`, `http-routes-and-handlers`
 
 ---
@@ -2602,7 +2620,8 @@ public function show(): array
 |---|---|
 | `handle($request, Closure $next)` | `Handle(r *web.Request, next web.Next) *web.Response`, or `web.MiddlewareFunc(fn)` |
 | Code after `$next($request)` | code after `next(r)` |
-| `terminate()` | `r.OnFinish(...)` |
+| `terminate()` | `r.AfterResponse(func() {...})`, which runs once the response has been sent |
+| `app()->terminating(fn)` | `laravel.OnFinish(ctx, fn)`, which also runs in commands and jobs, but for a request runs before the response is sent |
 | `$middleware->append(...)` | `m.Global.Append(...)` in `bootstrap/app.go` |
 | `$middleware->web(append: ...)`, `->api(...)` | `m.Web.Append(...)`, `m.API.Append(...)` |
 | `$middleware->alias([...])`, `->middleware('subscribed')` | no aliases: `route.Middleware(billing.Subscribed{})` |
@@ -2611,17 +2630,18 @@ public function show(): array
 | `validateCsrfTokens(except: [...])` | `m.Replace(middleware.ValidateCSRFToken{Except: ...})` |
 | `@csrf` | `{{csrfField}}` |
 | `TokenMismatchException`, the `419` "Page Expired" response | a `403` with an `X-CSRF-Error: token-mismatch` header; match `middleware.ErrCSRFTokenMismatch` with `errors.Is` |
-| `session('k')`, `session(['k' => $v])` | `r.Session().Value[T]("k")`, `r.Session().Put("k", v)` |
+| `session('k')`, `session('k', $default)`, `session(['k' => $v])` | `r.Session().Value[T]("k")`, `r.Session().ValueOr("k", def)`, `r.Session().Put("k", v)` |
 | `->pull()`, `->forget()`, `->flush()`, `->has()` | `Pull[T]`, `Forget`, `Flush`, `Has` |
 | `->flash()`, `->reflash()`, `->keep()`, `->now()` | `Flash`, `Reflash`, `Keep`, `Now` |
 | `->regenerate()`, `->invalidate()` | `Regenerate()`, `Invalidate()` |
 | `cookie('theme', 'dark', $minutes)` | `cookie.New("theme", "dark", 30*24*time.Hour)` |
 
 - **Middleware are values**: there are no alias strings to register. You pass the middleware value itself, and settings become struct fields, so a typo is a compile error rather than a missing alias
-- **The session holds JSON**: PHP sessions keep PHP types. Here "The session stores its data as JSON, so `Value` is the method to reach for when you need a specific type." `Get` returns what JSON decoded: "a number you stored as an `int` comes back from `Get` as a `float64`, and a struct comes back as a `map[string]any`". A type assertion such as `.(int)` then fails, and with the `, ok` form ignored it reads as zero every time
+- **The session holds JSON**: PHP sessions keep PHP types. Here "The session stores its data as JSON." `Value[T]` converts to the type you name. `ValueOr` returns its default when the value is missing, as `session('visits', 0)` does, and takes its type from that default. `Get` returns what JSON decoded: "A number you stored as an `int` comes back from `Get` as a `float64`, and a struct comes back as a `map[string]any`". A type assertion such as `.(int)` then fails, and with the `, ok` form ignored it reads as zero every time
 - **Flash data needs a session**: `With`, `WithError`, `WithErrors` and `WithInput` on a redirect write to the session. By default only the `web` group runs `StartSession`; the `api` group is empty. On a route without a session, `With` logs a warning and drops the value instead of failing
 - **A CSRF failure is a `403`, not a `419`**: "If the token is missing or doesn't match, the middleware rejects the request with a `403` response carrying an `X-CSRF-Error: token-mismatch` header." Frontend code that checked for status `419` checks that header instead. An Inertia app that sent `419`s back to the form matches `middleware.ErrCSRFTokenMismatch` with `errors.Is` in `Errors.Render`, so other `403` responses, such as authorization denials, still render as usual
-- **Tested on go.laravel.com v0.3.0**: three requests from one browser to the Incorrect handler returned visits `[1 1 1]`; the Correct handler returned `[1 2 3]`. A cross-site `POST` without a token to a `web` route answered `403` with `X-CSRF-Error: token-mismatch` and the error `middleware.ErrCSRFTokenMismatch`, as a form (the test also matched the error), and as JSON (status and header checked); the same `POST` with the test client's default `Sec-Fetch-Site: same-origin` answered `204`. With an `Errors.Render` that matched the error with `errors.Is`, the cross-site `POST` with `X-Inertia` answered `303`, and without it still `403`
+- **Cleanup after the response**: "Register the cleanup with `r.AfterResponse`, and Laravel runs it once the response has been flushed". `laravel.OnFinish` callbacks run in registration order, "even if the handler returns an error", and "For HTTP requests, finish callbacks run before the response is sent"
+- **Tested on go.laravel.com v0.4.0**: three requests from one browser to the Incorrect handler returned visits `[1 1 1]`; the Correct handler returned `[1 2 3]`. A cross-site `POST` without a token to a `web` route answered `403` with `X-CSRF-Error: token-mismatch` and the error `middleware.ErrCSRFTokenMismatch`, as a form (the test also matched the error), and as JSON (status and header checked); the same `POST` with the test client's default `Sec-Fetch-Site: same-origin` answered `204`. With an `Errors.Render` that matched the error with `errors.Is`, the cross-site `POST` with `X-Inertia` answered `303`, and without it still `403`. In one handler that registered both, the `laravel.OnFinish` callback ran after the handler returned and before the `r.AfterResponse` one
 
 ## Incorrect
 
@@ -2650,15 +2670,14 @@ import "go.laravel.com/web"
 
 // Show answers GET /visits.
 func Show(r *web.Request) *web.Response {
-	visits, _ := r.Session().Value[int]("visits")
-	visits++
+	visits := r.Session().ValueOr("visits", 0) + 1
 	r.Session().Put("visits", visits)
 
 	return web.JSON(map[string]int{"visits": visits})
 }
 ```
 
-Reference: `<docs>/middleware.md` (Defining middleware, Registering middleware, Assigning middleware to routes, Middleware with settings, Excluding middleware) · `<docs>/session.md` (Retrieving data, Storing data, Flash data) · `<docs>/csrf.md` (How Laravel protects your application, Excluding URIs from protection) · `<docs>/inertia.md` (Expired pages) · `<docs>/cookies.md` (Sending cookies) · `<docs>/responses.md` (Redirecting with flashed session data) · Internal: `http-input`, `auth-login-and-guards`
+Reference: `<docs>/context.md` (Finish callbacks, Running work after the response) · `<docs>/middleware.md` (Defining middleware, Registering middleware, Assigning middleware to routes, Middleware with settings, Excluding middleware) · `<docs>/session.md` (Retrieving data, Storing data, Flash data) · `<docs>/csrf.md` (How Laravel protects your application, Excluding URIs from protection) · `<docs>/inertia.md` (Expired pages) · `<docs>/cookies.md` (Sending cookies) · `<docs>/responses.md` (Redirecting with flashed session data) · Internal: `http-input`, `auth-login-and-guards`
 
 ---
 
@@ -2704,25 +2723,29 @@ public function store(LoginRequest $request): RedirectResponse
 |---|---|
 | Guards and providers in `config/auth.php` | `auth.Session[models.User]{}` in the `web` group; one user type per app |
 | `User extends Authenticatable` | `models.User` with `AuthIdentifier`, `AuthPassword` and `AuthRememberToken` methods (`auth.Authenticatable`) |
-| A custom user provider | a type embedding `auth.ModelUsers[models.User]` |
+| A custom user provider | a type embedding `auth.ModelUsers[models.User]`; one written from scratch also needs `FindByEmail`, which password resets call |
 | `Auth::attempt($credentials, $remember)` (returns a bool) | `auth.Attempt(r, email, password, remember)` (returns a validation error) |
 | `$request->session()->regenerate()` after login | done by `Attempt` |
 | `Auth::login($user, $remember)` | `auth.Login(r, &user, remember)` |
-| `Auth::logout()`, `invalidate()`, `regenerateToken()` | `auth.Logout(r)` |
+| `Auth::logout()`, `invalidate()`, `regenerateToken()` | `auth.Logout(r)`, or `auth.LogoutCurrentDevice(r)` to keep the user's remember cookies on other devices |
+| the remember cookie's lifetime (`'remember'` minutes on the guard in `config/auth.php`) | `auth.Session[models.User]{RememberFor: 30 * 24 * time.Hour}` |
 | `Auth::user()`, `$request->user()` | `r.User[models.User]()` in a handler, `models.CurrentUser(ctx)` below it |
 | `Auth::check()`, `Auth::id()` | `auth.Check(ctx)`, `auth.ID(ctx)` (a string) |
 | `auth` and `guest` middleware | `auth.Authenticate{}`, `auth.RedirectIfAuthenticated{}` |
+| `auth:sanctum,web` (the first guard that finds a user) | `auth.Via(apitokens.Guard("posts:read")).OrSession()` on a `web` route, or `.Or(otherGuard)`; `.Optional()` lets guests through (`auth-api-tokens`) |
 | `redirect()->intended(route('dashboard'))` | `auth.RedirectIntendedRoute("dashboard")` |
-| `RateLimiter::hit`, `::clear`, `ensureIsNotRateLimited()` | `rate.Hit`, `rate.Clear`, `rate.Check` with `rate.PerMinute(5)` |
+| Breeze's `ensureIsNotRateLimited()`, `RateLimiter::hit` and `::clear` around `Auth::attempt` | `auth.AttemptThrottled(r, email, password, remember, rate.PerMinute(5))` |
+| `Illuminate\Auth\Events\Login`, `Failed`, `Lockout`, `Logout`, `PasswordReset` | `auth.LoggedIn[models.User]`, `auth.LoginFailed[models.User]`, `auth.LoginThrottled`, `auth.LoggedOut[models.User]`, `auth.PasswordReset[models.User]`, listed in `listeners.All` |
 | `Auth::setUser($user)` in a job | `auth.WithUser(ctx, &user)` |
 
 - **One guard**: "An application has one `auth.Session` middleware, for one user type." An `admin` guard on its own table has no equivalent; "For roles such as administrators, store the role on your `User` model and check it in an ability." API tokens use a request guard, as `auth-api-tokens` shows
 - **The user type implements `auth.Authenticatable`**: the docs describe the user as a model that implements `auth.Authenticatable`, whose methods return the user's ID, the password's hash and the remember token. The starter's `models.User` has them; a user type written by hand during the port needs them too. "Keep the value receivers. A pointer receiver doesn't satisfy the interface." Without them the build fails where the type is passed to `auth.Session`, `auth.Via` or `ActingAs`
 - **No user is a panic, not null**: in PHP, `auth()->user()` is `null` in an Artisan command or a queued job. In Go, "A queued job, a command, and a scheduled task have no logged-in user, so `auth.User` panics there." `models.CurrentUser` wraps `auth.User`, so a nil check after it never runs. `r.User` panics the same way on a route with no session and no `auth.Via`. Pass the user as an argument, or attach one with `auth.WithUser`
 - **`Attempt` returns an error**: "When the email or password is wrong, `Attempt` returns a validation error." Pass it to `web.Fail`; there is no `ValidationException` to throw
-- **Logins need a session**: on a stateless route, one with a request guard and no session, "Because there's no session there, `Attempt`, `Login`, `Logout`, and `UpdatePassword` return an error on those routes". When `auth.Session` for the same user type runs before `auth.Via` on a route, `auth.Via` hands its user to the session's guard, and these calls work. On a route with no authentication at all, such as one in the default `api` group, which is empty, the source comments say they panic, as `auth.User` does
-- **Throttle the login**: `auth.Attempt` does not count attempts. Port Breeze's limit with the `rate` package, as the login handler below does: count only failed attempts, and clear the count on success. Lowercase the email in the throttle key only, as Breeze did, so case variants share one count, and pass the email as typed to `auth.Attempt`, so an account stored with capitals still finds its row. Breeze also transliterated the key; this handler does not
-- **Tested on go.laravel.com v0.3.0**: both versions published from a handler for the post's author; the Correct handler answered `403` to another user and left the post unpublished. From a command, the Incorrect version failed with an error containing "panic: auth: ctx has no authentication for models.User" and "a queued job, a command, and a scheduled task have no logged-in user, so pass one with auth.WithUser(ctx, &user)"; the Correct version succeeded and set `published` to true. `r.User` on an `api` route with no guard answered `500` with an error containing "panic: web: GET /api/feed has no authentication for models.User". The login handler logged in a user through `auth.Attempt`, including one stored as `Mixed.Case@Example.com` who typed that exact spelling; after 5 wrong passwords sent as JSON, 3 of them with the email in capitals, a sixth attempt with the right password answered `422` with "Too many login attempts. Please try again in" on `email` and left the client a guest. A user type with `ID`, `Password` and `RememberToken` fields but no methods, and one with the three methods on pointer receivers, each failed `go vet` where it was passed to `auth.Session` (`User does not satisfy auth.Authenticatable`, with `missing method AuthIdentifier` and `method AuthIdentifier has pointer receiver`)
+- **Logins need a session**: on a stateless route, one with a request guard and no session, "Because there's no session there, `Attempt`, `Login`, `Logout`, `LogoutCurrentDevice`, and `UpdatePassword` return an error on those routes". The same holds on a `web` route: when a request guard finds the user, these calls fail with an error such as `auth: Logout needs a session, but this request uses a request guard` even though `auth.Session` ran, and `.OrSession()` uses the session only when no request guard found a user. On a route with no authentication at all, such as one in the default `api` group, which is empty, the source comments say they panic, as `auth.User` does
+- **Throttle the login with `AttemptThrottled`**: `auth.Attempt` does not count attempts. "To limit how often someone can try a password, use `auth.AttemptThrottled` in place of `auth.Attempt`." It differs from Breeze in two ways. "Laravel counts each attempt before checking the password and clears the count when the user signs in", where Breeze counted only failures, so concurrent requests cannot slip past the limit. And the limit is a token bucket, not Breeze's 60-second window that starts at the first failure: "a client may use its whole allowance in a burst, and then gets attempts back steadily over time", so with `rate.PerMinute(5)` one more attempt comes back every 12 seconds. Like Breeze's key, its count "ignores capitalization, accents, and surrounding spaces in the login, but your user provider receives the login as you passed it". For your own key or message, use `auth.Attempt` with `rate.Attempt` and `rate.Clear`
+- **Auth events are typed and listed**: Breeze's `Login`, `Failed` and `Lockout` listeners become listeners for `auth.LoggedIn[models.User]`, `auth.LoginFailed[models.User]` and `auth.LoginThrottled` in `listeners.All`. "When Laravel dispatches an authentication event automatically, it reports listener errors and panics without interrupting authentication." `Registered` is the exception: your registration handler dispatches it
+- **Tested on go.laravel.com v0.4.0**: both versions published from a handler for the post's author; the Correct handler answered `403` to another user and left the post unpublished. From a command, the Incorrect version failed with an error containing "panic: auth: ctx has no authentication for models.User" and "a queued job, a command, and a scheduled task have no logged-in user, so pass one with auth.WithUser(ctx, &user)"; the Correct version succeeded and set `published` to true. `r.User` on an `api` route with no guard answered `500` with an error containing "panic: web: GET /api/feed has no authentication for models.User". The login handler logged in a user through `auth.AttemptThrottled`, including one stored as `Mixed.Case@Example.com` who typed that exact spelling; after 5 wrong passwords sent as JSON, 3 of them with the email in capitals, a sixth attempt with the right password answered `422` with "Too many login attempts. Please try again in 12 seconds." on `email` and left the client a guest; 11 seconds later the right password was still refused, and 13 seconds later it logged in. Listeners recorded `LoggedIn` for a good login, `LoginFailed` for each of 5 wrong passwords, and `LoginThrottled` for the sixth. On a `web` route behind `auth.Via(...).OrSession()`, `auth.Logout` returned that error for a token request and succeeded for a session. A checked `remember` box set a remember cookie. The `RememberFor`, `LogoutCurrentDevice`, `.Or`, `.Optional`, `LoggedOut` and `PasswordReset` rows rest on the docs. A user type with `ID`, `Password` and `RememberToken` fields but no methods, and one with the three methods on pointer receivers, each failed `go vet` where it was passed to `auth.Session` (`User does not satisfy auth.Authenticatable`, with `missing method AuthIdentifier` and `method AuthIdentifier has pointer receiver`)
 
 ## Incorrect
 
@@ -2824,9 +2847,6 @@ A login handler, throttled as Breeze's `LoginRequest` was:
 package login
 
 import (
-	"errors"
-	"strings"
-
 	"go.laravel.com/auth"
 	"go.laravel.com/rate"
 	"go.laravel.com/validation"
@@ -2839,6 +2859,7 @@ import (
 type Login struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
+	Remember bool   `json:"remember"`
 }
 
 func (f *Login) Rules() validation.Rules {
@@ -2848,36 +2869,17 @@ func (f *Login) Rules() validation.Rules {
 	)
 }
 
-// Store answers POST /login. It allows 5 failed attempts a minute for each
-// email address and IP address, as Breeze's LoginRequest did.
+// Store answers POST /login. It allows 5 attempts a minute for each email
+// address and IP address, then one more every 12 seconds. Breeze's LoginRequest
+// counted only failures in a 60-second window from the first one.
 func Store(r *web.Request) *web.Response {
 	form, err := r.Validate[Login]()
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	limit := rate.PerMinute(5)
-	key := "login:" + strings.ToLower(form.Email) + "|" + r.IP()
-
-	if _, err := rate.Check(r, key, limit); err != nil {
-		if tooMany, ok := errors.AsType[*rate.TooManyAttemptsError](err); ok {
-			return web.Fail(tooMany.On("email", "Too many login attempts. Please try again in :seconds seconds."))
-		}
-
-		return web.Fail(err)
-	}
-
-	if err := auth.Attempt(r, form.Email, form.Password, false); err != nil {
-		if _, failed := errors.AsType[*web.InputError](err); failed {
-			if hitErr := rate.Hit(r, key, limit); hitErr != nil {
-				return web.Fail(hitErr)
-			}
-		}
-
-		return web.Fail(err)
-	}
-
-	if err := rate.Clear(r, key); err != nil {
+	// Counts the attempt before checking the password, and clears the count on success
+	if err := auth.AttemptThrottled(r, form.Email, form.Password, form.Remember, rate.PerMinute(5)); err != nil {
 		return web.Fail(err)
 	}
 
@@ -2885,7 +2887,7 @@ func Store(r *web.Request) *web.Response {
 }
 ```
 
-Reference: `<docs>/authentication.md` (Your user type, The session middleware, Attempting a login, Logging in a user you already have, Retrieving the logged-in user, Protecting routes, Logging out, Stateless authentication) · `<docs>/responses.md` (Redirecting to the intended page) · `<docs>/rate-limiting.md` (Counting only some attempts) · Internal: `auth-api-tokens`, `auth-policies`, `async-jobs-and-queues`, `app-console-logging-time`
+Reference: `<docs>/authentication.md` (Your user type, The session middleware, Attempting a login, Throttling login attempts, Logging in a user you already have, Retrieving the logged-in user, Protecting routes, Logging out, Logging out the current device, Stateless authentication, Fallback guards, Events) · `<docs>/responses.md` (Redirecting to the intended page) · `<docs>/rate-limiting.md` (Clearing attempts) · Internal: `auth-api-tokens`, `auth-policies`, `async-jobs-and-queues`, `app-console-logging-time`
 
 ---
 
@@ -2925,14 +2927,15 @@ Route::middleware(['auth:sanctum', 'ability:posts:read'])->get('/me', fn (Reques
 | `'expiration'` in `config/sanctum.php` | a constant in the guard, compared with `created_at` |
 | `Sanctum::actingAs($user)` in tests | `client.ActingAs(&user)`, which skips the guard |
 | `statefulApi()` for a first-party SPA | put the SPA's JSON routes in `routes/web.go` behind `auth.Authenticate{}` |
+| `auth:sanctum` on a route that both token clients and the SPA call | `auth.Via(apitokens.Guard("posts:read")).OrSession()` on a route in `routes/web.go` |
 
 - **A guard is a function**: "A request guard is a function that inspects the incoming request and returns the matching user, or `nil` when the request can't be authenticated." `auth.Via` runs it on each request; a `nil` user gets a `401`
 - **Sanctum's token format**: the client holds `<id>|<plaintext>`, and the `token` column holds the SHA-256 of the plaintext part only. The guard in the docs hashes the whole bearer value, so pointed at a Sanctum table it rejects every token. Split on `|`, find the row by ID, and compare the hash in constant time
 - **Check what Sanctum checked**: reject a row whose `expires_at` has passed, and a row older than the `expiration` minutes in `config/sanctum.php` even when its `expires_at` is null. Check `tokenable_type` (`App\Models\User` unless the PHP app used a morph map), so a token issued to another model with the same ID does not log in a user
 - **Abilities are dropped unless you port them**: nothing in the framework reads the `abilities` column. A guard that skips it lets a token restricted to `posts:write` call every route that `ability:posts:read` protected in PHP. The guard below takes the one ability its routes need and answers `403` without it, as Sanctum's ability middleware did. For `abilities:a,b` (all of them) or `ability:a,b` (any of them), extend `tokenCan` to match
-- **No session on `/api`**: "A request guard needs no session, so it works on routes in the `api` group." `auth.Via` never reads a session cookie, so a SPA that relied on Sanctum's stateful mode gets `401` there. Its JSON routes belong in `routes/web.go`, where the session and CSRF protection already run
+- **No session on `/api`**: "A request guard needs no session, so it works on routes in the `api` group." `auth.Via` alone never reads a session cookie, so a SPA that relied on Sanctum's stateful mode gets `401` there. Its JSON routes belong in `routes/web.go`, where the session and CSRF protection already run. To accept a token or the session on one `web` route, chain `.OrSession()`; the docs warn that "on `web` routes, `ValidateCSRFToken` runs before route middleware, so state-changing (`POST`, `PUT`, `PATCH`, `DELETE`) requests from non-browser token clients need CSRF handling or a separate stateless `api` route"
 - **Not ported**: the guard does not update `last_used_at`
-- **Tested on go.laravel.com v0.3.0**: with a row stored as Sanctum stores it, the Incorrect guard answered `401`. The Correct guard, on a route needing `posts:read`, answered `200` with the user's ID for a token with `["posts:read"]` and for one with `["*"]`, and `403` for one with only `["posts:write"]`. It answered `401` for `<id>|wrong`, for the plaintext without its ID, for a token whose `tokenable_type` was `App\Models\Admin`, for a row whose `expires_at` had passed, and for a row whose `created_at` was older than `Expiration`, and for a token without the ability whose user had been deleted. A browser logged in through the session got `401` from the `auth.Via` route and `200` from the same `Me` handler registered in the `web` group. A client given `ActingAs` and no token got `200` from the `auth.Via` route
+- **Tested on go.laravel.com v0.4.0**: with a row stored as Sanctum stores it, the Incorrect guard answered `401`. The Correct guard, on a route needing `posts:read`, answered `200` with the user's ID for a token with `["posts:read"]` and for one with `["*"]`, and `403` for one with only `["posts:write"]`. It answered `401` for `<id>|wrong`, for `abc|x` and `99999999999999999999|x`, for the plaintext without its ID, for a token whose `tokenable_type` was `App\Models\Admin`, for a row whose `expires_at` had passed, and for a row whose `created_at` was older than `Expiration`, and for a token without the ability whose user had been deleted. A browser logged in through the session got `401` from the `auth.Via` route and `200` from the same `Me` handler registered in the `web` group. A client given `ActingAs` and no token got `200` from the `auth.Via` route. On a `web` route behind `auth.Via(apitokens.Guard("posts:read")).OrSession()`, a `GET` answered `200` with the token and no session, `200` with a session and no token, and `401` with neither
 
 ## Incorrect
 
@@ -3018,10 +3021,10 @@ func Guard(ability string) func(r *web.Request) (*models.User, error) {
 			return nil, nil
 		}
 
+		// Find parses the ID, so a malformed one is "not found", not a 500
 		row, err := model.Query[models.PersonalAccessToken]().
-			WhereEq("id", id).
 			WhereEq("tokenable_type", `App\Models\User`).
-			First(r)
+			Find(r, id)
 		found, err := auth.Found(&row, err)
 		if err != nil || found == nil {
 			return nil, err
@@ -3094,7 +3097,7 @@ type PersonalAccessToken struct {
 
 Register the same `Me` handler twice: in `routes/api.go` behind `auth.Via(apitokens.Guard("posts:read"))` for token clients, and in `routes/web.go` behind `auth.Authenticate{}` for the SPA, whose session cookie Sanctum's stateful mode accepted on `/api` routes.
 
-Reference: `<docs>/authentication.md` (Stateless authentication, Protecting routes, Testing) · `<docs>/routing.md` (The default route files) · `<docs>/csrf.md` (JavaScript and Inertia) · Internal: `auth-login-and-guards`, `data-models`, `data-polymorphic-types`
+Reference: `<docs>/authentication.md` (Stateless authentication, Fallback guards, Protecting routes, Testing) · `<docs>/routing.md` (The default route files) · `<docs>/csrf.md` (JavaScript and Inertia) · Internal: `auth-login-and-guards`, `data-models`, `data-polymorphic-types`
 
 ---
 
@@ -3145,7 +3148,7 @@ public function update(UpdatePostRequest $request, Post $post): Post
 - **No `can:` route middleware**: there is no `can:update,post` middleware and no `authorizeResource()`. Check in the handler, or in the form's `Authorize`, as `http-form-requests` shows
 - **No global `Gate::before`**: wrap each ability. "Because Laravel denies guests before an `auth.Ability` runs, `orAdmin` never receives a `nil` user." A `GuestAbility` needs its own wrapper that checks for `nil`
 - **Public pages need a guest ability**: an `auth.Ability` denies guests before it runs, so a page that guests may see checks an `auth.GuestAbility` such as `ViewPost` below. It returns `auth.DenyAsNotFound()`, so a stranger gets a `404` for a draft, as a scoped PHP query would have
-- **Tested on go.laravel.com v0.3.0**: another user's `PUT` to the Incorrect handler answered `200` and the title in the database became "Hijacked". The Correct handler answered `403` and the title stayed
+- **Tested on go.laravel.com v0.4.0**: another user's `PUT` to the Incorrect handler answered `200` and the title in the database became "Hijacked". The Correct handler answered `403` and the title stayed
 
 ## Incorrect
 
@@ -3317,28 +3320,30 @@ public function update(Request $request): RedirectResponse
 | `Password::defaults()`, `confirmed` on a field | `rule.Password, hash.Password, rule.Confirmed` |
 | `->letters()`, `->mixedCase()`, `->numbers()`, `->symbols()`, `->max()` | `Letters()`, `MixedCase()`, `Numbers()`, `Symbols()`, `Max(n)` |
 | `->uncompromised()` | no equivalent: the port loses the check unless you write a rule of your own |
-| `current_password` rule | `auth.CurrentPassword` |
+| `current_password` rule | `auth.CurrentPassword` (not throttled, as in Breeze's password form) |
 | `$user->update(['password' => Hash::make(...)])` | `auth.UpdatePassword(r, form.Password)` |
-| `Auth::logoutOtherDevices($password)` | `auth.UpdatePassword(r, password)` |
+| `Auth::logoutOtherDevices($password)` | validate the field with `rule.Required, auth.CurrentPassword`, then `auth.UpdatePassword(r, password)`, which stores whatever it is given |
 | `Password::sendResetLink(...)` | `auth.SendResetLink[models.User](r, email)`; `models.User` needs a `MailAddress` method |
-| `Password::reset(...)` | `auth.ResetPassword[models.User](r, email, token, password)` |
+| `Password::reset(...)` | `auth.ResetPassword[models.User](r, email, token, password)`; a user provider written from scratch needs `FindByEmail` |
 | The `password.reset` route with `{token}` | the same name and parameter |
 | `User implements MustVerifyEmail` | `HasVerifiedEmail` and `EmailForVerification` methods on `models.User` (`auth.MustVerifyEmail`) |
 | The `Registered` event sending the first link | call `auth.SendVerificationLink(r, &user)` after sign-up and return its error; `models.User` needs a `MailAddress` method |
+| `PasswordReset`, `Verified` events | `auth.PasswordReset[models.User]`, `auth.EmailVerified[models.User]`, listened for in `listeners.All` |
 | `verification.notice`, `verification.verify` | the same names; the verify handler calls `auth.VerifyEmail[models.User](r)` |
+| `throttle:6,1` on the verify and resend routes | `middleware.ThrottlePerMinute(6).WithBucket("verification-verify")`, and a separate `WithBucket("verification-resend")` |
 | `verified` middleware | `auth.RequireVerifiedEmail{}` after `auth.Authenticate{}` |
 | `$user->hasVerifiedEmail()` | `user.HasVerifiedEmail()` |
 
 - **Bcrypt hashes keep working, Argon2 hashes do not**: the `hash` package comment says `Make` produces `$2y$` bcrypt hashes and `Check` verifies `$2y$`, `$2a$` and `$2b$` hashes, which is what Laravel PHP stores with its default `bcrypt` driver. `auth.Attempt` rehashes a bcrypt password on login when its cost differs from `BCRYPT_ROUNDS`. If the PHP app used the `argon` or `argon2id` driver, `Check` returns false for those hashes, so those users cannot log in until they reset their password; check `config/hashing.php` and the stored prefixes before the switch
 - **Port the password policy, not the number 8**: `rule.Password` is `Password::defaults()`: it requires 8 characters unless `laravel.Options.Password` sets the app's own rules. Copy what the PHP app passed to `Password::defaults(...)` there. `rule.Password` has no `Uncompromised` method, so if the PHP policy called `->uncompromised()`, the port stops rejecting leaked passwords unless you add your own rule for it
-- **A password change logs out other devices**: "Changing a password logs the user out of every other session and 'remember me' cookie, including any an attacker is using. This happens whenever the stored hash changes, even when you store it another way, like from a command." Writing the hash with `model.Update` logs out the current device too, because only `auth.UpdatePassword` gives the current session the new fingerprint
+- **A password change logs out other devices**: changing a password logs the user out of every other session and remember-me cookie, including one an attacker is using, and this happens whenever the stored hash changes, even from a command. Writing the hash with `model.Update` logs out the current device too, because only `auth.UpdatePassword` gives the current session the new fingerprint
 - **`hash.Password` is not `rule.Max(72)`**: bcrypt reads 72 bytes, and `hash.Password` counts bytes where `rule.Max` counts characters
 - **Reset tokens live in the cache**: "Laravel keeps reset tokens in your default cache store." The Go side does not read the PHP `password_reset_tokens` table, so expect reset links the PHP app sent before the switch to stop working (inferred from where the tokens are kept, not tested). When no user has the email, `SendResetLink` sends nothing and returns `nil`
 - **Verification goes through methods**: to port verification, implement `auth.MustVerifyEmail` (`HasVerifiedEmail` and `EmailForVerification`) on `models.User`, on top of `auth.Authenticatable`. The starter's `models.User` does not have these methods. `auth.VerifyEmail` accepts only a type with both, so without them the build fails. "`auth.RequireVerifiedEmail` is the exception: it checks for `auth.MustVerifyEmail` when a logged-in user reaches it, and panics if the type lacks it."
 - **Links need `MailAddress`**: verification emails go "to the address that your `User` model's `MailAddress` method returns", and reset emails need the same method. The starter's `models.User` lacks it: without `func (u User) MailAddress() mail.Address`, calls to `auth.SendVerificationLink` and `auth.SendResetLink` do not compile. Both queue the email, so a queue worker sends it
-- **No `Registered` event sends the first verification link**: call `auth.SendVerificationLink` in the sign-up handler
-- **Docs only, not tested**: the reset and verification-link mappings above come from the docs; the lab did not send a reset link or verify an email
-- **Tested on go.laravel.com v0.3.0**: a user whose row held a `$2y$10$` hash made by PHP's `password_hash` logged in through `auth.Attempt`, and the stored hash became `$2y$04$` (the test's `BCRYPT_ROUNDS=4`). A user whose row held an `$argon2id$` hash of the same password, made by PHP's `password_hash`, got `422` with "These credentials do not match our records." on `email` and stayed a guest. After a password change from one of two logged-in browsers, the Incorrect handler left both with `401` on their next request; with the Correct handler the change answered `204`, the changing browser stayed logged in, and the other got `401`. With the two methods added to `models.User`, a JSON request from an unverified user to a route behind `auth.RequireVerifiedEmail{}` answered `403`, and from a verified user `204`. A user type without the two methods failed `go vet` at an `auth.VerifyEmail` call with `User does not satisfy auth.MustVerifyEmail`; one with them but no `MailAddress` failed at `auth.SendVerificationLink` and at `auth.SendResetLink` with `missing method MailAddress`, and compiled once `MailAddress` was added
+- **No `Registered` listener sends the first verification link**: `auth.Registered[models.User]` exists, but "Your registration handler dispatches this event after creating the account", and nothing in the framework listens for it. Call `auth.SendVerificationLink` in the sign-up handler
+- **Docs only, not tested**: the reset, verification-link and event mappings above come from the docs; the lab did not send a reset link or verify an email
+- **Tested on go.laravel.com v0.4.0**: a user whose row held a `$2y$10$` hash made by PHP's `password_hash` logged in through `auth.Attempt`, and the stored hash became `$2y$04$` (the test's `BCRYPT_ROUNDS=4`). A user whose row held an `$argon2id$` hash of the same password, made by PHP's `password_hash`, got `422` with "These credentials do not match our records." on `email` and stayed a guest. After a password change from one of two logged-in browsers, the Incorrect handler left both with `401` on their next request; with the Correct handler the change answered `204`, the changing browser stayed logged in, and the other got `401`. With the two methods added to `models.User`, a JSON request from an unverified user to a route behind `auth.RequireVerifiedEmail{}` answered `403`, and from a verified user `204`. A user type without the two methods failed `go vet` at an `auth.VerifyEmail` call with `User does not satisfy auth.MustVerifyEmail`; one with them but no `MailAddress` failed at `auth.SendVerificationLink` and at `auth.SendResetLink` with `missing method MailAddress`, and compiled once `MailAddress` was added
 
 ## Incorrect
 
@@ -3430,7 +3435,7 @@ func Update(r *web.Request) *web.Response {
 }
 ```
 
-Reference: `<docs>/validation.md` (Passwords, Current password) · `<docs>/hashing.md` (Hashing passwords, Password length, Verifying that a password matches a hash, Determining if a password needs to be rehashed) · `<docs>/authentication.md` (Logging out other devices, Changing a password) · `<docs>/passwords.md` (Preparing your application, Routing, Sending reset links, Resetting the password) · `<docs>/verification.md` (Setting up verification, Sending verification links, Verifying the email, Requiring a verified email) · Internal: `auth-login-and-guards`, `app-cache-storage-http`
+Reference: `<docs>/validation.md` (Passwords, Current password) · `<docs>/hashing.md` (Hashing passwords, Password length, Verifying that a password matches a hash, Determining if a password needs to be rehashed) · `<docs>/authentication.md` (Finding users yourself, Logging out other devices, Changing a password, Events) · `<docs>/passwords.md` (Preparing your application, Routing, Sending reset links, Resetting the password) · `<docs>/verification.md` (Setting up verification, Sending verification links, Verifying the email, Requiring a verified email) · Internal: `auth-login-and-guards`, `app-cache-storage-http`
 
 ---
 
@@ -3468,7 +3473,7 @@ config(['services.stripe.key' => 'sk_test_123']);
 
 | Laravel PHP | Laravel for Go |
 |---|---|
-| `.env` and `env('X', 'default')` in `config/*.php` | Laravel reads `.env`; your own settings use `env.String`, `env.Int`, `env.Bool`, `env.List`, `env.Value`, `env.Require` in `services.New` |
+| `.env` and `env('X', 'default')` in `config/*.php` | Laravel reads `.env`; your own settings use `env.String`, `env.Int`, `env.Bool`, `env.List`, `env.Value`, `env.Require` in `services.New` (`env.String("X", "default")`; without a fallback, `""`, `0` or `false`) |
 | `config('app.name')` | `config.From(ctx).App.Name` (a typed struct) |
 | `config(['key' => 'value'])` at runtime | none: the config is shared by every request, so treat it as read-only |
 | `config/services.php` | fields on `services.Services` |
@@ -3479,12 +3484,12 @@ config(['services.stripe.key' => 'sk_test_123']);
 
 - **Typed config**: "Laravel gives your code its settings as a typed `config.Config` struct, so a misspelled setting fails to compile instead of quietly reading an empty value"
 - **Read your own settings in `services.New`, not with `os.Getenv`**: tests don't copy `.env` into the process, and `laraveltest.Env` changes only the test's own application, so `os.Getenv` never sees it. A test could set the process variable with `t.Setenv`, but that changes it for the whole test binary, and Go refuses `t.Setenv` in a test that calls `t.Parallel`. In production `os.Getenv` would see `.env` ("Laravel also copies the `.env` file's variables into the process's environment, so a library that calls `os.Getenv` (like a payment provider's SDK) sees them too"), so the bug shows up in tests
-- **Give secrets an empty fallback**: "Give a secret such as `STRIPE_KEY` an empty fallback, and have the code that uses it return an error naming the variable when it's empty. Don't make `services.New` fail when a secret is missing: Laravel builds your services for every command, so on a fresh clone with no `.env` file yet, `key:generate` would fail before it could create one." Keep `env.Require` for settings without which nothing can run
+- **Read secrets without failing at startup**: "Read a secret such as `STRIPE_KEY` with `env.String("STRIPE_KEY")` and return an error naming the variable when the code that needs it finds it empty. Laravel builds your services for every command, so failing in `services.New` would prevent `key:generate` from running on a fresh clone with no `.env` file yet." Keep `env.Require` for settings without which nothing can run
 - **One instance, shared**: "Every HTTP request, queued job, listener, and console command shares the same `*services.Services` instance that `services.New` built." "Never store per-request values, such as the logged-in user or a request's locale, in fields on a service struct"
 - **No global container**: there is no `app()` or facade to reach from anywhere. Pass the request `r` in a handler and the `ctx` your job, listener or command received. `context.Background()` carries no application, and functions such as `cache.Put` and `httpclient.Get` panic when given it
 - **No auto-wiring**: construct each dependency in `services.New` and pass it into the next constructor; the compiler checks the arguments
 - **No equivalent**: runtime `config([...])` writes, contextual binding, and constructor injection
-- **Tested on go.laravel.com v0.3.0**: with `laraveltest.Env{"STRIPE_KEY": "sk_test_override"}` (and a different key in `.env`), the Incorrect `os.Getenv` handler answered the order's owner with 500 and the error `payments: STRIPE_KEY is not set`, and sent nothing. The Correct handler answered a guest with 401 and another user with 404, sending nothing, and for the owner sent exactly one request, with `Authorization: Bearer sk_test_override` and `amount` `2000`, and reported no error. With `t.Setenv("STRIPE_KEY", ...)`, the Incorrect handler did send the request. With `STRIPE_KEY` empty, the app built and the Correct handler answered 500 with the same error. Two requests and `client.Context()` got the same `*Services`. `cache.Put(context.Background(), ...)` panicked with "cache.Put needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()", and `httpclient.Get` with the same message
+- **Tested on go.laravel.com v0.4.0**: with `laraveltest.Env{"STRIPE_KEY": "sk_test_override"}` (and a different key in `.env`), the Incorrect `os.Getenv` handler answered the order's owner with 500 and the error `payments: STRIPE_KEY is not set`, and sent nothing. The Correct handler answered a guest with 401 and another user with 404, sending nothing, and for the owner sent exactly one request, with `Authorization: Bearer sk_test_override` and `amount` `2000`, and reported no error. With `t.Setenv("STRIPE_KEY", ...)`, the Incorrect handler did send the request. With `STRIPE_KEY` empty, the app built and the Correct handler answered 500 with the same error. Two requests and `client.Context()` got the same `*Services`. `cache.Put(context.Background(), ...)` panicked with "cache.Put needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()", and `httpclient.Get` with the same message
 
 ## Incorrect
 
@@ -3555,10 +3560,10 @@ type Services struct {
 	StripeKey string
 }
 
-// ✅ Read once at startup through Laravel's env. The empty fallback keeps commands such as
-// key:generate working on a fresh clone; the code that uses the key checks it
+// ✅ Read once at startup through Laravel's env. A missing key reads as "", so commands such as
+// key:generate still work on a fresh clone; the code that uses the key checks it
 func New(env *config.Env, app *laravel.App) Services {
-	return Services{StripeKey: env.String("STRIPE_KEY", "")}
+	return Services{StripeKey: env.String("STRIPE_KEY")}
 }
 
 func From(ctx context.Context) *Services {
@@ -3669,7 +3674,7 @@ $kernel = trim(Process::run('uname -s')->throw()->output());
 - **No shell in `process.Run`**: "No shell runs in between, so the program receives each argument exactly as you wrote it." A PHP command string such as `'uname -s'` becomes one program name. Pass the program and each argument separately; use `process.Shell` only for pipes, redirects or globs, and never with user input in the line
 - **A 4xx or 5xx is not an error**, as in PHP without `throw()`: "A 4xx or 5xx response isn't an error by itself." Call `EnsureSuccessful`, which is stricter than `throw()`: it "returns a [*StatusError] wrapping r if the status code is outside the 2xx range", so a `304 Not Modified` (or a redirect the client was told not to follow) is an error in Go and not in PHP. Default timeouts: "a request waits up to 30 seconds for its whole response, and up to 10 seconds to connect"
 - **Facades become package functions with a context**: pass `r` in a handler and the received `ctx` elsewhere (see `app-config-env-services`)
-- **Tested on go.laravel.com v0.3.0**: the Incorrect `Check` returned `true` on the cache miss and `false` on the cache hit for the right password; the Correct one returned `true` twice, and the cached profile held the user's ID and name. The Incorrect `Kernel` failed with a `*process.StartError` that matched `exec.ErrNotFound` and contained `exec: "uname -s": executable file not found in $PATH`; the Correct one returned `Darwin` on macOS (the test compares with `Darwin` or `Linux` for the OS it runs on) without an error. A faked `304` came back from `httpclient.Get` with no error, and from `httpclient.EnsureSuccessful().Get` as a `*httpclient.StatusError`. `route:list` showed `GET|HEAD|PUT  /storage/{path...}` named `storage.public`, and a file put on the `public` disk at `lab/hello.txt` was served at `/storage/lab/hello.txt`. The other storage rows and the other HTTP client rows rest on the docs; no lab test ran them for this rule
+- **Tested on go.laravel.com v0.4.0**: the Incorrect `Check` returned `true` on the cache miss and `false` on the cache hit for the right password; the Correct one returned `true` twice, and the cached profile held the user's ID and name. The Incorrect `Kernel` failed with a `*process.StartError` that matched `exec.ErrNotFound` and contained `exec: "uname -s": executable file not found in $PATH`; the Correct one returned `Darwin` on macOS (the test compares with `Darwin` or `Linux` for the OS it runs on) without an error. A faked `304` came back from `httpclient.Get` with no error, and from `httpclient.EnsureSuccessful().Get` as a `*httpclient.StatusError`. `route:list` showed `GET|HEAD|PUT  /storage/{path...}` named `storage.public`, and a file put on the `public` disk at `lab/hello.txt` was served at `/storage/lab/hello.txt`. The other storage rows and the other HTTP client rows rest on the docs; no lab test ran them for this rule
 
 ## Incorrect
 
@@ -3827,6 +3832,9 @@ public function handle(): int
 | `protected $signature = 'posts:prune {--days=30}'` | `Name()` returns `"posts:prune"`; `Flags(*flag.FlagSet)` declares `--days`; arguments in `c.Args`, described by `Arguments()` |
 | `handle(): int` | `Run(ctx, c) error`; `return console.Exit(3)` for a status of your own |
 | `$this->info()`, `->table()`, `->ask()` | `c.Info`, `c.Table`, `c.Ask(ctx, ...)` |
+| `implements Isolatable`, `--isolated` | an `Isolation(args []string) console.Isolation` method; Laravel adds `--isolated` (`Always: true` takes the lock on every run) |
+| Laravel Prompts `search()` | `c.Search(ctx, label, fn)`; `laraveltest.AnswerSearch` in tests |
+| `ConfirmableTrait`, `$this->confirmToProceed()` | `c.ConfirmToProceed(ctx, force)` |
 | `$this->artisan('posts:prune --days=90')` | `client.Command("posts:prune --days=90")` |
 | `Log::info('msg', ['order' => $id])` | `slog.InfoContext(ctx, "msg", "order", id)` |
 | `Log::withContext([...])` | `log.With(ctx, key, value)` |
@@ -3838,8 +3846,9 @@ public function handle(): int
 - **Months stop at the month's end**: "When the new month is too short for the day, they stop at its last day, so a monthly subscription that started on January 31 renews on February 28. `AddDate` would overflow into March instead"
 - **Log with the context**: "A message logged without a context (with `slog.Info`, for example) doesn't carry it, so always use the functions whose names end in `Context`." Pass `r` in a handler and the received `ctx` elsewhere, and give values as key and value pairs, not interpolated into the message
 - **Commands are types listed in `commands.All`** (`port-plan`), and `make:command` adds them. There is no signature string; `Flags` uses the standard `flag` package
+- **Isolation needs a shared cache**: with `--isolated`, the command takes a lock in the default cache store, and a run that finds it held prints `The [posts:prune] command is already running.` and exits `0` (or the code given as `--isolated=12`). "The `memory` store only coordinates runs within a single process"
 - **No equivalent**: an app timezone, log channels other than `stderr`, `stdout` and `daily` without a handler of your own, and Symfony-style signature strings
-- **Tested on go.laravel.com v0.3.0**: after `client.Travel(31 * 24 * time.Hour)` on a user created at the start, the Incorrect `Expired` returned `false` and the Correct one `true`. A command that logged one line with `slog.Info` and one with `slog.InfoContext`, run from the built app with `LOG_FORMAT=json`, so `laravel.Run` had set the app's log handler as the default logger, wrote a line with `"without context"` and no `"command"` field, and one with `"with context"` that contained `"command":"lab:log"`. The console mapping rows rest on the docs; no lab test ran them for this rule
+- **Tested on go.laravel.com v0.4.0**: after `client.Travel(31 * 24 * time.Hour)` on a user created at the start, the Incorrect `Expired` returned `false` and the Correct one `true`. A command that logged one line with `slog.Info` and one with `slog.InfoContext`, run from the built app with `LOG_FORMAT=json`, so `laravel.Run` had set the app's log handler as the default logger, wrote a line with `"without context"` and no `"command"` field, and one with `"with context"` that contained `"command":"lab:log"`. A command with an `Isolation` method, run with `--isolated` while another run held the lock, printed `The [posts:prune] command is already running.` and exited 0, exited 12 with `--isolated=12`, and ran when called without the flag. The other console mapping rows rest on the docs; no lab test ran them for this rule
 
 ## Incorrect
 
@@ -3879,7 +3888,7 @@ func Expired(ctx context.Context, user models.User) bool {
 
 A handler calls `trial.Expired(r, *user)`, and a job or command passes the `ctx` it received. The `ctx` argument is what lets the test's clock reach the code.
 
-Reference: `<docs>/time.md` (The current time, Timezones, Date arithmetic, Testing) · `<docs>/logging.md` (Channels, Writing log messages, Adding context, Errors and panics) · `<docs>/console.md` (Writing commands, Arguments and options, Exit status, Writing output, Testing commands) · `<docs>/testing.md` (Time travel) · Internal: `async-events-and-scheduling`, `port-plan`, `test-pest-to-go-test`
+Reference: `<docs>/time.md` (The current time, Timezones, Date arithmetic, Testing) · `<docs>/logging.md` (Channels, Writing log messages, Adding context, Errors and panics) · `<docs>/console.md` (Writing commands, Arguments and options, Isolatable commands, Exit status, Writing output, Searching, Testing commands) · `<docs>/testing.md` (Time travel) · Internal: `async-events-and-scheduling`, `port-plan`, `test-pest-to-go-test`
 
 ---
 
@@ -3925,6 +3934,7 @@ ShipOrder::dispatch(true, $order->id)->onQueue('shipping')->delay(now()->addMinu
 | `->afterCommit()` | the default when you dispatch with the transaction's `ctx` |
 | `dispatch_sync()` | `queue.DispatchSync` |
 | `Bus::chain`, `Bus::batch` | `queue.NewChain`, `queue.NewBatch` |
+| `ShouldBeUnique`, `uniqueId()`, `$uniqueFor` | `queue.Options{Unique: true}` or `UniqueFor: time.Hour` in `JobOptions`, and a `UniqueID() string` method |
 | the class name stored in the payload | the type's package path; `JobName()` keeps a stable name |
 
 - **Only exported fields reach the worker**: "Because the queue stores a job's exported fields as JSON until a worker runs it, a job should carry plain data or models rather than database connections or open files." PHP's `serialize()` keeps private properties; Go drops unexported fields without an error, so a job with an exported `Express` and an unexported `orderID` runs with `orderID` 0 and succeeds. A struct whose fields are all unexported fails at dispatch instead; an empty struct (`struct{}`, no fields at all) is fine
@@ -3934,8 +3944,9 @@ ShipOrder::dispatch(true, $order->id)->onQueue('shipping')->delay(now()->addMinu
 - **A timeout cancels, it does not kill**: On PHP, when the PCNTL extension is available, the worker process is killed by default when `$timeout` runs out. In Go, "When a job exceeds its `Timeout`, the worker ends the attempt's `ctx` and fails the attempt with a `*queue.TimeoutError`. Go can't stop a goroutine from outside, so pass `ctx` to the queries and requests your job makes, and they stop when the context ends." Code that ignores `ctx` keeps running, and its side effects can overlap the retry
 - **Name jobs that may be renamed**: "If you rename or move the type, jobs already sitting on the queue have no type to run." Add `JobName` before the first deploy
 - **Transactions**: "Laravel waits until the outermost transaction commits before pushing the job onto the queue, and discards it if the transaction rolls back." `DispatchSync` is the exception: it "runs immediately even inside an open database transaction"
-- **No equivalent**: `ShouldBeUnique` (debounced jobs keep the latest dispatch instead; a cache lock or a workflow started once also fit some cases), and private state carried by serialization
-- **Tested on go.laravel.com v0.3.0** (database queue, `queue:work --stop-when-empty` run through `client.Command`): the Incorrect `ShipOrder` left its order `pending` and the Correct one set it `shipped`; both left `jobs` and `failed_jobs` empty, so the Incorrect run counted as a success. A struct with one unexported field failed at dispatch with an error that begins `queue: the job` and `couldn't be encoded`, and ends `Go struct has no exported fields`; an empty struct dispatched and was stored in `jobs`. A `queue:"model"` job whose user row was deleted before the worker ran never ran `Handle` and left `failed_jobs` empty. A user dispatched with 1 loaded post reached `Handle` with 0 posts. `FailWhenMissingModels` and `JobName` rest on the docs
+- **Unique jobs keep the first dispatch**: with `Unique: true`, "While `UpdateSearchIndex` is queued or running, Laravel silently ignores additional dispatches across all connections and queues", as `ShouldBeUnique` did. The lock lives in the cache: "all dispatchers and workers must share the same default cache store (like `database` or `redis`)". Jobs in batches and direct `DispatchSync` calls skip the check. To keep the latest dispatch instead, use a debounced job
+- **No equivalent**: `ShouldBeUniqueUntilProcessing` (the docs release the lock "once the job finishes or fails permanently", not when it starts), and private state carried by serialization
+- **Tested on go.laravel.com v0.4.0** (database queue, `queue:work --stop-when-empty` run through `client.Command`): the Incorrect `ShipOrder` left its order `pending` and the Correct one set it `shipped`; both left `jobs` and `failed_jobs` empty, so the Incorrect run counted as a success. A struct with one unexported field failed at dispatch with an error that begins `queue: the job` and `couldn't be encoded`, and ends `Go struct has no exported fields`; an empty struct dispatched and was stored in `jobs`. A `queue:"model"` job whose user row was deleted before the worker ran never ran `Handle` and left `failed_jobs` empty. A user dispatched with 1 loaded post reached `Handle` with 0 posts. A job with `Unique: true` dispatched twice left 1 row in `jobs`, and could be dispatched again after the worker ran it; with `UniqueFor` and `UniqueID`, dispatches for records 1, 1 and 2 left 2 rows. `FailWhenMissingModels` and `JobName` rest on the docs
 
 ## Incorrect
 
@@ -4000,7 +4011,7 @@ func (j ShipOrder) Handle(ctx context.Context) error {
 
 List `jobs.ShipOrder{}` in `jobs.All`, and dispatch with `queue.OnQueue("shipping").Delay(10*time.Minute).Dispatch(r, jobs.ShipOrder{OrderID: order.ID, Express: true})`.
 
-Reference: `<docs>/queues.md` (Creating jobs, Models in jobs, Job names, Database transactions, Synchronous dispatching, Retries and timeouts, Handling failures, Job chains, Job batches, Debounced jobs) · Internal: `port-plan`, `deploy-binary`, `async-mail-notifications-broadcasting`, `data-transactions`
+Reference: `<docs>/queues.md` (Creating jobs, Models in jobs, Job names, Database transactions, Synchronous dispatching, Unique jobs, Unique ID and lock duration, Retries and timeouts, Handling failures, Job chains, Job batches, Debounced jobs) · Internal: `port-plan`, `deploy-binary`, `async-mail-notifications-broadcasting`, `data-transactions`
 
 ---
 
@@ -4040,6 +4051,8 @@ Schedule::call(fn () => Report::sendMorning())->name('morning-report')->dailyAt(
 | `ShouldHandleEventsAfterCommit` | the default inside a transaction |
 | `ShouldQueue` listener | `laravel.ListenQueued(fn)` with a function that builds a job from the event |
 | `Event::fake()` | `eventtest.New(client)` |
+| `Event::hasListeners(OrderPlaced::class)` | `event.HasListeners[events.OrderPlaced](ctx)` |
+| `php artisan event:list` | `laravel event:list`, in the order the listeners run |
 | `Schedule::command('x')->dailyAt('08:00')` | `s.Command("x").DailyAt("08:00")` in `commands.Schedule` |
 | `Schedule::call(fn)` | `s.Call("name", fn)` (the name is required) |
 | `Schedule::job(new X)` | `s.Job(jobs.X{})` |
@@ -4051,11 +4064,11 @@ Schedule::call(fn () => Report::sendMorning())->name('morning-report')->dailyAt(
 - **Two ways to run at dispatch**: `laravel.ListenAtDispatch` for one listener, and for a whole event, "give the event an `AtDispatch` method that returns `true`". With `ListenAtDispatch`, the event's other listeners still wait for the commit; with `AtDispatch()` returning true, all of them run at dispatch
 - **A failing held listener does not roll back**: "If a held listener fails after the commit, the order is already saved, so `db.Transaction` reports the listener's error and returns `nil`." A listener that must succeed or fail with the transaction needs `laravel.ListenAtDispatch`: "Some listeners must take part in the transaction itself, like one that reserves stock and should succeed or roll back alongside the order"
 - **Dispatch with the transaction's `ctx`**: "A context from outside the function (like a handler's `r`) isn't in the transaction, so its dispatch runs the listeners at once, before the commit"
-- **Outside a transaction, a failure stops the rest of your listeners**: "If a listener returns an error, the event's remaining listeners don't run, and `Dispatch` returns that error". Inside a transaction, a held listener's error is reported after the commit instead, and `Dispatch` and `db.Transaction` return `nil` (see above). In tests, `laraveltest.RefreshDatabase` wraps each test in a transaction that counts as committed (a source comment in `db/tx.go`: "Test harnesses such as laraveltest.RefreshDatabase use AsCommitted so code under test sees its own post-commit hooks"), so a direct `event.Dispatch(client.Context(), ...)` runs the listener at once and `Dispatch` returns its error, as outside a transaction (the order can differ: `ListenAtDispatch` listeners still run first, unless the event's `AtDispatch()` returns true). Code that opens its own `db.Transaction` still holds the listener until that transaction ends. Your own listeners have no way to opt out in v0.3.0: the framework's `event.Listener` has a `ContinueOnError` option (a source comment in `event/event.go`: "ContinueOnError returns a copy of l whose error does not stop later listeners from running"), which the framework's broadcasting and search-sync listeners use, but `laravel.Options.Listeners` takes `laravel.Listener` values, which an `event.Listener` is not. To keep one listener's failure from stopping the others, report the error with `laravel.Report` and return `nil`
+- **Outside a transaction, a failure stops the rest of your listeners**: "If a listener returns an error, the event's remaining listeners don't run, and `Dispatch` returns that error". Inside a transaction, a held listener's error is reported after the commit instead, and `Dispatch` and `db.Transaction` return `nil` (see above). In tests, `laraveltest.RefreshDatabase` wraps each test in a transaction that counts as committed (a source comment in `db/tx.go`: "Test harnesses such as laraveltest.RefreshDatabase use AsCommitted so code under test sees its own post-commit hooks"), so a direct `event.Dispatch(client.Context(), ...)` runs the listener at once and `Dispatch` returns its error, as outside a transaction (the order can differ: `ListenAtDispatch` listeners still run first, unless the event's `AtDispatch()` returns true). Code that opens its own `db.Transaction` still holds the listener until that transaction ends. Your own listeners have no way to opt out in v0.4.0: the framework's `event.Listener` has a `ContinueOnError` option (a source comment in `event/event.go`: "ContinueOnError returns a copy of l whose error does not stop later listeners from running"), which the framework's broadcasting and search-sync listeners use, but `laravel.Options.Listeners` takes `laravel.Listener` values, which an `event.Listener` is not. To keep one listener's failure from stopping the others, report the error with `laravel.Report` and return `nil`
 - **The schedule is UTC**: "The scheduler evaluates cron expressions, days of the week, and time windows in UTC." There is no timezone option in the scheduler and no application timezone (`app-console-logging-time`), so convert each local time. For a zone with daylight saving, a fixed UTC time moves by an hour twice a year
 - **Locks need a shared store**: `WithoutOverlapping` "holds a lock in your cache while the task runs", and "The `memory` store keeps the lock inside one process, where the next minute's `schedule:run` can't see it"
 - **No equivalent**: listener discovery (`port-plan`), schedule timezones
-- **Tested on go.laravel.com v0.3.0**: with the Incorrect `Listen`, `Place` returned `nil`, 1 order was saved, and `AssertReported(ErrOutOfStock)` passed; with the Correct `ListenAtDispatch`, `Place` returned an error matching `ErrOutOfStock` and 0 orders were saved. With the clock at 2030-03-04 08:00:05 in Asia/Kuala_Lumpur, `schedule:run` ran nothing for `DailyAt("08:00")` and ran the report once for `DailyAt("00:00")`; at 16:00:05 Kuala Lumpur time, `DailyAt("08:00")` ran once. A direct `event.Dispatch(client.Context(), ...)` in a test, with the Incorrect `Listen` listener, returned an error matching `ErrOutOfStock`. An `event.Listener` with `ContinueOnError()` in a `[]laravel.Listener` failed to compile (`event.Listener does not implement laravel.Listener`). Daylight saving zones and `OnOneRunner` across servers were not tested
+- **Tested on go.laravel.com v0.4.0**: with the Incorrect `Listen`, `Place` returned `nil`, 1 order was saved, and `AssertReported(ErrOutOfStock)` passed; with the Correct `ListenAtDispatch`, `Place` returned an error matching `ErrOutOfStock` and 0 orders were saved. With the clock at 2030-03-04 08:00:05 in Asia/Kuala_Lumpur, `schedule:run` ran nothing for `DailyAt("08:00")` and ran the report once for `DailyAt("00:00")`; at 16:00:05 Kuala Lumpur time, `DailyAt("08:00")` ran once. A direct `event.Dispatch(client.Context(), ...)` in a test, with the Incorrect `Listen` listener, returned an error matching `ErrOutOfStock`, and `event.HasListeners[events.OrderPlaced]` returned true. An `event.Listener` with `ContinueOnError()` in a `[]laravel.Listener` failed to compile (`event.Listener does not implement laravel.Listener`). Daylight saving zones and `OnOneRunner` across servers were not tested
 
 ## Incorrect
 
@@ -4177,7 +4190,7 @@ func Schedule(report func(ctx context.Context) error) func(context.Context, *sch
 
 The listeners go into `listeners.All` like any other (`port-plan`). In an app, the schedule is the `Schedule` function in `commands/schedule.go`; this one takes the report function so it can be tested on its own. `laravel schedule:list` shows each task's next run.
 
-Reference: `<docs>/events.md` (Registering listeners, Failures, Queued listeners, Database transactions, Running listeners in the transaction, Testing events) · `<docs>/scheduling.md` (Defining schedules, Running the scheduler, Frequencies and constraints, Preventing overlap, Running on one runner) · Internal: `port-plan`, `app-console-logging-time`, `data-transactions`, `async-jobs-and-queues`
+Reference: `<docs>/events.md` (Registering listeners, Listing listeners, Dispatching events, Failures, Queued listeners, Database transactions, Running listeners in the transaction, Testing events) · `<docs>/scheduling.md` (Defining schedules, Running the scheduler, Frequencies and constraints, Preventing overlap, Running on one runner) · Internal: `port-plan`, `app-console-logging-time`, `data-transactions`, `async-jobs-and-queues`
 
 ---
 
@@ -4229,13 +4242,13 @@ Mail::to($order->email)->queue(new OrderStatus($order));
 
 - **Queued mail is rendered at queue time**: "Laravel renders the email when you queue it, and encrypts it with your application key". On PHP a queued mailable is serialized, the worker reads its models again, and it renders then. In Go, "The email's content is fixed when you queue it, so a delayed email shows the order as it was then. When an email must show data as of sending, dispatch a job of your own that loads the data and calls `Send`"
 - **Keep the recipient from queue time**: `Mail::to($order->email)` fixed the address when the mailable was queued; only the mailable's models were read again. A job that reads the order again and mails `j.Order.Email` would send to an address changed in the meantime, so the Correct job stores the address in its own `To` field
-- **`Send` does not retry**: "Laravel doesn't retry a failed send, so use `Send` in a command, or in a job that retries on its own." The job in the Correct example sets its own `Tries`
+- **`Send` does not retry**: "Laravel doesn't retry a failed send, so use `Send` in a command, or in a job that retries on its own". The job in the Correct example sets its own `Tries`
 - **`ShouldQueue` on a mailable has no equivalent**: the call site chooses `Queue` or `Send`
 - **No `ctx` in `Build` or `Messages`**: "`Build` takes no `ctx`, so build URLs in the view instead". "`Messages` receives no `ctx`, so it can't query the database or build route URLs." Load what they need before sending
 - **Notifications are rendered at queue time too**: "`Queue` builds and renders every message right away", one job per notifiable and channel. There is no `database` channel (`port-missing-features`)
 - **Broadcast payloads come from JSON**: "Laravel builds the broadcast payload from the event's JSON encoding, so the event's `json` tags decide what the browser receives." PHP sends public properties; Go sends exported fields, so tag a secret `json:"-"` as you would hide it from PHP's payload
 - **Transactions**: mail, notifications and broadcasts queued with a transaction's `ctx` wait for the commit, and a rollback discards them. "`Send` doesn't wait for the commit, so queue the notifications you send inside a transaction"
-- **Tested on go.laravel.com v0.3.0** (database queue, a mail transport that records what it delivers): the order's status changed from `pending` to `shipped`, and its email from `a@example.com` to `new@example.com`, after the email was queued and before the worker ran. The Incorrect `Queue` delivered one email, `Your order is pending.`; the Correct job delivered one email, `Your order is shipped.`; both went to `a@example.com`. The notification and broadcasting rows rest on the docs; no lab test ran them for this rule
+- **Tested on go.laravel.com v0.4.0** (database queue, a mail transport that records what it delivers): the order's status changed from `pending` to `shipped`, and its email from `a@example.com` to `new@example.com`, after the email was queued and before the worker ran. The Incorrect `Queue` delivered one email, `Your order is pending.`; the Correct job delivered one email, `Your order is shipped.`; both went to `a@example.com`. The notification and broadcasting rows rest on the docs; no lab test ran them for this rule
 
 ## Incorrect
 
@@ -4357,9 +4370,12 @@ test('the account page hides other users', function () {
 | `uses(RefreshDatabase::class)` | `laraveltest.RefreshDatabase`, already in the app's `tests.New` |
 | `test('...', fn)`, `it('...')` | `func TestX(t *testing.T)` in `tests/feature/*_test.go`, package `feature_test` |
 | `$this->get('/')->assertOk()` | `client.Get("/").AssertOK()` |
+| `$this->get(route('posts.show', $post))` | `client.GetRoute("posts.show", &post)` |
+| `assertSeeText`, `assertDontSeeText`, `assertSeeTextInOrder` | `AssertSeeText`, `AssertDontSeeText`, `AssertSeeTextInOrder` |
 | `$this->actingAs($user)` | `client.ActingAs(&user)`, which returns a new client |
 | `User::factory()->create()` | `client.Create(factories.User)` |
 | `assertDatabaseHas('posts', [...])` | `client.AssertDatabaseHas("posts", db.Values{...})` |
+| `Post::find($id)`, `$post->refresh()` in a test | `client.Find[models.Post](id)`, `client.Refresh(&post)` |
 | `Queue::fake()`, `Mail::fake()`, `Event::fake()`, `Http::fake()`, `Notification::fake()` | `queuetest.New(client)`, `mailtest.New(client)`, `eventtest.New(client)`, `httpclienttest.New(client)`, `notificationtest.New(client)` |
 | `Storage::fake('public')` | `tests.New(t, laraveltest.FakeDisk("public"))` |
 | `$this->travel(3)->days()` | `client.Travel(72 * time.Hour)` |
@@ -4369,13 +4385,13 @@ test('the account page hides other users', function () {
 | `php artisan test --parallel` | `t.Parallel()`; `go test ./...` runs packages at once |
 | Mockery | none; a fake type behind an interface field, or an `httptest.Server` |
 
-- **`ActingAs` returns a copy**: "To send a request as a user, create one with a factory and pass it to `ActingAs`, which returns a client whose requests are that user's." Pest's `$this->actingAs($user);` changes the test case for the rest of the test; `client.ActingAs(&user)` on a line of its own changes nothing, and `go vet` does not flag the unused result. Keep the returned client (`member := client.ActingAs(&user)`) and send every request through it
+- **`ActingAs` returns a copy**: "To send a request as a user, create one with a factory and pass it to `ActingAs`, which returns a client whose requests are that user's" Pest's `$this->actingAs($user);` changes the test case for the rest of the test; `client.ActingAs(&user)` on a line of its own changes nothing, and `go vet` does not flag the unused result. Keep the returned client (`member := client.ActingAs(&user)`) and send every request through it
 - **A guest request passes checks for absence**: `AssertDontSee` and other checks that something is missing are where the dropped `ActingAs` hides, because a guest's login redirect or `401` shows nothing either. Assert something only the user can see (`AssertOK().AssertSee(user.Email)`) in the same chain
 - **Assertions don't stop the test**: "When an assertion fails, it reports the failure on the test, with what it expected and the response it got, and the test carries on." Return or call `t.FailNow()` yourself when later lines depend on an earlier result
 - **Each `tests.New` is a new app**: "Each call to `tests.New` builds a new application that has its own services, clock, sessions, and configuration, so one test can't change what another sees"
 - **One fake of each kind**: "An application holds one fake of each kind, so a second call to the same package's `New` for one client fails the test. Keep the fake that the first call returned"
 - **Port the test before the feature** (`port-plan`): a ported Pest test that passes against the Go app is the check that the feature is done
-- **Tested on go.laravel.com v0.3.0**: both test files below run in the lab under `go test ./...`. On `/account` behind `auth.Authenticate`, the Incorrect test passed, and a lab test sending the same statement form asserted that its request got `401` (the lab app has no `login` route, so guests get `401` instead of a redirect). The same statement form against a route that listed every user's email passed `AssertDontSee(other.Email)` with status `401`, while the kept client got `200` and saw the other user's email, so the Correct form catches that leak. The Correct test passed, which asserts `200`, the user's own email and not the other user's. The fakes, factory and time rows rest on the docs; no lab test ran them for this rule
+- **Tested on go.laravel.com v0.4.0**: both test files below run in the lab under `go test ./...`. On `/account` behind `auth.Authenticate`, the Incorrect test passed, and a lab test sending the same statement form asserted that its request got `401` (the lab app has no `login` route, so guests get `401` instead of a redirect). The same statement form against a route that listed every user's email passed `AssertDontSee(other.Email)` with status `401`, while the kept client got `200` and saw the other user's email, so the Correct form catches that leak. The Correct test passed, which asserts `200`, the user's own email and not the other user's. `client.GetRoute` with a post visited its named route, `AssertSeeText("Fish & chips")` matched a body holding `Fish &amp; chips`, and `client.Refresh` read a vote that a request had added to a post loaded with `client.Find`. The fakes, factory and time rows rest on the docs; no lab test ran them for this rule
 
 ## Incorrect
 
@@ -4426,7 +4442,7 @@ func TestAccountPageHidesOtherUsers(t *testing.T) {
 
 `/account` is a route in `routes/web.go` behind `auth.Authenticate` that shows the logged-in user's name and email. Every client made from `client` shares its cookies; for a second visitor, use `client.NewBrowser()`.
 
-Reference: `<docs>/testing.md` (Writing tests, Configuring your tests, Acting as a user, Testing the database, Fakes, Replacing dependencies, Time travel) · `<docs>/authentication.md` (Protecting routes, Redirecting guests) · `<docs>/factories.md` · Internal: `port-plan`, `app-config-env-services`, `app-console-logging-time`, `auth-login-and-guards`
+Reference: `<docs>/testing.md` (Writing tests, Configuring your tests, Named routes, Acting as a user, Content assertions, Testing the database, Fakes, Replacing dependencies, Time travel) · `<docs>/authentication.md` (Protecting routes, Redirecting guests) · `<docs>/factories.md` · Internal: `port-plan`, `app-config-env-services`, `app-console-logging-time`, `auth-login-and-guards`
 
 ---
 
@@ -4471,16 +4487,18 @@ class ImportFeed implements ShouldQueue
 | `php artisan queue:restart` | `./app queue:restart`, with a shared cache store |
 | `* * * * * php artisan schedule:run` | `* * * * * cd /path/to/app && ./app schedule:run`; `./app schedule:interrupt` after a deploy with sub-minute tasks |
 | php-fpm graceful reload | `SERVER_SHUTDOWN_TIMEOUT` (20 seconds by default) a little below the process manager's kill timeout |
+| nginx `client_body_timeout` for slow uploads | `SERVER_BODY_TIMEOUT` (60 seconds by default), in seconds |
 
 - **Build once, copy the binary**: "Your application compiles to a single binary, with your migrations, seeders, and views built in." There is no autoloader or config cache to warm; deploying is "replace the binary and restart the process"
 - **Worker flags moved to the job**: `queue:work` has `--queue`, `--concurrency`, `--sleep`, `--max-jobs`, `--max-time` and `--stop-when-empty`, and no `--tries`, `--timeout` or `--backoff`. An unknown flag makes the worker exit before it takes a job, so a supervisor restarts it in a loop and the queue never drains. Retries default to one attempt ("By default, a job that returns an error or panics is attempted once and not retried"), so each job that relied on `--tries` needs `JobOptions` (`async-jobs-and-queues`)
 - **`Timeout` cancels the attempt instead of killing the worker**: On PHP, when the PCNTL extension is available, a job that runs past `--timeout` kills the worker process by default. In Go, "When a job exceeds its `Timeout`, the worker ends the attempt's `ctx` and fails the attempt with a `*queue.TimeoutError`. Go can't stop a goroutine from outside", so a job that ignores `ctx` keeps running past its timeout. Pass `ctx` to every query and request in `Handle`
 - **Restart workers on every deploy**: "A worker runs the code it was built with, so restart your workers on every deploy, as you restart the server." `queue:restart` reaches the workers only through a shared store: "Restart signals are coordinated through your default cache store, so use a shared store like `database` or `redis`." With `memory` it warns and still exits 0, so a deploy script does not notice
-- **No maintenance mode**: "Laravel no longer has a maintenance mode." v0.3.0 removed the `down` and `up` commands; "To take an application offline during a deploy, use your load balancer or hosting platform instead." Drop `down` and `up` from the deploy script: each now exits with status 2 as an unknown command
+- **No maintenance mode**: "Laravel no longer has a maintenance mode." Laravel for Go removed the `down` and `up` commands; "To take an application offline during a deploy, use your load balancer or hosting platform instead." Drop `down` and `up` from the deploy script: each now exits with status 2 as an unknown command
+- **Slow request bodies are cut off**: the server "ends a request whose body stops arriving for 60 seconds". If clients upload large files over slow networks, raise `SERVER_BODY_TIMEOUT`
 - **Settings are read at startup**: a changed `.env` or environment variable takes effect when the process restarts
 - **Production environment**: set `APP_ENV=production`, `APP_DEBUG=false`, a production `APP_KEY` (`./app key:generate --show`), `APP_URL` and `DATABASE_URL`. "Always set `APP_DEBUG` to `false` in production"
 - **Uploads**: "A local `storage/` directory belongs to one server, and many hosts erase it on every deploy." Use an S3-compatible or Cloud disk for files users upload
-- **Tested on go.laravel.com v0.3.0**: with one `ImportFeed` job on the database queue, `queue:work --tries=3 --timeout=90 --stop-when-empty` exited with code 2 and an `unexpected argument` error naming `--tries`, and the job stayed in `jobs`; `queue:work --stop-when-empty` with the Correct job exited 0 and emptied `jobs`. `optimize`, `config:cache`, `route:cache`, `view:cache`, `storage:link`, `tinker`, `migrate:rollback`, `down` and `up` each exited with code 2, with error output whose first line is ``unknown command `<name>` ``. With `CACHE_STORE=memory`, `queue:restart` exited 0, and its whole error output was "Cache store `memory` only reaches this process. Set `CACHE_STORE` to a shared store, such as `database`." followed by `Restart signal sent.`. A file stored under `storage/app/public` was served at `/storage/<path>`, and `route:list` showed `GET|HEAD|PUT  /storage/{path...}  storage.public`. No server was started and no real deploy was run, so the build, shutdown and `SERVER_HOST` rows rest on the docs
+- **Tested on go.laravel.com v0.4.0**: with one `ImportFeed` job on the database queue, `queue:work --tries=3 --timeout=90 --stop-when-empty` exited with code 2 and an `unexpected argument` error naming `--tries`, and the job stayed in `jobs`; `queue:work --stop-when-empty` with the Correct job exited 0 and emptied `jobs`. `optimize`, `config:cache`, `route:cache`, `view:cache`, `storage:link`, `tinker`, `migrate:rollback`, `down` and `up` each exited with code 2, with error output whose first line is ``unknown command `<name>` ``. With `CACHE_STORE=memory`, `queue:restart` exited 0, and its whole error output was "Cache store `memory` only reaches this process. Set `CACHE_STORE` to a shared store, such as `database`." followed by `Restart signal sent.`. A file stored under `storage/app/public` was served at `/storage/<path>`, and `route:list` showed `GET|HEAD|PUT  /storage/{path...}  storage.public`. No server was started and no real deploy was run, so the build, shutdown, `SERVER_BODY_TIMEOUT` and `SERVER_HOST` rows rest on the docs
 
 ## Incorrect
 
@@ -4537,7 +4555,7 @@ TimeoutStopSec=200
 
 The deploy script becomes: build (`npm run build`, `go build -o app .`), copy the binary and `public/`, `./app migrate --force`, restart the server, `./app queue:restart`. `Handle` here stands for the import; give the job a real body and list it in `jobs.All`.
 
-Reference: `<docs>/deployment.md` (Building for production, What goes on the server, Environment configuration, Running the server, Stopping gracefully, Running migrations, Queue workers and the scheduler) · `<docs>/queues.md` (Retries and timeouts, Worker options, Running workers in production, Restarting workers) · `<docs>/filesystem.md` (The public disk) · Internal: `async-jobs-and-queues`, `port-missing-features`, `app-config-env-services`, `app-cache-storage-http`
+Reference: `<docs>/deployment.md` (Building for production, What goes on the server, Environment configuration, Running the server, Limiting connections, Stopping gracefully, Running migrations, Queue workers and the scheduler) · `<docs>/queues.md` (Retries and timeouts, Worker options, Running workers in production, Restarting workers) · `<docs>/filesystem.md` (The public disk) · Internal: `async-jobs-and-queues`, `port-missing-features`, `app-config-env-services`, `app-cache-storage-http`
 
 ---
 
@@ -4589,7 +4607,7 @@ public function show(Request $request, Post $post): View
 - **A missing field is a 500**: Blade renders a misspelled model attribute as empty, unless `Model::preventAccessingMissingAttributes()` is on. "A view fails to render when it reads a field that its data doesn't have (like a misspelled `{{.Titel}}`)." Pass a struct per page, so the compiler checks what handlers send; with a `map[string]any`, "a misspelled key then renders nothing rather than failing"
 - **Null is not empty**: Blade prints nothing for `null`. In Go, "A nil pointer that you display on its own renders as `<nil>`, so give a nullable column a fallback with `default`"
 - **Escaping knows the context**: "A `javascript:` link that a user typed renders as `#ZgotmplZ`, which goes nowhere". Blade's `{{ }}` escapes HTML only; nothing to port, but do not rebuild Blade's behaviour with `template.HTML`
-- **Tested on go.laravel.com v0.3.0**: with `body` NULL, the Incorrect view rendered `<p class="body">&lt;nil&gt;</p>`, and `?website=javascript:alert(1)` rendered `href="#ZgotmplZ"`. `{{.Post.Titel}}` answered `500` with an error containing `executing "port.typo" at <.Post.Titel>: can't evaluate field Titel`. The Correct view rendered `<p class="body">No body yet.</p>`, and answered `404` for a draft to a guest and `200` to its author
+- **Tested on go.laravel.com v0.4.0**: with `body` NULL, the Incorrect view rendered `<p class="body">&lt;nil&gt;</p>`, and `?website=javascript:alert(1)` rendered `href="#ZgotmplZ"`. `{{.Post.Titel}}` answered `500` with an error containing `executing "port.typo" at <.Post.Titel>: can't evaluate field Titel`. The Correct view rendered `<p class="body">No body yet.</p>`, and answered `404` for a draft to a guest and `200` to its author
 
 ## Incorrect
 
@@ -4736,7 +4754,7 @@ public function show(Post $post): Response
 | `->with('success', ...)` shared as a `flash` prop | `inertia.Flash(r, key, value)`, read from the page's own `flash` field (`usePage().flash`), not from `usePage().props.flash` |
 | `Inertia::location($url)` | `inertia.Location(url)` |
 | A `419` check in the exception handler that sends an expired Inertia form back | a `Render` function in `web.Errors` that matches `middleware.ErrCSRFTokenMismatch` with `errors.Is` (the status is `403`, not `419`) |
-| `assertInertia(fn (Assert $page) => ...)` | `AssertInertia`, `AssertProp`, `AssertPropMissing`, `ReloadOnly` |
+| `assertInertia(fn (Assert $page) => ...)` | `AssertInertia`, `AssertProp`, `AssertPropCount`, `AssertPropMissing`, `ReloadOnly` |
 
 - **Same word, other meaning**: in inertia-laravel, `Inertia::lazy()` and `Inertia::optional()` leave the prop out of the first visit and send it only when a partial reload asks for it. Go's `inertia.Lazy` is the closure prop: "Evaluated only when the response includes the prop", and a first visit includes it. The Go name for the PHP behaviour is `inertia.Optional`: "Sent only when a partial reload explicitly requests it."
 - **Shared props run before the handler**: "`Share` runs on every request before your handler." Wrap a shared value that the handler changes in `inertia.Lazy`, as a closure did in `share()`
@@ -4744,7 +4762,7 @@ public function show(Post $post): Response
 - **Flash moved**: `inertia.Flash` "delivers the value in the page's `flash` field rather than its props". If the PHP app shared session flash as a `flash` prop, change the frontend to read `usePage().flash`
 - **An expired form is a `403`, not a `419`**: a failed CSRF check "receives a `403` `middleware.ErrCSRFTokenMismatch` error" with an `X-CSRF-Error: token-mismatch` header. Port PHP's `$response->getStatusCode() === 419` check to `errors.Is(err, middleware.ErrCSRFTokenMismatch)`, as the Expired pages section shows; a check on `403` alone would also send authorization denials back to the form. Frontend code that looked for `419` checks the header instead
 - **Partial reloads run the handler too**: check access before building props, so a stranger's partial reload of `comments` on a draft gets the same `404` as the visit
-- **Tested on go.laravel.com v0.3.0**: with one comment "Nice" on a published post, the `inertia.Lazy` page sent `comments` on the first visit (`comments.0.body` was "Nice"). The `inertia.Optional` page left `comments` out of the first visit, and a partial reload of `comments` returned it. For a draft, a guest got `404` on the visit, a guest and another user got `404` on a partial reload of `comments`, and the author got `200`. A cross-site `POST` without a token answered `403` with `X-CSRF-Error: token-mismatch`; with the guide's `renderError` as `Errors.Render`, the same `POST` as an Inertia visit answered `303` with `status` in the session, and a policy denial on an Inertia visit still answered `403`
+- **Tested on go.laravel.com v0.4.0**: with one comment "Nice" on a published post, the `inertia.Lazy` page sent `comments` on the first visit (`comments.0.body` was "Nice"). The `inertia.Optional` page left `comments` out of the first visit, and a partial reload of `comments` returned it. For a draft, a guest got `404` on the visit, a guest and another user got `404` on a partial reload of `comments`, and the author got `200`. A cross-site `POST` without a token answered `403` with `X-CSRF-Error: token-mismatch`; with the guide's `renderError` as `Errors.Render`, the same `POST` as an Inertia visit answered `303` with `status` in the session, and a policy denial on an Inertia visit still answered `403`
 
 ## Incorrect
 

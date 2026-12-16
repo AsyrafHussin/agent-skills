@@ -14,7 +14,7 @@ tags: laravel-go, testing, parallel, globals, services
 - **Applications are isolated, packages are not**: each `tests.New` "builds a new application that has its own services, clock, sessions, and configuration", and "Each test's application has its own clock, so tests running in parallel don't move each other's time". A package-level variable is shared by every test in the binary
 - **So before-and-after counts break under `t.Parallel()`**: another test's job moves the same counter between the two reads, and the assertion fails at random
 - **Keep counters and recorded calls on the application**: on the app's services (built per application by `services.New`), in the database, or on a fake, and read them through the test's own client
-- **Tested on go.laravel.com v0.3.0**: 20 parallel subtests that asserted a package-level counter moved by exactly 1 failed in 4 to 10 of 10 runs in each of twelve batches (the other runs passed), and passed when run one at a time; the same check on a counter kept on the app's services passed in parallel in every run (50 runs, and 50 with `-race`)
+- **Tested on go.laravel.com v0.4.0**: 20 parallel subtests that asserted a package-level counter moved by exactly 1 failed in 7 to 10 of 10 runs in each of twelve batches (the other runs passed), and passed in 10 of 10 runs one at a time (`-parallel=1`); the same check on a counter kept on the app's services passed in parallel in every run (50 runs, and 50 with `-race`)
 
 ## Incorrect
 

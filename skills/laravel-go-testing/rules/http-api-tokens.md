@@ -14,8 +14,8 @@ tags: laravel-go, testing, api, tokens, request-guards, actingas
 - **`ActingAs` skips the request guard**: "`ActingAs` works on routes that a request guard protects too, without running the guard". A guard that never matches a real token (it compares the plain token with the stored hash, say) passes every `ActingAs` test while every real client gets `401`
 - **It also hides a missing guard**: on a route with no `auth.Via`, `ActingAs` supplies the user anyway, while a real request panics reading the user (`has no authentication for models.User`) and answers `500`
 - **Send the token the way clients do**: store it as the app stores it, then call the route with `WithToken`, and check a wrong token and no token too
-- **No session on API routes**: "Because there's no session there, `Attempt`, `Login`, `Logout`, and `UpdatePassword` return an error on those routes", and the session assertions (`AssertGuest`, `AssertAuthenticated`) fail there
-- **Tested on go.laravel.com v0.3.0**: with a guard that compared the plain token to the stored hash, the Incorrect test passed and the Correct test failed with "want status 200 OK"; with no guard on the route, the `ActingAs` test also passed while a guest request returned `500`
+- **No session on API routes**: "Because there's no session there, `Attempt`, `Login`, `Logout`, `LogoutCurrentDevice`, and `UpdatePassword` return an error on those routes", and the session assertions (`AssertGuest`, `AssertAuthenticated`) fail there ("the request had no session")
+- **Tested on go.laravel.com v0.4.0**: with a guard that compared the plain token to the stored hash, the Incorrect test passed and the Correct test failed with "want status 200 OK"; with no guard on the route, the `ActingAs` test also passed while a guest request returned `500`
 
 ## Incorrect
 

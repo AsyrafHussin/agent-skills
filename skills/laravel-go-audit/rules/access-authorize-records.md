@@ -18,7 +18,7 @@ tags: laravel-go, audit, authorization, policies, auth-can, idor
   - In each handler, the record must be checked by one of: `if err := auth.Authorize(r, ...); err != nil`, a form whose `Authorize` method runs through `r.Validate` (not `r.Bind`, see `laravel-go-best-practices`), or a query limited to the user (`WhereEq("user_id", user.ID)`, `model.Related`)
   - Dropped results: `grep -rnE '^\s*auth\.Authorize\(' handlers/ routes/` (a statement, so the error is thrown away), `grep -rnE '_, err :?= auth\.Can\(|_ = auth\.(Can|Authorize)\(' handlers/ routes/`. Include `routes/`: inline route functions live there (`route:list` shows them as `app/routes.Web.func1`)
   - `auth.Authenticate` in the route's `middleware` only proves someone is signed in
-- **Tested on go.laravel.com v0.3.0**: with the Incorrect handlers, Alice got `200` with Bob's order email through the dropped `auth.Can` bool, and `204` on `DELETE /orders/{Bob's order}` through the dropped `auth.Authorize` error, after which the order's status was `cancelled`; `go vet` on that package reported nothing. With the Correct handlers both requests returned `403` and the order stayed `pending`; Bob got `200` and `204` on his own order, and a guest got `401` with `Unauthenticated.`
+- **Tested on go.laravel.com v0.4.0**: with the Incorrect handlers, Alice got `200` with Bob's order email through the dropped `auth.Can` bool, and `204` on `DELETE /orders/{Bob's order}` through the dropped `auth.Authorize` error, after which the order's status was `cancelled`; `go vet` on that package reported nothing. With the Correct handlers both requests returned `403` and the order stayed `pending`; Bob got `200` and `204` on his own order, and a guest got `401` with `Unauthenticated.`
 
 ## Incorrect
 
@@ -97,6 +97,7 @@ package orders
 
 import (
 	"context"
+	"net/http"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
@@ -148,8 +149,14 @@ func Destroy(r *web.Request) *web.Response {
 	if err := auth.Authorize(r, CancelOrder(&order)); err != nil {
 		return web.Fail(err)
 	}
-	if err := model.Update(r, &order, db.Values{"status": "cancelled"}); err != nil {
+	// Only a pending order changes, so a shipment saved since the check is not overwritten
+	cancelled, err := model.Query[models.Order]().WhereEq("id", order.ID).WhereEq("status", "pending").
+		Update(r, db.Values{"status": "cancelled"})
+	if err != nil {
 		return web.Fail(err)
+	}
+	if cancelled == 0 {
+		return web.Abortf(http.StatusConflict, "This order can no longer be cancelled.")
 	}
 
 	return web.NoContent()
@@ -165,7 +172,7 @@ func Routes(route *routing.Router) {
 ## Why
 
 - **The denial has to end the request**: `auth.Authorize` returns it as an error, and only `return web.Fail(err)` turns it into the `403`. With `auth.Can`, branch on the `bool`
-- **Check before the write**: a check after `model.Update` answers `403` with the row already changed, so the proof test reads the row after each denied request (`audit-prove-with-tests`)
+- **Check before the write**: a check after `model.Update` answers `403` with the row already changed, so the proof test reads the row after each denied request (`audit-prove-with-tests`). The write itself matches `status = 'pending'`, so a status changed between the check and the write is not overwritten
 - **Severity follows the record**: another user's email and total is High; the same hole on a record with no personal data may be Medium (`audit-verdicts`)
 
 Reference: `<docs>/authorization.md` (Checking abilities, Authorizing a form, Testing) · `<docs>/routing.md` (Listing your routes) · Internal: `audit-prove-with-tests`, `access-scope-nested-routes`, `access-mass-assignment`

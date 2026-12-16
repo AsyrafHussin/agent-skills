@@ -15,7 +15,7 @@ tags: laravel-go, postgresql, indexes, unique, validation, concurrency
 - **Only the database can refuse the second row**: "An index lets the database find rows without reading the whole table, and a unique index also refuses a second row with the same value". The docs give the same advice for `FirstOrCreate`: "Add a unique index on the lookup columns (`slug` or `email`) so concurrent requests cannot insert duplicate rows"
 - **Turn the violation into a validation error**: "When a write breaks a unique index (for example, a second account with the same email address), `db.IsUniqueViolation(err)` reports it". Without that check the losing request answers `500`
 - **Keep `model.Unique` too**: it gives the usual error message in the common case; the index covers the race
-- **Tested on go.laravel.com v0.3.0 on PostgreSQL 18**: with a lab hook that paused each insert until both requests had passed validation, two concurrent requests to the Incorrect handler (a plain index on `email`) both answered `204` and left 2 rows with the same email. With the Correct migration and handler, one answered `204` and the other `422`, 1 row remained (the error came from PostgreSQL with constraint name `subscribers_email_unique`), and a later request with the same email answered `422` with the `email` error. Adding a unique index to the table that already held the 2 duplicates failed with `could not create unique index "subscribers_email_unique"` (SQLSTATE 23505)
+- **Tested on go.laravel.com v0.4.0 on PostgreSQL 18**: with a lab hook that paused each insert until both requests had passed validation, two concurrent requests to the Incorrect handler (a plain index on `email`) both answered `204` and left 2 rows with the same email. With the Correct migration and handler, one answered `204` and the other `422`, 1 row remained (the error came from PostgreSQL with constraint name `subscribers_email_unique`), and a later request with the same email answered `422` with the `email` error. Adding a unique index to the table that already held the 2 duplicates failed with `could not create unique index "subscribers_email_unique"` (SQLSTATE 23505). A 313-character address whose domain held 300 soft hyphens (`example.com` to DNS) passed `rule.Email` and was refused only by `rule.Max(255)`, with `422`
 
 ## Incorrect
 
@@ -36,7 +36,7 @@ type Subscribe struct {
 }
 
 func (f *Subscribe) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Email, rule.Required, rule.Email, model.Unique[models.Subscriber]()))
+	return validation.For(f, rule.Field(&f.Email, rule.Required, rule.Email, rule.Max(255), model.Unique[models.Subscriber]()))
 }
 
 // ❌ The subscribers table has only a plain index on email: two requests can both pass
@@ -99,7 +99,7 @@ type Subscribe struct {
 }
 
 func (f *Subscribe) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Email, rule.Required, rule.Email, model.Unique[models.Subscriber]()))
+	return validation.For(f, rule.Field(&f.Email, rule.Required, rule.Email, rule.Max(255), model.Unique[models.Subscriber]()))
 }
 
 // ✅ model.Unique handles the common case; the unique index catches the race, and only a
@@ -133,7 +133,8 @@ func violated(err error, constraint string) bool {
 ## Why
 
 - **Duplicates are impossible as the index compares them**, whichever code path writes the row (a handler, a job, an import). The index compares exact values, so every writer must normalize the same way (here `transform:"lowercase"`), or use a unique index on `lower(email)`
-- **The user sees a validation error, not a `500`**, when they lose the race
+- **The user sees a validation error, not a `500`**, when they lose the race. `rule.Max(255)` matches the `String` column: `rule.Email` checks the domain as DNS spells it, which can be shorter than the text stored
+- **The `422` tells the caller the address is already subscribed**: fine for an account sign-up, where users need to know. For a public newsletter form that must not reveal who subscribed, answer the same `204` for a duplicate (drop `model.Unique` and treat the violation as success), and throttle the route (`middleware.ThrottlePerMinute`), since the `api` group has no middleware by default
 - **For case-insensitive values that are not normalized on write**, use a unique index on `lower(email)` (`index-expression-indexes`). Adding a unique index to a live table fails if duplicates already exist: find and merge them first
 
 Reference: `<docs>/validation.md` (Database records) · `<docs>/schema.md` (Creating indexes) · `<docs>/database.md` (Handling errors) · `<docs>/models.md` (Finding or creating models) · lab tests `TestIndexUniqueUnderConcurrency` · Internal: `index-expression-indexes`

@@ -15,7 +15,7 @@ tags: laravel-go, testing, mailtest, mail, queue
 - **Some assertions read only one of them**: `AssertSentTimes[M](0)`, `Sent[M]()` and `Emails()` look only at sent mail, so a test that a declined order gets no receipt passes while the handler queues one
 - **The negative assertions check both**: "`AssertNotSent[T]()` | No mailable of type `T` was sent or queued", and `AssertNothingSent()` fails on any sent or queued email
 - **Positive assertions name the path**: `AssertSent` for mail sent in the request, `AssertQueued` for mail the queue delivers; with the mail fake installed, queued mail is recorded there and never reaches the queue fake
-- **Tested on go.laravel.com v0.3.0**: with the declined-order branch queuing a receipt, the Incorrect test passed; the Correct test failed with "expected no mails.OrderReceipt to be sent, but 1 were queued"
+- **Tested on go.laravel.com v0.4.0**: with the declined-order branch queuing a receipt, the Incorrect test passed; the Correct test failed with "expected no mails.OrderReceipt to be sent, but 1 were queued"
 
 ## Incorrect
 
@@ -23,7 +23,6 @@ tags: laravel-go, testing, mailtest, mail, queue
 package feature_test
 
 import (
-	"fmt"
 	"testing"
 
 	"go.laravel.com/mailtest"
@@ -39,7 +38,7 @@ func TestADeclinedOrderGetsNoReceipt(t *testing.T) {
 	user := client.Create(factories.User)
 	emails := mailtest.New(client)
 
-	client.PostJSON(fmt.Sprintf("/api/orders?user_id=%d&total=5000&email=ada@example.com", user.ID), nil).AssertPaymentRequired()
+	client.ActingAs(&user).PostJSON("/api/orders?total=5000", nil).AssertPaymentRequired()
 
 	emails.AssertSentTimes[mails.OrderReceipt](0)
 	if n := len(emails.Emails()); n != 0 {
@@ -54,7 +53,6 @@ func TestADeclinedOrderGetsNoReceipt(t *testing.T) {
 package feature_test
 
 import (
-	"fmt"
 	"testing"
 
 	"go.laravel.com/mailtest"
@@ -70,7 +68,7 @@ func TestADeclinedOrderGetsNoReceipt(t *testing.T) {
 	user := client.Create(factories.User)
 	emails := mailtest.New(client)
 
-	client.PostJSON(fmt.Sprintf("/api/orders?user_id=%d&total=5000&email=ada@example.com", user.ID), nil).AssertPaymentRequired()
+	client.ActingAs(&user).PostJSON("/api/orders?total=5000", nil).AssertPaymentRequired()
 
 	emails.AssertNotSent[mails.OrderReceipt]()
 	emails.AssertNothingSent()

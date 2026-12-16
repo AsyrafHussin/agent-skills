@@ -43,14 +43,16 @@ class UpdatePostRequest extends FormRequest
 | `max`, `min`, `between` (numbers) | `max_value(..)`, `min_value(..)`, `between(..)` |
 | `max` (files, kilobytes) | `max_kilobytes(..)` |
 | `max`, `min` (arrays) | `max_items(..)`, `min_items(..)` |
-| `in:a,b`, `not_in:a,b` | `one_of("a", "b")`, `not_one_of(..)` |
+| `in:a,b`, `not_in:a,b` | `one_of(["a", "b"])`, `not_one_of([..])`: the choices go in brackets, even a single one |
 | `unique:posts,slug`, `exists:categories,id` | `unique(Post::slug)`, `exists(Category::id)` (typed columns) |
 | `Rule::unique('users')->ignore($user->id)` | `unique(User::email, ignore = user)` (the signed-in user), or `ignore = route("team")` |
 | `current_password` | `current_password` on a `laravel::hash::Password` field |
 | `regex:/^[a-z]+$/` | `regex(r"\A[a-z]+\z")`: no delimiters, matches anywhere unless anchored |
 | `mimes:csv` | `extensions("csv")`: "`mimes("csv")` rejects every CSV file". `extensions` checks only the file name, while PHP's `mimes:csv` also inspects the contents; parse and reject bad rows in the handler |
 
-- **`unique` follows the column's collation**: "A MySQL column with a case-insensitive collation finds `Taylor@example.com` when the row has `taylor@example.com`, while PostgreSQL and SQLite compare text exactly." A PHP app on MySQL that relied on that gets different uniqueness on a PostgreSQL text column; decide how the port compares emails before moving the data. Tested on laravel-rust 0.3.0 on PostgreSQL 18: with a row holding `taylor@example.com`, `unique(User::email)` accepted `Taylor@example.com` (`200`) and rejected `taylor@example.com` (`422`)
+- **`unique` follows the column's collation**: "A MySQL column with a case-insensitive collation finds `Taylor@example.com` when the row has `taylor@example.com`, while PostgreSQL and SQLite compare text exactly." A PHP app on MySQL that relied on that gets different uniqueness on a PostgreSQL text column; decide how the port compares emails before moving the data. Tested on laravel-rust 0.4.0 on PostgreSQL 18: with a row holding `taylor@example.com`, `unique(User::email)` accepted `Taylor@example.com` (`200`) and rejected `taylor@example.com` (`422`)
+- **A `rules()` that reads the request** (the route's model, the user) becomes `#[validate(authenticated, rules = Self::rules)]` (or with `anyone` or `authorize(..)`) and an `async fn rules(&self, request: &Request, rules: Rules) -> laravel::Result<Rules>` in the struct's `impl` (0.4.0)
+- **Precognition**: PHP's `HandlePrecognitiveRequests` middleware is `.precognitive()` on the route or group (0.4.0). A request with the `Precognition: true` header runs the route's middleware, the authorization and the rules, then stops before the handler: "If the fields pass, Laravel responds with an empty `204 No Content` response; if they fail, it returns a `422` JSON response". Inertia's `useForm` sends these requests itself
 - **`prepareForValidation`**: none. Use `#[transform(lowercase)]` on a field, or middleware with `request.transform_input`
 - **`messages()`**: chain `.message("..")` on a rule, or set `label = ".."`
 
@@ -83,7 +85,7 @@ pub struct UpdatePost {
     pub title: Sometimes<String>,
     #[validate(max_length(500))]
     pub summary: Sometimes<Option<String>>,
-    #[validate(required, one_of("draft", "published"))]
+    #[validate(required, one_of(["draft", "published"]))]
     pub status: String,
 }
 ```
@@ -95,4 +97,4 @@ pub struct UpdatePost {
 - **The same guarantees as PHP, checked earlier**: Who may submit is decided at compile time, and typed `unique`/`exists` columns cannot name a column that does not exist
 - **PATCH safety**: `Sometimes<T>` is the port of `sometimes`; `Option<T>` is the port of `nullable`. Mixing them up clears data (see `data-writes`)
 
-Reference: `<docs>/validation.md` · `<docs>/requests.md` · Internal: `auth-policies`, `data-writes`, `http-handler-arguments`
+Reference: `<docs>/validation.md` (Adding rules from the request, Live validation with Precognition) · `<docs>/requests.md` · Internal: `auth-policies`, `data-writes`, `http-handler-arguments`

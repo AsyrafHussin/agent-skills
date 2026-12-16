@@ -13,9 +13,9 @@ tags: laravel-go, configuration, environment, services, os-getenv, testing
 
 - **Tests do not see `.env` through `os.Getenv`**: "Once the application is built, `laravel.Run` makes your application's logger the default `slog` logger, and copies the variables from your `.env` file into the process's environment". Tests build the app with `tests.New` and never call `laravel.Run`. A handler that calls `os.Getenv("STRIPE_KEY")` reads an empty string in tests (unless the shell running them exports it) while working in production
 - **And a test cannot change it**: "To change a variable for one test, pass `laraveltest.Env` to `tests.New`. It applies to both Laravel's settings and your own settings", meaning what Laravel reads through its `*config.Env`, not `os.Getenv`
-- **A missing key should stop the start, not one request**: "Use `Require` for a variable your application can't start without; if it isn't set, Laravel reports it alongside any other invalid variables at startup". With `os.Getenv`, the first customer to pay finds out
+- **A missing key should stop the start, not one request**: "Use `Require` for a variable your application can't start without. If it's missing, Laravel reports it alongside any other invalid variables at startup". With `os.Getenv`, the first customer to pay finds out
 - **Build clients once**: "When your application talks to an external service such as Stripe, write the client in a package of its own, such as `billing`, and wire an instance of it in `services/services.go`"
-- **Tested on go.laravel.com v0.3.0**: with `laraveltest.Env(map[string]string{"STRIPE_KEY": "sk_test_123"})`, the `os.Getenv` handler found no key and returned `500`, the `services` handler found it, and `services.From(ctx).StripeKey` was `sk_test_123`
+- **Tested on go.laravel.com v0.4.0**: with `laraveltest.Env(map[string]string{"STRIPE_KEY": "sk_test_123"})`, the `os.Getenv` handler found no key and returned `500`, the `services` handler found it, and `services.From(ctx).StripeKey` was `sk_test_123`
 
 ## Incorrect
 

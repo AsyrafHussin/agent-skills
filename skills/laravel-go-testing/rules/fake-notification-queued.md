@@ -15,7 +15,7 @@ tags: laravel-go, testing, notificationtest, notifications, queue
 - **`AssertSentTo` records both**: it matches a notification that was sent and one that was queued, so a handler that switches from `Queue` to `Send` passes. The fake's "`Queued` field tells you whether it was queued rather than sent"
 - **The recipient must match exactly**: the mail route is the full address, name included, so build the notifiable the way the app does
 - **Assert notification mail on the notification fake**: with it installed, the email never reaches the mail fake (`fake-stacked-fakes`)
-- **Tested on go.laravel.com v0.3.0**: with the shipping handler calling `notification.Send` instead of `Queue`, the Incorrect test passed and the Correct test failed with "no matching notifications.OrderShipped was sent to the *notifications.Customer"
+- **Tested on go.laravel.com v0.4.0**: with the shipping handler calling `notification.Send` instead of `Queue`, the Incorrect test passed and the Correct test failed with "no matching notifications.OrderShipped was sent to the *notifications.Customer"
 
 ## Incorrect
 
@@ -23,10 +23,12 @@ tags: laravel-go, testing, notificationtest, notifications, queue
 package feature_test
 
 import (
+	"fmt"
 	"testing"
 
 	"go.laravel.com/notificationtest"
 
+	"app/database/factories"
 	"app/notifications"
 	"app/tests"
 )
@@ -34,11 +36,14 @@ import (
 // ❌ Passes whether the notification was queued or sent during the request
 func TestShippingNotifiesTheCustomer(t *testing.T) {
 	client := tests.New(t)
+	staff := client.Create(factories.User.State(factories.Admin))
+	customer := client.Create(factories.User)
+	order := client.Create(factories.Order.For(customer))
 	sent := notificationtest.New(client)
 
-	client.PostJSON("/api/shipments?order_id=42", nil).AssertNoContent()
+	client.ActingAs(&staff).PostJSON(fmt.Sprintf("/api/shipments?order_id=%d", order.ID), nil).AssertNoContent()
 
-	sent.AssertSentTo[notifications.OrderShipped](&notifications.Customer{Name: "Ada", Email: "ada@example.com"})
+	sent.AssertSentTo[notifications.OrderShipped](&notifications.Customer{Name: customer.Name, Email: customer.Email})
 }
 ```
 
@@ -48,27 +53,36 @@ func TestShippingNotifiesTheCustomer(t *testing.T) {
 package feature_test
 
 import (
+	"fmt"
 	"testing"
 
 	"go.laravel.com/notificationtest"
 
+	"app/database/factories"
 	"app/notifications"
 	"app/tests"
 )
 
-// ✅ The notification was queued, for the right order, with the right email
+// ✅ The notification was queued, for the order shipped (not the other one), to its customer
 func TestShippingQueuesTheCustomerNotification(t *testing.T) {
 	client := tests.New(t)
+	staff := client.Create(factories.User.State(factories.Admin))
+	client.Create(factories.Order)
+	customer := client.Create(factories.User)
+	order := client.Create(factories.Order.For(customer))
 	sent := notificationtest.New(client)
 
-	client.PostJSON("/api/shipments?order_id=42", nil).AssertNoContent()
+	client.ActingAs(&customer).PostJSON(fmt.Sprintf("/api/shipments?order_id=%d", order.ID), nil).AssertForbidden()
+	client.ActingAs(&staff).PostJSON(fmt.Sprintf("/api/shipments?order_id=%d", order.ID), nil).AssertNoContent()
 
-	sent.AssertSentTo(&notifications.Customer{Name: "Ada", Email: "ada@example.com"}, func(s notificationtest.Sent[notifications.OrderShipped]) bool {
-		return s.Queued && s.Notification.OrderID == 42 && s.Mail != nil && s.Mail.Subject == "Order #42 has shipped"
+	sent.AssertSentTo(&notifications.Customer{Name: customer.Name, Email: customer.Email}, func(s notificationtest.Sent[notifications.OrderShipped]) bool {
+		return s.Queued && s.Notification.OrderID == order.ID && s.Mail != nil && s.Mail.Subject == fmt.Sprintf("Order #%d has shipped", order.ID)
 	})
 	sent.AssertSentTimes[notifications.OrderShipped](1)
 }
 ```
+
+`factories.Admin` is a state of the user factory that sets `is_admin`; only admins may ship an order.
 
 ## Why
 

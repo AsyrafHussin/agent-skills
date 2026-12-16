@@ -15,10 +15,10 @@ tags: laravel-go, audit, serialization, json, data-exposure, models
 - **Impact**: Emails, admin flags, verification dates and internal columns of every user the endpoint returns
 - **How to find it**:
   - `grep -rn 'web.JSON(' handlers/` and `grep -rn 'inertia.Props{' handlers/`: for each value, is it a model, a slice of models (`model.Query[...]...Get`), or a struct that embeds one?
-  - `grep -rn 'With("' handlers/`: a loaded relationship is serialized with its parent
+  - `grep -rnE 'With(Where|Required|RequiredWhere)?\("' handlers/`: a loaded relationship is serialized with its parent, including the filtered eager loads added in v0.4.0
   - Read `models/*.go`: every field whose `json` tag is not `-` is public wherever the model is sent
   - Rank by who receives it: a model of the signed-in user sent to that user is usually fine; other users' models are the finding
-- **Tested on go.laravel.com v0.3.0**: with the Incorrect handler, Alice's `GET /mentions?q=bob` returned Bobby's `email`, `is_admin: true`, `email_verified_at` and `subscribed`, but not `password` or `remember_token` (tagged `json:"-"`). With the Correct handler the body was exactly `[{"id":…,"name":"Bobby Admin"}]`. A `crypt.Encrypted` field without `json:"-"` made `web.JSON` fail with `500`, and the secret was not in the body
+- **Tested on go.laravel.com v0.4.0**: with the Incorrect handler, Alice's `GET /mentions?q=bob` returned Bobby's `email`, `is_admin: true`, `email_verified_at` and `subscribed`, but not `password` or `remember_token` (tagged `json:"-"`). With the Correct handler the body was exactly `[{"id":…,"name":"Bobby Admin"}]`. A `crypt.Encrypted` field without `json:"-"` made `web.JSON` fail with `500`, and the secret was not in the body
 
 ## Incorrect
 

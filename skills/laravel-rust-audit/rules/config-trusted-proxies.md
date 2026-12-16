@@ -35,7 +35,7 @@ pub fn configure() -> ApplicationBuilder {
 }
 ```
 
-Tested on laravel-rust 0.3.0 with `"*"`: a request from the load balancer with `X-Forwarded-For: 203.0.113.7, 192.0.2.10` (client, then CDN) reported `192.0.2.10`. A request sent straight to the app with `X-Forwarded-For: 6.6.6.6` reported `6.6.6.6`. With one load balancer, `6.6.6.6, 203.0.113.7` reported `203.0.113.7`: the address the client wrote itself was ignored.
+Tested on laravel-rust 0.4.0 with `"*"`: a request from the load balancer with `X-Forwarded-For: 203.0.113.7, 192.0.2.10` (client, then CDN) reported `192.0.2.10`. A request sent straight to the app with `X-Forwarded-For: 6.6.6.6` reported `6.6.6.6`. With one load balancer, `6.6.6.6, 203.0.113.7` reported `203.0.113.7`: the address the client wrote itself was ignored.
 
 ## Correct
 
@@ -58,7 +58,7 @@ The same CDN request reported `203.0.113.7`, and a request sent straight to the 
 - **Real client IPs**: Rate limits, login throttles and logs count the client, not a proxy
 - **No IP spoofing**: With a list, Laravel reads `X-Forwarded-For` from the right and skips trusted addresses, so the client IP is the one the first proxy saw. That holds only if each proxy appends the real peer, and if the list covers the proxies alone: any other host inside it, such as another service on a broad range like the docs' `10.0.0.0/8`, can send its own headers
 - **Host and scheme still come from the header**: `X-Forwarded-Host` and `X-Forwarded-Proto` are read from their first value, so check the load balancer overwrites them rather than passing on the client's. That is outside the repo: **Needs validation**, as is whether the origin can be reached without going through the load balancer
-- **Idle connections (0.3.0)**: the server now closes a connection idle for 75 seconds. Behind a proxy, the docs say to "keep `SERVER_IDLE_TIMEOUT` above the proxy's upstream idle timeout so the proxy does not reuse a closing connection"; the proxy's timeout is outside the repo, so a missing setting is **Needs validation**, graded as availability, not security
+- **Idle connections (0.3.0 and later)**: the server closes a connection idle for 75 seconds. Behind a proxy, the docs say to "keep `SERVER_IDLE_TIMEOUT` above the proxy's upstream idle timeout so the proxy does not reuse a closing connection"; the proxy's timeout is outside the repo, so a missing setting is **Needs validation**, graded as availability, not security
 - **Not a finding on 0.2.0 and later**: `"*"` behind a single load balancer that appends the client's address and is the only way in. Laravel Cloud without a list is the same case
 - **Pair with**: `auth-throttle-login`, whose key includes `request().ip()`
 

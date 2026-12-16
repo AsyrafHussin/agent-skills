@@ -61,7 +61,7 @@ pub async fn down(tx: &mut Transaction<'_>) -> laravel::Result<()> {
 }
 ```
 
-Tested on laravel-rust 0.3.0: once the test database was migrated, the table from a migration in `database/migrations/posts/` did not exist, and the one from a migration directly in `database/migrations` did.
+Tested on laravel-rust 0.4.0: once the test database was migrated, the table from a migration in `database/migrations/posts/` did not exist, and the one from a migration directly in `database/migrations` did.
 
 ## Correct
 

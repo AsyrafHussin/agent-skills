@@ -18,8 +18,9 @@ tags: laravel-go, audit, authentication, api-tokens, request-guard
   - Tokens must come from `crypto/rand` (such as `rand.Text()`), not `math/rand`, a timestamp or an ID
   - Expiry, abilities and revocation are the app's own columns, since none are built in; check they exist when the API depends on them
   - A single shared key from config compared with `==` in Go should use `crypto/subtle`'s `ConstantTimeCompare`
+  - Fallback guards (since v0.4.0): `auth.Via(a).Or(b)` "tries the guards in order and uses the first user found", so the weakest guard in the chain decides; check every one. `.Optional()` lets guests through with `r.User` returning `nil`, so each handler on such a route must handle a guest before it reads the user's fields or writes. `.OrSession()` also accepts the session cookie; the docs put it on `web` routes, where "`ValidateCSRFToken` runs before route middleware", so cookie requests keep their CSRF check
   - A throttle on these routes goes after `auth.Via`: "Because a request guard logs the user in inside `auth.Via`, put the throttle after `auth.Via`, so the throttle can identify the user rather than falling back to their IP address"
-- **Tested on go.laravel.com v0.3.0** (SQLite): with the Incorrect guard, the value read from `users.api_token` worked as a bearer token (`200`). With the Correct guard, the column held a 64-character hex hash, and sending that value got `401`. With both, the issued token got `200` with the user's ID, and no token or a wrong token got `401`; after a second `Issue`, the first token got `401`
+- **Tested on go.laravel.com v0.4.0** (SQLite): with the Incorrect guard, the value read from `users.api_token` worked as a bearer token (`200`). With the Correct guard, the column held a 64-character hex hash, and sending that value got `401`. With both, the issued token got `200` with the user's ID, and no token or a wrong token got `401`; after a second `Issue`, the first token got `401`. A route with `auth.Via(<Correct guard>).Or(<Incorrect guard>)` accepted the raw value in `users.api_token` (`200`), and one with `.Optional()` let a guest reach the handler with `r.User` returning `nil`
 
 ## Incorrect
 
@@ -113,4 +114,4 @@ func User(r *web.Request) (*models.User, error) {
 - **The lookup compares hashes in the database**, so the guard has no string comparison in Go to time
 - **The token is returned once from `Issue`**; issuing a new one replaces the old hash, which revokes the old token
 
-Reference: `<docs>/authentication.md` (Stateless authentication) · `<docs>/rate-limiting.md` (How requests are counted) · Internal: `auth-throttle-login`, `input-raw-sql`
+Reference: `<docs>/authentication.md` (Stateless authentication, Fallback guards, Optional authentication) · `<docs>/rate-limiting.md` (How requests are counted) · Internal: `auth-throttle-login`, `input-raw-sql`

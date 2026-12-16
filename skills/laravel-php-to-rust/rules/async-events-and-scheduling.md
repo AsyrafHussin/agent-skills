@@ -27,7 +27,7 @@ Schedule::command('reports:send')->dailyAt('08:00')->withoutOverlapping()->onOne
 ## What Changes
 
 - **Events and listeners**: `#[derive(Event)] pub struct OrderPlaced { .. }` and `#[listener] pub async fn send_receipt(event: Event<OrderPlaced>) -> laravel::Result<()>`. Dispatch with `OrderPlaced { .. }.dispatch().await?`
-- **Discovery needs a `mod` line**: listeners are found only "as long as `src/lib.rs` declares the module" (see `laravel-rust-audit`, rule `background-declare-modules`)
+- **Discovery needs a `mod` line**: listeners are found only "as long as `src/lib.rs` declares the module" (see `laravel-rust-audit`, rule `background-declare-modules`). As in PHP, `laravel event:list` lists the registered listeners under each event, in the order they run (0.4.0)
 - **Queued listeners**: `#[listener(queued)]`, and "the event must also derive `Queueable`"
 - **A failing listener stops the others**: "If a listener returns an error, any remaining listeners are skipped and `dispatch` returns that error"
 - **The schedule is a function**: `#[schedule::tasks] fn schedule(schedule: &mut Schedule)` in `src/console/mod.rs`, with snake_case frequencies (`daily_at`, `every_five_minutes`, `weekly_on`), `.without_overlapping()` and `.on_one_runner()` (PHP's `onOneServer`)
@@ -48,7 +48,7 @@ fn schedule(schedule: &mut Schedule) {
 }
 ```
 
-Tested on laravel-rust 0.3.0: `schedule:list` showed this task as `0 8 * * *` in the `Schedule` column, with the next run at `08:00:00` under `Next run (UTC)`; the version below showed `0 0 * * *`.
+Tested on laravel-rust 0.4.0: `schedule:list` showed this task as `0 8 * * *` in the `Schedule` column, with the next run at `08:00:00` under `Next run (UTC)`; the version below showed `0 0 * * *`.
 
 ## Correct
 
@@ -72,4 +72,4 @@ For a zone with daylight saving, the docs schedule both candidate UTC hours and 
 - **Same wall-clock time as before**: the port keeps the time users expect
 - **Same guarantees as `withoutOverlapping()->onOneServer()`**: `on_one_runner` lets one server run the task for that minute, and `without_overlapping` stops a long run from overlapping the next one. Both coordinate only through a shared store, so with `memory` every server would send the report
 
-Reference: `<docs>/events.md` · `<docs>/scheduling.md` (Timezones) · `<docs>/time.md` · Internal: `app-console-logging-time`, `app-cache-storage-http`
+Reference: `<docs>/events.md` (Listing listeners) · `<docs>/scheduling.md` (Timezones) · `<docs>/time.md` · Internal: `app-console-logging-time`, `app-cache-storage-http`

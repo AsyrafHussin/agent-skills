@@ -32,7 +32,7 @@ pub struct PostFilters {
 
 // ❌ Any column name the user sends becomes the sort order
 pub async fn index(Query(filters): Query<PostFilters>) -> laravel::Result<Json<Vec<Post>>> {
-    let posts = Post::query().order_by(filters.sort).get().await?;
+    let posts = Post::query().filter(Post::published_at.is_not_null()).order_by(filters.sort).get().await?;
 
     Ok(Json(posts))
 }
@@ -55,7 +55,7 @@ pub struct PostFilters {
 }
 
 // ✅ User input chooses among typed orders; the search value is matched literally
-pub async fn index(Query(filters): Query<PostFilters>) -> laravel::Result<Json<Vec<Post>>> {
+pub async fn index(Query(filters): Query<PostFilters>) -> laravel::Result<Json<Vec<(i64, String)>>> {
     let order: Order = match filters.sort.as_deref() {
         Some("title") => Post::title.asc(),
         Some("oldest") => Post::created_at.asc(),
@@ -63,19 +63,19 @@ pub async fn index(Query(filters): Query<PostFilters>) -> laravel::Result<Json<V
     };
 
     let posts = Post::query()
-        .filter(Post::title.contains(&filters.search))
+        .filter(Post::published_at.is_not_null() & Post::title.contains(&filters.search))
         .order_by(order)
         .order_by(Post::id.desc())
         .limit(50)
         .get()
         .await?;
 
-    Ok(Json(posts))
+    Ok(Json(posts.into_iter().map(|post| (post.id, post.title)).collect()))
 }
 
 // ✅ Raw SQL with bound variables
 pub async fn title_of(Params(id): Params<i64>) -> laravel::Result<String> {
-    let row = db::query!("SELECT title FROM posts WHERE id = {id}").select_one().await?.or_abort(404)?;
+    let row = db::query!("SELECT title FROM posts WHERE id = {id} AND published_at IS NOT NULL").select_one().await?.or_abort(404)?;
 
     Ok(row.try_get("title")?)
 }

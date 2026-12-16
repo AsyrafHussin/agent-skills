@@ -1,19 +1,19 @@
 ---
 name: laravel-rust-best-practices
-description: "Best practices for apps built with Laravel for Rust (the laravel-rust crate, 0.3.x). Use when writing or reviewing Laravel for Rust code — handlers, input structs, models and queries, migrations, transactions, jobs, events, the scheduler, the HTTP client, cache, config and deployment. Each rule shows the common version (usually code that compiles but behaves wrongly: a panic into a 500, data cleared by a PATCH, another user's record changed, a job lost on deploy, an HTTP 500 handled as success, a time test that cannot pass; a few are configuration or deploy mistakes) and the version to write. Every Rust example compiles against laravel-rust 0.3.0, and the main claims were tested on that version. Complements the eight skills a new app ships in .agents/skills/ (upgrades are upgrading-laravel-rust). For porting from Laravel PHP use laravel-php-to-rust; for a security audit use laravel-rust-audit; for the Rust language itself use rust-for-laravel-developers."
+description: "Best practices for apps built with Laravel for Rust (the laravel-rust crate, 0.4.x). Use when writing or reviewing Laravel for Rust code — handlers, input structs, models and queries, migrations, transactions, jobs, events, the scheduler, the HTTP client, cache, config and deployment. Each rule shows the common version (usually code that compiles but behaves wrongly: a panic into a 500, data cleared by a PATCH, another user's record changed, a job lost on deploy, an HTTP 500 handled as success, a time test that cannot pass; a few are configuration or deploy mistakes) and the version to write. Every Rust example compiles against laravel-rust 0.4.0, and the main claims were tested on that version. Complements the eight skills a new app ships in .agents/skills/ (upgrades are upgrading-laravel-rust). For porting from Laravel PHP use laravel-php-to-rust; for a security audit use laravel-rust-audit; for the Rust language itself use rust-for-laravel-developers."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.2.0"
-  laravelRustVersion: "0.3.x (tested 0.3.0)"
+  version: "1.3.0"
+  laravelRustVersion: "0.4.x (tested 0.4.0)"
   rustVersion: "1.99+"
 ---
 
 # Laravel for Rust Best Practices
 
-Best practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.3.x). Contains 30 rules across 7 categories. Every Rust example compiles against `laravel-rust` 0.3.0, and each "Tested on laravel-rust 0.3.0" note records what a test on that version showed.
+Best practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.4.x). Contains 30 rules across 7 categories. Every Rust example compiles against `laravel-rust` 0.4.0, and each "Tested on laravel-rust 0.4.0" note records what a test on that version showed.
 
-**Version 1.2.0 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs`, which needs `node`, `cargo` and `rustc` on `PATH`; otherwise the docs are in `~/.cargo/registry/src/*/laravel-rust-<version>/docs`).
+**Version 1.3.0 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs`, which needs `node`, `cargo` and `rustc` on `PATH`; otherwise the docs are in `~/.cargo/registry/src/*/laravel-rust-<version>/docs`).
 
 ## When to Apply
 
@@ -23,7 +23,7 @@ Best practices for apps built with [Laravel for Rust](https://laravel.com/rust) 
 
 ## How This Skill Fits
 
-A new app ships eight skills in `.agents/skills/` (writing, testing, database, validation, auth, queues, Inertia, upgrading) that describe how the framework works; to move an app to a new `laravel-rust` release, use the shipped `upgrading-laravel-rust` skill, which applies the upgrade guide bundled with the release (from 0.2.x, its v0.3.0 section: for example, migrations take `&mut Transaction<'_>` instead of `&mut AnyTransaction<'_>`). This skill adds what they leave out: the mistakes that compile and still behave wrongly, each with the version to write and, where it matters, a test that proves the difference.
+A new app ships eight skills in `.agents/skills/` (writing, testing, database, validation, auth, queues, Inertia, upgrading) that describe how the framework works; to move an app to a new `laravel-rust` release, use the shipped `upgrading-laravel-rust` skill, which applies the upgrade guide bundled with the release (from 0.3.x, its v0.4.0 section: for example, `one_of("draft", "published")` in `#[validate]` becomes `one_of(["draft", "published"])`). This skill adds what they leave out: the mistakes that compile and still behave wrongly, each with the version to write and, where it matters, a test that proves the difference.
 
 - **Writing**: before writing code in an area below, read its rules and follow their Correct examples
 - **Reviewing**: follow "Reviewing Laravel for Rust Code" below
@@ -45,7 +45,7 @@ A new app ships eight skills in `.agents/skills/` (writing, testing, database, v
 
 ### 1. Data (CRITICAL)
 
-- `data-eager-load` - `.with(..)` every relationship a list reads; an unloaded one panics into a `500`
+- `data-eager-load` - `.with(..)` every relationship a list reads; an unloaded one panics into a `500`; `with_where` to load only matching rows
 - `data-transactions` - Related writes in `db::transaction`; jobs and events wait for the commit, direct mail and HTTP calls do not
 - `data-typed-queries-and-raw-sql` - Typed columns; `db::query!` binds variables; map user sort keys to typed orders
 - `data-writes-with-fill-structs` - One fill struct per form; `+=` for counters; bulk writes skip events; `tags().delete()` deletes tags
@@ -83,7 +83,7 @@ A new app ships eight skills in `.agents/skills/` (writing, testing, database, v
 
 ### 6. Background Work (HIGH)
 
-- `jobs-payloads-retries-idempotency` - Explicit `tries`; idempotent `handle`; stable `name`
+- `jobs-payloads-retries-idempotency` - Explicit `tries`; idempotent `handle`; stable `name`; `unique` against duplicate dispatches
 - `jobs-thin-schedule` - Named functions or jobs; `without_overlapping` with a shared cache
 - `jobs-events-and-listeners` - Queue slow listeners; a listener error fails the dispatch
 
@@ -102,7 +102,7 @@ A new app ships eight skills in `.agents/skills/` (writing, testing, database, v
 | Search for | What to confirm | Rule |
 |---|---|---|
 | `#[validate(authenticated)]` or `anyone` on update or delete input; handlers that take a model and write or delete it | A policy check for the record | `auth-authorize-records` |
-| Nested routes `/{a}/.../{b}` and nested `resource!` | The child is scoped to the parent (`scope_bindings()`, or a custom key), and the caller is authorized | `auth-authorize-records` |
+| Nested routes `/{a}/.../{b}` and nested `resource!` | The child is scoped to the parent (`scope_bindings()`, or a custom key), the parent parameter is named after the parent model or the child's `belongs_to`, and the caller is authorized | `auth-authorize-records` |
 | Reads of relationship fields (`post.user`, `post.comments`) | The query has `.with(..)`, or the code calls `load` or `load_missing` first; counts need `with_count` | `data-eager-load` |
 | `.await` on a query inside a `for` loop | A `with`, `with_count`, `is_in` or single query instead | `data-eager-load`, `data-relationship-counts` |
 | `paginate`, `simple_paginate`, `cursor_paginate` | An `order_by` whose columns together are unique | `data-pagination-order` |
@@ -147,7 +147,7 @@ rules/http-partial-updates.md
 ```
 
 Each rule file contains:
-- Why it matters, with quotes from the docs bundled with `laravel-rust` 0.3.0
+- Why it matters, with quotes from the docs bundled with `laravel-rust` 0.4.0
 - The common version that compiles, and what it does (tested where noted)
 - The version to write
 

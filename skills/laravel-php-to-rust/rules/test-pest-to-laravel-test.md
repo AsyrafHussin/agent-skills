@@ -37,6 +37,8 @@ it('queues the receipt', function () {
 | `assertGuest()`, `assertAuthenticatedAs($user)` | `.assert_guest()`, `.assert_authenticated_as(&user)` |
 | `$user->refresh()`, `$user->fresh()` | `user.refresh().await?`, `user.fresh().await?` (an `Option`) |
 | `->assertStatus(201)`, `assertJson`, `assertInertia` | `.assert_status(201)`, `.assert_json(json!({..}))`, `.assert_inertia()` |
+| `assertSeeText('Saved')`, `assertDontSeeText(..)`, `assertSeeTextInOrder([..])` | `.assert_see_text("Saved")`, `.assert_dont_see_text(..)`, `.assert_see_text_in_order(&[..])` (0.4.0) |
+| `Mail::assertQueued(OrderShipped::class, fn ($mail) => $mail->hasTo($user))` | `mail.assert_queued_to::<OrderShipped>(&user)`, or `assert_sent_to` for mail sent at once (0.4.0) |
 | `assertDatabaseHas` | `app.assert_database_has("orders", json!({..})).await` |
 | `Queue::fake()`, `Mail::fake()`, `Event::fake()`, `Http::fake()` | `let queue = queue::fake();` and the same for `mail`, `event`, `client` (bind the guard) |
 | `travel(5)->days()`, `freezeTime()` | `app.travel(5.days())`, `app.freeze_time()` |
@@ -46,7 +48,7 @@ it('queues the receipt', function () {
 - **Fakes swallow each other, as in PHP**: "Because `event::fake()` prevents listeners from running at all, nothing reaches the queue"
 - **`acting_as` skips the session**: it puts the user on the request directly, so a global middleware that cannot see the session-based user in production still sees the user in the test. Log in through a real request when the test is about middleware
 - **Jobs run inline**: tests send every job to the default connection (`sync`) unless faked
-- **IDs keep counting**: "Auto-increment IDs keep counting from one test to the next, because a rollback doesn't reset them." Never hardcode them. Tested on laravel-rust 0.3.0 with PostgreSQL 18: two tests run one after the other on the same database copy got IDs 1 and 2, and 3 and 4 on the next run, because the copies stay between runs
+- **IDs keep counting**: "Auto-increment IDs keep counting from one test to the next, because a rollback doesn't reset them." Never hardcode them. Tested on laravel-rust 0.4.0 with PostgreSQL 18: two tests run one after the other on the same database copy got IDs 1 and 2, and 3 and 4 on the next run, because the copies stay between runs
 
 ## Incorrect
 
@@ -68,7 +70,7 @@ async fn placing_an_order_queues_the_receipt(_app: Application) -> laravel::Resu
 }
 ```
 
-Tested on laravel-rust 0.3.0: the receipt job ran for real (its cache entry exists), and the compiler only warned ``unused `QueueFake` that must be used``, with a note to bind the queue fake to a name. There is no handle left to call `assert_pushed` on.
+Tested on laravel-rust 0.4.0: the receipt job ran for real (its cache entry exists), and the compiler only warned ``unused `QueueFake` that must be used``, with a note to bind the queue fake to a name. There is no handle left to call `assert_pushed` on.
 
 ## Correct
 

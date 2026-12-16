@@ -26,6 +26,7 @@ npm run build
 - **Ship the files beside it**: deploy `public/`, `resources/views/` and `storage/` next to the binary. Views and the Inertia root view are read from disk at runtime
 - **Listen on every interface**: "The server listens on `127.0.0.1:8000` by default." In a container, or behind a load balancer on another machine, set `SERVER_HOST=0.0.0.0`
 - **Idle connections close after 75 seconds** (since 0.3.0, `SERVER_IDLE_TIMEOUT`): behind nginx or a load balancer that keeps upstream connections open, "keep `SERVER_IDLE_TIMEOUT` above the proxy's upstream idle timeout so the proxy does not reuse a closing connection"
+- **Slow request bodies get `408`**: "a request whose body arrives slower than 16 KB per 60 seconds on average fails with a `408` response". Where a PHP app left that limit to nginx or PHP-FPM, set `SERVER_BODY_TIMEOUT` (seconds, `0` turns it off) for clients that upload with long pauses
 - **Migrate with the binary**: `./example-app migrate --force`
 - **Workers**: run `./example-app queue:work` under systemd or Supervisor, and restart them on every deploy, because "workers keep running the binary they started with"
 - **Scheduler**: one cron entry, `* * * * * cd /path && ./example-app schedule:run`

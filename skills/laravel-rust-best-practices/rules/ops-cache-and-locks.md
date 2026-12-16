@@ -12,8 +12,8 @@ tags: laravel-rust, rust, cache, locks, remember, flexible, concurrency
 ## Why It Matters
 
 - **Read-through**: `cache::remember(key, ttl, async || ..)` returns the cached value or computes and stores it. "If several concurrent requests miss the cache at the same time, each runs the closure"; `cache::flexible` serves a stale value while one background refresh runs, but a cold or fully expired key still runs the closure for each request, so guard expensive cold values with a lock
-- **Locks release themselves only with `get`**: "Locks acquired via `acquire` or by awaiting `block` must be released explicitly ... Dropping a lock or panicking does not release it ... Using `get` releases the lock automatically." An early `?` between `acquire` and `release` holds the lock until its TTL ends
-- **Shared store**: "Locks on the `memory` store only coordinate within a single process." With more than one process (web plus workers, or several servers), use `database` or `redis` for locks, the scheduler and `queue:restart`
+- **Locks release themselves only with `get`**: "Locks acquired via `acquire` or by awaiting `block` must be released explicitly with `release`. Dropping a lock or panicking does not release it, so it remains held until its duration expires." and "Using `get` releases the lock automatically, even if the request is cancelled." An early `?` between `acquire` and `release` holds the lock until its TTL ends
+- **Shared store**: "Locks on the `memory` store only coordinate within a single process, and the `discard` store does not enforce locks." With more than one process (web plus workers, or several servers), use `database` or `redis` for locks, the scheduler, unique jobs and `queue:restart`
 - **Transactions**: "acquire the lock before starting the transaction"
 - **Flushing**: "Flushing ignores `CACHE_PREFIX`", and flushing the Redis store deletes the whole Redis database. Forget keys instead
 - **Keys**: no secrets in keys (they appear in logs and traces); namespace them, such as `users:{id}:stats`

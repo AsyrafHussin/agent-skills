@@ -1,10 +1,10 @@
 # Laravel PHP to Laravel for Go
 
-Port a Laravel PHP (Laravel 13) application, or Laravel PHP habits, to [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.3.x). 32 rules across 9 categories.
+Port a Laravel PHP (Laravel 13) application, or Laravel PHP habits, to [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.4.x). 32 rules across 9 categories.
 
-**Version:** 1.2.0 (December 2026)
+**Version:** 1.3.0 (December 2026)
 
-**Targets:** Laravel PHP 13.x to `go.laravel.com` 0.3.x on Go 1.27+; every Go example is a file of a test app that compiles against v0.3.0, and each rule says which claims a test there asserted and which rest on the docs
+**Targets:** Laravel PHP 13.x to `go.laravel.com` 0.4.x on Go 1.27+; every Go example is a file of a test app that compiles against v0.4.0, and each rule says which claims a test there asserted and which rest on the docs
 
 ## Overview
 
@@ -40,12 +40,12 @@ Complements `laravel-go-best-practices` (code with no PHP original), `laravel-go
 | `data-transactions` | Data | Pass the callback's `ctx` to every call; `r` inside `db.Transaction` runs outside it |
 | `data-migrations` | Data | Keep the PHP migration names; forward-only; listed in `migrations.All` |
 | `data-factories-seeders` | Data | Seeders fire model events unless they set `WithoutEvents` |
-| `http-routes-and-handlers` | HTTP | Nested records are not scoped; `urls.Route` takes names and values |
+| `http-routes-and-handlers` | HTTP | Nested records are not scoped; `urls.Route` takes models, or names and values (an ID needs its name when the route has several parameters) |
 | `http-form-requests` | HTTP | `Authorize` runs before the body is bound |
 | `http-input` | HTTP | `r.FormValue` misses JSON; the body and the query string are read apart |
 | `http-responses-errors` | HTTP | `web.Abort` must be returned; `web.JSON(model)` has no `data` wrapper |
 | `http-middleware-session` | HTTP | Middleware values; a session number reads back as `float64` |
-| `auth-login-and-guards` | Authentication and Authorization | One session guard; commands and jobs have no user |
+| `auth-login-and-guards` | Authentication and Authorization | One session guard; commands and jobs have no user; `auth.AttemptThrottled` replaces Breeze's login throttle |
 | `auth-api-tokens` | Authentication and Authorization | Sanctum tokens need a guard that reads `id|plaintext`, expiry and abilities |
 | `auth-policies` | Authentication and Authorization | An `auth.Authorize` result that is not returned authorizes nothing |
 | `auth-passwords-verification` | Authentication and Authorization | PHP bcrypt hashes work (Argon2 hashes do not); `auth.UpdatePassword` keeps the current device logged in |

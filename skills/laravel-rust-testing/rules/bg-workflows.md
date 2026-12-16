@@ -15,7 +15,7 @@ tags: laravel-rust, testing, workflows, steps, stubs, travel
 - **A failing step retries**: by default a step gets three attempts in total, waiting 10 seconds and then 1 minute between them (the docs say "retried up to three times with backoffs of 10 seconds and 1 minute"), so after one failure the run is waiting to retry, not failed. A test that checks only side effects passes while the run is stuck
 - **Stubs match by exact name**: `.with_step("charge card", value)` replaces that step. A name that does not match is ignored and the real step runs. "Stubbed steps record as completed with zero attempts". A step that never ran also has zero attempts, so pair `assert_step_tries("charge card", 0)` with `assert_step_ran("charge card")`
 - **Was it started?** `workflow::fake()` records starts without running them
-- **Tested on laravel-rust 0.3.0**: a stub named `"charge-card"` for a step named `"charge card"` was ignored and the real step ran; a failing step left the run retrying until the test travelled past both backoffs
+- **Tested on laravel-rust 0.4.0**: a stub named `"charge-card"` for a step named `"charge card"` was ignored and the real step ran before `app.workflow(..)` returned; a failing step left the run retrying until the test travelled past both backoffs
 
 ## Incorrect
 
@@ -52,6 +52,6 @@ async fn checkout_completes_after_three_days(app: Application) {
 ## Why
 
 - **The test proves where the run ended**, not just that something happened
-- **Stubs are verified**, so no real side effects slip into the test
+- **A misnamed stub fails the test**, but only after the real step has run: `app.workflow(..)` advances the run before the assertions. When the step has real side effects (a card charge), also swap the service it calls (`fake-bind-before-use`)
 
-Reference: `<docs>/workflows.md` (Running a workflow in a test, Retries and timeouts) · Internal: `time-travel`
+Reference: `<docs>/workflows.md` (Running a workflow in a test, Retries and timeouts) · Internal: `time-travel`, `fake-bind-before-use`

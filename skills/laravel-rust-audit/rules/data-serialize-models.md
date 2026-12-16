@@ -13,7 +13,7 @@ tags: laravel-rust, audit, data-exposure, inertia, json, serialization, models
 
 - **Risk**: `#[model]` derives `Serialize`, and the docs say: "By default, every column on your struct is included in the serialized output." `props! { post }`, `Json(post)` and shared props in `HandleInertiaRequests::share` send all of them. On a first visit the props are inside the HTML document, so they show in View Source even when the React page never renders them
 - **Impact**: Internal notes, emails, phone numbers, tokens stored as `String`, billing IDs and flags such as `is_admin` reach anyone who can open the page or call the endpoint
-- **How to find it**: Grep `props! {`, `Json(` and template `data! {` for model values (and `Vec<Model>`), and typed prop structs passed to `inertia::render` that hold a model field. For each model, list its columns without `#[serde(skip)]` and ask whether this page's viewer may see each one. Check `share` in `src/http/middleware/handle_inertia_requests.rs` first: it runs on every page
+- **How to find it**: Grep `props! {` and `Json(` for model values (and `Vec<Model>`), `data! {` with a model whose template outputs it whole (such as `{{ post|tojson }}`), and typed prop structs passed to `inertia::render` that hold a model field. For each model, list its columns without `#[serde(skip)]` and ask whether this page's viewer may see each one. Check `share` in `src/http/middleware/handle_inertia_requests.rs` first: it runs on every page
 - **Already safe**: `PasswordHash`, `RememberToken` and `Encrypted<T>` cannot be serialized; `#[model]` refuses to compile until they are skipped
 
 ## Incorrect
@@ -34,7 +34,7 @@ pub async fn show_json(post: Post) -> Json<Post> {
 }
 ```
 
-Tested on laravel-rust 0.3.0: the Inertia props had `post.internal_note`, the first-visit HTML contained `"internal_note":"flagged by moderation"`, and so did the JSON.
+Tested on laravel-rust 0.4.0: the Inertia props had `post.internal_note`, the first-visit HTML contained `"internal_note":"flagged by moderation"`, and so did the JSON.
 
 ## Correct
 

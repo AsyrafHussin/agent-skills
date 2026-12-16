@@ -13,9 +13,9 @@ tags: laravel-go, postgresql, pagination, cursor, offset, indexes
 
 - **`Paginate` skips rows with `offset`**: "On deep pages, the database still has to read and discard every skipped row, and if new records are inserted while a user is paging through results, rows shift down and may appear twice across adjacent pages". It also "runs a second query that counts every matching row"
 - **`CursorPaginate` resumes after the last row**: it encodes "the ordered column values of the page's last row into an opaque `cursor` query parameter, so the next request resumes directly after that row", which "an index on the ordered columns finds directly"
-- **Order by a unique combination, and index it**: "Order by a combination of columns that uniquely identifies every row, such as a timestamp followed by the ID", and "Ordered columns can't hold `NULL`". The index `(created_at, id)` serves `Latest("created_at").Latest("id")`
+- **Order by a unique combination, and index it**: "Order by a combination of columns that uniquely identifies every row, such as a timestamp followed by the ID", and "Ordered columns can't hold `NULL`". The index `(status, created_at, id)` serves `WhereEq("status", "published").Latest("created_at").Latest("id")`
 - **Keep `Paginate` for numbered page links**: "Because a cursor paginator only links to the previous and next pages, use `Paginate` when your page shows numbered page links"
-- **Tested on go.laravel.com v0.3.0 on PostgreSQL 18** (200,000 posts, index on `(created_at, id)`): the Incorrect query for page 10,000 (`offset 149985`) had its index scan produce 150,000 rows to return 15; the Correct query (`where ("created_at" <= $1 and ("created_at" < $2 or ("created_at" = $3 and ("id" < $4)))) .. limit 16`) for the same position, with the values of the row before it, had its index scan produce 16 (one extra to learn whether another page exists). When a post was created between page 1 and page 2, the Incorrect page 2 began with the last post of page 1; the Correct page 2 began with the next post. With every post given the same `created_at`, the Correct query at the same depth discarded 149,985 rows by filter to return its 16. A post with no `created_at` was left out of the Correct feed
+- **Tested on go.laravel.com v0.4.0 on PostgreSQL 18** (200,000 posts, 190,000 of them published, index on `(status, created_at, id)`): the Incorrect query for page 10,000 (`offset 149985`) had its index scan produce 150,000 rows to return 15; the Correct query (`where ("status" = $1 and "created_at" is not null) and ("created_at" <= $2 and ("created_at" < $3 or ("created_at" = $4 and ("id" < $5)))) .. limit 16`) for the same position, with the values of the row before it, had its index scan produce 16 (one extra to learn whether another page exists). When a post was created between page 1 and page 2, the Incorrect page 2 began with the last post of page 1; the Correct page 2 began with the next post. With every post given the same `created_at`, the Correct query at the same depth discarded 149,985 rows by filter to return its 16. A post with no `created_at`, and the 10,000 drafts, were left out of the Correct feed
 
 ## Incorrect
 
@@ -40,6 +40,7 @@ type PostSummary struct {
 func Index(r *web.Request) *web.Response {
 	posts, err := db.Table("posts").
 		Select("id", "title", "created_at").
+		WhereEq("status", "published").
 		Latest("created_at").
 		Latest("id").
 		Paginate[PostSummary](r, r.Page(15))
@@ -62,11 +63,11 @@ import (
 	"go.laravel.com/schema"
 )
 
-// ✅ The index matches the cursor's order. This builds it in the migration's transaction, for
+// ✅ The index matches the feed's filter and the cursor's order. This builds it in the migration's transaction, for
 // a new or idle table; on a busy table build it concurrently (index-online-without-transaction)
-func indexPostsCreatedAtID(ctx context.Context) error {
+func indexPostsStatusCreatedAtID(ctx context.Context) error {
 	return schema.Alter(ctx, "posts", func(table *schema.Blueprint) {
-		table.Index("created_at", "id")
+		table.Index("status", "created_at", "id")
 	})
 }
 ```
@@ -87,11 +88,13 @@ type PostSummary struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
-// ✅ Each page starts right after the previous page's last row. The cursor columns cannot
-// hold NULL, and Timestamps() makes created_at nullable, so undated posts are left out
+// ✅ The public feed lists published posts only, and each page starts right after the
+// previous page's last row. The cursor columns cannot hold NULL, and Timestamps() makes
+// created_at nullable, so undated posts are left out
 func Index(r *web.Request) *web.Response {
 	posts, err := db.Table("posts").
 		Select("id", "title", "created_at").
+		WhereEq("status", "published").
 		WhereNotNull("created_at").
 		Latest("created_at").
 		Latest("id").

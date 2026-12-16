@@ -14,6 +14,7 @@ tags: laravel-rust, audit, authorization, policy, idor, access-control
 - **Risk**: `#[validate(authenticated)]` satisfies the compiler, and the docs say what it does: it "lets any logged-in user submit it". On an update form for `/posts/{post}`, that means any user can change any post. A `destroy` handler takes no input struct at all, so nothing forces a check there
 - **Impact**: Cross-user reads, writes and deletes, the most common critical finding in web apps
 - **Reads count too**: `GET /invoices/{invoice}`, an `edit` page or a file download that binds a private record and never authorizes it lets any signed-in user read it
+- **Guests too**: Since 0.4.0 a handler may take `Option<Authenticated<User>>`, which is `None` for a guest, and a request guard chained with `.optional()` lets guests through. Check what such a handler does with `None` before it reads or writes a record
 - **How to find it**: List every route with a model parameter from `route:list --json`, whatever its method. For each handler, look for `#[validate(authorize(..))]` on its input struct, `user.authorize(..)`, `auth.authorize(..)` or `request.authorize(..)` before it reads or writes the record, or a query scoped to the user
 
 ## Incorrect
@@ -49,7 +50,7 @@ pub async fn destroy(Authenticated(_user): Authenticated<User>, post: Post) -> l
 }
 ```
 
-Tested on laravel-rust 0.3.0: a second user's `PUT /posts/{post}` changed the title, and their `DELETE` removed the row.
+Tested on laravel-rust 0.4.0: a second user's `PUT /posts/{post}` changed the title, and their `DELETE` removed the row.
 
 ## Correct
 

@@ -13,9 +13,9 @@ tags: laravel-go, testing, jobs, attempt, retries, number, failed
 
 - **One attempt, number 1, no hook**: "Pass `queuetest.Number(3)` to simulate a specific retry count for `Number()` ... Test attempts run once without retrying or calling `Failed`"
 - **So the last attempt is untested by default**: a job that releases itself until its final attempt and then gives up passes a test of attempt 1, even when the final-attempt branch is off by one and never runs
-- **`Number(n)` does not check `Tries`**: `Attempt` runs whatever attempt number you give, so assert the job's `Tries` too, or the "last attempt" in the test may be one the worker never reaches
+- **`Number(n)` does not check `Tries`**: `Attempt` runs whatever attempt number you give, so assert the job's `Tries` too (and that it sets no `RetryFor`, which replaces `Tries`), or the "last attempt" in the test may be one the worker never reaches
 - **And `Failed` is untested**: "Once a job fails permanently, the worker records it in the failed jobs table, calls its `Failed` method". `AssertFailed` does not call it, so a broken cleanup in `Failed` passes. Call it yourself after the attempt when the hook needs only the job's fields and the context; a hook that reads `queue.AttemptOf(ctx)` needs the real worker (`laraveltest.Queue("database")` and `queue:work --stop-when-empty`)
-- **Tested on go.laravel.com v0.3.0**: with a `Tries: 3` job that kept releasing on attempt 3, a test of attempt 1 passed; the Correct test failed with "expected the job to have failed, but it released"; with a `Failed` hook that updated the wrong row, `AssertFailedWith` passed, and calling the hook and checking the order failed; the real worker did call `Failed`
+- **Tested on go.laravel.com v0.4.0**: with a `Tries: 3` job that kept releasing on attempt 3, a test of attempt 1 passed; the Correct test failed with "expected the job to have failed, but it released"; with a `Failed` hook that updated the wrong row, `AssertFailedWith` passed, and calling the hook and checking the order failed; the real worker did call `Failed`
 
 ## Incorrect
 
@@ -31,7 +31,7 @@ import (
 )
 
 // ❌ Only attempt 1 runs: the last attempt's branch, and Failed, are never exercised
-func TestChargingRetriesADeclinedCard(t *testing.T) {
+func TestChargingRetriesWhileThePaymentProviderIsDown(t *testing.T) {
 	client := tests.New(t)
 	order := client.Create(factories.Order)
 
@@ -54,6 +54,7 @@ import (
 
 	"app/database/factories"
 	"app/jobs"
+	"app/payments"
 	"app/tests"
 )
 
@@ -63,11 +64,11 @@ func TestChargingGivesUpOnTheLastAttempt(t *testing.T) {
 	order := client.Create(factories.Order)
 	job := jobs.ChargeOrder{OrderID: order.ID}
 
-	if tries := job.JobOptions().Tries; tries != 3 {
-		t.Fatalf("Tries = %d, want 3: the test below checks attempt 3 as the last one", tries)
+	if opts := job.JobOptions(); opts.Tries != 3 || opts.RetryFor != 0 {
+		t.Fatalf("Tries = %d, RetryFor = %v; want 3 and none: the test below checks attempt 3 as the last one", opts.Tries, opts.RetryFor)
 	}
 	client.Attempt(job).AssertReleasedAfter(time.Minute)
-	client.Attempt(job, queuetest.Number(3)).AssertFailedWith(jobs.ErrDeclined)
+	client.Attempt(job, queuetest.Number(3)).AssertFailedWith(payments.ErrUnavailable)
 	client.AssertDatabaseHas("orders", db.Values{"id": order.ID, "status": "payment_failed"})
 }
 

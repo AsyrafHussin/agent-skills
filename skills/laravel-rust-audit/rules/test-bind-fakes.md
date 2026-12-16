@@ -11,7 +11,7 @@ tags: laravel-rust, audit, testing, fakes, queues, mail
 
 ## Why It Matters
 
-- **Risk**: "Each `fake()` function returns a guard handle that stays active until dropped." In Rust, `let _ = queue::fake();` drops the guard on the same line, so the fake is gone before the code under test runs. Tests route jobs to the `sync` connection by default, so the real job runs instead
+- **Risk**: "Each `fake()` function returns a guard handle that stays active until dropped", so the docs say to bind it to a variable. In Rust, `let _ = queue::fake();` drops the guard on the same line, so the fake is gone before the code under test runs. Tests route jobs to the `sync` connection by default, so the real job runs instead
 - **Impact**: Tests that hit real side effects (mail, HTTP calls, storage), pass for the wrong reason, and cannot assert what was dispatched
 - **How to find it**: Grep `tests/` and `src/testing.rs` for `let _ = ` followed by `fake(`. `cargo clippy --all-targets -- -W clippy::let_underscore_must_use` flags them too
 
@@ -35,7 +35,7 @@ async fn invoices_are_queued(_app: Application) -> laravel::Result<()> {
 }
 ```
 
-Tested on laravel-rust 0.3.0: the job ran (its side effect is in the cache), and the test cannot call `assert_pushed`.
+Tested on laravel-rust 0.4.0: the job ran (its side effect is in the cache), and the test cannot call `assert_pushed`.
 
 ## Correct
 

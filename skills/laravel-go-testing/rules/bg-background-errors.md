@@ -14,7 +14,7 @@ tags: laravel-go, testing, background, r-background, assertreported
 - **Tests wait for background work**: "When a handler starts background work, the request returns once the work has finished, so the test may check what the work did"
 - **Its failure does not change the response**: "When the work returns an error or panics, Laravel reports it", but the response was already decided, so a status check passes while the webhook failed
 - **Check reports on the client, not the response**: the response collects reports made while it was being built; a report from background work can land after that and be missed, so `res.AssertNothingReported()` catches it only some of the time. The client "checks every error the application reported during the test"
-- **Tested on go.laravel.com v0.3.0**: with background work that always failed, the Incorrect test passed; the Correct test's `client.AssertNothingReported()` failed in all 100 runs, while the same check on the response caught it in only 10 of 1,200 runs (twelve batches of 100, from 0 to 5 each)
+- **Tested on go.laravel.com v0.4.0**: with background work that always failed, the Incorrect test passed; the Correct test's `client.AssertNothingReported()` failed in all 100 runs, while the same check on the response caught it in 803 of 1,200 runs (twelve batches of 100, from 53 to 76 each), so it missed the failure in 397 runs
 
 ## Incorrect
 
@@ -34,9 +34,10 @@ import (
 // ❌ The background webhook failed, but the status and the row look right
 func TestShippingAnOrder(t *testing.T) {
 	client := tests.New(t)
+	staff := client.Create(factories.User.State(factories.Admin))
 	order := client.Create(factories.Order)
 
-	client.Post(fmt.Sprintf("/orders/%d/shipped", order.ID), nil).AssertNoContent()
+	client.ActingAs(&staff).Post(fmt.Sprintf("/orders/%d/shipped", order.ID), nil).AssertNoContent()
 	client.AssertDatabaseHas("orders", db.Values{"id": order.ID, "status": "shipped"})
 }
 ```
@@ -59,13 +60,16 @@ import (
 // ✅ The background work's effect is checked, and any error it reported fails the test
 func TestShippingAnOrder(t *testing.T) {
 	client := tests.New(t)
+	staff := client.Create(factories.User.State(factories.Admin))
 	order := client.Create(factories.Order)
 
-	client.Post(fmt.Sprintf("/orders/%d/shipped", order.ID), nil).AssertNoContent()
+	client.ActingAs(&staff).Post(fmt.Sprintf("/orders/%d/shipped", order.ID), nil).AssertNoContent()
 	client.AssertDatabaseHas("orders", db.Values{"id": order.ID, "status": "shipped", "email": "notified@example.com"})
 	client.AssertNothingReported()
 }
 ```
+
+`factories.Admin` is a state of the user factory that sets `is_admin`; only admins may mark an order shipped.
 
 ## Why
 

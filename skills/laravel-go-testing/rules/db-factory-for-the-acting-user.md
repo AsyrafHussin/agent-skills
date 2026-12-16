@@ -11,10 +11,11 @@ tags: laravel-go, testing, factories, for, policies, ownership
 
 ## Why It Matters
 
-- **A factory makes its own parent**: "Ending the factory with `For("user", User)` gives each post a user of its own". "Before the factory inserts each post, it creates a user with the `User` factory". So `client.Create(factories.Post)` belongs to a stranger, not to the user the test acts as
+- **A factory makes its own parent**: "Ending the factory with `For(User)` gives each post a user of its own". "Before the factory inserts each post, it creates a user with the `User` factory". So `client.Create(factories.Post)` belongs to a stranger, not to the user the test acts as
 - **The owner test then tests the wrong thing**: a test that the owner can delete their post passes only while the policy is missing (anyone can delete); once the check is added, the test fails with `403` and looks like an app bug
 - **Pass the owner**: "Whenever a caller supplies a user itself, through a later `For` ... Laravel skips the `User` factory completely". Add a stranger and check both
-- **Tested on go.laravel.com v0.3.0**: `client.Create(factories.Post)` created a second user and gave the post that user's ID; with no policy check, the Incorrect test passed; with the check, the same test failed with "want status 204 No Content"; the Correct test failed against the missing check with "want status 403 Forbidden"
+- **Name the relationship when a model has two to the same parent**: "If a post belongs to a user as both an author and an editor, choose the relationship by name, as in `factories.Post.For(user, "author")`"
+- **Tested on go.laravel.com v0.4.0**: `client.Create(factories.Post)` created a second user and gave the post that user's ID; with no policy check, the Incorrect test passed; with the check, the same test failed with "want status 204 No Content"; the Correct test failed against the missing check with "want status 403 Forbidden"
 
 ## Incorrect
 
@@ -58,7 +59,7 @@ func TestOnlyTheOwnerCanDeleteAPost(t *testing.T) {
 	client := tests.New(t)
 	owner := client.Create(factories.User)
 	stranger := client.Create(factories.User)
-	post := client.Create(factories.Post.For("user", owner))
+	post := client.Create(factories.Post.For(owner))
 	target := fmt.Sprintf("/posts/%d/destroy", post.ID)
 
 	client.ActingAs(&stranger).Post(target, nil).AssertForbidden()
@@ -73,4 +74,4 @@ func TestOnlyTheOwnerCanDeleteAPost(t *testing.T) {
 
 - **The test's data says who owns what**, so the policy is what the test checks
 
-Reference: `<docs>/factories.md` (Parents in a factory, Belongs to) · Internal: `http-authorization-matrix`
+Reference: `<docs>/factories.md` (Parents in a factory, Creating models with factories, Belongs to) · Internal: `http-authorization-matrix`

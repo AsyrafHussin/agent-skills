@@ -1,17 +1,17 @@
 # Laravel for Rust Testing
 
-Testing apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.3.x) with `#[laravel::test]`: the tests that pass while the app is broken (or fail for the wrong reason, or are flaky), and the test to write instead. 20 rules across 6 categories.
+Testing apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.4.x) with `#[laravel::test]`: the tests that pass while the app is broken (or fail for the wrong reason, or are flaky), and the test to write instead. 20 rules across 6 categories.
 
-**Version:** 1.2.0 (December 2026)
+**Version:** 1.3.0 (December 2026)
 
-**Targets:** `laravel-rust` 0.3.x; every example compiles against 0.3.0 (Rust 1.100), and rules say which claims were tested
+**Targets:** `laravel-rust` 0.4.x; every example compiles against 0.4.0 (Rust 1.100), and rules say which claims were tested
 
 ## Overview
 
-Laravel for Rust's testing tools are good, and each has a way to give false confidence. Each of these compiles; the rules say which were tested on 0.3.0:
+Laravel for Rust's testing tools are good, and each has a way to give false confidence. Each of these compiles; the rules say which were tested on 0.4.0:
 
 - `let _ = queue::fake();` drops the fake at once, so the real job runs and nothing is recorded
-- `acting_as` never puts the user in the session, so a logout that does nothing still passes `assert_guest()`
+- `acting_as` never puts the user in the session, so a logout that does nothing still passes `assert_guest()`, and it fires no login events
 - `assert_valid(..)` passes on a `500`, because a crash has no validation errors
 - `.has("user").missing("user.password")` passes while the page sends the user's other columns
 - `assert_inertia()` checks no status, so assertions written for success can pass on a `403` Inertia page
@@ -19,7 +19,7 @@ Laravel for Rust's testing tools are good, and each has a way to give false conf
 - `app.job(job).await;` passes when the job errors or panics
 - `event::fake()` with `queue::fake()` makes `assert_nothing_pushed()` pass although a listener queues a job
 - `client::fake()` answers any URL with an empty `200`
-- The `sync` test queue runs a delayed job at once and never retries
+- The `sync` test queue runs a delayed job at once, never retries, and runs a unique job again for each dispatch awaited after the last one finished
 - A workflow stub with a misspelled step name runs the real step
 - Tests run with `APP_DEBUG=true`, so assertions on a 5xx error's message pass that production replaces: the JSON error for a request that expects JSON carries "Server Error" (only `abort_with` messages are kept), and with debug off error pages, Inertia ones included, show the status's reason
 

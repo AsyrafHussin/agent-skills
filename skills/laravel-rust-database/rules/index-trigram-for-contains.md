@@ -14,9 +14,9 @@ tags: laravel-rust, rust, postgresql, indexes, pg-trgm, ilike, search
 - **What the builder sends**: on PostgreSQL, `contains`, `starts_with`, `ends_with` and `like` compile to `"posts"."title"::text ilike $1` ("`like` | `like`, or `ilike` on PostgreSQL"). In the tests, a B-tree index on `title` served neither `contains("abc12")` nor `starts_with("Post 123")`
 - **A trigram index can**: `pg_trgm` provides GIN (`gin_trgm_ops`) and GiST (`gist_trgm_ops`) operator classes; the GIN one, tested here, served both `ilike '%term%'` and `ilike 'term%'` in the tests. Install the extension (`CREATE EXTENSION pg_trgm`) in an earlier migration and create the index with SQL (the schema builder's `algorithm("gin")` has no operator class option)
 - **On a table that already holds data, build online**: a plain `CREATE INDEX` blocks writes to the table until it finishes, so build in a migration that takes `&Connection` (`data-indexes-and-migrations` in `laravel-rust-best-practices`). If a run fails partway, it can leave an invalid index; `schema-online-index-retries` shows how to clear it and rerun. The example assumes `pg_trgm` is already installed in a schema on the search path
-- **Short terms still scan**: trigrams are three-character fragments, and a two-letter search was still planned as a `Seq Scan` with the index in place (observed), so the example requires at least three characters before it filters. That is a product choice, not a guarantee: three characters of punctuation may still give no usable trigram, so check the plans for the terms your users type
+- **Short terms still scan**: trigrams are three-character fragments, and a two-letter search did not use the index in the test (observed), so the example requires at least three characters before it filters. That is a product choice, not a guarantee: three characters of punctuation may still give no usable trigram, so check the plans for the terms your users type
 - **Whole words, ranked**: for article bodies, full-text search fits better (`query-full-text-search`). Trigrams fit names, titles, codes and email addresses, where users type part of a word
-- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (200,000 posts, after `VACUUM ANALYZE`; asserted unless marked): with a B-tree index on `title`, both `Post::title.contains("abc12")` and `Post::title.starts_with("Post 123")` ran as a `Seq Scan` (parallel, observed). After the Correct migration both ran as a `Bitmap Index Scan` on `posts_title_trgm_index`, and `search_titles("abc12")` returned the same post ids as before the index. `contains("ab")` (two letters) was still planned as a `Seq Scan` (observed)
+- **Tested on laravel-rust 0.4.0 on PostgreSQL 18** (200,000 posts, after `VACUUM ANALYZE`; asserted unless marked): with a B-tree index on `title`, neither `Post::title.contains("abc12")` nor `Post::title.starts_with("Post 123")` used it (a parallel `Seq Scan` and a walk of the primary key, observed). After the Correct migration, the `contains` query ran as a `Bitmap Index Scan` on `posts_title_trgm_index`, and so did a count of `starts_with("Post 123")`; the same `starts_with` ordered by `id desc` with `limit 20` walked the primary key instead in most runs and removed 76,001 rows by filter, because its matches sat together in id order (observed; a `Bitmap Index Scan` in one run), so check the plan of each query shape. `search_titles("abc12")` returned the same post ids as before the index. `contains("ab")` (two letters) still walked the primary key instead (observed)
 
 ## Incorrect
 
@@ -53,14 +53,15 @@ pub async fn migrate(connection: &Connection) -> laravel::Result<()> {
 ```rust
 use crate::models::Post;
 
-// ✅ The search: at least three characters, a bounded result, a stable order
+// ✅ The search: published posts only, at least three characters, a bounded result, a stable
+// order. A handler sends only the fields the results show
 pub async fn search_titles(term: &str) -> laravel::Result<Vec<Post>> {
     if term.chars().count() < 3 {
         return Ok(Vec::new());
     }
 
     Post::query()
-        .filter(Post::title.contains(term))
+        .filter(Post::status.eq("published") & Post::title.contains(term))
         .order_by(Post::id.desc())
         .limit(20)
         .get()

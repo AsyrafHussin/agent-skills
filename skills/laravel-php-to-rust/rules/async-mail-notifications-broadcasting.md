@@ -72,7 +72,7 @@ pub async fn send_welcome(Authenticated(user): Authenticated<User>) -> laravel::
 }
 ```
 
-The mailable renders `resources/views/mail/welcome.html`, which reads `{{ name }}`.
+The mailable renders `resources/views/mail/welcome.html`, which reads `{{ name }}`. Each request queues an email, so give the route its own limit: `route.post("/welcome", send_welcome).middleware(Throttle::per_minute(3).bucket("welcome"))` (`laravel::http::middleware::Throttle`), which counts per user ID for a signed-in user.
 
 ## Why
 

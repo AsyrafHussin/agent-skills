@@ -23,12 +23,13 @@ tags: laravel-rust, rust, queries, pluck, exists, select, performance
 ```rust
 use laravel::prelude::*;
 
-use crate::models::Post;
+use crate::models::{Post, User};
 
 // ❌ Loads every draft (all columns) to answer yes or no, and every post to list titles
-pub async fn summary() -> laravel::Result<Json<(bool, Vec<String>)>> {
-    let has_drafts = !Post::query().filter(Post::published_at.is_null()).get().await?.is_empty();
-    let titles = Post::query().order_by(Post::title.asc()).get().await?.into_iter().map(|p| p.title).collect();
+pub async fn summary(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<(bool, Vec<String>)>> {
+    let mine = Post::user_id.eq(user.id);
+    let has_drafts = !Post::query().filter(mine.clone() & Post::published_at.is_null()).get().await?.is_empty();
+    let titles = Post::query().filter(mine).order_by(Post::title.asc()).get().await?.into_iter().map(|p| p.title).collect();
 
     Ok(Json((has_drafts, titles)))
 }
@@ -40,19 +41,26 @@ pub async fn summary() -> laravel::Result<Json<(bool, Vec<String>)>> {
 use laravel::db;
 use laravel::prelude::*;
 
-use crate::models::Post;
+use crate::models::{Post, User};
 
-// ✅ EXISTS and a single-column query
-pub async fn summary() -> laravel::Result<Json<(bool, Vec<String>)>> {
-    let has_drafts = Post::query().filter(Post::published_at.is_null()).exists().await?;
-    let titles = Post::query().order_by(Post::title.asc()).pluck(Post::title).await?;
+// ✅ EXISTS and a single-column query, over the signed-in user's own posts
+pub async fn summary(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<(bool, Vec<String>)>> {
+    let mine = Post::user_id.eq(user.id);
+    let has_drafts = Post::query().filter(mine.clone() & Post::published_at.is_null()).exists().await?;
+    let titles = Post::query().filter(mine).order_by(Post::title.asc()).pluck(Post::title).await?;
 
     Ok(Json((has_drafts, titles)))
 }
 
-// ✅ A list without the body column
+// ✅ A public list of published posts, without the body column
 pub async fn list() -> laravel::Result<Json<Vec<(i64, String)>>> {
-    let rows = db::table("posts").select(["id", "title"]).order_by("id").limit(50).get::<(i64, String)>().await?;
+    let rows = db::table("posts")
+        .select(["id", "title"])
+        .filter(db::col("published_at").is_not_null())
+        .order_by("id")
+        .limit(50)
+        .get::<(i64, String)>()
+        .await?;
 
     Ok(Json(rows))
 }

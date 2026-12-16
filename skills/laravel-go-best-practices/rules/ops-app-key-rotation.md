@@ -15,7 +15,7 @@ tags: laravel-go, encryption, app-key, key-rotation, sessions, signed-urls
 - **Keep the old key as a previous key**: "list your old keys in `APP_PREVIOUS_KEYS` ... Laravel always encrypts with the current key. To decrypt, it tries the current key first, then each previous key, so your users stay logged in, and the signed URLs and password reset links you've already sent keep working"
 - **Columns stay on the old key until rewritten**: "The values in your database stay encrypted with the old key until something writes them again, so keep the old key in `APP_PREVIOUS_KEYS` until you've moved those rows to the new key"
 - **The cipher is not rotatable this way**: "Changing the cipher later makes everything you've encrypted unreadable", even with previous keys
-- **Tested on go.laravel.com v0.3.0**: a value encrypted with key A failed to decrypt with only key B ("the MAC is invalid") and decrypted with key B and `APP_PREVIOUS_KEYS` set to A
+- **Tested on go.laravel.com v0.4.0**: a value encrypted with key A failed to decrypt with only key B ("the MAC is invalid") and decrypted with key B and `APP_PREVIOUS_KEYS` set to A
 
 ## Incorrect
 
@@ -32,9 +32,10 @@ laravel key:generate --force
 #       secret store, set both values there and restart every process)
 #       APP_PREVIOUS_KEYS=base64:<the old key>
 laravel key:generate --force
-# ✅ 2. Re-encrypt the encrypted columns; remove the old key once no row needs it and the
-#       links signed with it have expired. Links from urls.SignedRoute never expire: keep the
-#       old key as long as those links must work, or accept that they stop; prefer
+# ✅ 2. Re-encrypt the encrypted columns; remove the old key once no row needs it, the links
+#       signed with it have expired, and no queued email encrypted with it is still waiting
+#       (one that no longer decrypts fails for good). Links from urls.SignedRoute never expire:
+#       keep the old key as long as those links must work, or accept that they stop; prefer
 #       urls.TemporarySignedRoute for links you email from now on
 ```
 

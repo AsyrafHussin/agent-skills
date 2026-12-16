@@ -14,10 +14,10 @@ tags: laravel-go, goroutines, background, context, panics, cache-flexible
 - **`r` ends with the response**: "A goroutine you start with `go` gets only the context you pass it. If you pass `r`, the goroutine's queries fail as soon as the response is sent, because the request's context has ended by then, and a panic in the goroutine ends your whole application"
 - **`r.Background` gives the work its own context**: the work's `ctx` "doesn't end when the response is sent, so pass that `ctx` to the work, not `r`". "When the work returns an error or panics, Laravel reports it", and "When the server shuts down, it waits for background work, up to `SERVER_SHUTDOWN_TIMEOUT`"
 - **Read the request first**: "Read what the work needs from the request before you start it", because the body and uploads are cleaned up once the handler returns
-- **Inside a transaction it waits**: "If you start the work inside a transaction, it starts once the transaction commits, and a rollback discards it"
+- **Inside a transaction it waits, given the transaction's `ctx`**: "If you start the work inside a transaction, it starts once the transaction commits, and a rollback discards it". `r.Background` uses the request's own context, which is outside a `db.Transaction(r, ..)` callback, so inside the callback start the work with `laravel.Background(ctx, ..)` and the callback's `ctx`
 - **It is still not a queue**: "Background work isn't a queue. Nothing retries it, and a crash or a deploy that outlasts the shutdown timeout loses it. For work that must happen, such as charging a card or sending a receipt, dispatch a queued job instead"
 - **The same applies to functions Laravel runs in the background**: `cache.Flexible` refreshes a stale value in a goroutine that may outlive the request, so its function "receives a context that the end of the request doesn't cancel. Use that `ctx`, not the request"
-- **Tested on go.laravel.com v0.3.0**: a query in a bare goroutine that ran after the response failed with `context canceled`; a panic in a bare goroutine ended the test process, while the same panic in `r.Background` left the process running; the Correct handler returned `403` to a customer, sent the webhook once for an admin (recorded by the HTTP fake), and sent nothing when the same request was repeated; a `cache.Flexible` refresh function that used `r` kept serving the stale value, and one that used its `ctx` refreshed it
+- **Tested on go.laravel.com v0.4.0**: a query in a bare goroutine that ran after the response failed with `context canceled`; a panic in a bare goroutine ended the test process, while the same panic in `r.Background` left the process running; the Correct handler returned `403` to a customer, sent the webhook once for an admin (recorded by the HTTP fake), and sent nothing when the same request was repeated; a `cache.Flexible` refresh function that used `r` kept serving the stale value, and one that used its `ctx` refreshed it; inside `db.Transaction(r, ..)` with a rollback, `r.Background` work ran and `laravel.Background(ctx, ..)` work did not
 
 ## Incorrect
 
@@ -119,7 +119,7 @@ func Ship(r *web.Request) *web.Response {
 
 ## Why
 
-- **The response does not wait for the work, and the end of the request does not stop it**: the work may start before or after the response is written, and runs to the end or has its failure reported
+- **The response does not wait for the work, and the end of the request does not stop it**: the work may start before or after the response is written, and runs to the end or has its failure reported, unless the shutdown deadline cuts it off (that cancellation is not reported)
 - **Code without a request** (a job, a command, a scheduled task) uses `laravel.Background(ctx, ..)`; to run several things at once and wait for them, use the `task` package
 - **Work that must not be lost goes on the queue** (`jobs-retries-are-opt-in`)
 

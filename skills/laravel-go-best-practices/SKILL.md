@@ -1,19 +1,19 @@
 ---
 name: laravel-go-best-practices
-description: "Best practices for apps built with Laravel for Go (the go.laravel.com module, 0.3.x). Use when writing or reviewing Laravel for Go code: handlers, input structs, models and queries, transactions, policies, Inertia props, middleware, jobs, listeners, workflows, the scheduler, the HTTP client, services, configuration and deployment. Each rule shows the common version (usually code that compiles but behaves wrongly: columns zeroed by model.Save, another user's record served or changed, a job pushed for a rolled-back order, a panic into a 500, a goroutine that dies with the request, a job lost or run twice, a secret sent to the browser; a few are configuration or deploy mistakes) and the version to write. Every Go example compiles against go.laravel.com v0.3.0, and the main claims were tested on that version. Complements the eight skills a new app ships in .agents/skills/. Not for Laravel on PHP (use laravel-best-practices) or Laravel for Rust (use laravel-rust-best-practices)."
+description: "Best practices for apps built with Laravel for Go (the go.laravel.com module, 0.4.x). Use when writing or reviewing Laravel for Go code: handlers, input structs, models and queries, transactions, policies, Inertia props, middleware, jobs, listeners, workflows, the scheduler, the HTTP client, services, configuration and deployment. Each rule shows the common version (usually code that compiles but behaves wrongly: columns zeroed by model.Save, another user's record served or changed, a job pushed for a rolled-back order, a panic into a 500, a goroutine that dies with the request, a job lost or run twice, a secret sent to the browser; a few are configuration or deploy mistakes) and the version to write. Every Go example compiles against go.laravel.com v0.4.0, and the main claims were tested on that version. Complements the eight skills a new app ships in .agents/skills/. Not for Laravel on PHP (use laravel-best-practices) or Laravel for Rust (use laravel-rust-best-practices)."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.2.0"
-  laravelGoVersion: "0.3.x (tested 0.3.0)"
+  version: "1.3.0"
+  laravelGoVersion: "0.4.x (tested 0.4.0)"
   goVersion: "1.27+"
 ---
 
 # Laravel for Go Best Practices
 
-Best practices for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.3.x). Contains 42 rules across 7 categories. Every Go example compiles against `go.laravel.com` v0.3.0, and each "Tested on go.laravel.com v0.3.0" note records what a test on that version showed.
+Best practices for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.4.x). Contains 42 rules across 7 categories. Every Go example compiles against `go.laravel.com` v0.4.0, and each "Tested on go.laravel.com v0.4.0" note records what a test on that version showed.
 
-**Version 1.2.0 (December 2026).** Laravel for Go is in beta, and a minor version before 1.0 may change the API; check APIs against the docs bundled with the version you install (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`, which runs `go list -m -f '{{.Dir}}/docs' go.laravel.com`). To move an app to a new release, use the `upgrading-laravel-go` skill the app ships, which applies the release's `docs/upgrade.md`.
+**Version 1.3.0 (December 2026).** Laravel for Go is in beta, and a minor version before 1.0 may change the API; check APIs against the docs bundled with the version you install (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`, which runs `go list -m -f '{{.Dir}}/docs' go.laravel.com`). To move an app to a new release, use the `upgrading-laravel-go` skill the app ships, which applies the release's `docs/upgrade.md`.
 
 ## When to Apply
 
@@ -51,7 +51,7 @@ A new app ships eight skills in `.agents/skills/` (writing, database, validation
 - `data-group-or-conditions` - `OrWhere` on a scoped or related query returns other users' rows; group it in `WhereGroup`
 - `data-default-columns-need-pointers` - A zero value on a `db:",default"` field becomes the default; use a pointer
 - `data-bulk-writes-skip-hooks` - Query `Update`/`Delete`, `Upsert`, `InsertMany` skip hooks and events
-- `data-eager-load` - `With` every relationship a handler reads; unloaded ones are nil (panic) or empty (silent)
+- `data-eager-load` - `With` every relationship a handler reads; unloaded ones are nil (panic) or empty (silent); `RelationLoaded` tells unloaded from no match
 - `data-sort-allowlist` - Unknown columns panic; allow-list sort columns; `db.ParseDirection`
 - `data-nullable-columns-and-aggregates` - One NULL in a field that cannot hold it fails the read; pointers or NULL-scanning types; `Avg[*float64]`
 - `data-chunk-by-id-when-writing` - `Chunk` skips rows when the loop changes them; `ChunkByID`
@@ -63,7 +63,7 @@ A new app ships eight skills in `.agents/skills/` (writing, database, validation
 - `auth-validate-runs-authorize` - A form's `Authorize` runs through `r.Validate`, never `r.Bind`
 - `auth-exists-is-not-ownership` - `model.Exists(..).Where("user_id", ..)` and a scoped write
 - `auth-guest-abilities` - `auth.Ability` denies guests before it runs; `auth.GuestAbility` and nil checks
-- `auth-login-email-and-throttle` - `transform:"lowercase"` on the login email; `WithBucket` on the login throttle
+- `auth-login-email-and-throttle` - `transform:"lowercase"` on the login email; `auth.AttemptThrottled`; `WithBucket` on route throttles
 
 ### 3. Architecture (HIGH)
 
@@ -119,7 +119,7 @@ A new app ships eight skills in `.agents/skills/` (writing, database, validation
 | `OrWhere` after `model.Related`, a scope, or a `user_id`/team condition | The or-conditions are inside `WhereGroup` | `data-group-or-conditions` |
 | `db:",default"` on non-pointer fields | The zero value never needs to be stored | `data-default-columns-need-pointers` |
 | `.Update(` / `.Delete(` on `model.Query`, `model.Upsert`, `model.InsertMany` on models with hooks or listeners | Nothing in a hook or listener must run | `data-bulk-writes-skip-hooks` |
-| Reads of relationship fields (`post.User.`, `range post.Comments`) | `With`/`Load` on that query; nil checks for nullable `belongs_to` | `data-eager-load` |
+| Reads of relationship fields (`post.User.`, `range post.Comments`) | `With`/`Load` on that query; nil checks for nullable `belongs_to`; `RelationLoaded`, not `== nil`, to decide whether to load | `data-eager-load` |
 | `OrderBy(` / `OrderByDirection(` with request input | An allow-list and `db.ParseDirection` | `data-sort-allowlist` |
 | Plain fields (not pointers or NULL-scanning types such as `sql.NullString`) for `.Nullable()` columns; `Avg[`, `Min[`, `Max[` that can return NULL (no matching rows, or only NULL values), into a type that cannot hold NULL | Pointer or NULL-scanning types | `data-nullable-columns-and-aggregates` |
 | `.Chunk(` with writes in the loop | `ChunkByID` | `data-chunk-by-id-when-writing` |
@@ -128,7 +128,7 @@ A new app ships eight skills in `.agents/skills/` (writing, database, validation
 | `r.Bind[` / `BindInto(` | The type has no `Authorize` method, or the handler authorizes itself | `auth-validate-runs-authorize` |
 | `model.Exists[` in rules, then writes by those IDs | The rule and the write are both limited to the user's rows | `auth-exists-is-not-ownership` |
 | `auth.Ability` for pages guests can see; `CurrentUser(r).` on guest routes | `auth.GuestAbility` and nil checks | `auth-guest-abilities` |
-| Login and sign-up forms; `ThrottlePer...` without `WithBucket` | `transform:"lowercase"` on the email; a bucket per sensitive route | `auth-login-email-and-throttle` |
+| Login and sign-up forms; `auth.Attempt(`; `ThrottlePer...` without `WithBucket` | `transform:"lowercase"` on the email; `auth.AttemptThrottled`; a bucket per sensitive route | `auth-login-email-and-throttle` |
 | `os.Getenv(` | Read in `services.New` or config through `*config.Env` | `arch-env-through-services` |
 | Fields on service structs that are set after `services.New` | Request values passed as arguments; shared state behind a mutex | `arch-services-hold-no-request-state` |
 | `*string` fields in update forms copied into `db.Values` | `validation.Sometimes` when the client may leave fields out | `http-partial-updates` |
@@ -168,7 +168,7 @@ rules/run-background-not-go-func.md
 ```
 
 Each rule file contains:
-- Why it matters, with quotes from the docs (and a few source comments) bundled with `go.laravel.com` v0.3.0
+- Why it matters, with quotes from the docs (and a few source comments) bundled with `go.laravel.com` v0.4.0
 - The common version, as a complete Go file that compiles, and what it does (tested where noted)
 - The version to write
 

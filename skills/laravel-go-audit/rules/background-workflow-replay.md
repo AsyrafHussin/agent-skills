@@ -18,7 +18,7 @@ tags: laravel-go, audit, workflows, durable, replay, steps, idempotency
   - `grep -rln 'workflow\.Run' --include='*.go' .` lists the workflows; in each `Handle`, every line outside a `run.Do`/`run.Step`/`run.Go` function that passes `run` as a context (`(run,`), calls `mail.`, `httpclient.`, `queue.Dispatch`, `event.Dispatch`, `model.`, `db.` or a provider, or uses `defer`, `time.Now` or random values is a candidate
   - Count the repeats per effect: each `run.Sleep`, token wait or step retry placed after the effect is one more run of it; ones placed before it do not count
   - Prove it with `workflowtest`: start the run, `client.Travel` past the sleep, `Advance`, and assert the side effect happened once (a fake's count, a row count, a counter)
-- **Tested on go.laravel.com v0.3.0** (`workflowtest`, one 24-hour sleep): the Incorrect run completed, the order was `shipped`, and `payments.Charge` ran twice; Laravel did not fail the run for the query and the charge outside a step. The Correct run completed with one charge, made with the idempotency key `<run ID>:charge`. A worker crash between the charge and the saved result was not simulated; the key is what covers it
+- **Tested on go.laravel.com v0.4.0** (`workflowtest`, one 24-hour sleep): the Incorrect run completed, the order was `shipped`, and `payments.Charge` ran twice; Laravel did not fail the run for the query and the charge outside a step. The Correct run completed with one charge, made with the idempotency key `<run ID>:charge`. A worker crash between the charge and the saved result was not simulated; the key is what covers it
 
 ## Incorrect
 
@@ -27,6 +27,7 @@ package workflows
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"go.laravel.com/db"
@@ -56,7 +57,10 @@ func (w ChargeThenShip) Handle(run *workflow.Run) error {
 	}
 
 	return run.Do("mark shipped", func(ctx context.Context) error {
-		_, err := model.Query[models.Order]().WhereEq("id", w.OrderID).Update(ctx, db.Values{"status": "shipped"})
+		shipped, err := model.Query[models.Order]().WhereEq("id", w.OrderID).Update(ctx, db.Values{"status": "shipped"})
+		if err == nil && shipped == 0 {
+			err = fmt.Errorf("order %d no longer exists", w.OrderID)
+		}
 		return err
 	})
 }
@@ -69,6 +73,7 @@ package workflows
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"go.laravel.com/db"
@@ -101,7 +106,10 @@ func (w ChargeThenShip) Handle(run *workflow.Run) error {
 	}
 
 	return run.Do("mark shipped", func(ctx context.Context) error {
-		_, err := model.Query[models.Order]().WhereEq("id", w.OrderID).Update(ctx, db.Values{"status": "shipped"})
+		shipped, err := model.Query[models.Order]().WhereEq("id", w.OrderID).Update(ctx, db.Values{"status": "shipped"})
+		if err == nil && shipped == 0 {
+			err = fmt.Errorf("order %d no longer exists", w.OrderID)
+		}
 		return err
 	})
 }

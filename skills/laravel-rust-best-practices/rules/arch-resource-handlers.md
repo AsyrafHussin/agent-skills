@@ -25,8 +25,12 @@ use laravel::prelude::*;
 
 use crate::models::{Post, PostPolicy, User};
 
-pub async fn show(post: Post) -> Json<Post> {
-    Json(post)
+pub async fn show(post: Post) -> laravel::Result<Json<String>> {
+    if post.published_at.is_none() {
+        laravel::abort!(404);
+    }
+
+    Ok(Json(post.title))
 }
 
 // ❌ A custom verb next to the actions: resource!(posts) never routes it,

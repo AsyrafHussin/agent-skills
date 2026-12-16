@@ -17,7 +17,7 @@ tags: laravel-rust, rust, postgresql, migrations, create-index-concurrently, onl
 - **Statement timeouts apply to the build**: the concurrent build uses the connection's `statement_timeout`. "Migrations run against your default connection unless you pass `--database`", so a limit set with `initialize` on the default connection (`ops-statement-timeout`) applies to the build too and can cancel it partway
 - **Unique builds fail on existing duplicates**: clean them up in an earlier migration
 - **One runner at a time**: "When deploying across multiple servers, run `migrate` from a single server or deployment step"
-- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (asserted; `widgets` with two rows named the same): the Incorrect migration failed (observed error `could not create unique index "widgets_name_unique"`) and left `widgets_name_unique` with `indisvalid = false`; after the duplicate was removed, running it again failed (observed: `relation "widgets_name_unique" already exists`). From that state the Correct migration dropped the invalid index and built a valid one; running it again then failed with `already exists` (observed) and left that index in place
+- **Tested on laravel-rust 0.4.0 on PostgreSQL 18** (asserted; `widgets` with two rows named the same): the Incorrect migration failed (observed error `could not create unique index "widgets_name_unique"`) and left `widgets_name_unique` with `indisvalid = false`; after the duplicate was removed, running it again failed (observed: `relation "widgets_name_unique" already exists`). From that state the Correct migration dropped the invalid index and built a valid one; running it again then failed with `already exists` (observed) and left that index in place
 
 ## Incorrect
 

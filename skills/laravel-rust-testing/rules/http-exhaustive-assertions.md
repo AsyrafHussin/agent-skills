@@ -15,9 +15,10 @@ tags: laravel-rust, testing, assertions, inertia, json, props
 - **`missing` checks one key, not the rest**: `.has("user").missing("user.password")` passes while `user.email` and `user.is_admin` are sent. A scoped matcher is exhaustive: "A scoped closure fails if any prop inside the scoped object goes unasserted"; `assert_json_matches` "fails if any key in the response is left unchecked unless you explicitly opt out with `etc()`"
 - **`assert_json` is lenient**: it "ignores any extra keys ... as well as extra trailing items in arrays"
 - **Negative text checks need a body**: `assert_dont_see` passes on a redirect's empty body. Pair it with the status and an `assert_see` of what must be there
+- **Text split by tags**: `assert_see` matches the raw body, so `assert_see("Order shipped")` fails on `Order <strong>shipped</strong>`. `assert_see_text` (new in 0.4.0) checks the body's text "ignoring tags, decoding character references, and collapsing whitespace"; since tags are removed first, use `assert_dont_see_html` to assert that markup is absent
 - **Name the component**: `.component("Posts/Show")` checks the component name, and when `resources/js/pages` exists it also checks that the page file exists there; `assert_ok()` and a bare `assert_inertia()` pass when it is missing
 - **A typo in a negative assertion passes** (`missing("user.passwrd")`): prefer exhaustive matchers to lists of `missing`
-- **Tested on laravel-rust 0.3.0**: `.has("user").missing("user.password")` passed while the page sent `user.email` and `user.is_admin`; `scope("user", ..)` without `etc()` failed with ``unexpected props in Inertia prop `user` ``. `assert_inertia()` passed on a `403` page
+- **Tested on laravel-rust 0.4.0**: `.has("user").missing("user.password")` passed while the page sent `user.email` and `user.is_admin`; `scope("user", ..)` without `etc()` failed with ``unexpected props in Inertia prop `user` ``. `assert_inertia()` passed on a `403` page; `assert_see("Order shipped today")` failed on `Order <strong>shipped</strong>\n  today` and `assert_see_text` passed
 
 ## Incorrect
 

@@ -23,7 +23,7 @@ tags: laravel-rust, audit, recon, route-list, clippy, docs
 4. **Know the framework's own routes.** These appear in the list and are not findings by themselves:
    - `/_workflow/resume` has no middleware; it checks the signature of each resume and webhook link itself. Anyone holding a link can use it, so sensitive approvals sent this way are candidates for `access-signed-urls`
    - `/broadcasting/auth` runs in the `web` group and authorizes each channel with the callbacks in `src/routes/channels.rs` (see `access-broadcast-channels`)
-   - `/up` is the health check
+   - `/up` is the health check; `route:list` does not list it
    - `/api/{fallback}` (since 0.3.0, when the app has API routes) answers unknown API URIs with a JSON `404`; with the default API group, `route:list` shows no middleware for it (global middleware still runs)
 5. **Run clippy with extra lints.** The default `cargo clippy` warns about a bare unused `Result` or fake, but not about `unwrap()`, `expect()` or a value dropped with `let _ =`, which are the forms these rules look for. These lints surface candidates for `runtime-panics-and-ignored-results` and `test-bind-fakes`:
 
@@ -35,8 +35,8 @@ cargo clippy --all-targets -- -W clippy::unwrap_used -W clippy::expect_used -W c
 
 | Search | Rule |
 |---|---|
-| Handlers taking a model (`post: Post`) without `authorize`; `#[validate(authenticated)]` on update forms | `access-authorize-records` |
-| Routes with two `{model}` parameters | `access-scope-nested-bindings` |
+| Handlers taking a model (`post: Post`) without `authorize`; `#[validate(authenticated)]` on update forms; `Option<Authenticated<`, `.optional()` | `access-authorize-records` |
+| Routes with two `{model}` parameters, `scope_bindings`, `without_scoped_bindings` | `access-scope-nested-bindings` |
 | `src/routes/channels.rs`, `channel.private`, `channel.presence` | `access-broadcast-channels` |
 | `ValidateSignature`, `has_valid_signature`, `signed_route`, `resume_url`, `webhook_url`, `Resume<` | `access-signed-urls` |
 | `AssertSqlSafe`, `db::raw!` with `format!`, user input in `order_by` or `col(..)` | `input-raw-sql` |
@@ -44,10 +44,10 @@ cargo clippy --all-targets -- -W clippy::unwrap_used -W clippy::expect_used -W c
 | `client_name`, `client_extension`, `client_content_type`, `store_as`, `File::new`, `File::download` | `input-uploads` |
 | `Process::shell`, `client::get(format!`, `client::post(format!` | `input-shell-and-http-urls` |
 | `\|safe`, `\|tojson` in `resources/views/`; `Html::raw`, `with_html` in `src/`; `dangerouslySetInnerHTML` in `resources/js/` | `input-template-escaping` |
-| `props! {`, `Json(`, `data! {` with a model value; `HandleInertiaRequests::share` | `data-serialize-models` |
-| `auth.attempt`, `auth.validate`, registration, password reset and verification handlers | `auth-throttle-login` |
+| `props! {`, `Json(` with a model value; `data! {` whose template outputs the model; `HandleInertiaRequests::share` | `data-serialize-models` |
+| `auth.attempt` without `.throttle(`, `auth.validate`, `rate_limit::check`, registration, password reset and verification handlers | `auth-throttle-login` |
 | `RequireVerifiedEmail`, `MustVerifyEmail`, `email_verified_at`, `social::` | `auth-verified-email` |
-| `APP_DEBUG`, `APP_KEY`, tracked `.env` files | `config-debug-and-secrets` |
+| `APP_DEBUG`, `APP_KEY`, tracked `.env` files, `errors.respond` | `config-debug-and-secrets` |
 | `trust_proxies` | `config-trusted-proxies` |
 | `PreventRequestForgery`, `except(`, `allow_same_site`, `without_middleware` | `config-csrf-exclusions` |
 | `CacheHeaders` | `config-public-cache-headers` |
@@ -56,13 +56,15 @@ cargo clippy --all-targets -- -W clippy::unwrap_used -W clippy::expect_used -W c
 | `#[workflow]` | `background-workflow-replay` |
 | `std::fs::`, `std::thread::sleep`, `spawn_blocking` | `runtime-blocking-work` |
 
-## Do Not Report (the compiler or the framework stops these in 0.3.0)
+## Do Not Report (the compiler or the framework stops these in 0.4.0)
 
 - A `#[laravel::input]` struct validated from a request with no `#[validate(anyone)]`, `#[validate(authenticated)]` or `authorize` hook: it fails to compile
 - `PasswordHash`, `RememberToken` or `Encrypted<T>` on a model without `#[serde(skip)]`: `#[model]` rejects it at compile time
 - A misspelled policy method or a policy called with the wrong model type in `user.authorize(..)`
 - Lazy-loaded relationships: Laravel for Rust never lazy-loads, so classic N+1 through property access cannot happen (a query inside a loop still can)
 - `trust_proxies(["*"])` behind a single load balancer that appends the client's address and is the only way in: since 0.2.0, `"*"` ignores the `X-Forwarded-For` entries a client writes itself. On 0.1.x it took the first address, which the client controls, so there it is a finding (`config-trusted-proxies`)
+- `Redirect::back()` or `Inertia::back()` sending the user to another site named in a forged `Referer`: both ignore a referrer on another origin. `Inertia::back()` does so since 0.4.0; on earlier versions, check it
+- A route with `scope_bindings` whose handler binds the child and the model in the parameter right before it, with no relationship between them: since 0.4.0 it answers `500` instead of binding the child unscoped. A plain parameter in between, as in `/users/{user}/locales/{locale}/tags/{tag}`, still binds the child unscoped, so that one can be a finding (`access-scope-nested-bindings`)
 
 ## Incorrect
 
@@ -80,7 +82,7 @@ cargo clippy --all-targets -- -W clippy::unwrap_used -W clippy::expect_used -W c
 
 ```markdown
 ### Scope
-- laravel-rust 0.3.0 (Cargo.lock), docs read from the bundled `docs/` for 0.3.0
+- laravel-rust 0.4.0 (Cargo.lock), docs read from the bundled `docs/` for 0.4.0
 - 23 routes from `route:list --json`; 3 nested routes read in `src/routes/web.rs`
 - `cargo clippy` with `unwrap_used` and `let_underscore_must_use`: 4 candidates
 

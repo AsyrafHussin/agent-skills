@@ -1,18 +1,18 @@
 # Laravel for Rust Best Practices
 
-Best practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.3.x): the mistakes that compile and still behave wrongly (plus a few configuration and deploy mistakes), and the version to write. 30 rules across 7 categories.
+Best practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.4.x): the mistakes that compile and still behave wrongly (plus a few configuration and deploy mistakes), and the version to write. 30 rules across 7 categories.
 
-**Version:** 1.2.0 (December 2026)
+**Version:** 1.3.0 (December 2026)
 
-**Targets:** `laravel-rust` 0.3.x; every Rust example compiles against 0.3.0 (Rust 1.100), and rules say which claims were tested
+**Targets:** `laravel-rust` 0.4.x; every Rust example compiles against 0.4.0 (Rust 1.100), and rules say which claims were tested
 
 ## Overview
 
-Laravel for Rust's compiler catches a lot: validated input structs that do not say who may submit them, extractors in the wrong order, required columns missing from `create!`. This skill covers what it does not catch. Each of these compiles; the rules say which were tested on 0.3.0:
+Laravel for Rust's compiler catches a lot: validated input structs that do not say who may submit them, extractors in the wrong order, required columns missing from `create!`. This skill covers what it does not catch. Each of these compiles; the rules say which were tested on 0.4.0:
 
 - Reading a relationship that was not eager loaded panics, and the handler returns `500`
 - `#[validate(authenticated)]` on an update form lets any logged-in user edit any record
-- A nested route without `scope_bindings()` serves another user's record with `200`
+- A nested route without `scope_bindings()` serves another user's record with `200`, and so does a scoped one whose parent parameter is named after neither the parent model nor the child's `belongs_to`
 - An `Option` field in a PATCH form clears that column when the client leaves it out
 - `request.parse()` skips the struct's validation rules (and, per the source, its authorization check)
 - An error type without `#[derive(Status)]` becomes a `500` server error
@@ -24,7 +24,7 @@ Laravel for Rust's compiler catches a lot: validated input structs that do not s
 - `post.tags().delete()` deletes the tags, not the links
 - `CACHE_STORE=redis` without the `redis` feature boots, then fails on the first cache call
 
-A new app also ships eight skills in `.agents/skills/` that describe how the framework works, including `upgrading-laravel-rust` for moving to a new release (from 0.2.x, it follows the v0.3.0 section of the upgrade guide); this skill complements them. For a security audit use `laravel-rust-audit`, for porting from Laravel PHP `laravel-php-to-rust`, and for the Rust language itself `rust-for-laravel-developers`.
+A new app also ships eight skills in `.agents/skills/` that describe how the framework works, including `upgrading-laravel-rust` for moving to a new release (from 0.3.x, it follows the v0.4.0 section of the upgrade guide); this skill complements them. For a security audit use `laravel-rust-audit`, for porting from Laravel PHP `laravel-php-to-rust`, and for the Rust language itself `rust-for-laravel-developers`.
 
 ## Categories
 

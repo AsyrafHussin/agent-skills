@@ -1,20 +1,20 @@
 ---
 name: laravel-rust-database
-description: "PostgreSQL database practices for apps built with Laravel for Rust (the laravel-rust crate, 0.3.x). Use when writing or reviewing queries, indexes, migrations on live tables, locking and concurrent writes, column types, connection pools, statement timeouts, read replicas or cached query results, or when diagnosing a slow query with EXPLAIN. Each rule shows the common version and the version to write, with what a test on laravel-rust 0.3.0 and PostgreSQL 18 showed: lost updates and double claims between connections, deadlocks, queries queued behind ALTER TABLE, plans that scan because of the SQL the builder sends (is_today, contains, json_contains, cursor_paginate), parameter-limit errors. Builds on laravel-rust-best-practices, laravel-rust-audit and laravel-rust-testing. Not for Laravel on PHP (laravel-database-optimization) or Laravel for Go (laravel-go-database)."
+description: "PostgreSQL database practices for apps built with Laravel for Rust (the laravel-rust crate, 0.4.x). Use when writing or reviewing queries, indexes, migrations on live tables, locking and concurrent writes, column types, connection pools, statement timeouts, read replicas or cached query results, or when diagnosing a slow query with EXPLAIN. Each rule shows the common version and the version to write, with what a test on laravel-rust 0.4.0 and PostgreSQL 18 showed: lost updates and double claims between connections, deadlocks, queries queued behind ALTER TABLE, plans that scan because of the SQL the builder sends (is_today, contains, json_contains), parameter-limit errors. Builds on laravel-rust-best-practices, laravel-rust-audit and laravel-rust-testing. Not for Laravel on PHP (laravel-database-optimization) or Laravel for Go (laravel-go-database)."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.1.0"
-  laravelRustVersion: "0.3.x (tested 0.3.0)"
+  version: "1.2.0"
+  laravelRustVersion: "0.4.x (tested 0.4.0)"
   postgresqlVersion: "18 (tested 18.7)"
   rustVersion: "1.99+"
 ---
 
 # Laravel for Rust Database
 
-PostgreSQL practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.3.x). Contains 29 rules across 7 categories. Every Rust example compiles against `laravel-rust` 0.3.0, and each "Tested on laravel-rust 0.3.0 on PostgreSQL 18" note records what a test showed: plan nodes from `EXPLAIN (ANALYZE, FORMAT JSON)` after `ANALYZE`, errors, row counts and lock waits measured with several connections.
+PostgreSQL practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.4.x). Contains 29 rules across 7 categories. Every Rust example compiles against `laravel-rust` 0.4.0, and each "Tested on laravel-rust 0.4.0 on PostgreSQL 18" note records what a test showed: plan nodes from `EXPLAIN (ANALYZE, FORMAT JSON)` after `ANALYZE`, errors, row counts and lock waits measured with several connections.
 
-**Version 1.1.0 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs`, which needs `node`, `cargo` and `rustc` on `PATH`; otherwise the docs are in `~/.cargo/registry/src/*/laravel-rust-<version>/docs`). To upgrade from 0.2.x, follow the v0.3.0 section of the upgrade guide (`docs/upgrade.md`, or the `upgrading-laravel-rust` skill a new app ships): 0.3.0 replaced SQLx with its own driver (`Transaction`, `Connection`, `Row` and `db::AssertSqlSafe` replace the `Any*` types and `db::sqlx`). The SQL the builder generates can change between releases: re-check plans after an upgrade (`diag-explain-built-queries`).
+**Version 1.2.0 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs`, which needs `node`, `cargo` and `rustc` on `PATH`; otherwise the docs are in `~/.cargo/registry/src/*/laravel-rust-<version>/docs`). To upgrade from 0.3.x, follow the v0.4.0 section of the upgrade guide (`docs/upgrade.md`, or the `upgrading-laravel-rust` skill a new app ships). Among the 0.4.0 changes these rules cover: `cursor_paginate` sends a row comparison that seeks a composite index when two or more order columns all sort in the same direction, `Decimal::round` rounds halfway values away from zero, `fresh` and `refresh` read from the writer, and `db::in_transaction()` reports an open transaction. The SQL the builder generates can change between releases: re-check plans after an upgrade (`diag-explain-built-queries`).
 
 ## When to Apply
 
@@ -58,14 +58,14 @@ The examples assume these app models (each with `created_at` and `updated_at`): 
 - `lock-skip-locked-claims` - `skip_locked` inside the transaction that marks the row; outside it, two workers claim the same row
 - `lock-order-and-deadlocks` - Lock all rows in one query ordered by id; `transaction_with_attempts` retries the rest
 - `lock-bounded-waits` - `no_wait` or `SET LOCAL lock_timeout`, SQLSTATE `55P03`; keep slow work out of locking transactions
-- `lock-serializable-retries` - `SET TRANSACTION ISOLATION LEVEL SERIALIZABLE` first, with `transaction_with_attempts`, for limits across rows
+- `lock-serializable-retries` - `SET TRANSACTION ISOLATION LEVEL SERIALIZABLE` first, with `transaction_with_attempts`, outside any other transaction (`db::in_transaction()`), for limits across rows
 
 ### 2. Queries (HIGH)
 
 - `query-dates-as-ranges` - `is_today()` and `date()` send a `::date` cast, which a plain index on the column did not serve as a range; use `ge`/`lt` on the column
 - `query-subqueries-not-id-lists` - `is_in(query.select_column(..))` or `has_where`, not `pluck` then `is_in(&ids)`
 - `query-bulk-writes` - `Model::insert(rows)` in chunks sized from the bindings per row (65,535 parameters per statement)
-- `query-large-table-pagination` - No count on every page; in the tested query `cursor_paginate` sought by `id` alone but filtered row by row with two order columns; a row comparison sought with two
+- `query-large-table-pagination` - No count on every page; since 0.4.0, `cursor_paginate` ordered by two columns in the same direction sends a row comparison that seeks an index on those columns; mixed directions bound only the first column
 - `query-full-text-search` - `db::search` with a `full_text` index on exactly the same columns and language; `websearch()` for user input
 
 ### 3. Indexes (HIGH)
@@ -117,7 +117,7 @@ The examples assume these app models (each with `created_at` and `updated_at`): 
 | `is_today`, `is_before_today`, `is_after_today`, `.date()`, `.year()` in filters on large tables | A `ge`/`lt` range on the column | `query-dates-as-ranges` |
 | `pluck(..)` whose result goes into `is_in(..)` | `select_column` subquery or `has_where` | `query-subqueries-not-id-lists` |
 | `create!` inside a loop over imported rows; one `insert` of a whole file | `insert` in chunks sized from the bindings per row | `query-bulk-writes` |
-| `paginate` on large tables; deep `for_page` or `cursor_paginate` pages | `simple_paginate` to skip the count; a seekable keyset for deep pages; `reltuples` for rough totals | `query-large-table-pagination` |
+| `paginate` on large tables; deep `for_page` pages | `simple_paginate` to skip the count; `cursor_paginate` with an index on its order columns for deep pages; `reltuples` for rough totals | `query-large-table-pagination` |
 | `contains`, `starts_with`, `like` on large text columns | A trigram index, or `db::search` with a matching `full_text` index | `index-trigram-for-contains`, `query-full-text-search` |
 | New list queries; single-column indexes beside multi-column filters | A composite index in equality-then-sort order | `index-composite-order` |
 | Email or username lookups and uniqueness | A `lower(..)` unique index and the same expression in the query | `index-expression-lower` |
@@ -147,7 +147,7 @@ rules/schema-lock-timeout-in-migrations.md
 ```
 
 Each rule file contains:
-- Why it matters, with quotes from the docs bundled with `laravel-rust` 0.3.0
+- Why it matters, with quotes from the docs bundled with `laravel-rust` 0.4.0
 - The common version, and what it did on PostgreSQL 18 (tested where noted)
 - The version to write
 

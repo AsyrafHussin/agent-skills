@@ -13,7 +13,11 @@ tags: laravel-rust, audit, routing, route-model-binding, idor, multi-tenant
 
 - **Risk**: For `/users/{user}/posts/{post}` (or `/teams/{team}/projects/{project}`), Laravel binds `{post}` by primary key on its own. Without `scope_bindings`, `/users/2/posts/1` returns post 1 even when it belongs to user 1. Handlers that authorize the parent (`team` membership) and trust the child are exposed
 - **Impact**: Cross-user or cross-tenant reads and writes through a URL that looks scoped
-- **How to find it**: `route:list` does not show scoping. Grep `src/routes/` for URIs with two or more `{..}` model parameters, then check for `.scope_bindings()` on the route, its `resource!`, or an enclosing `route.scope_bindings().group(..)`. A child bound by a custom key, such as `{post:slug}`, is scoped automatically. Either way, scoping needs a relationship between the two models: "If no relationship exists between the two models, the child binds without scoping", so check the models too
+- **How to find it**: `route:list` does not show scoping. Grep `src/routes/` for URIs with two or more `{..}` model parameters, then check for `.scope_bindings()` on the route, its `resource!`, or an enclosing `route.scope_bindings().group(..)`. A child bound by a custom key, such as `{post:slug}`, is scoped automatically. Either way, scoping needs a relationship between the two models and a parent parameter named after it, so check the models too:
+  - Since 0.4.0, when "the handler binds both models and no relationship exists between them, Laravel also responds with a `500` error instead of binding a record the parent does not own". On 0.3.x that child bound without scoping
+  - A handler that binds only the child, with no relationship, still gets the child unscoped
+  - Laravel scopes the child only to the parameter right before it. "When the preceding parameter is a plain parameter rather than a bound model, such as `/locales/{locale}/posts/{post}`, the child binds without scoping", even when an earlier parameter is a bound model
+  - "If you use a parent parameter name that matches neither the parent model's parameter name nor a `#[belongs_to]` relationship on the child, Laravel cannot match the two models and binds the child without scoping". `/owners/{owner}/posts/{post}` is not scoped by a `user` relationship
 
 ## Incorrect
 
@@ -29,7 +33,7 @@ pub async fn show(_user: User, post: Post) -> Json<Post> {
 }
 ```
 
-Tested on laravel-rust 0.3.0: `GET /users/{other}/posts/{post}` returned `200` with another user's post.
+Tested on laravel-rust 0.4.0: `GET /users/{other}/posts/{post}` returned `200` with another user's post.
 
 ## Correct
 
@@ -49,6 +53,8 @@ route.scope_bindings().group(|route| {
 ```
 
 Laravel resolves the scoped child through a relationship between the two models, such as `#[belongs_to] user: BelongsTo<User>` on `Post`. With it, the same request returns `404`.
+
+Tested on laravel-rust 0.4.0 with `scope_bindings`: a handler binding a `User` and a `Tag`, a model with no relationship to `User`, answered `500` ("no relationship connects `Tag` to `User`"), a handler binding only the `Tag` answered `200` for any parent, so did one binding both on `/users/{user}/locales/{locale}/tags/{tag}`, and `/owners/{owner}/posts/{post}` returned another user's post with `200`.
 
 Scoping only checks that the pair matches. Anyone signed in can still request a matching pair, so the handler authorizes the post and sends a shape, not the model:
 
@@ -70,7 +76,7 @@ pub async fn show(
 }
 ```
 
-Tested on laravel-rust 0.3.0: with `scope_bindings` and this handler, another user's matching pair got `403`, a mismatched pair `404`, and the owner `200` without `internal_note`.
+Tested on laravel-rust 0.4.0: with `scope_bindings` and this handler, another user's matching pair got `403`, a mismatched pair `404`, and the owner `200` without `internal_note`.
 
 ## Why
 

@@ -12,7 +12,7 @@ tags: laravel-rust, audit, configuration, csrf, webhooks, routing
 ## Why It Matters
 
 - **Risk**: The `web` group's `PreventRequestForgery` checks every request except `GET`, `HEAD` and `OPTIONS`: it lets through requests whose `Sec-Fetch-Site` header says same origin, and asks the rest for the session's CSRF token. An exclusion such as `except(["account/*"])` or `without_middleware::<PreventRequestForgery>()` on a session route lets any site post to it with the user's cookies. `allow_same_site()` also lets every sibling subdomain post without a token, which matters when any subdomain hosts content others control. A `GET` route that changes data is never checked at all
-- **Only cookie-authenticated routes matter**: Routes in `src/routes/api.rs` and token-authenticated APIs carry no session cookie, so CSRF does not apply to them
+- **Only cookie-authenticated routes matter**: Routes that read no session, such as the default `src/routes/api.rs` group and token-only APIs, need no CSRF check. Judge by the route's middleware, not its file: an API route that adds `EncryptCookies` and `StartSession` for `Authenticate::via::<..>().or_session()` signs browsers in with the session cookie, and the `api` group has no `PreventRequestForgery`, so its writes need CSRF protection too
 - **SameSite still matters**: The session cookie defaults to `SESSION_SAME_SITE=lax`, so modern browsers do not send it on a cross-site `POST`. A missing check is still a real gap (older browsers, `SESSION_SAME_SITE=none`, sibling subdomains count as same-site), but grade the reachable attack: Confirmed when the app's cookie settings let the browser send the session cookie on the forged request, otherwise **Needs validation** naming that fact
 - **Impact**: Another site changes the user's email, deletes their data or triggers payments while they are signed in
 - **Webhooks are the legitimate case**: A provider such as Stripe cannot send the CSRF token. The docs suggest a route outside the `web` group (`src/routes/api.rs`, or a file registered with `routing.routes(..)`, which gets "no session, no CSRF check") and verifying the provider's signature
@@ -33,7 +33,7 @@ pub fn configure() -> ApplicationBuilder {
 }
 ```
 
-Tested on laravel-rust 0.3.0: a signed-in `POST` with `Sec-Fetch-Site: cross-site` and no token got `200` on a route with `without_middleware::<PreventRequestForgery>()`, and `403` with an `X-CSRF-Error: token-mismatch` header on an otherwise identical route with the middleware (0.2.x answered `419`). The test signs the user in with `acting_as`, which does not use the session cookie, so it proves what the middleware checks, not what a browser sends; whether a browser would send the cookie is the `SameSite` question above.
+Tested on laravel-rust 0.4.0: a signed-in `POST` with `Sec-Fetch-Site: cross-site` and no token got `200` on a route with `without_middleware::<PreventRequestForgery>()`, and `403` with an `X-CSRF-Error: token-mismatch` header on an otherwise identical route with the middleware (0.2.x answered `419`). The test signs the user in with `acting_as`, which does not use the session cookie, so it proves what the middleware checks, not what a browser sends; whether a browser would send the cookie is the `SameSite` question above.
 
 ## Correct
 

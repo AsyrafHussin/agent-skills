@@ -15,19 +15,27 @@ tags: laravel-rust, testing, queues, sync, fakes, jobs
 - **What sync hides**: a `.delay(10.minutes())` job runs during the request; a job that releases itself runs once and is never retried; "it does not debounce dispatches"; and a job that fails runs its `failed` hook during the request and, when the handler returns the dispatch's error (`.await?`), turns the request into an error response: a `500`, or the status the job's error carries (a `409` for a `#[status(409)]` error). In production the request succeeds once the job is queued, and the worker retries the job only if its `tries` (or its `retry_for` window, which replaces `tries`) allows it ("By default, a job that returns an error or panics is attempted once and not retried")
 - **Test the dispatch with the fake**: `queue::fake()` records jobs instead of running them, "round-trips each job through serialization so serialization bugs fail your test immediately", and "respects database transactions and records jobs only after commit". Assert the job, its data and its delay with `assert_pushed_where`, and how many times it was pushed with `assert_pushed_times::<T>(n)` (`assert_pushed_where` also passes when the job is pushed twice)
 - **The fake records `dispatch_sync` too**: under `queue::fake()`, `job.dispatch_sync()` is recorded and `handle` does not run
+- **Unique jobs**: "The fake tracks unique jobs without taking locks in your application's cache", so a second dispatch of a `#[job(unique)]` job with the same `unique_id` is not recorded, and `assert_pushed_times::<T>(1)` checks that the duplicate was ignored. On `sync`, two dispatches awaited one after the other both run, because the first releases its lock before the second starts; dispatches that overlap are still ignored while one holds the lock
+- **Batches**: `assert_batched_job_where::<T>(..)` and `assert_batched_job_times::<T>(n)` check the jobs inside dispatched batches, chains included; `assert_pushed` does not see them
 - **Queued mail is a job too**: with `queue::fake()` alone, `mail::to(..).queue(..)` is recorded on the queue fake, so `assert_nothing_pushed()` fails in a handler that queues mail
 - **Test the job separately** with `app.job(..)` (`bg-assert-job-outcomes`)
-- **Tested on laravel-rust 0.3.0**: without a fake, a job dispatched with a 10-minute delay ran during the request; a `tries = 3` job that released itself ran once; a failing job made the request return `500`, and one failing with a `#[status(409)]` error made it return `409`
+- **Tested on laravel-rust 0.4.0**: without a fake, a job dispatched with a 10-minute delay ran during the request; a `tries = 3` job that released itself ran once; a failing job made the request return `500`, and one failing with a `#[status(409)]` error made it return `409`. With the fake, a `#[job(unique)]` job dispatched twice with the same `unique_id` was recorded once, and without it two dispatches awaited one after the other both ran, while two overlapping dispatches ran once; two jobs in a `queue::batch` passed `assert_batched_job_times(2)` while `assert_not_pushed` also passed for that job type
 
 ## Incorrect
 
 ```rust
+use app::models::{Order, User};
 use laravel::testing::prelude::*;
 
 // ❌ The receipt job runs inline on sync: its delay is ignored, and if it fails the request is a 500
 #[laravel::test]
-async fn shipping_sends_a_receipt_later(app: Application) {
-    app.post("/orders/7/ship").await.assert_redirect();
+async fn shipping_sends_a_receipt_later(app: Application) -> laravel::Result<()> {
+    let customer = User::factory().create().await?;
+    let order = Order::factory().for_(Order::user, &customer).create().await?;
+
+    app.post(format!("/orders/{}/ship", order.id)).acting_as(&customer).await.assert_redirect();
+
+    Ok(())
 }
 ```
 
@@ -35,18 +43,24 @@ async fn shipping_sends_a_receipt_later(app: Application) {
 
 ```rust
 use app::jobs::SendReceipt;
+use app::models::{Order, User};
 use laravel::queue;
 use laravel::testing::prelude::*;
 
 // ✅ The dispatch, its data and its delay, without running the job
 #[laravel::test]
-async fn shipping_queues_a_receipt_for_later(app: Application) {
+async fn shipping_queues_a_receipt_for_later(app: Application) -> laravel::Result<()> {
+    let customer = User::factory().create().await?;
+    let order = Order::factory().for_(Order::user, &customer).create().await?;
+
     let queue = queue::fake();
 
-    app.post("/orders/7/ship").await.assert_redirect();
+    app.post(format!("/orders/{}/ship", order.id)).acting_as(&customer).await.assert_redirect();
 
-    queue.assert_pushed_where::<SendReceipt>(|job| job.order_id == 7 && job.delay() == 10.minutes());
+    queue.assert_pushed_where::<SendReceipt>(|job| job.order_id == order.id && job.delay() == 10.minutes());
     queue.assert_pushed_times::<SendReceipt>(1);
+
+    Ok(())
 }
 ```
 

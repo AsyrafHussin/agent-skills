@@ -41,14 +41,15 @@ Route::middleware(['auth:sanctum', 'ability:posts:read'])->get('/me', fn (Reques
 | `'expiration'` in `config/sanctum.php` | a constant in the guard, compared with `created_at` |
 | `Sanctum::actingAs($user)` in tests | `client.ActingAs(&user)`, which skips the guard |
 | `statefulApi()` for a first-party SPA | put the SPA's JSON routes in `routes/web.go` behind `auth.Authenticate{}` |
+| `auth:sanctum` on a route that both token clients and the SPA call | `auth.Via(apitokens.Guard("posts:read")).OrSession()` on a route in `routes/web.go` |
 
 - **A guard is a function**: "A request guard is a function that inspects the incoming request and returns the matching user, or `nil` when the request can't be authenticated." `auth.Via` runs it on each request; a `nil` user gets a `401`
 - **Sanctum's token format**: the client holds `<id>|<plaintext>`, and the `token` column holds the SHA-256 of the plaintext part only. The guard in the docs hashes the whole bearer value, so pointed at a Sanctum table it rejects every token. Split on `|`, find the row by ID, and compare the hash in constant time
 - **Check what Sanctum checked**: reject a row whose `expires_at` has passed, and a row older than the `expiration` minutes in `config/sanctum.php` even when its `expires_at` is null. Check `tokenable_type` (`App\Models\User` unless the PHP app used a morph map), so a token issued to another model with the same ID does not log in a user
 - **Abilities are dropped unless you port them**: nothing in the framework reads the `abilities` column. A guard that skips it lets a token restricted to `posts:write` call every route that `ability:posts:read` protected in PHP. The guard below takes the one ability its routes need and answers `403` without it, as Sanctum's ability middleware did. For `abilities:a,b` (all of them) or `ability:a,b` (any of them), extend `tokenCan` to match
-- **No session on `/api`**: "A request guard needs no session, so it works on routes in the `api` group." `auth.Via` never reads a session cookie, so a SPA that relied on Sanctum's stateful mode gets `401` there. Its JSON routes belong in `routes/web.go`, where the session and CSRF protection already run
+- **No session on `/api`**: "A request guard needs no session, so it works on routes in the `api` group." `auth.Via` alone never reads a session cookie, so a SPA that relied on Sanctum's stateful mode gets `401` there. Its JSON routes belong in `routes/web.go`, where the session and CSRF protection already run. To accept a token or the session on one `web` route, chain `.OrSession()`; the docs warn that "on `web` routes, `ValidateCSRFToken` runs before route middleware, so state-changing (`POST`, `PUT`, `PATCH`, `DELETE`) requests from non-browser token clients need CSRF handling or a separate stateless `api` route"
 - **Not ported**: the guard does not update `last_used_at`
-- **Tested on go.laravel.com v0.3.0**: with a row stored as Sanctum stores it, the Incorrect guard answered `401`. The Correct guard, on a route needing `posts:read`, answered `200` with the user's ID for a token with `["posts:read"]` and for one with `["*"]`, and `403` for one with only `["posts:write"]`. It answered `401` for `<id>|wrong`, for the plaintext without its ID, for a token whose `tokenable_type` was `App\Models\Admin`, for a row whose `expires_at` had passed, and for a row whose `created_at` was older than `Expiration`, and for a token without the ability whose user had been deleted. A browser logged in through the session got `401` from the `auth.Via` route and `200` from the same `Me` handler registered in the `web` group. A client given `ActingAs` and no token got `200` from the `auth.Via` route
+- **Tested on go.laravel.com v0.4.0**: with a row stored as Sanctum stores it, the Incorrect guard answered `401`. The Correct guard, on a route needing `posts:read`, answered `200` with the user's ID for a token with `["posts:read"]` and for one with `["*"]`, and `403` for one with only `["posts:write"]`. It answered `401` for `<id>|wrong`, for `abc|x` and `99999999999999999999|x`, for the plaintext without its ID, for a token whose `tokenable_type` was `App\Models\Admin`, for a row whose `expires_at` had passed, and for a row whose `created_at` was older than `Expiration`, and for a token without the ability whose user had been deleted. A browser logged in through the session got `401` from the `auth.Via` route and `200` from the same `Me` handler registered in the `web` group. A client given `ActingAs` and no token got `200` from the `auth.Via` route. On a `web` route behind `auth.Via(apitokens.Guard("posts:read")).OrSession()`, a `GET` answered `200` with the token and no session, `200` with a session and no token, and `401` with neither
 
 ## Incorrect
 
@@ -134,10 +135,10 @@ func Guard(ability string) func(r *web.Request) (*models.User, error) {
 			return nil, nil
 		}
 
+		// Find parses the ID, so a malformed one is "not found", not a 500
 		row, err := model.Query[models.PersonalAccessToken]().
-			WhereEq("id", id).
 			WhereEq("tokenable_type", `App\Models\User`).
-			First(r)
+			Find(r, id)
 		found, err := auth.Found(&row, err)
 		if err != nil || found == nil {
 			return nil, err
@@ -210,4 +211,4 @@ type PersonalAccessToken struct {
 
 Register the same `Me` handler twice: in `routes/api.go` behind `auth.Via(apitokens.Guard("posts:read"))` for token clients, and in `routes/web.go` behind `auth.Authenticate{}` for the SPA, whose session cookie Sanctum's stateful mode accepted on `/api` routes.
 
-Reference: `<docs>/authentication.md` (Stateless authentication, Protecting routes, Testing) · `<docs>/routing.md` (The default route files) · `<docs>/csrf.md` (JavaScript and Inertia) · Internal: `auth-login-and-guards`, `data-models`, `data-polymorphic-types`
+Reference: `<docs>/authentication.md` (Stateless authentication, Fallback guards, Protecting routes, Testing) · `<docs>/routing.md` (The default route files) · `<docs>/csrf.md` (JavaScript and Inertia) · Internal: `auth-login-and-guards`, `data-models`, `data-polymorphic-types`

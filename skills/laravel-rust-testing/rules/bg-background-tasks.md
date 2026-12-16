@@ -14,22 +14,26 @@ tags: laravel-rust, testing, background, tasks, flaky-tests
 - **The request does not wait for it**: `task::background` starts its work at once, while the handler returns its response, and tests do not wait for it either ("Tests do not wait for a command's background work"). `event::dispatch_background` and `mail::send_background` also run in the background, but inside a database transaction they start only when it commits (a rollback discards them), and `send_background` builds and renders the email before it returns
 - **Fakes record at once**: with `event::fake()` or `mail::fake()` active, `dispatch_background` and `send_background` record the event or email when they start, instead of running listeners or delivering. Outside a database transaction that is at once, so those fake assertions can run right after the request; inside one the fake records only when it commits, and a rollback records nothing. Only the real listeners and the real delivery race the test
 - **What goes wrong**: asserting the side effect right after the request fails (the work has not run) or passes by luck; adding a sleep makes the test slow and still flaky; and a negative assertion ("nothing was written") passes because the work has not happened yet
-- **Outside the test's transaction**: background work runs without the caller's database transaction, so it cannot rely on rows the test created and never committed
+- **Transactions**: background work runs outside the caller's database transaction, so in production it cannot see rows that transaction has not committed. A test does not show this: with `refresh_database()`, the test's own transaction holds the connection, and a background task found a user the test had created and never committed. Test the commit order separately, not through the background task
 - **The fix**: put the work in a named function and test it directly. That test covers the work, not whether the handler starts it; when starting it is part of the contract, test that at the boundary (or queue the work and assert the dispatch). If the work must happen reliably, it belongs on the queue (`run-background-vs-queue` in `laravel-rust-best-practices`), where `queue::fake()` asserts the dispatch
-- **Tested on laravel-rust 0.3.0**: right after a request that started a background task, its cache write was missing; it appeared after a short wait
+- **Tested on laravel-rust 0.4.0**: right after a request that started a background task, its cache write was missing; it appeared after a short wait. A background task started in a test found a user the test had created, on PostgreSQL 18
 
 ## Incorrect
 
 ```rust
+use app::models::{Order, User};
 use laravel::cache;
 use laravel::testing::prelude::*;
 
 // ❌ Races the background task: usually None right after the request
 #[laravel::test]
 async fn shipping_warms_the_recent_orders_cache(app: Application) -> laravel::Result<()> {
-    app.post("/orders/7/ship").await.assert_redirect();
+    let customer = User::factory().create().await?;
+    let order = Order::factory().for_(Order::user, &customer).create().await?;
 
-    assert_eq!(cache::get::<bool>("recent-order:7").await?, Some(true));
+    app.post(format!("/orders/{}/ship", order.id)).acting_as(&customer).await.assert_redirect();
+
+    assert_eq!(cache::get::<bool>(&format!("recent-order:{}", order.id)).await?, Some(true));
 
     Ok(())
 }

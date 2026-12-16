@@ -12,7 +12,7 @@ tags: laravel-rust, rust, chunking, streaming, memory, jobs, commands
 ## Why It Matters
 
 - **The practice**: "When a console command or background job needs to process tens of thousands of models, loading them all into memory at once is impractical. Instead, stream models in pages with `chunk_by_id`, which paginates by primary key so it remains safe even if your loop updates or deletes rows as it goes"
-- **Which method**: `chunk_by_id` (pages) and `lazy_by_id` (one model at a time) page by primary key and eager-load `with` relationships per page. `chunk` pages by limit and offset, "so the query needs an `order_by`. Use it only when the loop doesn't change which rows match." `cursor` streams one query and "cannot eager-load relationships"
+- **Which method**: `chunk_by_id` (pages) and `lazy_by_id` (one model at a time) page by primary key and eager-load `with` relationships per page. On `db::table`, name the key column (`chunk_by_id::<Row>(500, "id")`); it may be any "unique, non-null key, such as an integer, UUID, ULID, or string" (a text key paged in order in a test on laravel-rust 0.4.0). `chunk` pages by limit and offset, "so the query needs an `order_by`. Use it only when the loop doesn't change which rows match." `cursor` streams one query and "cannot eager-load relationships"
 - **What goes wrong**:
   - `.get()` or `Post::all()` over a large table holds every row in memory at once
   - `chunk` while the loop changes the filtered column skips rows, because the offset moves past rows that shifted

@@ -1,14 +1,14 @@
 # Laravel for Rust Database
 
-PostgreSQL practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.3.x): how PostgreSQL runs the SQL the builder sends, what happens between concurrent connections, and how to change tables that hold data. 29 rules across 7 categories.
+PostgreSQL practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.4.x): how PostgreSQL runs the SQL the builder sends, what happens between concurrent connections, and how to change tables that hold data. 29 rules across 7 categories.
 
-**Version:** 1.1.0 (December 2026)
+**Version:** 1.2.0 (December 2026)
 
-**Targets:** `laravel-rust` 0.3.x and PostgreSQL 18; every Rust example compiles against 0.3.0 (Rust 1.100), and every "Tested" note comes from a test on laravel-rust 0.3.0 with PostgreSQL 18.7 (asserted unless marked as observed). MySQL and MariaDB were not tested; where their behaviour differs, the rules quote the framework docs
+**Targets:** `laravel-rust` 0.4.x and PostgreSQL 18; every Rust example compiles against 0.4.0 (Rust 1.100), and every "Tested" note comes from a test on laravel-rust 0.4.0 with PostgreSQL 18.7 (asserted unless marked as observed). MySQL and MariaDB were not tested; where their behaviour differs, the rules quote the framework docs
 
 ## Overview
 
-Each of these was observed on laravel-rust 0.3.0 with PostgreSQL 18:
+Each of these was observed on laravel-rust 0.4.0 with PostgreSQL 18:
 
 - Two concurrent withdrawals of 80.00 from 100.00 both succeeded when the balance was read without `lock_for_update`
 - `skip_locked()` outside a transaction let two workers claim the same row
@@ -16,9 +16,9 @@ Each of these was observed on laravel-rust 0.3.0 with PostgreSQL 18:
 - `is_today()` compiled to `"orders"."placed_at"::date = $1`, applied as a row-by-row filter, so the count read every row despite an index on `placed_at`
 - `contains` and `starts_with` compiled to `::text ilike`, which a B-tree index did not serve for the tested patterns; a `pg_trgm` GIN index did
 - `json_contains` compiled to `coalesce(.. @> $1, false)`, which a GIN index on the `jsonb` column did not serve
-- `cursor_paginate` ordered by two columns, at a cursor 99,980 rows deep, removed 99,980 rows by filter (ordered by `id` alone it read 21)
+- `cursor_paginate` ordered by two columns, at a cursor 99,980 rows deep, read 21 index rows through a row comparison (0.3.x read every row before the cursor); an offset page at the same depth read 100,000
 - An `is_in` list of 70,000 IDs failed with `value too large to transmit`
-- Without `lock_timeout`, an `ALTER TABLE` waiting behind a long transaction made a plain `SELECT` wait 4.4 s
+- Without `lock_timeout`, an `ALTER TABLE` waiting behind a long transaction made a plain `SELECT` wait 4.5 s
 - Dropping a column the running model still declared failed every query that loaded that model
 - A failed concurrent unique index build left an invalid index, and the rerun failed with `already exists`
 - A one-off `SET statement_timeout` reached one connection of the pool

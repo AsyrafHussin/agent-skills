@@ -46,20 +46,25 @@ Post::withCount('comments')->get(); // adds comments_count on the fly
 | `belongsToMany(Role::class, 'role_user')` | `model:"belongs_to_many,table=role_user"` |
 | `latestOfMany()`, `hasManyThrough` | `model:"has_one,of_many=latest"`, `model:"has_many_through,through=..."` |
 | `$post->user` (lazy) | `.With("user")` on the query, `model.Load`, or `model.LoadMissing` |
-| `with('comments.user')`, `with(['posts' => fn ($q) => ...])` | `.With("comments.user")`, `.WithQuery("posts", fn)` |
+| `with('comments.user')`, `with(['posts' => fn ($q) => ...])` | `.With("comments.user")`, `.WithWhere("posts", fn)` |
+| `has('posts')->with('posts')`, `withWhereHas('posts', fn)` | `.WithRequired("posts")`, `.WithRequiredWhere("posts", fn)` |
+| `$post->relationLoaded('editor')` | `post.RelationLoaded("editor")`, on a model that embeds `model.Model` |
 | `withCount('comments')`, `withSum`, `withExists` | the same names, each filling a declared field such as `CommentsCount *int` tagged `model:"count"` |
-| `has('posts')`, `whereHas('posts', fn)`, `doesntHave` | `.Has`, `.WhereHas`, `.DoesntHave` |
-| `$user->posts()->where(...)->get()` | `model.Related[models.Post](&user, "posts").Where...Get(ctx)` |
-| `$post->comments()->create([...])` | `model.CreateRelated(ctx, &post, "comments", &comment)` |
-| `attach`, `detach`, `sync`, `toggle` | `model.Attach`, `model.Detach`, `model.Sync`, `model.Toggle` |
+| `has('posts')`, `whereHas('posts', fn)`, `doesntHave`, `whereDoesntHave` | `.Has`, `.HasWhere`, `.DoesntHave`, `.DoesntHaveWhere` |
+| `$user->posts()->where(...)->get()` | `model.Related[models.Post](&user).Where...Get(ctx)`; add the name (`&user, "posts"`) when `User` has more than one relationship to `Post` |
+| `$post->comments()->create([...])` | `model.CreateRelated(ctx, &post, &comment)`, with an optional name last |
+| `attach`, `detach` with models | `model.Attach(ctx, &post, tags...)`, `model.Detach(ctx, &post, tags...)` |
+| `attach`, `detach` with IDs, `sync`, `toggle` | `model.AttachTo(ctx, &post, "tags", ids...)`, `model.DetachFrom`, `model.Sync`, `model.Toggle` (the name comes first) |
 | `->pivot->level` | a join-row model |
-| scoped bindings for `/users/{user}/posts/{post}` | `model.Related[models.Post](&user, "posts").FromRoute(r, "post")` |
+| scoped bindings for `/users/{user}/posts/{post}` | `model.Related[models.Post](&user).FromRoute(r)` |
 
 - **No lazy loading**: "Reading a relationship field never runs a query behind the scenes." Every `$model->relation` in the PHP code must become a `With(...)` on the query that loaded the model, or a `model.Load` call
 - **The two failure modes differ**: an unloaded `belongs_to` or `has_one` is a nil pointer, so reading through it panics and the request is a 500. "Ranging over a `has_many` relationship that wasn't loaded doesn't panic, but finds no models", so a page shows no comments rather than failing
+- **Filtered eager loads keep every parent**: "`WithWhere` keeps every user, even if none of their posts match." PHP's `with(['posts' => fn])` behaves the same. For `withWhereHas`, which also drops the parents without a match, use `WithRequiredWhere`
+- **A nil field can mean two things**: with `model.Model` embedded, "A nil `post.Editor` alone can't tell you whether the post has no editor or your query didn't load the relationship"; `post.RelationLoaded("editor")` tells them apart without a query. A plain struct has no such record
 - **Counts need a field**: PHP adds `comments_count` to any model; in Go `WithCount("comments")` panics unless the model declares `CommentsCount` tagged `model:"count"`
 - **No equivalent**: lazy loading and `preventLazyLoading`, `$with` default eager loads, `$touches`, `chaperone()`, `withDefault()` (check the pointer for nil), and writes through `hasManyThrough`
-- **Tested on go.laravel.com v0.3.0**: for a published post with one comment, the Incorrect handler returned 500; the Correct one returned `comments: 1` and the author's name. A post loaded with `model.Find` had `Comments == nil`. `WithCount("comments")` on a model with no count field panicked with ``model: Post's comments has no count field: add CommentsCount *int `json:"comments_count,omitzero" model:"count"` ``
+- **Tested on go.laravel.com v0.4.0**: for a published post with one comment, the Incorrect handler returned 500; the Correct one returned `comments: 1` and the author's name. A post loaded with `model.Find` had `Comments == nil`. `WithCount("comments")` on a model with no count field panicked with ``model: Post's comments has no count field: add CommentsCount *int `json:"comments_count,omitzero" model:"count"` ``. With one user who has a published post and a draft, one with only a draft, and one with no posts, `WithWhere("posts", published)` returned all 3 users with 1, 0 and 0 posts, `WithRequired("posts")` the first two with 2 and 1, and `WithRequiredWhere("posts", published)` only the first with 1. `model.Related[models.Post](&user)`, `model.CreateRelated(ctx, &post, &comment)` and `model.Attach(ctx, &post, tag)` worked without a relationship name. On a post type that embeds `model.Model`, `RelationLoaded("user")` was false after `model.Find` and true after `With("user")`
 
 ## Incorrect
 
@@ -116,4 +121,4 @@ func Show(r *web.Request) *web.Response {
 
 `models.Post` declares `User *User` tagged `model:"belongs_to"` and `Comments []Comment` tagged `model:"has_many"`.
 
-Reference: `<docs>/model-relationships.md` (Introduction, Declaring relationships, Eager loading, Counting related models, Reading loaded relationships) · `<docs>/models.md` (Nested models) · Internal: `data-queries-and-pagination`, `data-polymorphic-types`, `auth-policies`
+Reference: `<docs>/model-relationships.md` (Introduction, Declaring relationships, Eager loading, Constraining eager loads, Counting related models, Reading loaded relationships, Checking whether a relationship is loaded, Attaching and syncing join rows) · `<docs>/models.md` (Nested models) · Internal: `data-queries-and-pagination`, `data-polymorphic-types`, `auth-policies`

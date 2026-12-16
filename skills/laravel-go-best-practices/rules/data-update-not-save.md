@@ -15,7 +15,7 @@ tags: laravel-go, models, update, save, increment, lost-update
 - **A stale copy undoes other writes**: two requests load the same post, one adds votes, the other changes the title and calls `Save`, which writes the old vote count back. "To atomically adjust a numeric counter (like a post's vote count) without lost updates under concurrency, use `model.Increment` or `model.Decrement`"
 - **`Update` writes only what you name**: "`model.Update` writes only the columns you specify along with `updated_at`, then reloads the updated fields onto the struct"
 - **`Update` compares against the struct, not the row**: it "compares each value against the model's current field and skips the query, `Updating` hook, and `Updated` event when nothing changed". Writing a value from an old copy that already holds it does nothing and returns `nil`; reload the model first (or lock it, see `data-transactions-use-the-callback-ctx`) when it may have changed since it was read
-- **Tested on go.laravel.com v0.3.0**: `Save` on a struct holding only the ID, owner and new title set `body` to NULL, `votes` to 0 and `status` to `""`; `Save` on a copy loaded before another request's `Increment(.., 5)` put `votes` back to 0; `Update` with only `title` kept the other columns
+- **Tested on go.laravel.com v0.4.0** (PostgreSQL 18): `Save` on a struct holding only the ID, owner and new title set `body` to NULL, `votes` to 0, `status` to `""` and `published` to false; `Save` on a copy loaded before another request's `Increment(.., 5)` put `votes` back to 0; `Update` with only `title` kept the other columns; another user's vote on a draft got `403`; through `Routes`, a guest's vote got `401` and the eleventh vote in a minute got `429`
 
 ## Incorrect
 
@@ -72,7 +72,9 @@ package posts
 import (
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
+	"go.laravel.com/middleware"
 	"go.laravel.com/model"
+	"go.laravel.com/routing"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -109,10 +111,14 @@ func Update(r *web.Request) *web.Response {
 	return web.NoContent()
 }
 
-// ✅ Counters change in SQL (votes = votes + 1), so concurrent votes are all kept
+// ✅ Counters change in SQL (votes = votes + 1), so concurrent votes are all kept; only posts
+// the user may see take votes
 func Vote(r *web.Request) *web.Response {
 	post, err := model.FromRoute[models.Post](r, "post")
 	if err != nil {
+		return web.Fail(err)
+	}
+	if err := auth.Authorize(r, models.ViewPost(&post)); err != nil {
 		return web.Fail(err)
 	}
 	if err := model.Increment(r, &post, "votes", 1); err != nil {
@@ -121,7 +127,14 @@ func Vote(r *web.Request) *web.Response {
 
 	return web.NoContent()
 }
+
+// ✅ Only logged-in users vote, and not without limit
+func Routes(route *routing.Router) {
+	route.Post("/posts/{post}/vote", Vote).Middleware(auth.Authenticate{}, middleware.ThrottlePerMinute(10).WithBucket("votes"))
+}
 ```
+
+`models.ViewPost` is the policy from `auth-guest-abilities`.
 
 ## Why
 

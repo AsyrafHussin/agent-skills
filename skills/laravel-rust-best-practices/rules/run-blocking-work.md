@@ -28,7 +28,7 @@ fn build_csv(titles: &[String]) -> String {
 
 // ❌ Building a large export on the async thread: every request on this thread waits
 pub async fn export() -> laravel::Result<String> {
-    let titles = Post::query().order_by(Post::id.asc()).pluck(Post::title).await?;
+    let titles = Post::query().filter(Post::published_at.is_not_null()).order_by(Post::id.asc()).pluck(Post::title).await?;
 
     Ok(build_csv(&titles))
 }
@@ -47,7 +47,12 @@ fn build_csv(titles: &[String]) -> String {
 
 // ✅ The query is async and bounded; the CPU work runs on the blocking pool
 pub async fn export() -> laravel::Result<String> {
-    let titles = Post::query().order_by(Post::id.asc()).limit(10_000).pluck(Post::title).await?;
+    let titles = Post::query()
+        .filter(Post::published_at.is_not_null())
+        .order_by(Post::id.asc())
+        .limit(10_000)
+        .pluck(Post::title)
+        .await?;
 
     let csv = task::spawn_blocking(move || build_csv(&titles)).await?;
 

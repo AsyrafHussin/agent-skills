@@ -1,19 +1,19 @@
 ---
 name: laravel-rust-audit
-description: "Security and correctness audit for Laravel for Rust apps (the laravel-rust crate). Use when asked to audit, security-review or check a Laravel for Rust codebase or pull request, covering record authorization, nested route scoping, broadcast channels, signed and resume links, raw SQL, shell commands and HTTP URLs, template escaping, models serialized to Inertia or JSON, uploads and file paths, login throttling, email verification, debug mode and secrets, trusted proxies, CSRF exclusions, public cache headers, CORS, undeclared job and listener modules, workflow replay, blocking work, panics and dropped test fakes. Every Rust example compiles against laravel-rust 0.3.0, and the main claims were tested on that version. Not for writing new features (use the skills the app ships in .agents/skills/) or Laravel on PHP (use laravel-owasp-security)."
+description: "Security and correctness audit for Laravel for Rust apps (the laravel-rust crate). Use when asked to audit, security-review or check a Laravel for Rust codebase or pull request, covering record authorization, nested route scoping, broadcast channels, signed and resume links, raw SQL, shell commands and HTTP URLs, template escaping, models serialized to Inertia or JSON, uploads and file paths, login throttling, email verification, debug mode and secrets, trusted proxies, CSRF exclusions, public cache headers, CORS, undeclared job and listener modules, workflow replay, blocking work, panics and dropped test fakes. Every Rust example compiles against laravel-rust 0.4.0, and the main claims were tested on that version. Not for writing new features (use the skills the app ships in .agents/skills/) or Laravel on PHP (use laravel-owasp-security)."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.2.0"
-  laravelRustVersion: "0.3.x (tested 0.3.0)"
+  version: "1.3.0"
+  laravelRustVersion: "0.4.x (tested 0.4.0)"
   rustVersion: "1.99+"
 ---
 
 # Laravel for Rust Audit
 
-Audit a [Laravel for Rust](https://laravel.com/rust) application for security holes and silent correctness bugs. Contains 26 rules across 9 categories. Every Rust example compiles against `laravel-rust` 0.3.0. Each "Tested" note in a rule records what a test, build or clippy run on that version showed.
+Audit a [Laravel for Rust](https://laravel.com/rust) application for security holes and silent correctness bugs. Contains 26 rules across 9 categories. Every Rust example compiles against `laravel-rust` 0.4.0. Each "Tested" note in a rule records what a test, build or clippy run on that version showed.
 
-**Version 1.2.0 (December 2026).** Laravel for Rust is in beta, and releases before 1.0 may change APIs. Read the docs bundled with the app's installed version before you report an API as wrong or missing.
+**Version 1.3.0 (December 2026).** Laravel for Rust is in beta, and releases before 1.0 may change APIs. Read the docs bundled with the app's installed version before you report an API as wrong or missing.
 
 ## What This Skill Is For
 
@@ -85,8 +85,8 @@ A rule's impact says how early to look. Grade each finding by what you demonstra
 
 ### 2. Access Control (CRITICAL)
 
-- `access-authorize-records` - `#[validate(authenticated)]` lets any user edit any record; reads need authorizing too
-- `access-scope-nested-bindings` - `/users/{user}/posts/{post}` needs `scope_bindings` and a relationship
+- `access-authorize-records` - `#[validate(authenticated)]` lets any user edit any record; reads need authorizing too; `Option<Authenticated<User>>` runs for guests
+- `access-scope-nested-bindings` - `/users/{user}/posts/{post}` needs `scope_bindings`, a relationship and a parent parameter named after it
 - `access-broadcast-channels` - A channel callback that returns `true` lets guests subscribe
 - `access-signed-urls` - Signatures cover the URL, not the body; resume links act for whoever holds them
 
@@ -100,16 +100,16 @@ A rule's impact says how early to look. Grade each finding by what you demonstra
 
 ### 4. Data Exposure (HIGH)
 
-- `data-serialize-models` - `props! { post }`, `Json(post)` and `data! { post }` send every column
+- `data-serialize-models` - `props! { post }` and `Json(post)` send every column; with `data! { post }`, check what the template outputs
 
 ### 5. Authentication (HIGH)
 
-- `auth-throttle-login` - Atomic `rate_limit::attempt` on login; limits on registration, reset and verification
+- `auth-throttle-login` - `auth.attempt(..).throttle(..)` (or `rate_limit::attempt`) on login, not `check` / `hit`; limits on registration, reset and verification
 - `auth-verified-email` - `RequireVerifiedEmail` needs `MustVerifyEmail`; clear verification when the email changes
 
 ### 6. Configuration (HIGH)
 
-- `config-debug-and-secrets` - `APP_DEBUG=false` in production; a leaked `APP_KEY` must not stay in `APP_PREVIOUS_KEYS`
+- `config-debug-and-secrets` - `APP_DEBUG=false` in production; custom error formats use `errors::public_message`; a leaked `APP_KEY` must not stay in `APP_PREVIOUS_KEYS`
 - `config-trusted-proxies` - List every proxy; since 0.2.0 `"*"` trusts only the calling proxy, so it fails behind a CDN or with the origin open
 - `config-csrf-exclusions` - Exclude only signed webhooks; watch `allow_same_site`; `GET` never writes
 - `config-public-cache-headers` - No `CacheHeaders::public()` on responses that differ per user
@@ -163,7 +163,7 @@ rules/input-raw-sql.md
 
 Each rule file contains:
 - Why it matters, and how to find candidates
-- Incorrect code, with what happened when it was tested on 0.3.0
+- Incorrect code, with what happened when it was tested on 0.4.0
 - Correct code
 - References to the bundled guides
 

@@ -1,10 +1,10 @@
 # Laravel for Go Audit
 
-Security and correctness audit for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.3.x). 28 rules across 9 categories.
+Security and correctness audit for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.4.x). 28 rules across 9 categories.
 
-**Version:** 1.2.0 (December 2026)
+**Version:** 1.3.0 (December 2026)
 
-**Targets:** `go.laravel.com` 0.3.x on Go 1.27+; every Go example is a file of a test app that compiles against v0.3.0, and each rule records what its tests asserted and what rests on the docs or browser behaviour
+**Targets:** `go.laravel.com` 0.4.x on Go 1.27+; every Go example is a file of a test app that compiles against v0.4.0, and each rule records what its tests asserted and what rests on the docs or browser behaviour
 
 ## Overview
 
@@ -19,7 +19,7 @@ A four-step audit: confirm the version and read the bundled docs, map the routes
 - An `inertia.Optional` admin prop is sent to any user who asks for it in a partial reload
 - `Proxies: "*"` on a server that can be reached without the load balancer lets a client choose `r.IP()`, so a per-IP login throttle never triggers
 
-`audit-recon` also lists what not to report, because the compiler or the framework already rejects it (bound query values, quoted column names, `html/template` escaping, disk paths with `..`, stripped forwarded headers without trusted proxies, guests on `channel.Private` channels, and more). Apps still on 0.1.x lack two v0.2.0 defaults (guests refused on `channel.Private` and `channel.Presence`, and `"*"` trusting only the calling proxy); on 0.2.x a CSRF failure is a `419`, where 0.3.x sends a `403` with `X-CSRF-Error: token-mismatch`. The `upgrading-laravel-go` skill from the current `laravel/go` starter, or the v0.3.0 section of `docs/upgrade.md`, covers the upgrade.
+`audit-recon` also lists what not to report, because the compiler or the framework already rejects it (bound query values, quoted column names, `html/template` escaping, disk paths with `..`, stripped forwarded headers without trusted proxies, guests on `channel.Private` channels, and more). Apps still on 0.1.x lack two v0.2.0 defaults (guests refused on `channel.Private` and `channel.Presence`, and `"*"` trusting only the calling proxy); on 0.2.x a CSRF failure is a `419`, where 0.3.x and later send a `403` with `X-CSRF-Error: token-mismatch`; on 0.3.x `web.Back` follows another site's `Referer`. The `upgrading-laravel-go` skill from the current `laravel/go` starter, or every section of `docs/upgrade.md` from the app's version through v0.4.0, oldest first, covers the upgrade.
 
 For writing the code use `laravel-go-best-practices`; for tests use `laravel-go-testing`; for Laravel on PHP use `laravel-owasp-security`.
 
@@ -43,7 +43,7 @@ For writing the code use `laravel-go-best-practices`; for tests use `laravel-go-
 | `input-uploads-and-paths` | Input and Queries | `StoreAs` with the browser's name, uploads checked only as files, paths outside a disk |
 | `data-serialize-models` | Data Exposure | Whole models in JSON send emails, flags and hashes |
 | `data-inertia-props` | Data Exposure | Optional and deferred props reach any user who asks for them |
-| `auth-throttle-login` | Authentication | No limit, a per-IP limit only, or check-then-hit under parallel requests |
+| `auth-throttle-login` | Authentication | No limit, a key that includes the IP address (as `auth.AttemptThrottled`'s login-and-IP key does), or check-then-hit under parallel requests |
 | `auth-verified-email` | Authentication | Routes that trust the email address without `RequireVerifiedEmail` |
 | `auth-api-tokens` | Authentication | Tokens stored in plain text work for anyone who reads the table |
 | `config-debug-and-secrets` | Configuration | Debug mode, internal messages in errors, `APP_KEY` sent or committed |

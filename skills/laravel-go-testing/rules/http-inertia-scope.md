@@ -15,7 +15,7 @@ tags: laravel-go, testing, inertia, props, scope, data-exposure
 - **`AssertInertiaMatches` leaves the top level open**: "At the top level, you may leave props unchecked, including `errors` and the props that every page shares", and `Has("post")` marks the whole `post` object as checked without looking inside it
 - **A scope is exhaustive**: "A scoped function fails if any prop inside the scoped object goes unasserted, catching unexpected props that slip onto a page, such as a user's email address on a public list"
 - **The component check is real**: `AssertInertia` "also verifies that a matching page file exists in `resources/js/pages`" (when that folder exists)
-- **Tested on go.laravel.com v0.3.0**: with the page sending the post loaded with its author, the Incorrect test passed; the Correct test failed with "has keys that no assertion checks" listing `post.user`, `post.user_id`, `post.votes` and more
+- **Tested on go.laravel.com v0.4.0**: with the page sending the post loaded with its author, the Incorrect test passed; the Correct test failed with "has keys that no assertion checks" listing `post.user`, `post.user_id`, `post.votes` and more
 
 ## Incorrect
 
@@ -29,6 +29,7 @@ import (
 	"go.laravel.com/webtest"
 
 	"app/database/factories"
+	"app/models"
 	"app/tests"
 )
 
@@ -36,7 +37,7 @@ import (
 func TestThePostPageHidesTheAuthorsDetails(t *testing.T) {
 	client := tests.New(t)
 	author := client.Create(factories.User)
-	post := client.Create(factories.Post.For("user", author))
+	post := client.Create(factories.Post.For(author), func(p *models.Post) { p.Published = true })
 
 	client.Get(fmt.Sprintf("/pages/posts/%d", post.ID)).AssertOK().
 		AssertInertia("Posts/Show").
@@ -58,6 +59,7 @@ import (
 	"go.laravel.com/webtest"
 
 	"app/database/factories"
+	"app/models"
 	"app/tests"
 )
 
@@ -65,7 +67,7 @@ import (
 func TestThePostPageSendsOnlyWhatItShows(t *testing.T) {
 	client := tests.New(t)
 	author := client.Create(factories.User)
-	post := client.Create(factories.Post.For("user", author))
+	post := client.Create(factories.Post.For(author), func(p *models.Post) { p.Published = true })
 
 	client.Get(fmt.Sprintf("/pages/posts/%d", post.ID)).AssertOK().
 		AssertInertia("Posts/Show").

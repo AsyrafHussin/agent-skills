@@ -16,7 +16,7 @@ tags: laravel-go, database, transactions, mail, after-commit, side-effects
 - **Your own calls do not wait either**: "Some work should happen only once the data it describes is committed (like emailing a receipt for an order). `db.AfterCommit` registers that work from anywhere inside a transaction". "If the transaction rolls back, Laravel discards it"
 - **Retried transactions repeat them**: `TransactionWithAttempts` runs the function again on a deadlock. "Keep side effects that can't run twice (for example, sending an email) out of the function, and hold them until the commit with `AfterCommit` instead"
 - **`AfterCommit` work lives in memory**: "Held functions live in memory, so they are lost if the process stops before they run. For durable follow-up work, dispatch a queued job instead". Queued mail is a job, and "The worker tries three times"
-- **Tested on go.laravel.com v0.3.0**: for an out-of-stock product, the transaction rolled back after `Send` with the transaction's `ctx` had sent the receipt (recorded by the mail fake); in the same order of steps, `Queue` recorded nothing; for an in-stock product, `Queue` recorded the receipt once the transaction completed; a function held with `db.AfterCommit` did not run on rollback and ran once on commit
+- **Tested on go.laravel.com v0.4.0** (PostgreSQL 18): for an out-of-stock product, the transaction rolled back after `Send` with the transaction's `ctx` had sent the receipt (recorded by the mail fake); in the same order of steps, `Queue` recorded nothing; for an in-stock product, `Queue` recorded the receipt once the transaction completed; a function held with `db.AfterCommit` did not run on rollback and ran once on commit
 
 ## Incorrect
 
@@ -115,7 +115,7 @@ For a side effect that is not a job, an event or queued mail, such as a call to 
 ## Why
 
 - **Customers hear only about orders that exist**
-- **Retried**: the queue worker retries queued mail and jobs; `Send` and `AfterCommit` work are not retried
+- **Retried**: queued mail is retried ("The worker tries three times"); your own jobs only when their `JobOptions` set `Tries` or `RetryFor` (`jobs-retries-are-opt-in`); `Send` and `AfterCommit` work are not retried
 - **Between the commit and the push, the work is still in memory**: queued mail and jobs are pushed by the same after-commit mechanism, so a crash in that moment loses them. Work that must survive that moment needs a record written in the same transaction (an outbox row a job or command picks up)
 - **Payments are a side effect too**: charge after the commit (a queued job with an idempotency key, `run-http-client`), not inside the transaction, and send the receipt from that job once the charge succeeds
 

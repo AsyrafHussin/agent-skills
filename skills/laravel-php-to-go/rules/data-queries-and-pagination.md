@@ -46,9 +46,9 @@ public function index(Request $request)
 | `avg`, `min`, `max` returning `null` | `.Avg[*float64]`, `.Min[*int64]`, `.Max[*int64]` |
 | `sum`, `count`, `exists`, `pluck`, `value` | `.Sum[T]`, `.Count`, `.Exists`, `.Pluck[T]`, `.Value[T]` |
 | `where(fn ($q) => ...)` | `.WhereGroup(func(q *model.Builder[T]) *model.Builder[T] {...})` |
-| `when($cond, fn)` | `.When(cond, fn)` |
+| `when($cond, fn)` | `.When(cond, fn)`; for one clause, `WhereEqIf(cond, column, value)` or `WhereContainsIf` |
 | local scope `scopePopular($q)` | a plain function applied with `.Scope(models.Popular)` |
-| `latest()` | `.Latest("created_at")` (the column is required) |
+| `latest()`, `oldest()` | `.Latest()`, `.Oldest()` (`created_at` by default, as in PHP; pass another column as `Latest("published_at")`) |
 | `chunkById`, `lazyById`, `cursor` | `.ChunkByID`, `.LazyByID`, `.Cursor` |
 | `DB::select`, `DB::table` | `db.Select[T]`, `db.Table("posts")` |
 | `paginate(15)` | `.Paginate(r, r.Page(15))` |
@@ -62,7 +62,7 @@ public function index(Request $request)
 - **Bad query input is dropped, not used**: for optional fields, "Laravel drops the bad parameter and keeps the field's zero value". `?status[]=published` does not fit the `string` field, so `Status` stays empty and the filter is off; in PHP `filled()` counts an array as filled, so the filter stayed on. The owner condition still applies. Add `rule.Required` in `Rules()` when such input must fail (a 400)
 - **A misspelled column panics** when the query is built and lists the model's columns; PHP fails in SQL at run time
 - **No equivalent**: Collections and their methods (use slices and the `slices` and `maps` packages), `firstOr`, `findOr`, dynamic `whereEmail(...)`, builder macros, and `Model::all()`
-- **Tested on go.laravel.com v0.3.0**: for a user with no posts, the Incorrect dashboard returned 404 and the Correct one returned 200 with `latest` and `average` both `null`; `Avg[float64]` on no rows failed with `converting NULL to float64`, and `Avg[*float64]` returned `nil` with no error. With no `status`, both handlers counted all 4 of the user's posts, and so did the Correct handler for `?status[]=published`. With `?status=published`, 3 published rows and 2 per page, the Incorrect `next_page_url` was `http://example.com/port/i/list?page=2` and the Correct one `http://example.com/port/c/list?status=published&page=2`
+- **Tested on go.laravel.com v0.4.0**: for a user with no posts, the Incorrect dashboard returned 404 and the Correct one returned 200 with `latest` and `average` both `null`; `Avg[float64]` on no rows failed with `converting NULL to float64`, and `Avg[*float64]` returned `nil` with no error. With no `status`, both handlers counted all 4 of the user's posts, and so did the Correct handler for `?status[]=published`. With `?status=published`, 3 published rows and 2 per page, the Incorrect `next_page_url` was `http://example.com/port/i/list?page=2` and the Correct one `http://example.com/port/c/list?status=published&page=2`. With an older post whose ID was the larger one, `Latest()` returned the newer post and `Oldest()` the older one
 
 ## Incorrect
 
@@ -80,7 +80,7 @@ func Dashboard(r *web.Request) *web.Response {
 	user := r.User[models.User]()
 	posts := model.Query[models.Post]().WhereEq("user_id", user.ID)
 
-	latest, err := posts.Latest("created_at").First(r)
+	latest, err := posts.Latest().First(r)
 	if err != nil {
 		return web.Fail(err) // ❌ no posts yet: *db.NotFoundError, so the whole page is a 404
 	}
@@ -140,7 +140,7 @@ func Dashboard(r *web.Request) *web.Response {
 
 	// ✅ A missing row is a nil post, as PHP's first() gave null
 	var latest *models.Post
-	post, err := posts.Latest("created_at").First(r)
+	post, err := posts.Latest().First(r)
 	switch {
 	case err == nil:
 		latest = &post
@@ -184,4 +184,4 @@ func Index(r *web.Request) *web.Response {
 
 The routes sit behind `auth.Authenticate{}`, so `r.User` is never nil here.
 
-Reference: `<docs>/models.md` (Retrieving models, Filtering models, Aggregates, Scopes) · `<docs>/pagination.md` (Paginator methods, Customizing pagination URLs) · `<docs>/requests.md` (Query string input) · Internal: `data-relationships`, `data-soft-deletes-and-scopes`, `http-input`
+Reference: `<docs>/models.md` (Retrieving models, Filtering models, Aggregates, Scopes) · `<docs>/queries.md` (Conditional clauses) · `<docs>/pagination.md` (Paginator methods, Customizing pagination URLs) · `<docs>/requests.md` (Query string input) · Internal: `data-relationships`, `data-soft-deletes-and-scopes`, `http-input`

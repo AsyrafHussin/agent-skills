@@ -46,19 +46,21 @@ public function update(UpdatePostRequest $request): Post
 | Type-hinting the request (validates on injection) | `form, err := r.Validate[StorePost]()`, then `return web.Fail(err)` |
 | `rules(): array` | `func (f *StorePost) Rules() validation.Rules` with `validation.For(f, rule.Field(&f.Title, ...))` |
 | `rules()` that reads the user or the route | `func (f *StorePost) Rules(r *web.Request) (validation.Rules, error)` |
-| a rule that needs a record the handler loaded | rules passed inline: `r.ValidateInto(&form, rule.Field(&form.Name, ...))` (new in v0.2.0) |
+| a rule that needs a record the handler loaded | rules passed inline: `r.ValidateInto(&form, rule.Field(&form.Name, ...))` |
 | `authorize(): bool` | `func (StorePost) Authorize(r *web.Request) error`, returning `auth.Authorize(r, ...)`, `auth.Authenticated(r)` or `auth.Allow(bool)` |
 | `$request->validated()` | the returned struct; copy each field into the model yourself |
 | `prepareForValidation()` lowercasing | a `transform:"lowercase"` tag |
 | `nullable` | a pointer field |
 | `bail` | `rule.Bail` |
-| `$errorBag` | `r.ValidateIn[StorePost]("bag")` |
+| `$errorBag` | `r.ValidateIn[StorePost]("bag")`, or `r.ValidateIntoBag("bag", &form, ...)` |
+| `HandlePrecognitiveRequests` (Laravel Precognition) | `.Precognitive()` on the route or group; the handler returns `web.Fail(err)` when `r.Validate` fails |
 | `after()` hooks | return `web.Invalid(field, message)` from the handler after validating |
 
 - **Validation is a call**: nothing runs because of a type in a handler's signature. A handler that never calls `r.Validate` validates nothing, and `r.Bind` decodes the body without rules and without `Authorize`
 - **`Authorize` runs first**: "`Validate` calls `Authorize` first, before it binds the input, and calls `Rules` once the input is bound." In PHP, `authorize()` can read `$this->input(...)`; in Go every field is still its zero value inside `Authorize`. Take the record from the route with `model.FromRoute`, or authorize in the handler after `r.Validate`
 - **The struct is the allow-list**: every `json`-tagged field is filled from the body, whether it has a rule or not. Leave out the fields a client must not set, and copy the allowed ones into the model by name
-- **Tested on go.laravel.com v0.3.0**: the post's owner sent the post's ID as `post_id` with a new title to the Incorrect handler and got `404` with the message "db: no row in posts matched the query"; the title stayed "Original". With the Correct form the owner got `200` and the new title, and another user got `403`. A handler that loaded a post and passed `rule.Field(&form.Title, rule.Required, rule.Max(255), rule.NotIn(post.Title))` to `r.ValidateInto` answered `422` on `title` for the post's own title and `200` for a new one
+- **Precognition stops at the error check**: "Even when those fields pass, `r.Validate` returns a non-nil sentinel error during a live check so your handler stops before saving anything to the database." A handler that ignores the error, or writes before `r.Validate`, runs its side effects on every live check
+- **Tested on go.laravel.com v0.4.0**: the post's owner sent the post's ID as `post_id` with a new title to the Incorrect handler and got `404` with the message "db: no row in posts matched the query"; the title stayed "Original". With the Correct form the owner got `200` and the new title, and another user got `403`. A handler that loaded a post and passed `rule.Field(&form.Title, rule.Required, rule.Max(255), rule.NotIn(post.Title))` to `r.ValidateInto` answered `422` on `title` for the post's own title and `200` for a new one. On a route with `.Precognitive()`, a live check of `title` answered `204` with `Precognition-Success: true`, an empty title answered `422`, and neither ran the code after `r.Validate`; a normal submission did
 
 ## Incorrect
 
@@ -128,7 +130,7 @@ func Update(r *web.Request) *web.Response {
 
 ## Correct
 
-The post comes from the route, which `Authorize` can read:
+The post comes from the route, which `Authorize` can read; as with PHP's `$post->update()`, the write then goes by primary key:
 
 ```go
 package posts
@@ -224,4 +226,4 @@ func ViewPost(post *models.Post) auth.GuestAbility[models.User] {
 }
 ```
 
-Reference: `<docs>/validation.md` (Handling the request, Authorization and rules from the request, Authorizing the request, Authorizing with a policy, Adding rules from the request, Adding rules in the handler, Transforming input fields) · `<docs>/authorization.md` (Authorizing a form) · Internal: `http-input`, `auth-policies`, `data-fillable-and-defaults`
+Reference: `<docs>/validation.md` (Handling the request, Live validation with Precognition, Authorization and rules from the request, Authorizing the request, Authorizing with a policy, Adding rules from the request, Adding rules in the handler, Transforming input fields) · `<docs>/authorization.md` (Authorizing a form) · Internal: `http-input`, `auth-policies`, `data-fillable-and-defaults`

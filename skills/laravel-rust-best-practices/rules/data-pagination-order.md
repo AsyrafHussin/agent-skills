@@ -47,9 +47,10 @@ pub struct PostRow {
     pub author: String,
 }
 
-// ✅ Newest first, with the id as the tie-breaker; each row mapped to what the page shows
+// ✅ Published posts, newest first, with the id as the tie-breaker; each row mapped to what the page shows
 pub async fn index() -> laravel::Result<Json<Paginator<PostRow>>> {
     let posts = Post::query()
+        .filter(Post::published_at.is_not_null())
         .with(Post::user)
         .order_by(Post::created_at.desc())
         .order_by(Post::id.desc())
@@ -60,12 +61,17 @@ pub async fn index() -> laravel::Result<Json<Paginator<PostRow>>> {
     Ok(Json(posts))
 }
 
-// ✅ A feed: cursor pagination ordered by id alone, no count query, and the cursor condition can use the primary key
-pub async fn feed() -> laravel::Result<Json<CursorPaginator<Post>>> {
+// ✅ A feed: cursor pagination, no count query; with an index on (created_at, id),
+// a deep page starts at the cursor through the index
+pub async fn feed() -> laravel::Result<Json<CursorPaginator<PostRow>>> {
     let posts = Post::query()
+        .filter(Post::published_at.is_not_null())
+        .with(Post::user)
+        .order_by(Post::created_at.desc())
         .order_by(Post::id.desc())
         .cursor_paginate(15)
-        .await?;
+        .await?
+        .map(|post| PostRow { id: post.id, author: post.user.name.clone(), title: post.title });
 
     Ok(Json(posts))
 }
@@ -74,6 +80,6 @@ pub async fn feed() -> laravel::Result<Json<CursorPaginator<Post>>> {
 ## Why
 
 - **Stable pages**: ties no longer reorder between requests (offset pages can still shift when rows are inserted or deleted meanwhile, which cursor pagination avoids)
-- **Fast deep pages**: ordered by one indexed column, a cursor page can start at the last row through the index instead of skipping thousands. Ordered by two columns, `cursor_paginate` sends an `or` condition (`created_at < $1 or (created_at = $2 and id < $3)`) that PostgreSQL applied as a filter in a test, reading every earlier row; see `query-large-table-pagination` in `laravel-rust-database`. Tested on laravel-rust 0.3.0 on PostgreSQL 18 (200,000 posts, a cursor 99,980 rows deep, an index on `created_at, id`): ordered by `id` alone, the index scan read 21 rows; ordered by `created_at` and `id`, it removed 99,980 rows by filter, both as a one-off plan and as a generic prepared plan
+- **Fast deep pages**: a cursor page starts at the last row through an index on the ordered columns, in that order, instead of skipping thousands. On PostgreSQL and SQLite, when every ordered column sorts the same way, `cursor_paginate` sends a row comparison (`(created_at, id) < ($1, $2)`) that PostgreSQL uses as the index condition (before 0.4.0 it sent an `or` condition that PostgreSQL applied as a filter); see `query-large-table-pagination` in `laravel-rust-database` for the index. Tested on laravel-rust 0.4.0 on PostgreSQL 18 (200,000 posts, a cursor 99,980 rows deep, an index on `created_at, id`): ordered by `created_at` and `id`, the index scan read 16 rows and removed none by filter, both as a one-off plan and as a generic prepared plan; ordered by `id` alone, the primary key scan read 16 rows
 
 Reference: `<docs>/pagination.md` (Paginating query results, Cursor pagination, Customizing pagination URLs) · Internal: `data-eager-load`, `data-indexes-and-migrations`

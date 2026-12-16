@@ -1,20 +1,20 @@
 ---
 name: laravel-go-database
-description: "Database performance and safety for apps built with Laravel for Go (go.laravel.com 0.3.x) on PostgreSQL. Use when adding indexes, writing migrations for live tables, writing queries that must stay fast as tables grow, handling concurrent writes (locks, deadlocks, work queues), choosing column types, sizing connection pools, using read replicas, caching query results, adding search, or reading EXPLAIN for slow queries. Each rule shows the common version (a scan past an index that does not fit, a migration that blocks writes or hangs, an oversold item, a deadlock, a duplicate row, a stale cache) and the version to write, with what a test on go.laravel.com v0.3.0 and PostgreSQL 18 measured. Builds on laravel-go-best-practices (N+1, transactions, chunking), laravel-go-audit and laravel-go-testing. Not for Laravel on PHP (use laravel-database-optimization) or Laravel for Rust (use laravel-rust-database)."
+description: "Database performance and safety for apps built with Laravel for Go (go.laravel.com 0.4.x) on PostgreSQL. Use when adding indexes, writing migrations for live tables, writing queries that must stay fast as tables grow, handling concurrent writes (locks, deadlocks, work queues), choosing column types, sizing connection pools, using read replicas, caching query results, adding search, or reading EXPLAIN for slow queries. Each rule shows the common version (a scan past an index that does not fit, a migration that blocks writes or hangs, an oversold item, a deadlock, a duplicate row, a stale cache) and the version to write, with what a test on go.laravel.com v0.4.0 and PostgreSQL 18 measured. Builds on laravel-go-best-practices (N+1, transactions, chunking), laravel-go-audit and laravel-go-testing. Not for Laravel on PHP (use laravel-database-optimization) or Laravel for Rust (use laravel-rust-database)."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.1.0"
-  laravelGoVersion: "0.3.x (tested 0.3.0)"
+  version: "1.2.0"
+  laravelGoVersion: "0.4.x (tested 0.4.0)"
   goVersion: "1.27+"
   postgresqlVersion: "18 (tested 18.7)"
 ---
 
 # Laravel for Go Database
 
-Database performance and safety for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.3.x) on PostgreSQL. Contains 29 rules across 7 categories. Every Go example compiles against `go.laravel.com` v0.3.0, and each "Tested on go.laravel.com v0.3.0 on PostgreSQL 18" note records what a named test measured: plan node types, buffers and rows read, lock waits, errors and values.
+Database performance and safety for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.4.x) on PostgreSQL. Contains 29 rules across 7 categories. Every Go example compiles against `go.laravel.com` v0.4.0, and each "Tested on go.laravel.com v0.4.0 on PostgreSQL 18" note records what a named test measured: plan node types, buffers and rows read, lock waits, errors and values.
 
-**Version 1.1.0 (December 2026).** Laravel for Go is in beta, and a minor version before 1.0 may change the API and the SQL it writes; check APIs against the docs bundled with the version you install (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`), and re-check plans after an upgrade (the v0.3.0 section of the bundled `docs/upgrade.md`, or the `upgrading-laravel-go` skill a new app ships in `.agents/skills/`). MySQL and MariaDB behave differently in places (no partial indexes, DDL that commits, other full-text modes); where a rule mentions them, it is from the docs and untested.
+**Version 1.2.0 (December 2026).** Laravel for Go is in beta, and a minor version before 1.0 may change the API and the SQL it writes; check APIs against the docs bundled with the version you install (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`), and re-check plans after an upgrade (the v0.4.0 section of the bundled `docs/upgrade.md`, or the `upgrading-laravel-go` skill a new app ships in `.agents/skills/`). MySQL and MariaDB behave differently in places (no partial indexes, DDL that commits, other full-text modes); where a rule mentions them, it is from the docs and untested.
 
 ## When to Apply
 
@@ -52,7 +52,7 @@ A new app ships a `database-and-models` skill in `.agents/skills/` that describe
 
 - `index-foreign-key-columns` - `Constrained()` adds no index; index the foreign key (first in a composite) so lookups and cascades can use it
 - `index-unique-under-concurrency` - `model.Unique` is a query; a unique index and `db.IsUniqueViolation` stop concurrent duplicates
-- `index-online-without-transaction` - A plain index build blocks writes until the migration commits; `Online()` fails in a migration's transaction and, with `NoTransaction`, hangs under `migrate` on v0.3.0, so build concurrently from a command
+- `index-online-without-transaction` - A plain index build blocks writes until the migration commits; `Online()` fails in a migration's transaction and, with `NoTransaction`, hangs under `migrate` on v0.4.0, so build concurrently from a command
 - `index-composite-column-order` - Equality columns first, then the range or sort column
 - `index-expression-indexes` - `ilike` and `lower(email)` skip a plain index; a unique index on `lower(email)` and `WhereRaw("lower(email) = lower(?)")`
 - `index-jsonb-containment` - `WhereJSONContains` skips the GIN index; `WhereRaw("attributes @> ?", db.NewJSON(..))` can use it
@@ -123,7 +123,7 @@ A new app ships a `database-and-models` skill in `.agents/skills/` that describe
 | `Paginate(` on feeds and large lists with only previous and next links | `CursorPaginate` and an index on its order (keep `Paginate` for numbered links) | `query-cursor-pagination-for-deep-pages` |
 | `.Get(` followed by a loop that adds or counts | `Sum`, `Count`, `GroupBy` in SQL | `query-aggregate-in-the-database` |
 | `model.Create` in a loop; `model.Upsert` or `Insert` with large slices | `InsertMany`, or deduplicated batches sized by bound columns | `query-bulk-inserts-in-one-statement` |
-| `search:"text"` / `search:"prefix"` on long text; `WhereLike("%..%")` | `search:"fulltext"` and `table.FullText` on the same columns | `query-fulltext-search-not-like` |
+| `search:"text"` / `search:"prefix"` on long text; `WhereLike("%..%")`, `WhereContains(` | `search:"fulltext"` and `table.FullText` on the same columns, or a trigram index on the expression the query compares | `query-fulltext-search-not-like` |
 | `Count(ctx)` compared with 0 | `Exists` | `query-exists-not-count` |
 | `table.Float(` / `table.Double(`, `float64` for money | `Decimal` and `numeric.Decimal`, rounded in code | `types-decimal-for-money` |
 | `now()`, `current_timestamp`, `UseCurrent()`; `timezone=` in `DATABASE_URL` | Times bound from Go; no zone in the URL | `types-timestamps-stay-utc` |
@@ -146,7 +146,7 @@ rules/migrate-set-lock-timeout.md
 ```
 
 Each rule file contains:
-- Why it matters, with quotes from the docs (and a few source comments) bundled with `go.laravel.com` v0.3.0, and what a test on PostgreSQL 18 measured
+- Why it matters, with quotes from the docs (and a few source comments) bundled with `go.laravel.com` v0.4.0, and what a test on PostgreSQL 18 measured
 - The common version, as a complete Go file that compiles (or a configuration snippet), and what it does
 - The version to write
 

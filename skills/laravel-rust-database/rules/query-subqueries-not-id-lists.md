@@ -14,7 +14,7 @@ tags: laravel-rust, rust, postgresql, subqueries, exists, is-in, queries
 - **IDs through the app**: `pluck` the matching IDs, then `is_in(&ids)`. Each ID becomes a bound parameter, and "PostgreSQL and MySQL allow 65,535 parameters in one query". The query works in development and fails once the list grows
 - **Let the database join**: pass the query itself. "You may pass another query directly into `is_in` to filter against a subquery's results"; on a model query, `select_column` narrows it to one column. For a relationship, `has` and `has_where` write the `exists` subquery for you (the example assumes `User` declares `#[has_many] pub posts: HasMany<Post>`)
 - **One round trip**, and the planner chooses the join strategy with the indexes it has
-- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (70,000 verified users): the Incorrect function failed with `value too large to transmit` from the PostgreSQL driver (70,000 bound ids); the Correct `posts_by_verified_users` returned the post in one query built as `"posts"."user_id" in (select "users"."id" from "users" where ...)`, and `authors` returned its author in one query built with `exists (select * from "posts" where ...)`
+- **Tested on laravel-rust 0.4.0 on PostgreSQL 18** (70,000 verified users): the Incorrect function failed with `value too large to transmit` from the PostgreSQL driver (70,000 bound ids); the Correct `posts_by_verified_users` returned the post in one query built as `"posts"."user_id" in (select "users"."id" from "users" where ...)`, and `authors` returned its author in one query built with `exists (select * from "posts" where ...)`
 
 ## Incorrect
 
@@ -44,7 +44,7 @@ pub async fn posts_by_verified_users() -> laravel::Result<Vec<Post>> {
 // ✅ Users with at least one published post: an exists subquery
 pub async fn authors() -> laravel::Result<Vec<User>> {
     User::query()
-        .has_where(User::posts, Post::published_at.is_not_null())
+        .has_where(User::posts, Post::status.eq("published"))
         .order_by(User::id)
         .limit(50)
         .get()

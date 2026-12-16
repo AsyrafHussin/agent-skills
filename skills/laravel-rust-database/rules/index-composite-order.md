@@ -16,7 +16,7 @@ tags: laravel-rust, rust, postgresql, indexes, composite-index, order-by, explai
 - **Match the pagination order**: `data-pagination-order` in `laravel-rust-best-practices` ends every order with a unique column (`id`); put it at the end of the index too, so `paginate` and `cursor_paginate` read in index order
 - **On a table that already holds data, build online**: a plain `CREATE INDEX` blocks writes to the table until it finishes, so build in a migration that takes `&Connection` (`data-indexes-and-migrations` in `laravel-rust-best-practices`). If a run fails partway, it can leave an invalid index; `schema-online-index-retries` shows how to clear it and rerun
 - **Index what you filter, sort and join on** (`data-indexes-and-migrations` in `laravel-rust-best-practices`): this rule is about which columns go together, and in what order
-- **Tested on laravel-rust 0.3.0 on PostgreSQL 18** (200,000 posts over 100 users, 2,000 each, after `VACUUM ANALYZE`; asserted): with the two single-column indexes, `EXPLAIN ANALYZE` of the query below walked `posts_created_at_index` backward, removed 1,986 other users' rows by filter to find 20 (asserted), with an `Incremental Sort` for the `id` tie-breaker (observed); the fewer posts a user has, the more rows that walk discards. With the composite index the plan was a `Limit` over an `Index Scan` on `posts_user_id_created_at_id_index` returning 20 rows, with no rows removed and no sort. A count of one user's posts used the same index (a `Bitmap Index Scan` in one run, an `Index Only Scan` after `VACUUM`)
+- **Tested on laravel-rust 0.4.0 on PostgreSQL 18** (200,000 posts over 100 users, 2,000 each, after `VACUUM ANALYZE`; asserted): with the two single-column indexes, `EXPLAIN ANALYZE` of the query below walked `posts_created_at_index` and removed more than 1,000 other users' rows by filter to find 20 (2,074 observed), with an `Incremental Sort` for the `id` tie-breaker (observed); the fewer posts a user has, the more rows that walk discards. With the composite index in their place the plan was a `Limit` over an `Index Scan` on `posts_user_id_created_at_id_index` returning 20 rows, with no rows removed and no sort. A count of one user's posts used the same index (an `Index Only Scan`, observed)
 
 ## Incorrect
 
@@ -53,13 +53,15 @@ pub async fn migrate(connection: &Connection) -> laravel::Result<()> {
 ```rust
 use crate::models::Post;
 
-// The query both migrations were measured with
+// The query both migrations were measured with. The owner filter decides what the user sees,
+// so it reads from the writer (`ops-read-replicas`)
 pub async fn recent_posts(user_id: u64) -> laravel::Result<Vec<Post>> {
     Post::query()
         .filter(Post::user_id.eq(user_id))
         .order_by(Post::created_at.desc())
         .order_by(Post::id.desc())
         .limit(20)
+        .use_write_connection()
         .get()
         .await
 }
@@ -67,7 +69,7 @@ pub async fn recent_posts(user_id: u64) -> laravel::Result<Vec<Post>> {
 
 ## Why
 
-- **The index scan returns only the rows the query needs**: in the test it returned 20 rows with none removed by filter, where the single-column plan discarded 1,986; the planner still chooses per query
+- **The index scan returns only the rows the query needs**: in the test it returned 20 rows with none removed by filter, where the single-column plan discarded about 2,000; the planner still chooses per query
 - **One index serves several queries** that share its leading columns, instead of one index each
 
 Reference: `<docs>/schema.md` (Creating indexes) · `<docs>/models.md` (Filtering with typed columns) · Internal: `diag-explain-built-queries`, `laravel-rust-best-practices`

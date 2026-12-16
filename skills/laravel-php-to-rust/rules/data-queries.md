@@ -32,9 +32,10 @@ $titles = Post::published()->pluck('title');
 | `find`, `findOrFail`, `first` | `Post::find(id)`, `Post::find_or_fail(id)`, `.first()` |
 | `pluck('title')`, `count()`, `exists()`, `sum('votes')` | `.pluck(Post::title)`, `.count()`, `.exists()`, `.sum(Post::votes)` |
 | `chunk(100, ..)`, `chunkById(100, ..)`, `lazyById()` | `.chunk(100)` (follows the query's `order_by`), `.chunk_by_id(100)`, `.lazy_by_id(100)` (streams) |
-| `whereHas('posts', ..)` | `.has_where(User::posts, ..)` |
+| `whereHas('posts', ..)` | `.has_where(User::posts, ..)`; `withWhereHas('posts', ..)` is `.with_required_where(User::posts, ..)` (`data-relationships`) |
+| `when($request->q, fn ($query, $q) => $query->where(..))` | For a `q: Option<String>` query field, `.filter(Post::title.contains_if_some(q))`: `eq_if_some` and `contains_if_some` return `None` for a `None` value, and `filter` skips it (0.4.0) |
 | Local scope `scopePublished($q)` | `impl Post { pub fn is_published() -> db::Condition }`, used in `filter` |
-| `DB::table('users')` | `db::table("users")` with `col("..")` |
+| `DB::table('users')` | `db::table("users")` with `col("..")`; its `first_or_fail()` and `find_or_fail(id)` return a `404` when no row matches (0.4.0) |
 | `DB::select('.. where id = ?', [$id])` | `db::query!("SELECT .. WHERE id = {id}")` (captured variables are bound) |
 | `get(['id', 'title'])` on a model | None: "model queries always select all columns". Use `db::table` into a `FromRow` struct |
 
@@ -64,7 +65,7 @@ pub struct SearchTerm {
 }
 ```
 
-This finds posts that are published **and** match, not published **or** matching. It also sends every column, where PHP selected two. Tested on laravel-rust 0.3.0: with one published post and one unpublished post titled "rust tips", both the user's, `?q=rust` returned 0 posts here and 2 with the version below; another user's published post was in neither.
+This finds posts that are published **and** match, not published **or** matching. It also sends every column, where PHP selected two. Tested on laravel-rust 0.4.0: with one published post and one unpublished post titled "rust tips", both the user's, `?q=rust` returned 0 posts here and 2 with the version below; another user's published post was in neither.
 
 ## Correct
 

@@ -43,14 +43,14 @@ Post::factory()->count(3)->published()->for($user)->create();
 | Laravel PHP | Laravel for Go |
 |---|---|
 | `class PostFactory extends Factory` with `definition()` | `var Post = factory.New(func(fake *factory.Faker) models.Post {...})` in `database/factories` |
-| `'user_id' => User::factory()` | `.For("user", User)` at the end of the factory |
+| `'user_id' => User::factory()` | `.For(User)` at the end of the factory (`.For(User, "user")` when `Post` has several parent relationships to `User`) |
 | a state method `published()` | a function applied with `.State(factories.Published)` |
 | `fake()->sentence()`, `fake()->unique()->safeEmail()` | `fake.Sentence()`, `fake.Unique()...` (check the docs' Fake data table) |
 | `->count(3)->create()` in a test | `client.CreateMany(3, factories.Post)` |
 | `->count(3)->create()` in a seeder | `factories.Post.CreateMany(ctx, 3)` |
 | `->create(['name' => 'Taylor'])` | an override: `func(u *models.User) { u.Name = "Taylor" }` |
 | `->make()`, `->sequence(...)`, `->recycle($users)` | `Make`, `.Sequence(...)`, `.Recycle(users)` |
-| `->for($user)`, `->has(Post::factory()->count(3))` | `.For("user", user)`, `.Has("posts", 3, factories.Post)` |
+| `->for($user)`, `->has(Post::factory()->count(3))` | `.For(user)`, `.Has(3, factories.Post)`; a relationship name, when needed, goes last |
 | `afterCreating(fn)` | `.AfterCreating(fn)` |
 | `HasFactory`, `Post::factory()` | no trait: use the package variable `factories.Post` |
 | a `Seeder` class with `run()` | `laravel.Seeder{Name: "demo-users", Run: demoUsers}` in `seeders.All` |
@@ -61,9 +61,9 @@ Post::factory()->count(3)->published()->for($user)->create();
 - **Events fire unless you mute them**: "Factories dispatch model events for every model they create, so a listener might send a welcome email to each seeded user". A PHP seeder with `use WithoutModelEvents` ported without its Go counterpart runs every `model.Created` listener. "Set `WithoutEvents: true` on a seeder in `database/seeders/seeders.go` to mute model events for the whole seeder". Hooks still run
 - **A seeder runs at most once per run**: "Each seeder runs at most once per `db:seed` run, even when `All` lists it and other seeders call it too". For work that must repeat with different arguments, write a plain function that takes `ctx` and call it
 - **One transaction for the run**: "Laravel wraps each `db:seed` run in a single transaction", so a failing seeder rolls back everything the run wrote, except on MySQL after a statement that changes a table
-- **Overriding the foreign key works**: an override that sets `UserID` skips the factory's own `For("user", User)`, as in PHP. `.For("user", user)` also fills `post.User`
+- **Overriding the foreign key works**: an override that sets `UserID` skips the factory's own `For(User)`, as in PHP. `.For(user)` also fills `post.User`
 - **No equivalent**: `HasFactory`, `newFactory()`, `configure()`, `->raw()`, and seeder classes found by name; each seeder is an entry in `All`
-- **Tested on go.laravel.com v0.3.0**: with a `model.Created[models.User]` listener counting welcome emails, seeding `demo-users` (the Incorrect entry) sent 3 and `demo-users-muted` (the Correct entry) sent 0; 6 users were stored either way. A seeder that called `laravel.CallSeeder(ctx, "counted")` twice ran `counted` once. `CreateMany(ctx, 3, ...)` with an override setting `UserID`, and `.For("user", user).CreateMany(ctx, 3)`, each created 3 posts and no extra user, and the `.For` posts had `User` filled
+- **Tested on go.laravel.com v0.4.0**: with a `model.Created[models.User]` listener counting welcome emails, seeding `demo-users` (the Incorrect entry) sent 3 and `demo-users-muted` (the Correct entry) sent 0; 6 users were stored either way. A seeder that called `laravel.CallSeeder(ctx, "counted")` twice ran `counted` once. `CreateMany(ctx, 3, ...)` with an override setting `UserID`, and `.For(user).CreateMany(ctx, 3)`, each created 3 posts and no extra user, and the `.For` posts had `User` filled. `factories.User.Has(2, factories.Post)` created a user with 2 posts
 
 ## Incorrect
 

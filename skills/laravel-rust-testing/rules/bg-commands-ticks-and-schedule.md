@@ -12,12 +12,12 @@ tags: laravel-rust, testing, console, commands, scheduling, ticks
 ## Why It Matters
 
 - **Commands**: `app.command("posts:publish 42").await` returns a result to assert: `assert_successful()`, the exit code, and the output. Status messages such as `console.success(..)` go to standard error, so check them with `assert_error_output_contains`, not `assert_output_contains`
-- **Prompts**: "Once you script any answer, you must script every prompt"
+- **Prompts**: "Once you script any answer, you must script every prompt". For a `console.search` prompt (new in 0.4.0), `.expects_search(prompt, query, value)` runs the search with that query and fails the test if the value isn't among the results
 - **Real side effects**: "Commands execute their real side effects in tests"; for example `key:generate` without `--show` changes `.env`. Fake what the command touches
 - **Background work**: "Tests do not wait for a command's background work", so assert it by testing the function the task runs
 - **The schedule**: tests "don't need to run" the scheduler, and "An inline closure in `schedule` can't be called from a test". Schedule a named function or a job and test that directly; travel the clock first when the function reads the date
 - **Ticks**: "Tests do not run ticks on a timer"; `app.tick("name").await?` runs one directly (it panics on an unknown name, and its `Result` must be checked)
-- **Tested on laravel-rust 0.3.0**: for a `drafts:prune` command that ends with `console.success("Pruned stale drafts.")`, `assert_output_contains("Pruned")` failed and `assert_error_output_contains("Pruned")` passed; a command's `task::background` work had not run when `app.command(..)` returned, and had after a short wait
+- **Tested on laravel-rust 0.4.0**: for a `drafts:prune` command that ends with `console.success("Pruned stale drafts.")`, `assert_output_contains("Pruned")` failed and `assert_error_output_contains("Pruned")` passed; a command's `task::background` work had not run when `app.command(..)` returned, and had after a short wait; `expects_search("Which user?", "Tay", user.id)` passed for a matching user and failed with a query that did not find them
 
 ## Incorrect
 
