@@ -58,6 +58,17 @@ $image = Image::of('Update this photo to impressionist style.')
 ```
 
 ```php
+// Edit only part of an image with a mask (OpenAI, laravel/ai 1.4.3+): transparent areas of the
+// mask are the ones to change. A mask without an attached image throws InvalidArgumentException
+use Laravel\Ai\Enums\Lab;
+
+$image = Image::of('Replace the sky with a sunset.')
+    ->attachments([Files\Image::fromStorage('photo.png')])
+    ->withProviderOptions(['mask' => Files\Image::fromStorage('sky-mask.png')])
+    ->generate(Lab::OpenAI);
+```
+
+```php
 // Store to filesystem
 $path = $image->store();
 $path = $image->storeAs('image.jpg');
@@ -82,6 +93,7 @@ Image::of('A donut sitting on the kitchen counter')
 - **Fluent API**: Chain aspect ratio, quality, and timeout in one expression
 - **Storage built-in**: `store()` and `storeAs()` save to your configured disk
 - **Queueable**: Offload generation to background workers
-- **Provider support**: OpenAI, Gemini, xAI, Azure, Bedrock, OpenRouter (provider support table, laravel/ai 1.4)
+- **Masks are OpenAI-only**: Only the OpenAI image edit request reads the `mask` provider option; pass `Lab::OpenAI` explicitly so a default provider or failover does not receive it
+- **Provider support**: OpenAI, Gemini, xAI, Azure, Bedrock, OpenRouter (provider support table, laravel/ai 1.7)
 
 Reference: [Laravel AI SDK — Images](https://laravel.com/docs/13.x/ai-sdk#images)

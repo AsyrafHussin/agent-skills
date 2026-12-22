@@ -112,8 +112,9 @@ $response = (new SalesCoach)->prompt(
 - **Resilience**: Failover happens only on a `FailoverableException`: `RateLimitedException`, `ProviderOverloadedException`, `InsufficientCreditsException`, or `ProviderConnectionException` (connection failure). Bad requests and validation errors are not failed over
 - **Model per provider**: A plain list uses each provider's default model; an associative array keyed by `Lab::X->value` picks the model for each step of the chain
 - **1.4 change**: OpenAI billing, spend-limit, and quota errors (HTTP 429) now throw `InsufficientCreditsException` instead of `RateLimitedException` and are not retried after `Retry-After`; code that catches `RateLimitedException` for these should catch `InsufficientCreditsException` (catching `FailoverableException` is unaffected)
+- **OpenRouter errors in a 200 (1.4.3)**: OpenRouter can report an upstream failure inside an HTTP 200 body; before 1.4.3 every such error threw a plain `AiException`, which stops the chain. Since 1.4.3 code 429 throws `RateLimitedException` and overload codes throw `ProviderOverloadedException`, so the next provider is tried
 - **Zero code changes**: Same agent, same prompt — just pass an array
 - **Per-provider config**: Each fallback can have its own options via `providerOptions()`
 - **Works everywhere**: Agents, images, audio, embeddings — all support failover
 
-Reference: [Laravel AI SDK — Failover](https://laravel.com/docs/13.x/ai-sdk#failover) · [Upgrade guide — 1.4](https://github.com/laravel/ai/blob/v1.4.2/UPGRADE.md)
+Reference: [Laravel AI SDK — Failover](https://laravel.com/docs/13.x/ai-sdk#failover) · [Upgrade guide — 1.4](https://github.com/laravel/ai/blob/v1.7.0/UPGRADE.md)

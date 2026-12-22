@@ -66,11 +66,21 @@ $response = agent(
 )->prompt('Search for relevant documents');
 ```
 
+```php
+// Built-in one-liners on Stringable: no agent at all
+use Illuminate\Support\Str;
+
+$summary = Str::of($article)->summarize();                // up to three sentences, cheapest text model
+$summary = Str::summarize($article, sentences: 4);
+$isSpam = Str::of($message)->decide('Is this spam?');     // bool; see classify-questions
+```
+
 ## Why
 
 - **No boilerplate**: Skip creating a class for trivial, one-off prompts
 - **Full-featured**: Supports instructions, tools, messages, and structured output
 - **Inline**: Keep simple AI calls close to where they're used
 - **Upgrade path**: Extract to a dedicated agent class when complexity grows
+- **Testable**: `Str::summarize()` runs through `Laravel\Ai\Agents\SummarizeAgent`, which can be faked like any agent (`SummarizeAgent::fake(['Short summary.'])`)
 
-Reference: [Laravel AI SDK — Anonymous Agents](https://laravel.com/docs/13.x/ai-sdk#anonymous-agents)
+Reference: [Laravel AI SDK — Anonymous Agents](https://laravel.com/docs/13.x/ai-sdk#anonymous-agents) · [Text Summarization](https://laravel.com/docs/13.x/ai-sdk#text-summarization)

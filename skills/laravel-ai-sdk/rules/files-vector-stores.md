@@ -83,6 +83,26 @@ $store->add(Document::fromPath('/path/to/doc.pdf'), metadata: [
 ```
 
 ```php
+// List what a store holds (OpenAI, Azure, Gemini; laravel/ai 1.4.3+): a lazy collection
+// that fetches each page from the provider as you iterate
+use Laravel\Ai\Enums\StoreDocumentStatus;
+use Laravel\Ai\Responses\Data\StoreDocument;
+
+foreach ($store->documents() as $document) {
+    $document->id;        // the document ID inside the store
+    $document->fileId;    // the original file's ID (null on Gemini)
+    $document->status;    // StoreDocumentStatus::Completed / Pending / Failed, or null
+    $document->metadata;  // the metadata given to add()
+}
+
+// Removing changes the provider's pages: collect() first, then remove the documents themselves
+$store->documents()
+    ->filter(fn (StoreDocument $document) => $document->status === StoreDocumentStatus::Failed)
+    ->collect()
+    ->each(fn (StoreDocument $document) => $store->remove($document));
+```
+
+```php
 // Remove file from store
 $store->remove('file_id');
 
@@ -107,7 +127,9 @@ public function tools(): iterable
 - **Efficiency**: Store once, reference by ID — no repeated uploads
 - **RAG**: Vector stores + FileSearch enable knowledge-base-powered agents
 - **Metadata filtering**: Filter search results by author, date, department, etc.
-- **Provider support**: File storage via OpenAI, Anthropic, Gemini, Azure, OpenRouter; searching vector stores with `FileSearch` via OpenAI, Azure, Gemini, xAI (laravel/ai 1.4)
+- **Provider support**: File storage via OpenAI, Anthropic, Gemini, Azure, OpenRouter; searching vector stores with `FileSearch` via OpenAI, Azure, Gemini, xAI; listing documents via OpenAI, Azure, Gemini (laravel/ai 1.7)
+- **Clean up failed imports**: `documents()` shows which files failed to index; remove a document by passing the `StoreDocument` (or its `id`), because a document ID is not always the file ID
+- **Collect before removing**: Removing changes the pages the provider returns, so removing while the lazy collection is still fetching pages can miss documents; call `collect()` first
 - **Gemini imports block**: Adding a file to a Gemini store waits for the import to finish and throws `AiException` on failure or after five minutes, so add Gemini files from a queued job
 
-Reference: [Laravel AI SDK — Files](https://laravel.com/docs/13.x/ai-sdk#files)
+Reference: [Laravel AI SDK — Files](https://laravel.com/docs/13.x/ai-sdk#files) · [Vector Stores](https://laravel.com/docs/13.x/ai-sdk#vector-stores) · [Listing Store Documents](https://laravel.com/docs/13.x/ai-sdk#listing-store-documents)

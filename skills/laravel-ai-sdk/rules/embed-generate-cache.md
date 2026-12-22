@@ -111,6 +111,6 @@ $results = Document::query()
 - **Simple API**: `Str::of(...)->toEmbeddings()` — one line to generate
 - **Caching**: Avoid paying for identical embedding requests; the key covers provider, model, dimensions, and input, and per-input keys (`individually`) let overlapping batches hit the cache
 - **Batch support**: Generate multiple embeddings in a single API call
-- **Provider-agnostic**: OpenAI, OpenAI Compatible, Gemini, Azure, Bedrock, Cohere, Mistral, Jina, VoyageAI, Ollama, OpenRouter (provider support table, laravel/ai 1.4)
+- **Provider-agnostic**: OpenAI, OpenAI Compatible, Gemini, Azure, Bedrock, Cohere, Mistral, Jina, VoyageAI, Ollama, OpenRouter (provider support table, laravel/ai 1.7); Laravel Cloud also generates embeddings since 1.7.0
 
 Reference: [Laravel AI SDK — Embeddings](https://laravel.com/docs/13.x/ai-sdk#embeddings)

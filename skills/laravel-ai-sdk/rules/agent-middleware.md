@@ -127,4 +127,4 @@ class SupportAgent implements Agent, HasMiddleware
 - **Scoped changes**: `withMessages()` changes only what the current step sends; later steps and the stored conversation keep the full history
 - **Reusable**: The same middleware class can be attached to many agents
 
-Reference: [Laravel AI SDK — Middleware](https://laravel.com/docs/13.x/ai-sdk#middleware) · [Upgrade guide — Agent Middleware Wraps Each Generation Step](https://github.com/laravel/ai/blob/v1.4.2/UPGRADE.md)
+Reference: [Laravel AI SDK — Middleware](https://laravel.com/docs/13.x/ai-sdk#middleware) · [Upgrade guide — Agent Middleware Wraps Each Generation Step](https://github.com/laravel/ai/blob/v1.7.0/UPGRADE.md)

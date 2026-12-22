@@ -124,11 +124,36 @@ test('creates knowledge base store', function () {
 });
 ```
 
+```php
+// documents() on a fake store returns what was added and not removed; withDocuments() seeds it
+use Laravel\Ai\Stores;
+use Laravel\Ai\Enums\StoreDocumentStatus;
+use Laravel\Ai\Responses\Data\StoreDocument;
+
+test('removes failed documents from the store', function () {
+    Stores::fake()->withDocuments('store_id', [
+        'file_ok',
+        new StoreDocument('doc_failed', status: StoreDocumentStatus::Failed),
+    ]);
+
+    $store = Stores::get('store_id');
+
+    $store->documents()
+        ->filter(fn (StoreDocument $document) => $document->status === StoreDocumentStatus::Failed)
+        ->collect()
+        ->each(fn (StoreDocument $document) => $store->remove($document));
+
+    $store->assertRemoved('doc_failed');
+    expect($store->documents()->map->id->values()->all())->toBe(['file_ok']);
+});
+```
+
 ## Why
 
 - **Fast**: No embedding API calls or provider connections
 - **Deterministic**: Controlled fake vectors and rankings
 - **Comprehensive**: Fake files, stores, and all data operations in one test
-- **Assertable**: Verify what was generated, stored, added, and removed
+- **Assertable**: Verify what was generated, stored, added, and removed; `assertAdded('file-abc123')` matches a plain provider file ID since 1.7.0
+- **Rankings only**: Since 1.6.0 `Reranking::fake()` throws a `RuntimeException` for a response that is not a `RerankingResponse` or an array of `RankedDocument`, so a list of strings no longer passes silently
 
 Reference: [Laravel AI SDK — Testing](https://laravel.com/docs/13.x/ai-sdk#testing)

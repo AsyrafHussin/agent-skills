@@ -106,5 +106,7 @@ Route::post('/coach', function (Request $request) {
 - **Scalable**: Queueing offloads long prompts to background workers
 - **Real-time**: Broadcasting pushes updates to WebSocket clients
 - **Protocol support**: Vercel AI SDK protocol for seamless React/Next.js integration
+- **Cut-off streams fail (1.6)**: A stream that ends before the provider's finish event now throws `StreamErrorException` ("The provider ended the stream without completing the step.") instead of returning the partial text as if it were complete; handle it like any other provider error
+- **Sub-agents stream too**: A parent's stream includes preliminary `ToolResult` events from streaming sub-agents (see `tool-sub-agents`)
 
 Reference: [Laravel AI SDK — Streaming](https://laravel.com/docs/13.x/ai-sdk#streaming)

@@ -114,12 +114,42 @@ new SimilaritySearch(using: function (string $query) {
 });
 ```
 
+```php
+// Reusable search: subclass and override search() (laravel/ai 1.4.3+)
+namespace App\Ai\Tools;
+
+use App\Models\Document;
+use App\Models\User;
+use Laravel\Ai\Tools\Request;
+use Laravel\Ai\Tools\SimilaritySearch;
+
+class SearchUserDocuments extends SimilaritySearch
+{
+    public function __construct(private User $user)
+    {
+        parent::__construct();
+    }
+
+    protected function search(Request $request): mixed
+    {
+        return Document::query()
+            ->whereBelongsTo($this->user)
+            // A real string: whereVectorSimilarTo() only embeds is_string() values, not a Stringable
+            ->whereVectorSimilarTo('embedding', (string) $request['query'])
+            ->limit(10)
+            ->get();
+    }
+}
+```
+
 ## Why
 
 - **Zero setup**: WebSearch and WebFetch are provider-native — no API keys or configuration
-- **Check the provider**: `WebSearch` runs on Anthropic, OpenAI, Azure, Gemini, xAI, Groq, OpenRouter (Groq: GPT-OSS models only, and it ignores `max`, `allow`, `location`); `WebFetch` only on Anthropic, Gemini, OpenRouter; `FileSearch` on OpenAI, Azure, Gemini, xAI (laravel/ai 1.4)
+- **Check the provider**: `WebSearch` runs on Anthropic, OpenAI, Azure, Gemini, xAI, Groq, OpenRouter (Groq: GPT-OSS models only, and it ignores `max`, `allow`, `location`); `WebFetch` only on Anthropic, Gemini, OpenRouter; `FileSearch` on OpenAI, Azure, Gemini, xAI (laravel/ai 1.7)
+- **Unsupported means dropped**: A provider tool the provider cannot run is removed from the request, not rejected; since 1.6.0 the SDK logs a warning (`AI provider [openai] skipped provider tools it does not support: [WebFetch].`). Watch the log after a failover or provider change, because the agent keeps answering without the tool
 - **Domain safety**: Restrict web search and fetch to trusted domains
 - **RAG-ready**: FileSearch + SimilaritySearch enable retrieval-augmented generation
+- **Scope the search**: The model writes the query; keep the tenant or user filter in your code (`query:` constraint, closure, or `search()` override), never in the instructions
 - **Composable**: Combine provider tools with custom tools on the same agent
 
 Reference: [Laravel AI SDK — Provider Tools](https://laravel.com/docs/13.x/ai-sdk#provider-tools)

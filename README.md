@@ -232,7 +232,7 @@ npx skills add AsyrafHussin/agent-skills --skill laravel-queues
 
 #### [laravel-ai-sdk](skills/laravel-ai-sdk)
 
-Laravel AI SDK (`laravel/ai` 1.x) for building AI-powered features. Contains 19 rules across 7 categories covering agents, step middleware, tools with human approval, prompt caching and usage, structured output, streaming, images, audio, embeddings, vector stores, failover, and testing with fakes.
+Laravel AI SDK (`laravel/ai` 1.x, tested on 1.7) for building AI-powered features. Contains 21 rules across 8 categories covering agents, step middleware, tools with human approval, sub-agents, classification, prompt caching and usage, structured output, streaming, images, audio, embeddings, vector stores, failover, and testing with fakes.
 
 **Example:** `Create an AI agent that analyzes sales transcripts`
 

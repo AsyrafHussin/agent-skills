@@ -1,11 +1,11 @@
 {
-  "version": "1.1.2",
+  "version": "1.2.0",
   "organization": "Laravel Community",
   "date": "December 2026",
   "laravelVersion": "13.x",
   "phpVersion": "8.3+",
-  "rulesTotal": 19,
-  "abstract": "Comprehensive Laravel AI SDK guide for AI agents and LLMs. Contains 19 rules across 7 categories covering agent creation and configuration, step middleware, prompt caching and token usage, custom and provider tools, human tool approval, embeddings and vector search, image and audio generation, file and vector store management, and testing with fakes and assertions. Targets laravel/ai ^1.0 (tested on 1.4). All examples use PHP 8.3 syntax and Laravel 13 conventions.",
+  "rulesTotal": 21,
+  "abstract": "Comprehensive Laravel AI SDK guide for AI agents and LLMs. Contains 21 rules across 8 categories covering agent creation and configuration (including the Laravel Cloud and Open Responses providers), step middleware, prompt caching (instructions, tool definitions, and message history) and token usage, custom and provider tools, sub-agents, human tool approval, classification and decisions, embeddings and vector search, image and audio generation, file and vector store management, and testing with fakes and assertions. Targets laravel/ai ^1.0 (tested on 1.7). All examples use PHP 8.3 syntax and Laravel 13 conventions.",
   "references": [
     "https://laravel.com/docs/13.x/ai-sdk",
     "https://laravel.com/docs/13.x/queries#vector-similarity-clauses",
@@ -22,13 +22,19 @@
       "name": "Tools",
       "prefix": "tool",
       "impact": "HIGH",
-      "description": "Custom tools, provider tools, and human tool approval"
+      "description": "Custom tools, provider tools, sub-agents, and human tool approval"
     },
     {
       "name": "Embeddings & Search",
       "prefix": "embed",
       "impact": "HIGH",
       "description": "Vector embeddings, similarity search, and reranking"
+    },
+    {
+      "name": "Classification",
+      "prefix": "classify",
+      "impact": "MEDIUM",
+      "description": "Typed answers, thresholds, and decide() for routing, moderation, and scoring"
     },
     {
       "name": "Media Generation",
@@ -58,21 +64,24 @@
   "keyFeatures": [
     "Agent classes with instructions, tools, and structured output",
     "Step middleware with PendingStep and Stop::when() / Stop::unless()",
-    "Prompt caching attributes and token usage (inputTokens / outputTokens) for cost tracking",
+    "Prompt caching attributes (CacheInstructions, CacheToolDefinitions, CacheMessages) and token usage for cost tracking",
     "Conversation context with RemembersConversations",
     "Streaming responses with SSE and Vercel AI SDK protocol",
     "Custom tools with JSON schema validation",
+    "Sub-agents as tools with CanActAsTool",
     "Human tool approval with Approvable, Decisions, and conversation ownership checks",
     "Provider tools: WebSearch, WebFetch, FileSearch, SimilaritySearch",
-    "Image generation with storage and queueing",
-    "Audio TTS and speech-to-text transcription",
+    "Classification with Boolean, Choice, and Score questions, and decide() on strings and collections",
+    "Image generation with storage, queueing, and OpenAI edit masks",
+    "Audio TTS and speech-to-text transcription, including from a URL",
     "Vector embeddings with caching",
     "Document reranking for search relevance",
-    "File and vector store management for RAG",
+    "File and vector store management for RAG, including listing store documents",
     "Provider failover for resilience",
+    "Laravel Cloud AI gateway and Open Responses providers",
     "Comprehensive faking and assertion API for testing"
   ],
   "packageVersions": {
-    "laravel/ai": "^1.0 (tested on 1.4.2)"
+    "laravel/ai": "^1.0 (tested on 1.7.0)"
   }
 }

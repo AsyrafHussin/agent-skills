@@ -154,6 +154,7 @@ foreach (app(ConversationStore::class)->pendingApprovalsFor($conversationId) as 
 - **Every call needs a decision**: Unknown, missing, or already-resolved tool call IDs throw `ApprovalMismatchException`; use `approveRemaining()` / `rejectRemaining()` for the rest
 - **Reject with or without a result**: `Decision::reject('reason')` returns the reason to the model so it can keep answering; a rejection without a result stops the run
 - **Do not resubmit**: An approved tool's result is stored before the model continues; if generation then fails, continue with a normal text prompt instead of sending the same decisions again
+- **Top-level agent only**: An approvable tool inside a sub-agent pauses only the sub-agent; the parent gets an empty tool result and carries on (see `tool-sub-agents`)
 - **Works everywhere**: `prompt`, `stream`, `queue`, and the broadcast methods all support approval (`tool_approval_request` stream event, `ToolApprovalRequested` event for queued runs)
 
 Reference: [Laravel AI SDK — Human Tool Approval](https://laravel.com/docs/13.x/ai-sdk#human-tool-approval)

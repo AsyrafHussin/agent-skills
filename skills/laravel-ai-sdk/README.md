@@ -1,10 +1,10 @@
 # Laravel AI SDK
 
-Comprehensive guide for building AI-powered features with the Laravel AI SDK (`laravel/ai`). 19 rules across 7 categories.
+Comprehensive guide for building AI-powered features with the Laravel AI SDK (`laravel/ai`). 21 rules across 8 categories.
 
-**Version:** 1.1.2 (December 2026)
+**Version:** 1.2.0 (December 2026)
 
-**Targets:** `laravel/ai` ^1.0, tested on 1.4 (1.4.2)
+**Targets:** `laravel/ai` ^1.0, tested on 1.7 (1.7.0)
 
 ## Overview
 
@@ -12,7 +12,8 @@ This skill provides guidance for:
 - Creating and configuring AI agents
 - Step middleware, prompt caching, and token usage
 - Human approval for sensitive tools
-- Building custom tools and using provider tools
+- Building custom tools, using provider tools, and delegating to sub-agents
+- Classifying text with typed, probability-backed answers
 - Generating images, audio, and transcriptions
 - Creating and querying vector embeddings
 - Managing files and vector stores for RAG
@@ -24,22 +25,25 @@ This skill provides guidance for:
 Create agents with instructions, tools, structured output, streaming, step middleware, prompt caching, and usage tracking.
 
 ### 2. Tools (High)
-Build custom tools with JSON schemas, require human approval for sensitive ones, and use provider tools like WebSearch, WebFetch, FileSearch.
+Build custom tools with JSON schemas, require human approval for sensitive ones, use provider tools like WebSearch, WebFetch, FileSearch, and delegate to sub-agents.
 
 ### 3. Embeddings & Search (High)
 Generate embeddings, cache them, query with pgvector, and rerank results.
 
-### 4. Media Generation (Medium)
+### 4. Classification (Medium)
+Ask yes/no, choice, and score questions and act on probability thresholds; `decide()` on strings and collections.
+
+### 5. Media Generation (Medium)
 Generate images and audio. Transcribe speech to text.
 
-### 5. Files & Storage (Medium)
+### 6. Files & Storage (Medium)
 Store files with AI providers. Create vector stores for retrieval-augmented generation.
 
-### 6. Infrastructure (Medium)
+### 7. Infrastructure (Medium)
 Automatic provider failover for resilience.
 
-### 7. Testing (High)
-Fake agents, images, audio, embeddings, and vector stores. Assert prompts and generations.
+### 8. Testing (High)
+Fake agents, classification, images, audio, embeddings, and vector stores. Assert prompts and generations.
 
 ## Rules
 
@@ -55,8 +59,10 @@ Fake agents, images, audio, embeddings, and vector stores. Assert prompts and ge
 | `tool-create` | Tools | HIGH |
 | `tool-provider` | Tools | HIGH |
 | `tool-approval` | Tools | HIGH |
+| `tool-sub-agents` | Tools | HIGH |
 | `embed-generate-cache` | Embeddings & Search | HIGH |
 | `embed-rerank` | Embeddings & Search | MEDIUM |
+| `classify-questions` | Classification | MEDIUM |
 | `media-images` | Media Generation | MEDIUM |
 | `media-audio-transcription` | Media Generation | MEDIUM |
 | `files-vector-stores` | Files & Storage | MEDIUM |

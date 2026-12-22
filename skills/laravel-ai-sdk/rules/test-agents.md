@@ -55,10 +55,11 @@ test('coach returns expected feedback', function () {
 ```
 
 ```php
-// Dynamic responses based on prompt content
+// Dynamic responses: the fake closure receives the prompt text as a string
+// (typing it AgentPrompt throws a TypeError; only the assert* closures receive an AgentPrompt)
 test('coach responds contextually', function () {
-    SalesCoach::fake(function (AgentPrompt $prompt) {
-        return 'Response for: ' . $prompt->prompt;
+    SalesCoach::fake(function (string $prompt) {
+        return 'Response for: ' . $prompt;
     });
 
     $response = SalesCoach::make()->prompt('Analyze this...');
@@ -79,7 +80,14 @@ test('coach receives transcript', function () {
     });
 
     SalesCoach::assertNotPrompted('Missing prompt');
-    SalesCoach::assertNeverPrompted(); // fails — was prompted
+});
+
+test('drafts never prompt the coach', function () {
+    SalesCoach::fake();
+
+    // ...code path that must not call the agent
+
+    SalesCoach::assertNeverPrompted();
 });
 ```
 
@@ -115,7 +123,7 @@ test('no unexpected agent calls', function () {
 - **Fast**: No API calls, no network latency
 - **Deterministic**: Same response every run
 - **Free**: No API costs in test suites
-- **Assertable**: Verify exactly what was prompted and how many times
+- **Assertable**: Verify exactly what was prompted and how many times; `assert*` closures receive an `AgentPrompt`, while a `fake()` closure receives the prompt string (then the attachments, provider, and model)
 - **Safe**: `preventStrayPrompts()` catches accidental real API calls
 
 Reference: [Laravel AI SDK — Testing Agents](https://laravel.com/docs/13.x/ai-sdk#testing-agents)

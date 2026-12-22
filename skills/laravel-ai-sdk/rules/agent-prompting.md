@@ -133,12 +133,21 @@ $response = (new SalesCoach)
     ->prompt('Hello!');
 ```
 
+```php
+// config/ai.php: a new conversation's title costs an extra AI request by default.
+// Turn it off to use the first prompt (cut to 50 characters at a word boundary) as the title
+'conversations' => [
+    'generate_title' => false,
+],
+```
+
 ## Why
 
 - **Stateful conversations**: Users can have multi-turn conversations with agents
 - **Automatic persistence**: `RemembersConversations` stores messages to database
 - **Ownership is yours**: `continue()` / `continueOrStart()` trust the ID they are given; check `conversationBelongsTo()` (or a policy on the `Conversation` model) before continuing an ID from a request, or one user can read and extend another user's conversation
+- **Title cost**: `RemembersConversations` makes one more model call per new conversation to write its title; `ai.conversations.generate_title => false` skips it
 - **Flexible context**: Implement `messages()` for custom storage (Redis, external API, etc.)
 - **Attachments**: Send documents and images alongside prompts
 
-Reference: [Laravel AI SDK — Prompting](https://laravel.com/docs/13.x/ai-sdk#prompting) · [Inspecting Stored Conversations](https://laravel.com/docs/13.x/ai-sdk#inspecting-stored-conversations)
+Reference: [Laravel AI SDK — Prompting](https://laravel.com/docs/13.x/ai-sdk#prompting) · [Conversation Context](https://laravel.com/docs/13.x/ai-sdk#conversation-context) · [Inspecting Stored Conversations](https://laravel.com/docs/13.x/ai-sdk#inspecting-stored-conversations)

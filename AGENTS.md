@@ -20,7 +20,7 @@ This repository contains comprehensive skills for AI coding agents, optimized fo
 | code-slop | 24 | AI-slop in PHP/Laravel and TypeScript/React code |
 | e2e-playwright-testing | 10 | Playwright 1.65 locators, auth, aria snapshots, flaky tests |
 | git-workflow | 31 | Commits, branching, PRs (Git 2.23+) |
-| laravel-ai-sdk | 19 | laravel/ai 1.x agents, tools, approvals, embeddings, testing |
+| laravel-ai-sdk | 21 | laravel/ai 1.x agents, sub-agents, tools, approvals, classification, embeddings, testing |
 | laravel-best-practices | 32 | Architecture, Eloquent, security |
 | laravel-database-optimization | 33 | Eloquent queries, indexing, caching, N+1 |
 | laravel-go-best-practices | 42 | Laravel for Go (go.laravel.com 0.4.x) best practices: bugs that compile, with the fix |

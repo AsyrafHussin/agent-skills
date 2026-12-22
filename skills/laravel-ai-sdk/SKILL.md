@@ -1,19 +1,19 @@
 ---
 name: laravel-ai-sdk
-description: Laravel AI SDK for building AI-powered features. Use when creating agents, generating images or audio, working with embeddings, vector search, or testing AI features. Triggers on tasks involving laravel/ai, AI agents, tool-calling, structured output, streaming, embeddings, reranking, or AI faking in tests. Not for Laravel for Rust or Laravel for Go apps (laravel-rust crate, go.laravel.com module).
+description: Laravel AI SDK for building AI-powered features. Use when creating agents or sub-agents, classifying text, generating images or audio, working with embeddings, vector search, or testing AI features. Triggers on tasks involving laravel/ai, AI agents, sub-agents, tool-calling, classification or decide(), structured output, streaming, prompt caching, embeddings, reranking, or AI faking in tests. Not for Laravel for Rust or Laravel for Go apps (laravel-rust crate, go.laravel.com module).
 license: MIT
 metadata:
   author: Laravel Community
-  version: "1.1.2"
+  version: "1.2.0"
   laravelVersion: "13.x"
   phpVersion: "8.3+"
 ---
 
 # Laravel AI SDK
 
-Comprehensive guide for building AI-powered features with the Laravel AI SDK (`laravel/ai`). Contains 19 rules across 7 categories covering agents, tools, tool approval, media generation, embeddings, vector stores, and testing.
+Comprehensive guide for building AI-powered features with the Laravel AI SDK (`laravel/ai`). Contains 21 rules across 8 categories covering agents, tools, sub-agents, tool approval, classification, media generation, embeddings, vector stores, and testing.
 
-**Version 1.1.2 (December 2026).** Targets `laravel/ai` ^1.0, tested on 1.4 (1.4.2).
+**Version 1.2.0 (December 2026).** Targets `laravel/ai` ^1.0, tested on 1.7 (1.7.0).
 
 ## When to Apply
 
@@ -23,6 +23,8 @@ Reference these guidelines when:
 - Streaming or queueing agent responses
 - Writing step middleware, stopping runs, or tracking token usage and cost
 - Requiring human approval before a tool runs
+- Delegating to specialist sub-agents
+- Classifying text into yes/no answers, choices, or scores
 - Generating images, audio, or transcriptions
 - Creating and querying vector embeddings
 - Building RAG (retrieval-augmented generation) features
@@ -39,52 +41,58 @@ Reference these guidelines when:
 | 1 | Agents | CRITICAL | `agent-` |
 | 2 | Tools | HIGH | `tool-` |
 | 3 | Embeddings & Search | HIGH | `embed-` |
-| 4 | Media Generation | MEDIUM | `media-` |
-| 5 | Files & Storage | MEDIUM | `files-` |
-| 6 | Infrastructure | MEDIUM | `infra-` |
-| 7 | Testing | HIGH | `test-` |
+| 4 | Classification | MEDIUM | `classify-` |
+| 5 | Media Generation | MEDIUM | `media-` |
+| 6 | Files & Storage | MEDIUM | `files-` |
+| 7 | Infrastructure | MEDIUM | `infra-` |
+| 8 | Testing | HIGH | `test-` |
 
 ## Quick Reference
 
 ### 1. Agents (CRITICAL)
 
-- `agent-create-configure` - Create agents with artisan, PHP attribute configuration
-- `agent-prompting` - Prompt agents, conversation context, RemembersConversations, ownership check before `continue()`
+- `agent-create-configure` - Create agents with artisan, PHP attribute configuration, Laravel Cloud and Open Responses providers
+- `agent-prompting` - Prompt agents, conversation context, RemembersConversations, ownership check before `continue()`, conversation titles
 - `agent-structured-output` - Structured output with JSON schema
-- `agent-streaming-async` - Streaming, broadcasting, and queueing responses
+- `agent-streaming-async` - Streaming, broadcasting, and queueing responses; cut-off streams throw
 - `agent-middleware` - Step middleware (`PendingStep`), `then()` on `StepResponse`, `Stop::when()` / `Stop::unless()`
-- `agent-caching-usage` - `#[CacheInstructions]` / `#[CacheToolDefinitions]`, `inputTokens` / `outputTokens`, cost per token category
-- `agent-anonymous` - Anonymous agents for quick interactions
+- `agent-caching-usage` - `#[CacheInstructions]` / `#[CacheToolDefinitions]` / `#[CacheMessages]`, `inputTokens` / `outputTokens`, cost per token category, usage of failed steps
+- `agent-anonymous` - Anonymous agents and `Str::summarize()` for quick interactions
 
 ### 2. Tools (HIGH)
 
 - `tool-create` - Create custom tools with schema and `handle(Request $request)`; dependencies via the constructor
-- `tool-provider` - Provider tools: WebSearch, WebFetch, FileSearch, SimilaritySearch, and which providers run them
+- `tool-provider` - Provider tools: WebSearch, WebFetch, FileSearch, SimilaritySearch, which providers run them, and the warning when one is dropped
 - `tool-approval` - Human approval with `Approvable`, `InteractsWithApprovals`, `Decisions`, and a conversation ownership check
+- `tool-sub-agents` - Agents as tools with `CanActAsTool`; no approvals inside sub-agents; usage and streaming
 
 ### 3. Embeddings & Search (HIGH)
 
 - `embed-generate-cache` - Generate, store, and cache vector embeddings
 - `embed-rerank` - Rerank documents and collections by relevance
 
-### 4. Media Generation (MEDIUM)
+### 4. Classification (MEDIUM)
 
-- `media-images` - Generate, store, and queue images
-- `media-audio-transcription` - Text-to-speech and speech-to-text
+- `classify-questions` - `Classification` with `Boolean` / `Choice` / `Score`, thresholds, `decide()` on strings and collections, faking
 
-### 5. Files & Storage (MEDIUM)
+### 5. Media Generation (MEDIUM)
 
-- `files-vector-stores` - File storage and vector stores for RAG
+- `media-images` - Generate, store, and queue images; OpenAI edit masks
+- `media-audio-transcription` - Text-to-speech and speech-to-text, including from a URL
 
-### 6. Infrastructure (MEDIUM)
+### 6. Files & Storage (MEDIUM)
 
-- `infra-failover` - Failover on `FailoverableException` only, model per provider
+- `files-vector-stores` - File storage, vector stores for RAG, and listing store documents
 
-### 7. Testing (HIGH)
+### 7. Infrastructure (MEDIUM)
 
-- `test-agents` - Fake agents, assert prompts, prevent stray prompts
+- `infra-failover` - Failover on `FailoverableException` only, model per provider, OpenRouter errors in a 200
+
+### 8. Testing (HIGH)
+
+- `test-agents` - Fake agents (closure receives the prompt string), assert prompts, prevent stray prompts
 - `test-media` - Fake images, audio, and transcriptions
-- `test-data` - Fake embeddings, reranking, files, and vector stores
+- `test-data` - Fake embeddings, reranking, files, and vector stores (including `documents()` and `withDocuments()`)
 
 ## Essential Patterns
 
