@@ -12,6 +12,7 @@ tags: laravel-rust, rust, deployment, release, systemd, workers, shutdown
 ## Why It Matters
 
 - **Release build, debug off**: "always deploy a release build", and "Always set `APP_DEBUG` to `false` in production"; debug pages show the error, the route and the request to anyone
+- **Translations ship too**: since 0.5.0, "Laravel loads your translation files when the application starts", from `lang/` in the base path. Deploy `lang/` with the binary; without it every page silently falls back to English (tested on 0.5.0 in `deploy-release-binary` of `laravel-php-to-rust`)
 - **Runtime files**: deploy `public/` and `resources/views/` next to the binary, with a writable `storage/` that stays on the server between deploys (copying a local `storage/` over it replaces its logs and files), and start it from that directory (`WorkingDirectory=`) or set `APP_BASE_PATH` in the process manager. Keep uploads on S3 or Cloud storage, not local `storage/`
 - **Every process runs the code it started with**: "A worker runs the code it was compiled with, so restart your workers on every deploy, just as you restart the server." `queue:restart` signals through the default cache store, so use a shared store
 - **Graceful shutdown**: on `SIGTERM` the server waits for in-flight requests; "`SERVER_SHUTDOWN_TIMEOUT` ... defaulting to 20 seconds. Any request still running when the timeout expires receives a `503` response. Keep this value shorter than your process manager's kill grace period." For workers: "Set your supervisor's stop timeout to more than twice your longest job's `timeout`"
@@ -35,7 +36,7 @@ APP_DEBUG=true ./target/debug/example-app
 # ✅ Build, ship, migrate once, restart the server and the workers
 cargo build --release
 npm run build
-# copy target/release/example-app, public/ and resources/views/ to /srv/example-app
+# copy target/release/example-app, public/, resources/views/ and lang/ to /srv/example-app
 # (its storage/ stays in place: the app writes there, so do not overwrite it)
 cd /srv/example-app && ./example-app migrate --force && systemctl restart example-app example-app-queue
 ```
@@ -58,4 +59,4 @@ TimeoutStopSec=30
 
 For porting a Laravel PHP deployment, `laravel-php-to-rust` covers the PHP steps that no longer apply.
 
-Reference: `<docs>/deployment.md` (Building for production, Running the server, Stopping gracefully, Health checks, Limiting connections, Queue workers and the scheduler) · `<docs>/configuration.md` (The base path) · `<docs>/queues.md` (Running workers in production) · Internal: `ops-cargo-features-and-drivers`
+Reference: `<docs>/deployment.md` (Building for production, Running the server, Stopping gracefully, Health checks, Limiting connections, Queue workers and the scheduler) · `<docs>/configuration.md` (The base path) · `<docs>/queues.md` (Running workers in production) · `<docs>/localization.md` (Writing translations) · Internal: `ops-cargo-features-and-drivers`

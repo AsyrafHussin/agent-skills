@@ -4,7 +4,7 @@ description: "Best practices for apps built with Laravel for Rust (the laravel-r
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.4.0"
+  version: "1.4.1"
   laravelRustVersion: "0.5.x (tested 0.5.0)"
   rustVersion: "1.99+"
 ---
@@ -13,7 +13,7 @@ metadata:
 
 Best practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.5.x). Contains 30 rules across 7 categories. Every Rust example compiles against `laravel-rust` 0.5.0, and each "Tested on laravel-rust 0.5.0" note records what a test on that version showed.
 
-**Version 1.4.0 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs`, which needs `node`, `cargo` and `rustc` on `PATH`; otherwise the docs are in `~/.cargo/registry/src/*/laravel-rust-<version>/docs`).
+**Version 1.4.1 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs`, which needs `node`, `cargo` and `rustc` on `PATH`; otherwise the docs are in `~/.cargo/registry/src/*/laravel-rust-<version>/docs`).
 
 ## When to Apply
 
