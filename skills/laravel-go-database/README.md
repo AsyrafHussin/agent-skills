@@ -1,22 +1,23 @@
 # Laravel for Go Database
 
-Database performance and safety for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.4.x) on PostgreSQL: indexes, locking and concurrency, schema changes on live tables, queries, column types, connections, caching and diagnosing slow queries. 29 rules across 7 categories.
+Database performance and safety for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.5.x) on PostgreSQL: indexes, locking and concurrency, schema changes on live tables, queries, column types, connections, caching and diagnosing slow queries. 29 rules across 7 categories.
 
-**Version:** 1.2.0 (December 2026)
+**Version:** 1.3.0 (December 2026)
 
-**Targets:** `go.laravel.com` 0.4.x (tested 0.4.0) on Go 1.27+ and PostgreSQL 18; every Go example compiles against v0.4.0, and every tested claim has a named test on PostgreSQL 18.7
+**Targets:** `go.laravel.com` 0.5.x (tested 0.5.0) on Go 1.27+ and PostgreSQL 18; every Go example compiles against v0.5.0, and every tested claim has a named test on PostgreSQL 18.7
 
 ## Overview
 
-Each of these was measured on go.laravel.com v0.4.0 and PostgreSQL 18:
+Each of these was measured on go.laravel.com v0.5.0 and PostgreSQL 18:
 
 - `ForeignID("post_id").Constrained()` adds no index, so a post's comments, and the cascade when a post is deleted, scan the whole table
 - `model.Unique` lets two concurrent sign-ups with the same email both insert; only a unique index stops it
-- A plain index build in a migration blocks inserts until the migration commits, and `Online()` in a `NoTransaction` migration makes `migrate` hang on v0.4.0 (as on earlier releases), waiting on `migrate`'s own lock transaction
+- When the connection dropped after PostgreSQL ran an insert or a `Decrement` outside a transaction, v0.5.0 ran it again on a new connection: one request stored two rows or took two items of stock; inside `db.Transaction` it is not retried, and the drop (mid-statement) fails the request with nothing written
+- A plain index build in a migration blocks inserts until the migration commits, and `Online()` in a `NoTransaction` migration makes `migrate` hang on v0.5.0 (as on earlier releases), waiting on `migrate`'s own lock transaction
 - `WhereJSONContains` still writes `coalesce(.. @> $1, false)`, which skips the GIN index
 - Reading stock, checking it and writing it in a transaction sells the last item twice
 - A migration adding a column, waiting for its lock behind one open transaction, made a later `select` on the table wait too; `lock_timeout` makes it give up after a set wait
-- Dropping a column the previous build's model still has fails every query of that model that loads rows with `column posts.legacy does not exist`, because model queries name their columns; after adding a column, a cached `select *` failed once with `cached plan must not change result type` inside a transaction (outside one, v0.4.0 runs it again)
+- Dropping a column the previous build's model still has fails every query of that model that loads rows with `column posts.legacy does not exist`, because model queries name their columns; after adding a column, a cached `select *` failed once with `cached plan must not change result type` inside a transaction (outside one, v0.5.0 runs it again)
 - `WhereDate` and `WhereYear` read every row in the test; page 10,000 with `Paginate` read 150,000 rows to return 15
 - `model.Upsert` still sends all its rows in one statement and fails past 65,535 parameters
 - `search:"text"` searched with `ilike '%..%'` as a `Seq Scan`; `search:"fulltext"` with `table.FullText` used the GIN index, also in the lab when the model mixed `text` and `fulltext` fields (the `text` part still read every row)
@@ -84,7 +85,7 @@ Pool sizes across processes, statement timeouts, read replicas and stale reads, 
 
 ## Upgrading
 
-When moving an app from 0.3.x to 0.4.x, read the v0.4.0 section of the bundled `docs/upgrade.md` (or the `upgrading-laravel-go` skill a new app ships in `.agents/skills/`), then rerun the plans and tests this skill describes.
+When moving an app from 0.4.x to 0.5.x, read the v0.5.0 section of the bundled `docs/upgrade.md` (or the `upgrading-laravel-go` skill a new app ships in `.agents/skills/`), then rerun the plans and tests this skill describes.
 
 ## Usage
 

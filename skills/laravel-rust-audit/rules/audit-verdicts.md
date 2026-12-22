@@ -69,8 +69,8 @@ Never give a severity above what you demonstrated. A `500` alone does not show t
   `#[laravel::query]` field with a default.
 
 ### Needs validation
-- Login throttle counts by email and IP. Missing fact: whether production runs behind a
-  load balancer that the app trusts (`trust_proxies`). Check: on staging, does
+- Login throttle counts by email and client network. Missing fact: whether production runs
+  behind a load balancer that the app trusts (`trust_proxies`). Check: on staging, does
   `request().ip()` return the client's address or the load balancer's?
 ```
 

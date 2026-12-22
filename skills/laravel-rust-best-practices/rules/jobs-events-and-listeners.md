@@ -32,7 +32,7 @@ pub struct PostPublished {
 #[listener]
 pub async fn notify_search_engine(event: Event<PostPublished>) -> laravel::Result<()> {
     laravel::http::client::post("https://search.example.com/ping")
-        .json(&serde_json::json!({ "post": event.post_id }))
+        .json(serde_json::json!({ "post": event.post_id }))
         .ensure_successful()
         .await?;
 
@@ -57,7 +57,7 @@ pub struct PostPublished {
 #[listener(queued, tries = 3)]
 pub async fn notify_search_engine(event: Event<PostPublished>) -> laravel::Result<()> {
     laravel::http::client::post("https://search.example.com/ping")
-        .json(&serde_json::json!({ "post": event.post_id }))
+        .json(serde_json::json!({ "post": event.post_id }))
         .ensure_successful()
         .await?;
 

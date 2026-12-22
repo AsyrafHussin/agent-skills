@@ -2,13 +2,13 @@
 
 Security and correctness audit for [Laravel for Rust](https://laravel.com/rust) apps (the `laravel-rust` crate). 26 rules across 9 categories.
 
-**Version:** 1.3.0 (December 2026)
+**Version:** 1.4.0 (December 2026)
 
-**Targets:** `laravel-rust` 0.4.x; every Rust example compiles against 0.4.0 (Rust 1.100), and rules say which claims were tested
+**Targets:** `laravel-rust` 0.5.x; every Rust example compiles against 0.5.0 (Rust 1.100), and rules say which claims were tested
 
 ## Overview
 
-New Laravel for Rust apps ship eight agent skills in `.agents/skills/` that teach agents how to write and upgrade the app. None of them audits it. This skill finds what the compiler lets through:
+New Laravel for Rust apps ship nine agent skills in `.agents/skills/` that teach agents how to write and upgrade the app. None of them audits it. This skill finds what the compiler lets through:
 - Records any signed-in user can read, edit or delete
 - Nested routes that return another user's records
 - Broadcast channels any visitor can join, and signed links that trust the request body
@@ -20,7 +20,7 @@ New Laravel for Rust apps ship eight agent skills in `.agents/skills/` that teac
 - Blocking calls on the async runtime, panics on input, dropped `Result`s
 - Test fakes dropped on the line they were created
 
-Each rule has the incorrect code, what happened when it ran on 0.4.0, and the fix.
+Each rule has the incorrect code, what happened when it ran on 0.5.0, and the fix.
 
 ## Categories
 

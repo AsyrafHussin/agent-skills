@@ -11,7 +11,7 @@ tags: laravel-rust, audit, workflows, idempotency, determinism, payments
 
 ## Why It Matters
 
-- **Risk**: A workflow's `handle` "replays from the top on every advance". Laravel enforces some rules, but not all of them. A database query or HTTP call outside a step fails the run, but an await that completes at once is not caught: a memory-cache write outside a step ran again on every advance (tested on laravel-rust 0.4.0). Read every await in `handle` that is not on `run`:
+- **Risk**: A workflow's `handle` "replays from the top on every advance". Laravel enforces some rules, but not all of them. A database query or HTTP call outside a step fails the run, but an await that completes at once is not caught: a memory-cache write outside a step ran again on every advance (tested on laravel-rust 0.5.0). Read every await in `handle` that is not on `run`:
   - **Time and randomness outside a step**: the docs say to "read the current time and random values inside steps". `laravel::now()` in `handle` is a different value on each replay, so a branch on it can take a different path after a sleep
   - **Side effects without an idempotency key**: "If a worker crashes after a step completes external work but before Laravel records its result, the step will run again"
   - **Renamed steps**: renaming a step "executes it again under the new name" for runs already in flight
@@ -102,7 +102,7 @@ impl Checkout {
 }
 ```
 
-Both versions compile on laravel-rust 0.4.0; the difference only shows on replay and after a crash, which is why review has to catch it.
+Both versions compile on laravel-rust 0.5.0; the difference only shows on replay and after a crash, which is why review has to catch it.
 
 ## Why
 

@@ -33,7 +33,7 @@ pub fn configure() -> ApplicationBuilder {
 }
 ```
 
-Tested on laravel-rust 0.4.0: a signed-in `POST` with `Sec-Fetch-Site: cross-site` and no token got `200` on a route with `without_middleware::<PreventRequestForgery>()`, and `403` with an `X-CSRF-Error: token-mismatch` header on an otherwise identical route with the middleware (0.2.x answered `419`). The test signs the user in with `acting_as`, which does not use the session cookie, so it proves what the middleware checks, not what a browser sends; whether a browser would send the cookie is the `SameSite` question above.
+Tested on laravel-rust 0.5.0: a signed-in `POST` with `Sec-Fetch-Site: cross-site` and no token got `200` on a route with `without_middleware::<PreventRequestForgery>()`, and `403` with an `X-CSRF-Error: token-mismatch` header on an otherwise identical route with the middleware (0.2.x answered `419`). The test signs the user in with `acting_as`, which does not use the session cookie, so it proves what the middleware checks, not what a browser sends; whether a browser would send the cookie is the `SameSite` question above.
 
 ## Correct
 

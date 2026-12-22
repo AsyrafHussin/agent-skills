@@ -15,7 +15,7 @@ tags: laravel-go, models, update, save, increment, lost-update
 - **A stale copy undoes other writes**: two requests load the same post, one adds votes, the other changes the title and calls `Save`, which writes the old vote count back. "To atomically adjust a numeric counter (like a post's vote count) without lost updates under concurrency, use `model.Increment` or `model.Decrement`"
 - **`Update` writes only what you name**: "`model.Update` writes only the columns you specify along with `updated_at`, then reloads the updated fields onto the struct"
 - **`Update` compares against the struct, not the row**: it "compares each value against the model's current field and skips the query, `Updating` hook, and `Updated` event when nothing changed". Writing a value from an old copy that already holds it does nothing and returns `nil`; reload the model first (or lock it, see `data-transactions-use-the-callback-ctx`) when it may have changed since it was read
-- **Tested on go.laravel.com v0.4.0** (PostgreSQL 18): `Save` on a struct holding only the ID, owner and new title set `body` to NULL, `votes` to 0, `status` to `""` and `published` to false; `Save` on a copy loaded before another request's `Increment(.., 5)` put `votes` back to 0; `Update` with only `title` kept the other columns; another user's vote on a draft got `403`; through `Routes`, a guest's vote got `401` and the eleventh vote in a minute got `429`
+- **Tested on go.laravel.com v0.5.0** (PostgreSQL 18): `Save` on a struct holding only the ID, owner and new title set `body` to NULL, `votes` to 0, `status` to `""` and `published` to false; `Save` on a copy loaded before another request's `Increment(.., 5)` put `votes` back to 0; `Update` with only `title` kept the other columns; another user's vote on a draft got `403`; through `Routes`, a guest's vote got `401` and the eleventh vote in a minute got `429`
 
 ## Incorrect
 
@@ -134,7 +134,7 @@ func Routes(route *routing.Router) {
 }
 ```
 
-`models.ViewPost` is the policy from `auth-guest-abilities`.
+`models.ViewPost` is the app's copy of the `ViewPost` policy from `auth-guest-abilities`. `Increment` is atomic but not exactly once: after a dropped connection it can add twice (`data-side-effects-after-commit`), so a vote that must count once per user is a row with a unique (`user_id`, `post_id`) index.
 
 ## Why
 

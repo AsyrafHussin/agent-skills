@@ -15,7 +15,7 @@ tags: laravel-go, testing, factories, for, policies, ownership
 - **The owner test then tests the wrong thing**: a test that the owner can delete their post passes only while the policy is missing (anyone can delete); once the check is added, the test fails with `403` and looks like an app bug
 - **Pass the owner**: "Whenever a caller supplies a user itself, through a later `For` ... Laravel skips the `User` factory completely". Add a stranger and check both
 - **Name the relationship when a model has two to the same parent**: "If a post belongs to a user as both an author and an editor, choose the relationship by name, as in `factories.Post.For(user, "author")`"
-- **Tested on go.laravel.com v0.4.0**: `client.Create(factories.Post)` created a second user and gave the post that user's ID; with no policy check, the Incorrect test passed; with the check, the same test failed with "want status 204 No Content"; the Correct test failed against the missing check with "want status 403 Forbidden"
+- **Tested on go.laravel.com v0.5.0**: `client.Create(factories.Post)` created a second user and gave the post that user's ID; with no policy check, the Incorrect test passed; with the check, the same test failed with "want status 204 No Content"; the Correct test failed against the missing check with "want status 403 Forbidden"
 
 ## Incorrect
 

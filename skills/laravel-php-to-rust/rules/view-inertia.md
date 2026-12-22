@@ -54,7 +54,7 @@ pub async fn show(user: User) -> Page {
 }
 ```
 
-Tested on laravel-rust 0.4.0: on a full visit the page props included `stats`; with the version below they did not.
+Tested on laravel-rust 0.5.0: on a full visit the page props included `stats`; with the version below they did not.
 
 ## Correct
 

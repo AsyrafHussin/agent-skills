@@ -19,7 +19,7 @@ tags: laravel-rust, testing, http-client, fakes, external-apis
 - **Sequences**: `client::sequence().push(503).push(json!(..))` for a failure then a success; an exhausted sequence fails unless `when_empty` sets a fallback
 - **Processes too**: `process::fake()` answers every unmatched command with success and empty output, the same trap; add `.prevent_stray_processes()`
 - **The fake's limits**: "Third-party SDKs that create their own internal HTTP client bypass this fake"; test them behind a swapped service (`fake-bind-before-use`)
-- **Tested on laravel-rust 0.4.0**: a bare `client::fake()` answered an unfaked URL with `200` and an empty body; a catch-all registered before a specific pattern won; `"api.example.com/*"` matched `https://wrong-api.example.com/rates`; with `prevent_stray_requests`, the stray request made the handler fail with `500`, and a stray request followed by the right one left `assert_sent_count(1)` passing; with a final `.with("*", 500)` instead, the same two requests counted 2
+- **Tested on laravel-rust 0.5.0**: a bare `client::fake()` answered an unfaked URL with `200` and an empty body; a catch-all registered before a specific pattern won; `"api.example.com/*"` matched `https://wrong-api.example.com/rates`; with `prevent_stray_requests`, the stray request made the handler fail with `500`, and a stray request followed by the right one left `assert_sent_count(1)` passing; with a final `.with("*", 500)` instead, the same two requests counted 2
 
 ## Incorrect
 
@@ -27,7 +27,8 @@ tags: laravel-rust, testing, http-client, fakes, external-apis
 use laravel::http::client;
 use laravel::testing::prelude::*;
 
-// ❌ Any URL gets an empty 200: a typo in the API host still passes
+// ❌ Any URL gets an empty 200, and nothing checks what was sent: with a typo in the API host this
+// passes if the handler accepts an empty body, and fails for the wrong reason (a decode error) if not
 #[laravel::test]
 async fn the_rate_is_fetched(app: Application) {
     let _http = client::fake();

@@ -1,19 +1,19 @@
 ---
 name: laravel-go-best-practices
-description: "Best practices for apps built with Laravel for Go (the go.laravel.com module, 0.4.x). Use when writing or reviewing Laravel for Go code: handlers, input structs, models and queries, transactions, policies, Inertia props, middleware, jobs, listeners, workflows, the scheduler, the HTTP client, services, configuration and deployment. Each rule shows the common version (usually code that compiles but behaves wrongly: columns zeroed by model.Save, another user's record served or changed, a job pushed for a rolled-back order, a panic into a 500, a goroutine that dies with the request, a job lost or run twice, a secret sent to the browser; a few are configuration or deploy mistakes) and the version to write. Every Go example compiles against go.laravel.com v0.4.0, and the main claims were tested on that version. Complements the eight skills a new app ships in .agents/skills/. Not for Laravel on PHP (use laravel-best-practices) or Laravel for Rust (use laravel-rust-best-practices)."
+description: "Best practices for apps built with Laravel for Go (the go.laravel.com module, 0.5.x). Use when writing or reviewing Laravel for Go code: handlers, input structs, models and queries, transactions, policies, Inertia props, middleware, jobs, listeners, workflows, the scheduler, the HTTP client, services, configuration and deployment. Each rule shows the common version (usually code that compiles but behaves wrongly: columns zeroed by model.Save, another user's record served or changed, a job pushed for a rolled-back order, a panic into a 500, a goroutine that dies with the request, a job lost or run twice, a secret sent to the browser; a few are configuration or deploy mistakes) and the version to write. Every Go example compiles against go.laravel.com v0.5.0, and the main claims were tested on that version. Complements the nine skills a new app ships in .agents/skills/. Not for Laravel on PHP (use laravel-best-practices) or Laravel for Rust (use laravel-rust-best-practices)."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.3.0"
-  laravelGoVersion: "0.4.x (tested 0.4.0)"
+  version: "1.4.0"
+  laravelGoVersion: "0.5.x (tested 0.5.0)"
   goVersion: "1.27+"
 ---
 
 # Laravel for Go Best Practices
 
-Best practices for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.4.x). Contains 42 rules across 7 categories. Every Go example compiles against `go.laravel.com` v0.4.0, and each "Tested on go.laravel.com v0.4.0" note records what a test on that version showed.
+Best practices for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.5.x). Contains 42 rules across 7 categories. Every Go example compiles against `go.laravel.com` v0.5.0, and each "Tested on go.laravel.com v0.5.0" note records what a test on that version showed.
 
-**Version 1.3.0 (December 2026).** Laravel for Go is in beta, and a minor version before 1.0 may change the API; check APIs against the docs bundled with the version you install (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`, which runs `go list -m -f '{{.Dir}}/docs' go.laravel.com`). To move an app to a new release, use the `upgrading-laravel-go` skill the app ships, which applies the release's `docs/upgrade.md`.
+**Version 1.4.0 (December 2026).** Laravel for Go is in beta, and a minor version before 1.0 may change the API; check APIs against the docs bundled with the version you install (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`, which runs `go list -m -f '{{.Dir}}/docs' go.laravel.com`). To move an app to a new release, use the `upgrading-laravel-go` skill the app ships, which applies the release's `docs/upgrade.md`.
 
 ## When to Apply
 
@@ -23,7 +23,7 @@ Best practices for apps built with [Laravel for Go](https://laravel.com/go) (`go
 
 ## How This Skill Fits
 
-A new app ships eight skills in `.agents/skills/` (writing, database, validation, auth, queues and workflows, testing, Inertia, upgrading) that describe how the framework works. This skill adds what they leave out: the mistakes that compile and still behave wrongly, each with the version to write and, where it matters, a test that proves the difference.
+A new app ships nine skills in `.agents/skills/` (writing, database, validation, auth, queues and workflows, testing, Inertia, AI SDK, upgrading) that describe how the framework works. This skill adds what they leave out: the mistakes that compile and still behave wrongly, each with the version to write and, where it matters, a test that proves the difference.
 
 - **Writing**: before writing code in an area below, read its rules and follow their Correct examples
 - **Reviewing**: follow "Reviewing Laravel for Go Code" below
@@ -116,6 +116,7 @@ A new app ships eight skills in `.agents/skills/` (writing, database, validation
 | `model.Save(` | The struct was loaded in this request and every field is meant to be written; otherwise `model.Update` with the changed columns, `Increment` for counters | `data-update-not-save` |
 | `db.Transaction(r,` and code inside the callback that uses `r` | Every call inside uses the callback's `ctx` (or `db.Outside(ctx)` on purpose) | `data-transactions-use-the-callback-ctx` |
 | `.Send(` of mail or notifications, HTTP calls inside `db.Transaction` | `Queue`, `db.AfterCommit`, or a queued job | `data-side-effects-after-commit` |
+| `model.Create`, `Increment`, `Delete`, conditional updates outside `db.Transaction` that must not repeat | A trusted key with a unique index and `InsertOrIgnore` or `model.FirstOrCreate` (user in the lookup); rows-affected 0 or not-found may be the request's own retried write | `data-side-effects-after-commit` |
 | `OrWhere` after `model.Related`, a scope, or a `user_id`/team condition | The or-conditions are inside `WhereGroup` | `data-group-or-conditions` |
 | `db:",default"` on non-pointer fields | The zero value never needs to be stored | `data-default-columns-need-pointers` |
 | `.Update(` / `.Delete(` on `model.Query`, `model.Upsert`, `model.InsertMany` on models with hooks or listeners | Nothing in a hook or listener must run | `data-bulk-writes-skip-hooks` |
@@ -168,7 +169,7 @@ rules/run-background-not-go-func.md
 ```
 
 Each rule file contains:
-- Why it matters, with quotes from the docs (and a few source comments) bundled with `go.laravel.com` v0.4.0
+- Why it matters, with quotes from the docs (and a few source comments) bundled with `go.laravel.com` v0.5.0
 - The common version, as a complete Go file that compiles, and what it does (tested where noted)
 - The version to write
 

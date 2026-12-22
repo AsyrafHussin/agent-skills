@@ -33,7 +33,7 @@ pub async fn show(_user: User, post: Post) -> Json<Post> {
 }
 ```
 
-Tested on laravel-rust 0.4.0: `GET /users/{other}/posts/{post}` returned `200` with another user's post.
+Tested on laravel-rust 0.5.0: `GET /users/{other}/posts/{post}` returned `200` with another user's post.
 
 ## Correct
 
@@ -54,7 +54,7 @@ route.scope_bindings().group(|route| {
 
 Laravel resolves the scoped child through a relationship between the two models, such as `#[belongs_to] user: BelongsTo<User>` on `Post`. With it, the same request returns `404`.
 
-Tested on laravel-rust 0.4.0 with `scope_bindings`: a handler binding a `User` and a `Tag`, a model with no relationship to `User`, answered `500` ("no relationship connects `Tag` to `User`"), a handler binding only the `Tag` answered `200` for any parent, so did one binding both on `/users/{user}/locales/{locale}/tags/{tag}`, and `/owners/{owner}/posts/{post}` returned another user's post with `200`.
+Tested on laravel-rust 0.5.0 with `scope_bindings`: a handler binding a `User` and a `Tag`, a model with no relationship to `User`, answered `500` ("no relationship connects `Tag` to `User`"), a handler binding only the `Tag` answered `200` for any parent, so did one binding both on `/users/{user}/locales/{locale}/tags/{tag}`, and `/owners/{owner}/posts/{post}` returned another user's post with `200`.
 
 Scoping only checks that the pair matches. Anyone signed in can still request a matching pair, so the handler authorizes the post and sends a shape, not the model:
 
@@ -76,7 +76,7 @@ pub async fn show(
 }
 ```
 
-Tested on laravel-rust 0.4.0: with `scope_bindings` and this handler, another user's matching pair got `403`, a mismatched pair `404`, and the owner `200` without `internal_note`.
+Tested on laravel-rust 0.5.0: with `scope_bindings` and this handler, another user's matching pair got `403`, a mismatched pair `404`, and the owner `200` without `internal_note`.
 
 ## Why
 

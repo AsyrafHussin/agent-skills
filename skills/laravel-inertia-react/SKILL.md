@@ -4,7 +4,7 @@ description: Laravel + Inertia.js + React integration patterns. Use when buildin
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.3.3"
+  version: "1.3.4"
   laravelVersion: "11.35+ (13.x)"
   phpVersion: "8.2+ (8.3+ for Laravel 13)"
 ---
@@ -39,7 +39,7 @@ A Laravel for Rust app (`laravel-rust` crate) whose frontend is Inertia React v3
 
 **Server side**
 
-| In this skill (Laravel PHP) | In Laravel for Rust (`laravel-rust` 0.4.x) |
+| In this skill (Laravel PHP) | In Laravel for Rust (`laravel-rust` 0.5.x) |
 |---|---|
 | `Inertia::render('Posts/Show', [...])` | `inertia::render("Posts/Show", props! { post => PostSummary::from(post) })` with a response struct; `props! { post }` would send every column (see `laravel-rust-best-practices`, `http-responses-send-only-needed`) |
 | `HandleInertiaRequests::share()` in PHP | `impl inertia::Middleware for HandleInertiaRequests { async fn share(&self, request: &Request) -> laravel::Result<Props> }` in `src/http/middleware/` |
@@ -71,7 +71,7 @@ A Laravel for Go app (`go.laravel.com` module) is set up with Inertia React v3 f
 
 **Server side**
 
-| In this skill (Laravel PHP) | In Laravel for Go (`go.laravel.com` 0.4.x) |
+| In this skill (Laravel PHP) | In Laravel for Go (`go.laravel.com` 0.5.x) |
 |---|---|
 | `Inertia::render('Posts/Show', [...])` | `inertia.Render("Posts/Show", inertia.Props{"post": post})`, or `inertia.RenderPage` with a struct whose `json` tags name the props; `route.Inertia("/about", "About")` for a page with no handler logic |
 | `HandleInertiaRequests::share()` in PHP | The `Share` function of `inertia.Middleware` in `bootstrap/app.go`, `func share(r *web.Request) (inertia.Props, error)`, plus `inertia.Share(r, key, value)` from a route group's middleware or a handler. "`Share` runs on every request before your handler", so wrap a value the handler changes in `inertia.Lazy` (see `laravel-go-best-practices`, `http-inertia-shared-props`) |
@@ -540,7 +540,7 @@ MIT License. This skill is provided as-is for educational and development purpos
 
 ## Metadata
 
-- **Version**: 1.3.3
+- **Version**: 1.3.4
 - **Last Updated**: December 2026
 - **Maintainer**: Asyraf Hussin
 - **Rule Count**: 27 rules across 5 categories

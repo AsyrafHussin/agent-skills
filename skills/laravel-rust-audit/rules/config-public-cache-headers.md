@@ -30,7 +30,7 @@ pub fn routes(route: &mut Router) {
 }
 ```
 
-Tested on laravel-rust 0.4.0: a web route with this middleware answered with `Cache-Control: public, max-age=300` and two `Set-Cookie` headers.
+Tested on laravel-rust 0.5.0: a web route with this middleware answered with `Cache-Control: public, max-age=300` and two `Set-Cookie` headers.
 
 ## Correct
 

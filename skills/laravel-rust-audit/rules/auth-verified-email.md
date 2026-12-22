@@ -43,7 +43,7 @@ pub struct User {
 }
 ```
 
-Tested on laravel-rust 0.4.0: with `/billing` behind `Authenticate` and `RequireVerifiedEmail` and no verification pages, a user with `email_verified_at = NULL` got `200`. With a page marked `#[laravel::auth::page(verification_notice)]` and no derive, the first request failed with "derive `MustVerifyEmail` for the user type".
+Tested on laravel-rust 0.5.0: with `/billing` behind `Authenticate` and `RequireVerifiedEmail` and no verification pages, a user with `email_verified_at = NULL` got `200`. With a page marked `#[laravel::auth::page(verification_notice)]` and no derive, the first request failed with "derive `MustVerifyEmail` for the user type".
 
 ## Correct
 
@@ -87,7 +87,7 @@ use crate::models::User;
 #[validate(authenticated)]
 pub struct UpdateEmail {
     #[transform(lowercase)]
-    #[validate(required, email)]
+    #[validate(required, email, unique(User::email, ignore = user))]
     pub email: String,
 }
 
@@ -116,13 +116,13 @@ pub async fn update_email(
 }
 ```
 
-Each change queues an email, so throttle the route as the docs throttle the resend route, with its own bucket: `route.put("/email", update_email).middleware(Throttle::per_minute(6).bucket("email-change"))`. Throttles count per signed-in user.
+`unique(User::email, ignore = user)` turns another account's address into an error on `email` instead of a `500` from the unique index on `users.email`, and skips the user's own row, so submitting the same address stays a no-op (two submissions of the same new address at the same moment can still reach the index). Each change queues an email, so throttle the route as the docs throttle the resend route, with its own bucket: `route.put("/email", update_email).middleware(Throttle::per_minute(6).bucket("email-change"))`. Throttles count per signed-in user.
 
 The docs' `update!(user { email: &form.email, email_verified_at: None })` is not enough when a verification link for the old address is opened while the change runs. `update!` on a model writes only the columns that differ from the loaded copy: if the user was loaded unverified and the link verifies them before the update, `email_verified_at` is not written and the new address stays verified. Loading the row again with `lock_for_update` inside `db::transaction` closes that (open the transaction on the connection the `User` model uses: for a model with its own `connection`, call `db::connection("..")?.transaction(..)`, since only queries on the transaction's connection join it): the fresh copy holds the verification, so the one model update writes the email and `NULL` together, and the `updating` hook and `Updated<User>` listeners still run.
 
 The other order is in the framework: `EmailVerification::verify` checks the link against the email of the user it loaded, then saves `email_verified_at` by ID alone, so a link opened just before the change commits can mark the new address verified. Where verification gates something valuable, mark the `verify_email` page with your own handler built the same way: check the link with `request.has_valid_signature()` (answer `403` when it is `false`) and its `{id}` against the logged-in user, then inside a transaction on the `User` model's connection (`db::transaction` for the default one) load `let mut row = User::query().lock_for_update().find_or_fail(user.id).await?`, compare `{hash}` with the hex SHA-1 of that row's email in Rust (`cargo add sha1 hex`), which is byte-exact whatever the column's collation, answer `403` when they differ, and otherwise, if the row is still unverified, set the timestamp with `update!(row { email_verified_at: laravel::now() })`. Both windows are narrow; report them by what verification protects in the app. SQLite has no `FOR UPDATE` ("SQLite does not support row-level locks"), but since 0.4.0 "Laravel takes the write lock as soon as the transaction begins on a writable SQLite connection", so the second transaction waits as it does on PostgreSQL.
 
-Tested on laravel-rust 0.4.0 on PostgreSQL 18 and on SQLite, with the steps run one after another: a model update on a user loaded as unverified kept a verification that came in between, and a locked reload followed by one model update cleared it. A user loaded before the email changed and then marked verified by ID (the way `verify` saves) ended with the new address verified. Through the handlers: changing a verified address cleared the timestamp, dispatched `Updated<User>` with both columns and queued one link; submitting the same address kept the verification and queued no link; the lock-based verify handler answered `403` to the old address's link and to a link for the address in another case, and verified the new address through a model update. With that throttle, a seventh change in a minute got `429`. With the two transactions run at once, on both databases: a verification that locked the row 150 ms into an email change waited about 450 ms, until the change committed, and then read the new address (an unlocked read returned the old address at once); in the other order, the email change waited for the verification to commit, saw it, and its one model update left the new address unverified.
+Tested on laravel-rust 0.5.0 on PostgreSQL 18 and on SQLite, with the steps run one after another: a model update on a user loaded as unverified kept a verification that came in between, and a locked reload followed by one model update cleared it. A user loaded before the email changed and then marked verified by ID (the way `verify` saves) ended with the new address verified. Through the handlers: changing a verified address cleared the timestamp, dispatched `Updated<User>` with both columns and queued one link; submitting the same address kept the verification and queued no link; another user's address got an error on `email` and changed nothing (without the `unique` rule it was a `500`); the lock-based verify handler answered `403` to the old address's link and to a link for the address in another case, and verified the new address through a model update. With that throttle, a seventh change in a minute got `429`. With the two transactions run at once, on both databases: a verification that locked the row 150 ms into an email change waited about 450 ms, until the change committed, and then read the new address (an unlocked read returned the old address at once); in the other order, the email change waited for the verification to commit, saw it, and its one model update left the new address unverified.
 
 ## Why
 

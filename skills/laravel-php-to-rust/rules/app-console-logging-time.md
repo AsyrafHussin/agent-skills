@@ -43,7 +43,7 @@ pub async fn today() -> String {
 }
 ```
 
-Tested on laravel-rust 0.4.0: this returned the text `Y-m-d`; the version below returned a `YYYY-MM-DD` date.
+Tested on laravel-rust 0.5.0: this returned the text `Y-m-d`; the version below returned a `YYYY-MM-DD` date.
 
 ## Correct
 

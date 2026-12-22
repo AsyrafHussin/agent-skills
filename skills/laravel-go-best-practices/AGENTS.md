@@ -1,16 +1,16 @@
 # Laravel for Go Best Practices - Complete Guide
 
-**Version:** 1.3.0
-**Laravel for Go:** 0.4.x (tested 0.4.0)
+**Version:** 1.4.0
+**Laravel for Go:** 0.5.x (tested 0.5.0)
 **Go:** 1.27+
 **Organization:** AsyrafHussin
 **Date:** December 2026
 
 ## Overview
 
-Best practices for apps built with Laravel for Go (the `go.laravel.com` module). Contains 42 rules across 7 categories. Each rule shows the common version, usually code that compiles but behaves wrongly, and the version to write. Every Go example compiles against `go.laravel.com` v0.4.0, and each "Tested on go.laravel.com v0.4.0" note records what a test on that version showed.
+Best practices for apps built with Laravel for Go (the `go.laravel.com` module). Contains 42 rules across 7 categories. Each rule shows the common version, usually code that compiles but behaves wrongly, and the version to write. Every Go example compiles against `go.laravel.com` v0.5.0, and each "Tested on go.laravel.com v0.5.0" note records what a test on that version showed.
 
-Laravel for Go is in beta: check APIs against the docs bundled with the installed version (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`). This guide complements the eight skills a new app ships in `.agents/skills/`; use their `upgrading-laravel-go` skill to move an app to a new release. For the React side of an Inertia app use `laravel-inertia-react`.
+Laravel for Go is in beta: check APIs against the docs bundled with the installed version (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`). This guide complements the nine skills a new app ships in `.agents/skills/`; use their `upgrading-laravel-go` skill to move an app to a new release. For the React side of an Inertia app use `laravel-inertia-react`.
 
 ## Categories
 
@@ -34,6 +34,7 @@ This guide is organized into 7 categories:
 | `model.Save(` | The struct was loaded in this request and every field is meant to be written; otherwise `model.Update` with the changed columns, `Increment` for counters | `data-update-not-save` |
 | `db.Transaction(r,` and code inside the callback that uses `r` | Every call inside uses the callback's `ctx` (or `db.Outside(ctx)` on purpose) | `data-transactions-use-the-callback-ctx` |
 | `.Send(` of mail or notifications, HTTP calls inside `db.Transaction` | `Queue`, `db.AfterCommit`, or a queued job | `data-side-effects-after-commit` |
+| `model.Create`, `Increment`, `Delete`, conditional updates outside `db.Transaction` that must not repeat | A trusted key with a unique index and `InsertOrIgnore` or `model.FirstOrCreate` (user in the lookup); rows-affected 0 or not-found may be the request's own retried write | `data-side-effects-after-commit` |
 | `OrWhere` after `model.Related`, a scope, or a `user_id`/team condition | The or-conditions are inside `WhereGroup` | `data-group-or-conditions` |
 | `db:",default"` on non-pointer fields | The zero value never needs to be stored | `data-default-columns-need-pointers` |
 | `.Update(` / `.Delete(` on `model.Query`, `model.Upsert`, `model.InsertMany` on models with hooks or listeners | Nothing in a hook or listener must run | `data-bulk-writes-skip-hooks` |
@@ -95,7 +96,7 @@ This guide is organized into 7 categories:
 - **A stale copy undoes other writes**: two requests load the same post, one adds votes, the other changes the title and calls `Save`, which writes the old vote count back. "To atomically adjust a numeric counter (like a post's vote count) without lost updates under concurrency, use `model.Increment` or `model.Decrement`"
 - **`Update` writes only what you name**: "`model.Update` writes only the columns you specify along with `updated_at`, then reloads the updated fields onto the struct"
 - **`Update` compares against the struct, not the row**: it "compares each value against the model's current field and skips the query, `Updating` hook, and `Updated` event when nothing changed". Writing a value from an old copy that already holds it does nothing and returns `nil`; reload the model first (or lock it, see `data-transactions-use-the-callback-ctx`) when it may have changed since it was read
-- **Tested on go.laravel.com v0.4.0** (PostgreSQL 18): `Save` on a struct holding only the ID, owner and new title set `body` to NULL, `votes` to 0, `status` to `""` and `published` to false; `Save` on a copy loaded before another request's `Increment(.., 5)` put `votes` back to 0; `Update` with only `title` kept the other columns; another user's vote on a draft got `403`; through `Routes`, a guest's vote got `401` and the eleventh vote in a minute got `429`
+- **Tested on go.laravel.com v0.5.0** (PostgreSQL 18): `Save` on a struct holding only the ID, owner and new title set `body` to NULL, `votes` to 0, `status` to `""` and `published` to false; `Save` on a copy loaded before another request's `Increment(.., 5)` put `votes` back to 0; `Update` with only `title` kept the other columns; another user's vote on a draft got `403`; through `Routes`, a guest's vote got `401` and the eleventh vote in a minute got `429`
 
 ## Incorrect
 
@@ -214,7 +215,7 @@ func Routes(route *routing.Router) {
 }
 ```
 
-`models.ViewPost` is the policy from `auth-guest-abilities`.
+`models.ViewPost` is the app's copy of the `ViewPost` policy from `auth-guest-abilities`. `Increment` is atomic but not exactly once: after a dropped connection it can add twice (`data-side-effects-after-commit`), so a vote that must count once per user is a row with a unique (`user_id`, `post_id`) index.
 
 ## Why
 
@@ -236,7 +237,7 @@ Reference: `<docs>/models.md` (Updating models, Saving every column, Incrementin
 - **Jobs and events wait for the commit only with that `ctx`**: "When you dispatch a job inside a database transaction with the transaction's `ctx`, Laravel waits until the outermost transaction commits before pushing the job onto the queue, and discards it if the transaction rolls back". Dispatched with `r`, the job is pushed at once: a worker can run it before the row is visible, and it still runs when the transaction rolls back. Events are the same: "A context from outside the function (like a handler's `r`) isn't in the transaction, so its dispatch runs the listeners at once, before the commit"
 - **Tests show the mistake differently from production**: the test already runs in a transaction, so the handler's transaction is a savepoint, and a query with the outer context fails with `db.ErrSavepointOpen` (a `500`) instead of writing outside the transaction. "Inside a nested `db.Transaction`, run queries with the `ctx` that the inner function receives, because a query with the outer function's `ctx` fails with the same error"
 - **Read, check and write under a lock**: "When two concurrent requests read and update the same row, like an account balance, one write can silently overwrite the other. Inside a transaction, you can prevent race conditions with `LockForUpdate`". "SQLite doesn't support row-level locks, so both methods do nothing there", and SQLite allows one writer at a time
-- **Tested on go.laravel.com v0.4.0** (PostgreSQL 18): under the test's transaction, the Incorrect handler's `model.Decrement` with `r` failed with `db.ErrSavepointOpen` (`500`), and with the `sync` queue a job dispatched with the outer context in a transaction that then rolled back ran once, while one dispatched with `ctx` did not run. With no test transaction, as production runs: when the order insert failed (a lab hook refused it) and the transaction rolled back, the Incorrect handler answered `500` and the stock it had decremented with `r` stayed at 0, while the Correct one left it at 1; a job dispatched with the outer context was already in the `jobs` table, seen from another connection, before the commit and stayed there after the rollback, while one dispatched with the transaction's `ctx` appeared only after a commit. On a SQLite file with no test transaction, the Incorrect handler's write with `r` waited for the transaction's own write lock, failed after 5 seconds with "database is locked", and left the stock, the orders and the jobs table unchanged. MySQL and MariaDB rest on the docs
+- **Tested on go.laravel.com v0.5.0** (PostgreSQL 18): under the test's transaction, the Incorrect handler's `model.Decrement` with `r` failed with `db.ErrSavepointOpen` (`500`), and with the `sync` queue a job dispatched with the outer context in a transaction that then rolled back ran once, while one dispatched with `ctx` did not run. With no test transaction, as production runs: when the order insert failed (a check constraint refused it) and the transaction rolled back, the Incorrect handler answered `500` and the stock it had decremented with `r` stayed at 0, while the Correct one left it at 1; a job dispatched with the outer context was already in the `jobs` table, seen from another connection, before the commit and stayed there after the rollback, while one dispatched with the transaction's `ctx` appeared only after a commit. On a SQLite file with no test transaction, the Incorrect handler's write with `r` waited for the transaction's own write lock, failed after 5 seconds with "database is locked", and left the stock, the orders and the jobs table unchanged. MySQL and MariaDB rest on the docs
 
 ## Incorrect
 
@@ -390,7 +391,8 @@ Reference: `<docs>/database.md` (Transactions, Work after the commit) · `<docs>
 - **Your own calls do not wait either**: "Some work should happen only once the data it describes is committed (like emailing a receipt for an order). `db.AfterCommit` registers that work from anywhere inside a transaction". "If the transaction rolls back, Laravel discards it"
 - **Retried transactions repeat them**: `TransactionWithAttempts` runs the function again on a deadlock. "Keep side effects that can't run twice (for example, sending an email) out of the function, and hold them until the commit with `AfterCommit` instead"
 - **`AfterCommit` work lives in memory**: "Held functions live in memory, so they are lost if the process stops before they run. For durable follow-up work, dispatch a queued job instead". Queued mail is a job, and "The worker tries three times"
-- **Tested on go.laravel.com v0.4.0** (PostgreSQL 18): for an out-of-stock product, the transaction rolled back after `Send` with the transaction's `ctx` had sent the receipt (recorded by the mail fake); in the same order of steps, `Queue` recorded nothing; for an in-stock product, `Queue` recorded the receipt once the transaction completed; a function held with `db.AfterCommit` did not run on rollback and ran once on commit
+- **A write outside a transaction can run twice**: since 0.5.0, "If Laravel loses the connection while running a query, it reconnects and tries the query once more. This applies to both reads and writes. Laravel skips the retry inside transactions and once the driver starts returning rows". "If the database commits a write before the connection drops, the retry can apply it twice": an insert stores a second row (or, with a unique index, fails with the unique violation although the write happened), `Increment` adds twice, a conditional update returns 0 rows, and `model.Delete` returns `*db.NotFoundError`. Give a write that must happen once a key the server trusts (a provider ID, or a client idempotency key that stays the same across attempts) with a unique index, and write it so a repeat does nothing: `InsertOrIgnore`, or `model.FirstOrCreate` with the user and the key in the lookup (both also work inside a transaction). Catching `db.IsUniqueViolation(err)` yourself works only outside a transaction, and never return a row found by the client's key alone. Inside a transaction nothing is retried, but a drop during `COMMIT` leaves the outcome unknown (`db.TransactionUnknown`) and discards jobs held for the commit, so a side effect that must not be lost also needs a scheduled task that finds changed rows without a sent mark
+- **Tested on go.laravel.com v0.5.0** (PostgreSQL 18): for an out-of-stock product, the transaction rolled back after `Send` with the transaction's `ctx` had sent the receipt (recorded by the mail fake); in the same order of steps, `Queue` recorded nothing; for an in-stock product, `Queue` recorded the receipt once the transaction completed; a function held with `db.AfterCommit` did not run on rollback and ran once on commit. With no test transaction, an `UPDATE` whose server connection was ended mid-statement ran again on a new connection and was applied once (the server had not committed it), while the same `UPDATE` inside `db.Transaction` returned the lost-connection error
 
 ## Incorrect
 
@@ -493,7 +495,7 @@ For a side effect that is not a job, an event or queued mail, such as a call to 
 - **Between the commit and the push, the work is still in memory**: queued mail and jobs are pushed by the same after-commit mechanism, so a crash in that moment loses them. Work that must survive that moment needs a record written in the same transaction (an outbox row a job or command picks up)
 - **Payments are a side effect too**: charge after the commit (a queued job with an idempotency key, `run-http-client`), not inside the transaction, and send the receipt from that job once the charge succeeds
 
-Reference: `<docs>/database.md` (Handling deadlocks, Work after the commit) · `<docs>/mail.md` (Sending mail, Queueing mail, Sending in the background) · `<docs>/notifications.md` (Queueing notifications) · Internal: `data-transactions-use-the-callback-ctx`, `run-http-client`
+Reference: `<docs>/database.md` (Handling errors, Handling deadlocks, Work after the commit) · `<docs>/mail.md` (Sending mail, Queueing mail, Sending in the background) · `<docs>/notifications.md` (Queueing notifications) · Internal: `data-transactions-use-the-callback-ctx`, `run-http-client`
 
 ---
 
@@ -506,7 +508,7 @@ Reference: `<docs>/database.md` (Handling deadlocks, Work after the commit) · `
 - **`OrWhere` is joined to everything before it**: "`Where(a).OrWhere(b).Where(c)` evaluates as `a or (b and c)`"
 - **On a relationship query that includes its own condition**: "Laravel joins your conditions to the condition that keeps this user's posts with `and`. A condition that you add with `OrWhere` would be joined with `or` instead, and would match other users' posts too. To combine conditions with `or`, put them in a `WhereGroup`"
 - **The same happens with any scope you add by hand**: `WhereEq("user_id", user.ID).WhereGt("votes", 100).OrWhereEq("title", "Hello")` reads `(user_id = ? and votes > 100) or title = 'Hello'`, so every user's post titled "Hello" comes back
-- **Tested on go.laravel.com v0.4.0** (PostgreSQL 18): `model.Related[models.Post](&alice, "posts").WhereGt("votes", 100).OrWhereEq("title", "Hello")` returned Bob's post titled "Hello"; the same conditions inside `WhereGroup` returned only Alice's posts
+- **Tested on go.laravel.com v0.5.0** (PostgreSQL 18): `model.Related[models.Post](&alice, "posts").WhereGt("votes", 100).OrWhereEq("title", "Hello")` returned Bob's post titled "Hello"; the same conditions inside `WhereGroup` returned only Alice's posts
 
 ## Incorrect
 
@@ -604,7 +606,7 @@ Reference: `<docs>/queries.md` (Combining conditions) · `<docs>/model-relations
 - **So a user's `false` becomes `true`**: on a column that defaults to `true`, a form that unticks "active" creates an active row. The same happens to `0` on a column that defaults to `1`, and `""` on a column that defaults to `'draft'`
 - **The docs' fix is a pointer**: "use a pointer when you need to write a zero value to a defaulted column (for example, `Active *bool` when `active` defaults to `true`): `nil` uses the database default, while a pointer to `false` writes `false`"
 - **Only on create**: `model.Save` writes every column, zero values included (`data-update-not-save`)
-- **Tested on go.laravel.com v0.4.0** (PostgreSQL 18): creating a product with `Active: false` on a column that defaults to `true` stored `true`; with `Active *bool` pointing to `false` it stored `false`
+- **Tested on go.laravel.com v0.5.0** (PostgreSQL 18): creating a product with `Active: false` on a column that defaults to `true` stored `true`; with `Active *bool` pointing to `false` it stored `false`
 
 ## Incorrect
 
@@ -670,6 +672,8 @@ func CreateProduct(ctx context.Context, name string, active bool) (Product, erro
 }
 ```
 
+`model.Create` outside a transaction can insert twice after a dropped connection; see `data-side-effects-after-commit` for rows that must exist once.
+
 ## Why
 
 - **The stored value is the one the user chose**, including `false`, `0` and `""`
@@ -688,7 +692,7 @@ Reference: `<docs>/models.md` (Database defaults) · Internal: `data-update-not-
 - **Hooks run only on model writes**: "Hooks and events run only for writes that operate on model instances. Bulk query writes, `model.Upsert`, and `model.InsertMany` modify rows directly in SQL without hydrating models, so they skip both"
 - **So a rule kept in a hook is not a rule for every write**: an `Updating` hook that refuses changes to a locked product, or a listener on `Updated` that clears a cache, does not run for `model.Query[T]().Where(..).Update(..)`. Query deletes are the same: "Like query updates, query deletes skip hooks and events"
 - **Model writes run them**: `model.Update`, `model.Save`, `model.Increment` and `model.Decrement` run `Updating` and `Updated`; `model.Destroy` "loads and deletes the matching rows in one transaction" and runs each model's `Deleting` hook and `Deleted` event
-- **Tested on go.laravel.com v0.4.0** (PostgreSQL 18): a query `Update` renamed a locked product whose `Updating` hook refuses the change; `model.Update` on the same product returned the hook's error. With no test transaction, while another transaction held the product from the same `LockForUpdate().FindMany` read for 1.5 seconds, the Correct `RenameProducts` waited 1.5 seconds and finished only after that transaction committed; the same read without the lock returned in about 6 milliseconds. MySQL and MariaDB rest on the docs
+- **Tested on go.laravel.com v0.5.0** (PostgreSQL 18): a query `Update` renamed a locked product whose `Updating` hook refuses the change; `model.Update` on the same product returned the hook's error. With no test transaction, while another transaction held the product from the same `LockForUpdate().FindMany` read for 1.5 seconds, the Correct `RenameProducts` waited 1.5 seconds and finished only after that transaction committed; the same read without the lock returned in about 1 millisecond. MySQL and MariaDB rest on the docs
 
 ## Incorrect
 
@@ -803,7 +807,7 @@ Reference: `<docs>/models.md` (Hooks, Events, Which writes run hooks and events,
 - **Two ways it fails**: "Reading through a relationship that wasn't loaded, such as `post.User.Name` after a query without `With("user")`, panics with a nil pointer dereference. Ranging over a `has_many` relationship that wasn't loaded doesn't panic, but finds no models, so a page that forgets `With("comments")` shows no comments rather than failing"
 - **A loaded relationship can still be nil**: "A nil `post.Editor` alone can't tell you whether the post has no editor or your query didn't load the relationship", so check a nullable `belongs_to` before reading through it. When the model embeds `model.Model`, `post.RelationLoaded("editor")` tells the two cases apart
 - **Loading in a loop is the N+1 query**: one `model.Find` per row is one query per row; `With` loads each relationship for the whole list in one more query
-- **Tested on go.laravel.com v0.4.0**: the Incorrect list returned `500` with the panic "invalid memory address or nil pointer dereference" from `post.User.Name`; a post loaded without `With("comments")` had a nil `Comments` slice although it had a comment; the Correct list returned the author's name and a count of 1. With `model.Model` embedded, a post with no editor had `RelationLoaded("editor")` false without `With("editor")` and true with it; after its `editor_id` was set, `model.LoadMissing` left `Editor` nil and `model.Load` loaded it
+- **Tested on go.laravel.com v0.5.0**: the Incorrect list returned `500` with the panic "invalid memory address or nil pointer dereference" from `post.User.Name`; a post loaded without `With("comments")` had a nil `Comments` slice although it had a comment; the Correct list returned the author's name and a count of 1. With `model.Model` embedded, a post with no editor had `RelationLoaded("editor")` false without `With("editor")` and true with it; after its `editor_id` was set, `model.LoadMissing` left `Editor` nil and `model.Load` loaded it
 
 ## Incorrect
 
@@ -899,7 +903,7 @@ Reference: `<docs>/model-relationships.md` (Eager loading, Counting related mode
 - **A real column is not a safe column**: "passing untrusted request input as a column name can still expose columns users shouldn't be able to read or sort by". Sorting by a private column leaks its order (who is an admin, whose balance is highest)
 - **The docs' rule**: "Because an unknown column panics, always validate user-supplied column names (such as sort parameters) against an allow-list before passing them to a query clause"
 - **The direction has a parser**: "parse it with `db.ParseDirection` and pass it to `OrderByDirection`. It accepts `asc` and `desc` in any case, and anything else is an error that responds with a `400`"
-- **Tested on go.laravel.com v0.4.0**: `OrderBy` with `?sort=password` on posts returned `500` (panic `model: Post has no column "password"`), and `?sort=user_id` was accepted; with the allow-list, `?sort=password` returned `200`, `?direction=up` returned `400` and `?direction=ASC` was accepted
+- **Tested on go.laravel.com v0.5.0**: `OrderBy` with `?sort=password` on posts returned `500` (panic `model: Post has no column "password"`), and `?sort=user_id` was accepted; with the allow-list, `?sort=password` returned `200`, `?direction=up` returned `400` and `?direction=ASC` was accepted
 
 ## Incorrect
 
@@ -1020,7 +1024,7 @@ Reference: `<docs>/models.md` (Filtering models) · `<docs>/queries.md` (Select 
 - **One NULL fails the whole read**: "A `NULL` in a field that isn't a pointer returns an error". The read stops at the bad row and `Get` returns the error, so a list page that fails with it answers `500` because one row has an empty column. "When a column is `.Nullable()`, read it into a pointer to its type, such as `*string` or `*time.Time`"
 - **Empty aggregates are NULL too**: "`Sum` returns `0` when no rows match. Because SQL returns `NULL` for `Avg`, `Min`, and `Max` on an empty set, request a pointer type (`*float64` or `*int64`) when the query may match zero rows". A new user's dashboard that averages their votes fails until they have a post
 - **Tests often miss it**: factories usually fill every column, so the NULL appears first in production data
-- **Tested on go.laravel.com v0.4.0**: a `Get` of posts into a struct with `Body string` failed with "converting NULL to string is unsupported" when one post had no body; `Avg[float64]` over no rows failed with "converting NULL to float64 is unsupported", and `Avg[*float64]` returned nil
+- **Tested on go.laravel.com v0.5.0**: a `Get` of posts into a struct with `Body string` failed with "converting NULL to string is unsupported" when one post had no body; `Avg[float64]` over no rows failed with "converting NULL to float64 is unsupported", and `Avg[*float64]` returned nil
 
 ## Incorrect
 
@@ -1107,7 +1111,7 @@ Reference: `<docs>/database.md` (Mapping rows to structs) · `<docs>/schema.md` 
 - **What goes wrong**: a loop over drafts that publishes each one removes those rows from the filter, so the next page's `OFFSET` skips past rows that moved up. The job finishes without an error and leaves part of the work undone
 - **`ChunkByID` pages by key**: it "walks the table in pages ordered by primary key, so you can safely update or delete rows while iterating"
 - **Never `Get` a whole large table** in a job or command: chunk it, so memory stays bounded
-- **Tested on go.laravel.com v0.4.0**: publishing 250 drafts in chunks of 100 with `Chunk` left 100 drafts unpublished; `ChunkByID` then published all of those 100
+- **Tested on go.laravel.com v0.5.0**: publishing 250 drafts in chunks of 100 with `Chunk` left 100 drafts unpublished; `ChunkByID` then published all of those 100
 
 ## Incorrect
 
@@ -1202,7 +1206,7 @@ Reference: `<docs>/models.md` (Chunking and streaming) · `<docs>/queries.md` (C
 - **`Appends` keeps only what you name**; "`WithQueryString` keeps every parameter in the request, including ones your handler never reads"
 - **Order the query**: "Always order the query, so each row lands on the same page from one request to the next". End the order with a unique column (`id`) so rows that share a value cannot swap pages
 - **Send rows, not models**: `Map` "Returns a new paginator with each item on the current page replaced by what `fn` returns" (`http-responses-send-only-needed`)
-- **Tested on go.laravel.com v0.4.0**: with `?status=published`, the `next_page_url` had no `status` parameter after a discarded `Appends` call, and kept `status=published` with the paginator `Appends` returned; the response held only `id` and `title` for each post
+- **Tested on go.laravel.com v0.5.0**: with `?status=published`, the `next_page_url` had no `status` parameter after a discarded `Appends` call, and kept `status=published` with the paginator `Appends` returned; the response held only `id` and `title` for each post
 
 ## Incorrect
 
@@ -1303,7 +1307,7 @@ Reference: `<docs>/pagination.md` (Paginating query results, Paginator methods, 
 - **`model.FromRoute` reads one parameter**: `model.FromRoute[models.Post](r, "post")` finds the post by its ID alone. The `{user}` in the same URL is not checked, so `/users/1/posts/<user 2's post>` returns user 2's post. Registering the routes under a prefix (`route.Prefix("/users/{user}")`) does not scope anything either
 - **The docs' fix**: "In a nested route like `/users/{user}/posts/{post}`, find the post through its user, so one user's post never shows under another user's URL". "For nested routes such as `/users/{user}/posts/{post}`, resolve the child through the parent's relationship. A request for another user's post returns `404`". "This works across `belongs_to_many` relationships too (for example, `/teams/{team}/members/{user}`), matching only members of that team"
 - **Scoping is not authorization**: it proves the post belongs to the user in the URL, not that the current visitor may see it. Check the policy too
-- **Tested on go.laravel.com v0.4.0**: `/users/{alice}/posts/{bob's post}` returned `200` with Bob's post through `model.FromRoute[models.Post]`, and `404` through `model.Related[models.Post](&user, "posts").FromRoute`; Bob's own URL still returned `200`, and Bob's draft returned `403` to Alice through the policy
+- **Tested on go.laravel.com v0.5.0**: `/users/{alice}/posts/{bob's post}` returned `200` with Bob's post through `model.FromRoute[models.Post]`, and `404` through `model.Related[models.Post](&user, "posts").FromRoute`; Bob's own URL still returned `200`, and Bob's draft returned `403` to Alice through the policy
 
 ## Incorrect
 
@@ -1372,7 +1376,7 @@ func Show(r *web.Request) *web.Response {
 }
 ```
 
-`models.User` needs the relationship field `Posts []Post` with the tag `model:"has_many"`, and `models.ViewPost` is the policy from `auth-guest-abilities`.
+`models.User` needs the relationship field `Posts []Post` with the tag `model:"has_many"`, and `models.ViewPost` is the app's copy of the `ViewPost` policy from `auth-guest-abilities`.
 
 ## Why
 
@@ -1392,7 +1396,7 @@ Reference: `<docs>/routing.md` (Models in route parameters, Nested resources) ·
 - **A form may carry its own authorization**: "A form type can authorize the incoming request itself, so every handler that validates the form checks the same ability and doesn't need to call `auth.Authorize`". "`r.Validate` calls `Authorize` for the current user before it validates the input"
 - **`r.Bind` does not**: `Bind` "decodes the request's body input ... into a new value of type T" and never calls `Authorize` (in the source, `BindInto` only binds). The docs offer `Bind` "When you don't need validation rules", so a handler switched from `Validate` to `Bind`, or written with `Bind` from the start, silently drops the check that lives on the form
 - **Nothing warns you**: the form still compiles, the handler still works for the owner, and only a request from another user shows the hole
-- **Tested on go.laravel.com v0.4.0**: with a form whose `Authorize` checks the update policy, a non-owner got `204` and changed the title through `r.Bind`, and `403` through `r.Validate`
+- **Tested on go.laravel.com v0.5.0**: with a form whose `Authorize` checks the update policy, a non-owner got `204` and changed the title through `r.Bind`, and `403` through `r.Validate`
 
 ## Incorrect
 
@@ -1508,7 +1512,7 @@ Reference: `<docs>/authorization.md` (Authorizing a form) · `<docs>/validation.
 - **A handler that then acts on the IDs acts on other users' rows**: a bulk delete, archive or export with `rule.Each(model.Exists[models.Post]())` and `WhereIn("id", form.IDs)` works on any ID a client sends
 - **Limit the rule to the user's rows**: "`Where` limits a `Unique` or `Exists` rule to the rows whose column holds a value". The user comes from the request, so use the `Rules(r *web.Request)` form ("When a condition needs a route parameter, build the rules from the request")
 - **And limit the write**: the rule gives a clear `422`; the `user_id` condition on the query is what guarantees nothing else changes, even if the rule is edited later
-- **Tested on go.laravel.com v0.4.0**: Alice's bulk delete with Bob's post ID returned `204` and deleted it with the plain `Exists` rule; with the scoped rule it returned `422` and Bob's post stayed
+- **Tested on go.laravel.com v0.5.0**: Alice's bulk delete with Bob's post ID returned `204` and deleted it with the plain `Exists` rule; with the scoped rule it returned `422` and Bob's post stayed
 
 ## Incorrect
 
@@ -1610,7 +1614,7 @@ Reference: `<docs>/validation.md` (Database records, Filtering rows, Validating 
 - **A plain ability never sees guests**: "By default, Laravel denies guests an `auth.Ability` without running it, so the ability always receives a user. To decide for guests yourself, return an `auth.GuestAbility` instead, which receives `nil` for a visitor who isn't logged in"
 - **So a policy that opens published posts to everyone, written as an `auth.Ability`, never opens them to guests**: "A guest gets a `403` from `auth.Authorize` and `false` from `auth.Can`, unless the ability is a `GuestAbility`"
 - **The other mistake panics**: on a route guests can reach, `models.CurrentUser(r)` is nil, so `models.CurrentUser(r).ID` in the handler (or `user.ID` in a `GuestAbility` that does not check for nil first) dereferences nil and answers `500`
-- **Tested on go.laravel.com v0.4.0**: a guest got `403` on a published post with `auth.Ability`, and `200` with `auth.GuestAbility`; the same guest still got `403` on a draft; reading `models.CurrentUser(r).ID` for a guest returned `500` with a nil pointer panic
+- **Tested on go.laravel.com v0.5.0**: a guest got `403` on a published post with `auth.Ability`, and `200` with `auth.GuestAbility`; the same guest still got `403` on a draft; reading `models.CurrentUser(r).ID` for a guest returned `500` with a nil pointer panic
 
 ## Incorrect
 
@@ -1709,9 +1713,9 @@ Reference: `<docs>/authorization.md` (Writing policies, Guests, Checking abiliti
 ## Why It Matters
 
 - **Email comparison follows the database**: "On PostgreSQL and SQLite, text comparisons are case-sensitive, so `Taylor@example.com` and `taylor@example.com` don't match during sign-up or login. Adding `transform:"lowercase"` normalizes the email address before `model.Unique` and `auth.Attempt` run". Without it, a user who signed up in lower case cannot log in with a capital letter, and sign-up accepts the same address twice in different case
-- **Throttle the login itself**: "To limit how often someone can try a password, use `auth.AttemptThrottled` in place of `auth.Attempt`". "Laravel counts each attempt before checking the password and clears the count when the user signs in", and the count is kept "for each combination of email address and IP address". At the limit, "the next attempt returns a validation error on the login field telling them how many seconds to wait". The 0.4.0 changelog notes why counting first matters: the docs' example now "counts attempts before checking passwords so concurrent requests can't bypass the limit"
-- **Same limit, same count**: route throttles are counted per client, not per route. "Routes with the same limit share each client's count ... To give a route a count of its own, chain `WithBucket` with a bucket name". A login throttle of 5 a minute without a bucket shares its count with every other route throttled at 5 a minute (password reset, resend verification), so one route's use locks the others. A route throttle with its own bucket still helps on the login route: `AttemptThrottled` counts per address, so it does not stop one client from trying many addresses. A route throttle counts a guest by IP address and a logged-in user by user ID ("For a logged-in user, Laravel counts by the user's ID")
-- **Tested on go.laravel.com v0.4.0** (PostgreSQL 18): a user stored as `taylor@example.com` got `422` logging in as `Taylor@Example.com` without the transform, and was logged in (`302`) with it; after five requests to `/forgot-password`, the first login attempt got `429` when both routes used `ThrottlePerMinute(5)`, and reached the login check (`422` for unknown credentials) when both kept `ThrottlePerMinute(5)` but each had its own bucket; with `AttemptThrottled`, the sixth wrong password in a minute got `422` with "Too many login attempts. Please try again in 12 seconds."; the limit is a token bucket ("a client may use its whole allowance in a burst, and then gets attempts back steadily over time"), so the right password was still refused 11 seconds later and logged in 13 seconds later; and a successful login cleared the count
+- **Throttle the login itself**: "To limit how often someone can try a password, use `auth.AttemptThrottled` in place of `auth.Attempt`". "Laravel counts each attempt before checking the password and clears the count when the user signs in", and the docs' example "allows five attempts per minute for each email address from the same client network. Laravel counts attempts by IPv4 address or IPv6 `/64` network". At the limit, "the next attempt returns a validation error on the login field telling them how many seconds to wait". The 0.4.0 changelog notes why counting first matters: the docs' example now "counts attempts before checking passwords so concurrent requests can't bypass the limit"
+- **Same limit, same count**: route throttles are counted per client, not per route. "Routes with the same limit share each client's count ... To give a route a count of its own, chain `WithBucket` with a bucket name". A login throttle of 5 a minute without a bucket shares its count with every other route throttled at 5 a minute (password reset, resend verification), so one route's use locks the others. A route throttle with its own bucket still helps on the login route: `AttemptThrottled` counts per email address, so it does not stop one client from trying many addresses. A route throttle counts a logged-in user by user ID and a guest by network: "For logged-in users, Laravel counts requests by user ID across devices and IP addresses". "Each IPv4 address gets its own limit. IPv6 addresses on the same `/64` network share a limit"
+- **Tested on go.laravel.com v0.5.0** (PostgreSQL 18): a user stored as `taylor@example.com` got `422` logging in as `Taylor@Example.com` without the transform, and was logged in (`302`) with it; after five requests to `/forgot-password`, the first login attempt got `429` when both routes used `ThrottlePerMinute(5)`, and reached the login check (`422` for unknown credentials) when both kept `ThrottlePerMinute(5)` but each had its own bucket; with `AttemptThrottled`, the sixth wrong password in a minute got `422` with "Too many login attempts. Please try again in 12 seconds."; the limit is a token bucket ("a client may use its whole allowance in a burst, and then gets attempts back steadily over time"), so the right password was still refused 11 seconds later and logged in 13 seconds later; a successful login cleared the count; and two IPv6 addresses in one `/64` shared one count, for `AttemptThrottled` (the sixth wrong password, sent from the second address, got the wait message) and for a route throttle, while another `/64` and a second IPv4 address each had a count of their own
 
 ## Incorrect
 
@@ -1787,7 +1791,8 @@ func (f *Login) Rules() validation.Rules {
 	)
 }
 
-// ✅ Five attempts a minute for each address and IP address, counted before the password check
+// ✅ Five attempts a minute for each email address and client network (an IPv4 address or an
+// IPv6 /64), counted before the password check
 func Store(r *web.Request) *web.Response {
 	form, err := r.Validate[Login]()
 	if err != nil {
@@ -1801,7 +1806,7 @@ func Store(r *web.Request) *web.Response {
 }
 
 // ✅ Each route throttle counts on its own; the login route's limit also caps one client (a
-// guest is counted by IP address) trying many email addresses
+// guest is counted by IPv4 address or IPv6 /64 network) trying many email addresses
 func Routes(route *routing.Router, resetLink web.Handler) {
 	route.Post("/login", Store).Middleware(middleware.ThrottlePerMinute(20).WithBucket("login"))
 	route.Post("/forgot-password", resetLink).Middleware(middleware.ThrottlePerMinute(5).WithBucket("forgot-password"))
@@ -1812,7 +1817,7 @@ func Routes(route *routing.Router, resetLink web.Handler) {
 
 - **Users log in however they type their address**, and sign-up cannot create two accounts for one address
 - **The login limit protects only the login**, and does not lock users out of other routes
-- **Use `auth.Attempt` with `rate.Attempt` and `rate.Clear` only for your own key or message**: the docs show that version, which also counts before the password check
+- **Use `auth.Attempt` with `rate.Attempt` and `rate.Clear` only for your own key or message**: the docs show that version, which also counts before the password check and builds its key with `r.IPNetwork()`
 - **Use the same transform on the sign-up and password-reset forms**, so every form stores and compares the same text
 - **Lowercase the existing rows first**: an account stored as `Taylor@example.com` can no longer log in once the form lowercases the input, so lowercase the stored emails first (and resolve any duplicates it reveals) before turning the transform on. Lowercase them in Go with `strings.ToLower`, the same function the transform uses: SQLite's `lower()` changes only ASCII letters
 
@@ -1830,7 +1835,7 @@ Reference: `<docs>/authentication.md` (Attempting a login, Throttling login atte
 - **And a test cannot change it**: "To change a variable for one test, pass `laraveltest.Env` to `tests.New`. It applies to both Laravel's settings and your own settings", meaning what Laravel reads through its `*config.Env`, not `os.Getenv`
 - **A missing key should stop the start, not one request**: "Use `Require` for a variable your application can't start without. If it's missing, Laravel reports it alongside any other invalid variables at startup". With `os.Getenv`, the first customer to pay finds out
 - **Build clients once**: "When your application talks to an external service such as Stripe, write the client in a package of its own, such as `billing`, and wire an instance of it in `services/services.go`"
-- **Tested on go.laravel.com v0.4.0**: with `laraveltest.Env(map[string]string{"STRIPE_KEY": "sk_test_123"})`, the `os.Getenv` handler found no key and returned `500`, the `services` handler found it, and `services.From(ctx).StripeKey` was `sk_test_123`
+- **Tested on go.laravel.com v0.5.0**: with `laraveltest.Env(map[string]string{"STRIPE_KEY": "sk_test_123"})`, the `os.Getenv` handler found no key and returned `500`, the `services` handler found it, and `services.From(ctx).StripeKey` was `sk_test_123`
 
 ## Incorrect
 
@@ -1918,7 +1923,7 @@ Reference: `<docs>/configuration.md` (Environment configuration, Reading environ
 - **One instance for everything**: "Every HTTP request, queued job, listener, and console command shares the same `*services.Services` instance that `services.New` built. Each service you store on `Services` must therefore be safe to call from several goroutines at once"
 - **So a field set for one request is seen by all of them**: "Never store per-request values, such as the logged-in user or a request's locale, in fields on a service struct. Pass request-specific values as method arguments or read them from the `ctx` argument instead"
 - **It is a data race as well as a leak**: "If a service holds mutable in-memory state, such as a cache map or a metrics buffer, protect that state with a `sync.Mutex` or atomic values, and run your test suite with `go test -race ./...` to catch data races early"
-- **Tested on go.laravel.com v0.4.0**: every request received the same `*Services` pointer; with the client below, a request that set its customer and then charged sent another request's customer when that request set its own in between; run concurrently under `go test -race`, the same code reported `DATA RACE`
+- **Tested on go.laravel.com v0.5.0**: every request received the same `*Services` pointer; with the client below, a request that set its customer and then charged sent another request's customer when that request set its own in between; run concurrently under `go test -race`, the same code reported `DATA RACE`
 
 ## Incorrect
 
@@ -2002,7 +2007,7 @@ Reference: `<docs>/services.md` (Building your services, Shared state and concur
 - **So writing the pointer clears the column**: a PATCH that sends only `title` leaves `Body` nil, and `db.Values{"body": form.Body}` stores NULL. The user changed one field and lost another
 - **`Sometimes` knows which fields were sent**: "When the request leaves a field out, its `Present` is `false`, and validation skips all of its rules, `rule.Required` included". "You may pass `Sometimes` fields directly into `db.Values`: Laravel writes the fields the request sent and leaves out the ones it didn't"
 - **`Required` on a `Sometimes` field means "not empty, if sent"**, so a client can still not blank the title
-- **Tested on go.laravel.com v0.4.0**: a PATCH with only `title` set `body` to NULL through `*string` fields, and kept it through `validation.Sometimes`; a PATCH with `"body": null` cleared it through `Sometimes`
+- **Tested on go.laravel.com v0.5.0**: a PATCH with only `title` set `body` to NULL through `*string` fields, and kept it through `validation.Sometimes`; a PATCH with `"body": null` cleared it through `Sometimes`
 
 ## Incorrect
 
@@ -2127,7 +2132,7 @@ Reference: `<docs>/validation.md` (Fields a request may leave out) · `<docs>/mo
 - **So a rule the user broke looks like a crash**: `errors.New("The amount is below the minimum.")` from domain code reaches the user as "Server Error", and the error tracker counts it as a failure
 - **Two kinds of error**: "**Failures** have a `5xx` server status ... Laravel reports them by logging the error and passing it to your report hook, and hides their message from users outside debug mode". "**Expected outcomes** have any other status ... Laravel doesn't report them. JSON responses include the error's message"
 - **Give the error its status where it is defined**: "give the error a `StatusCode` method. Every handler that fails with the error then responds with that status". "A sentinel error from `errors.New` has no methods of its own, so a sentinel that needs a status is a value of an unexported type instead". Below the handler, `web.Errorf(status, ..)` does the same for a one-off error
-- **Tested on go.laravel.com v0.4.0** (`APP_DEBUG=false`): an `errors.New` sentinel returned `500` with the message "Server Error" and was reported; the same message on a type with `StatusCode() int` returned `422` with the message and was not reported
+- **Tested on go.laravel.com v0.5.0** (`APP_DEBUG=false`): an `errors.New` sentinel returned `500` with the message "Server Error" and was reported; the same message on a type with `StatusCode() int` returned `422` with the message and was not reported
 
 ## Incorrect
 
@@ -2232,7 +2237,7 @@ Reference: `<docs>/errors.md` (Returning errors, Defining your own errors, Error
 - **Props are public**: "Every prop is sent to the browser and visible to anyone inspecting the page. Send only what the page needs, and leave a struct's private fields out of its JSON with `json:"-"`"
 - **`json:"-"` is a blocklist**: a column added next month (an admin flag, a Stripe ID, a 2FA secret) is sent by every page that passes the model until someone remembers to tag it. A response struct is an allow-list: a new column is not sent until a page asks for it
 - **Relationships multiply it**: `"post": post` loaded `With("user")` sends the author's email and flags to every visitor of the post
-- **Tested on go.laravel.com v0.4.0**: a post page that passed the post loaded `With("user")` sent `post.user.email` and `post.user.is_admin` to a guest; with a response struct only the author's name was sent
+- **Tested on go.laravel.com v0.5.0**: a post page that passed the post loaded `With("user")` sent `post.user.email` and `post.user.is_admin` to a guest; with a response struct only the author's name was sent
 
 ## Incorrect
 
@@ -2322,7 +2327,7 @@ Reference: `<docs>/inertia.md` (Props, Shared data) · `<docs>/models.md` (Seria
 - **Shared props are on every full page visit**: "Some data belongs on every page, such as the logged-in user shown in your navigation bar ... return it from the `Share` function of `inertia.Middleware` so every page receives it". The docs' own example shares `models.CurrentUser(r)`, the whole model: every field without `json:"-"` goes to every page, including fields added later
 - **`Share` runs before the handler**: "`Share` runs on every request before your handler. If a shared prop is expensive to compute or may be modified by your handler (like a shopping cart count stored in the session), wrap it in `inertia.Lazy` so Inertia evaluates it when the page renders, after your handler returns". Without it, the page that adds an item still shows the old count
 - **Login and logout**: "Because `Share` reads the authenticated user before your handler runs, always redirect after logging a user in or out so the next page receives the updated user"
-- **Tested on go.laravel.com v0.4.0**: sharing `models.CurrentUser(r)` sent `auth.user.is_admin` with the page, while the summary sent neither `is_admin` nor `email_verified_at`, and guests received `null`; a handler that added an item to the session cart rendered `cartCount` 0 with an eager shared prop and 1 with `inertia.Lazy`
+- **Tested on go.laravel.com v0.5.0**: sharing `models.CurrentUser(r)` sent `auth.user.is_admin` with the page, while the summary sent neither `is_admin` nor `email_verified_at`, and guests received `null`; a handler that added an item to the session cart rendered `cartCount` 0 with an eager shared prop and 1 with `inertia.Lazy`
 
 ## Incorrect
 
@@ -2403,7 +2408,7 @@ Reference: `<docs>/inertia.md` (Props, Shared data, Lazy and other props) · Int
 - **The user exists only after `auth.Session`**: global middleware "run before the `web` group starts the session, so they can't read the current route, the session, or the signed-in user. A middleware that needs any of these belongs on your routes, or in the `web` group. Middleware on your routes always run after `StartSession` and `auth.Session`. If you append a middleware to the `web` group, append it after the line in `bootstrap/app.go` that adds `auth.Session`"
 - **Before it, reading the user panics**: `models.CurrentUser(r)` in a middleware that runs before `auth.Session` panics with `auth: ctx has no authentication for models.User`, so every page answers `500`
 - **`ActingAs` hides it**: the test helper puts the user straight into the context, "bypassing passwords, sessions, and route request guards", so a test that uses `client.ActingAs` passes while real logins fail
-- **Tested on go.laravel.com v0.4.0**: a middleware that reads `models.CurrentUser(r)`, appended to the `web` group before `auth.Session`, made every web request return `500` (the login request itself included), while a test of the same app with `ActingAs` passed; appended after `auth.Session`, the real login and the next page worked
+- **Tested on go.laravel.com v0.5.0**: a middleware that reads `models.CurrentUser(r)`, appended to the `web` group before `auth.Session`, made every web request return `500` (the login request itself included), while a test of the same app with `ActingAs` passed; appended after `auth.Session`, the real login and the next page worked
 
 ## Incorrect
 
@@ -2490,7 +2495,7 @@ Reference: `<docs>/middleware.md` (Ordering, Middleware groups, Global middlewar
 - **The signature covers the URL only**: "The signature covers the URL, not the request body. Read signed values from route parameters with `r.PathValue` or from the query string with `r.Query`, never from `r.Validate` or `r.Bind`"
 - **So a body field is whatever the client sends**: with a signed unsubscribe link for user 1, a POST whose body says `user_id: 999` passes `ValidateSignature` and unsubscribes user 999
 - **Ignored parameters are not signed either**: "Because ignored parameters aren't covered by the signature, anyone can modify them, so never trust their values"
-- **Tested on go.laravel.com v0.4.0**: opening the signed link rendered the confirmation page and changed nothing; a POST to the link with `{"user_id": <another user>}` in the body unsubscribed that other user through `r.Bind`, and unsubscribed the user in the URL through the route parameter; the same signature on another user's URL returned `403`
+- **Tested on go.laravel.com v0.5.0**: opening the signed link rendered the confirmation page and changed nothing; a POST to the link with `{"user_id": <another user>}` in the body unsubscribed that other user through `r.Bind`, and unsubscribed the user in the URL through the route parameter; the same signature on another user's URL returned `403`
 
 ## Incorrect
 
@@ -2602,7 +2607,7 @@ Reference: `<docs>/urls.md` (Signed URLs, Validating signed route requests) · `
 - **CSRF protection skips GET**: "The `web` middleware group includes a middleware that checks every request except `GET`, `HEAD`, and `OPTIONS` requests. Since those three methods are never checked, make sure your routes that respond to them don't change any data"
 - **Authorization does not help**: the request carries the victim's own session, so the policy check passes. A link on another site, or a page that sends the user's browser to the URL, triggers it
 - **Other requests need the token**: a request whose `Sec-Fetch-Site` header does not show it comes from the app's own origin must carry the CSRF token stored in the user's session. "If the token is missing or doesn't match, the middleware rejects the request with a `403` response carrying an `X-CSRF-Error: token-mismatch` header"
-- **Tested on go.laravel.com v0.4.0**: after a real session login, a cross-site `GET /posts/{post}/delete` deleted the post (`204`); a cross-site `DELETE /posts/{post}` without a token returned `403` with `X-CSRF-Error: token-mismatch` and the post stayed, and the same `DELETE` from the app's own origin deleted it
+- **Tested on go.laravel.com v0.5.0**: after a real session login, a cross-site `GET /posts/{post}/delete` deleted the post (`204`); a cross-site `DELETE /posts/{post}` without a token returned `403` with `X-CSRF-Error: token-mismatch` and the post stayed, and the same `DELETE` from the app's own origin deleted it
 
 ## Incorrect
 
@@ -2674,6 +2679,8 @@ func Routes(route *routing.Router) {
 }
 ```
 
+After a dropped connection, a delete that already committed is retried and `model.Delete` returns `*db.NotFoundError` (`data-side-effects-after-commit`); a handler that must report it as done can treat `db.IsNotFound(err)` after `Delete` as success.
+
 ## Why
 
 - **Only your own pages can change data**
@@ -2696,7 +2703,7 @@ Reference: `<docs>/csrf.md` (Introduction, How Laravel protects your application
 - **Inside a transaction it waits, given the transaction's `ctx`**: "If you start the work inside a transaction, it starts once the transaction commits, and a rollback discards it". `r.Background` uses the request's own context, which is outside a `db.Transaction(r, ..)` callback, so inside the callback start the work with `laravel.Background(ctx, ..)` and the callback's `ctx`
 - **It is still not a queue**: "Background work isn't a queue. Nothing retries it, and a crash or a deploy that outlasts the shutdown timeout loses it. For work that must happen, such as charging a card or sending a receipt, dispatch a queued job instead"
 - **The same applies to functions Laravel runs in the background**: `cache.Flexible` refreshes a stale value in a goroutine that may outlive the request, so its function "receives a context that the end of the request doesn't cancel. Use that `ctx`, not the request"
-- **Tested on go.laravel.com v0.4.0**: a query in a bare goroutine that ran after the response failed with `context canceled`; a panic in a bare goroutine ended the test process, while the same panic in `r.Background` left the process running; the Correct handler returned `403` to a customer, sent the webhook once for an admin (recorded by the HTTP fake), and sent nothing when the same request was repeated; a `cache.Flexible` refresh function that used `r` kept serving the stale value, and one that used its `ctx` refreshed it; inside `db.Transaction(r, ..)` with a rollback, `r.Background` work ran and `laravel.Background(ctx, ..)` work did not
+- **Tested on go.laravel.com v0.5.0**: a query in a bare goroutine that ran after the response failed with `context canceled`; a panic in a bare goroutine ended the test process, while the same panic in `r.Background` left the process running; the Correct handler returned `403` to a customer, sent the webhook once for an admin (recorded by the HTTP fake), and sent nothing when the same request was repeated; a `cache.Flexible` refresh function that used `r` kept serving the stale value, and one that used its `ctx` refreshed it; inside `db.Transaction(r, ..)` with a rollback, `r.Background` work ran and `laravel.Background(ctx, ..)` work did not
 
 ## Incorrect
 
@@ -2794,7 +2801,7 @@ func Ship(r *web.Request) *web.Response {
 }
 ```
 
-`models.ManageOrders` is the app's policy for staff actions on orders.
+`models.ManageOrders` is the app's policy for staff actions on orders. After a dropped connection, the retried update can return 0 for an order this request shipped, so the webhook is skipped; dispatching a queued job with the update inside `db.Transaction` covers a drop during the update (the request fails and the order stays pending), but not one during `COMMIT`, which needs a scheduled task that re-queues shipped orders without a sent mark (`data-side-effects-after-commit`).
 
 ## Why
 
@@ -2816,7 +2823,7 @@ Reference: `<docs>/context.md` (Background work) · `<docs>/tasks.md` (Introduct
 - **Ask for the error**: "To treat a failed status as an error, call `EnsureSuccessful` on the client. Sending then returns a `*httpclient.StatusError` for any status outside 2xx"
 - **The default wait is long**: "By default, a request waits up to 30 seconds for its whole response, and up to 10 seconds to connect". A page that calls a slow service needs its own `Timeout`, and "Each attempt gets its own timeout, so several retries can keep a page waiting far longer than you'd like. To limit the attempts and the waits between them together, use `TotalTimeout`"
 - **A retry repeats the request**: "A retry sends the same request again. Retry only requests that are safe to repeat, such as a read or a payment with an idempotency key". A charge that succeeded but answered `502` is charged again
-- **Tested on go.laravel.com v0.4.0** (with `httpclienttest`): a `500` came back with `err == nil` without `EnsureSuccessful`, and as a `*httpclient.StatusError` with it; `Retry(3, ..)` on a charge that got `502` then `200` sent the charge twice, and with the idempotency key both attempts carried the same key
+- **Tested on go.laravel.com v0.5.0** (with `httpclienttest`): a `500` came back with `err == nil` without `EnsureSuccessful`, and as a `*httpclient.StatusError` with it; `Retry(3, ..)` on a charge that got `502` then `200` sent the charge twice, and with the idempotency key both attempts carried the same key
 
 ## Incorrect
 
@@ -2906,7 +2913,7 @@ Reference: `<docs>/http-client.md` (Making requests, Timeouts, Retries, Error ha
 - **Times come back in UTC**: "Laravel writes every `time.Time` in UTC, whatever its location, and reads times back in UTC". "Laravel has no application-wide timezone setting ... Keep your dates in UTC while you calculate and store them, and convert them with the time's `In` method when you show a user their local time"
 - **And truncated**: "Before a query writes a `time.Time`, Laravel truncates it to the connection's precision". A time read back is not `==` the value you wrote (location and nanoseconds differ); compare with `Equal`, after truncating to the connection's precision (microseconds by default)
 - **The scheduler is UTC too**: see `jobs-schedule-utc-names-and-locks`
-- **Tested on go.laravel.com v0.4.0**: after `client.Travel(2 * time.Hour)`, an invitation that expires in one hour was still valid by `time.Now()` and expired by `date.Now(ctx)`; a timestamp written as 09:30:00.123456789 in Asia/Kuala_Lumpur read back as 01:30:00.123456 UTC, not `==` the original and `Equal` to it truncated to microseconds
+- **Tested on go.laravel.com v0.5.0**: after `client.Travel(2 * time.Hour)`, an invitation that expires in one hour was still valid by `time.Now()` and expired by `date.Now(ctx)`; a timestamp written as 09:30:00.123456789 in Asia/Kuala_Lumpur read back as 01:30:00.123456 UTC, not `==` the original and `Equal` to it truncated to microseconds
 
 ## Incorrect
 
@@ -2977,8 +2984,8 @@ Reference: `<docs>/time.md` (The current time, Timezones, Storing dates, Testing
 - **No retries unless you ask**: "By default, a job that returns an error or panics is attempted once and not retried. A job that calls another service may succeed on a second try, so you may configure retries, backoff delays, and execution timeouts in a `JobOptions` method"
 - **Other parts of Laravel do retry**, which makes jobs easy to misjudge: queued mail ("The worker tries three times") and workflow steps ("By default, Laravel tries a failing step up to three times") retry on their own; your own jobs do not
 - **A release is an attempt**: `Tries` is the "Maximum number of attempts, including releases", default `1`. A job that calls `queue.Release` to wait for something (an upload, a rate limit) fails on its second attempt unless it has more tries, or `RetryFor` ("Time window after dispatch during which the job may be retried, replacing `Tries`")
-- **Retries need a safe `Handle`**: a retried job runs again from the top, so its side effects must be safe to repeat (`run-http-client`)
-- **Tested on go.laravel.com v0.4.0** (database queue on PostgreSQL 18, `queue:work --stop-when-empty`): a job whose call failed once went to `failed_jobs` after one attempt with the default options; with `Tries: 3` and the backoff it was still queued 5 seconds after the failure and succeeded once the clock passed 10 seconds; a job that released itself once failed with "attempted more than its 1 Tries allow", and ran again with `RetryFor`
+- **Retries need a safe `Handle`**: a retried job runs again from the top, so its side effects must be safe to repeat (`run-http-client`). A database write outside a transaction can also apply twice after a dropped connection (`data-side-effects-after-commit`)
+- **Tested on go.laravel.com v0.5.0** (database queue on PostgreSQL 18, `queue:work --stop-when-empty`): a job whose call failed once went to `failed_jobs` after one attempt with the default options; with `Tries: 3` and the backoff it was still queued 5 seconds after the failure and succeeded once the clock passed 10 seconds; a job that released itself once failed with "attempted more than its 1 Tries allow", and ran again with `RetryFor`
 
 ## Incorrect
 
@@ -3047,7 +3054,7 @@ A job that releases itself while it waits uses a window instead of a count: `que
 - **Temporary failures heal on their own**, and only real failures reach `failed_jobs`
 - **Every job's `JobOptions` is a decision**: how many tries, how far apart, and whether its `Handle` is safe to repeat
 
-Reference: `<docs>/queues.md` (Retries and timeouts, Limiting errors, Releasing, deleting, and failing) · `<docs>/mail.md` (Queueing mail) · `<docs>/workflows.md` (Retries and timeouts) · Internal: `run-http-client`, `jobs-missing-models`
+Reference: `<docs>/queues.md` (Retries and timeouts, Limiting errors, Releasing, deleting, and failing) · `<docs>/mail.md` (Queueing mail) · `<docs>/workflows.md` (Retries and timeouts) · Internal: `run-http-client`, `jobs-missing-models`, `data-side-effects-after-commit`
 
 ---
 
@@ -3061,7 +3068,7 @@ Reference: `<docs>/queues.md` (Retries and timeouts, Limiting errors, Releasing,
 - **That is right for a welcome email and wrong for money**: "If a deleted row means something went wrong, such as a payment job whose invoice should never disappear, or a chain that must undo its earlier steps in `Catch`, set the `FailWhenMissingModels` option to fail the job permanently with a `*queue.MissingModelsError` instead"
 - **`Failed` still does not run**: "Even when using `FailWhenMissingModels`, the failed job's `Failed` method does not run, since the worker can't read the job's models to pass to it". The failed job is in `failed_jobs`, and the error is reported
 - **Single model fields only**: a model in a slice field (`[]models.Order` with `queue:"model"`) that is gone is left out of the slice, and the job runs with the rest, even with `FailWhenMissingModels`
-- **Tested on go.laravel.com v0.4.0** (database queue on PostgreSQL 18): with the order row deleted before the worker ran, the default job was deleted without calling `payments.Charge` and left `failed_jobs` empty; with `FailWhenMissingModels` it was recorded in `failed_jobs`, also without a charge
+- **Tested on go.laravel.com v0.5.0** (database queue on PostgreSQL 18): with the order row deleted before the worker ran, the default job was deleted without calling `payments.Charge` and left `failed_jobs` empty; with `FailWhenMissingModels` it was recorded in `failed_jobs`, also without a charge
 
 ## Incorrect
 
@@ -3137,7 +3144,7 @@ Reference: `<docs>/queues.md` (Models in jobs, Retries and timeouts, Failed jobs
 - **`defer` runs on every suspend**: "When an operation suspends the run, it doesn't return, and code after it doesn't run in that advance. Deferred functions in `Handle` still run, so don't defer work that should happen once, like sending an email"
 - **Step names are keys**: "Each name must be unique within a run, so include an index or a key when you call a step in a loop". "Reusing a step's name or a wait's token fails the run". Renaming a step later makes runs in flight run it again: "Rename a step | The run runs the step again under its new name, so don't rename a step that has side effects"
 - **A step can run twice anyway**: "If a worker crashes after a step's work is done but before Laravel saves its result, the step runs again, so make your steps safe to repeat". For a payment, pass `workflow.CurrentStep(ctx).Key` as the idempotency key, and start runs from forms and webhooks with `workflow.StartOnce`
-- **Tested on go.laravel.com v0.4.0** (`workflowtest`): the Incorrect run queued the "all set" summary on each of its three advances, starting before the first tip, and failed on the third advance with "runs twice" when the loop reused the step name `send tip`; the Correct run completed with one email per tip and one summary, in order, with no tip before 24 hours and the day-3 tip not before 72 hours
+- **Tested on go.laravel.com v0.5.0** (`workflowtest`): the Incorrect run queued the "all set" summary on each of its three advances, starting before the first tip, and failed on the third advance with "runs twice" when the loop reused the step name `send tip`; the Correct run completed with one email per tip and one summary, in order, with no tip before 24 hours and the day-3 tip not before 72 hours
 
 ## Incorrect
 
@@ -3265,7 +3272,7 @@ Reference: `<docs>/workflows.md` (How a run advances, Steps, Retries and timeout
 - **Listeners run in the dispatch, one after another**: "If a listener returns an error, the event's remaining listeners don't run, and `Dispatch` returns that error. A handler that passes the error to `web.Fail` responds with an error response"
 - **The write already happened**: the user sees a `500`, submits again, and gets a second order. "The order is already saved, so to keep a failing listener from failing the request, report the error with `laravel.Report` instead of returning it"
 - **Slow or flaky work belongs on the queue**: "When a listener performs slow work, such as sending an email or calling another service, run it on your queue instead". With `laravel.ListenQueued`, "Dispatching `OrderPlaced` now pushes a `SendReceipt` job, so a queue worker runs the listener's work, while the event's other listeners still run in the dispatch"
-- **Tested on go.laravel.com v0.4.0**: with a CRM listener that got a `500`, the handler that returned the dispatch error answered `500` after the order was saved, and the audit listener after it did not run; with the Correct listeners, the handler answered `204`, the audit ran and the CRM job was pushed; with the Correct handler and a failing synchronous listener, it answered `204` and reported the listener's error
+- **Tested on go.laravel.com v0.5.0**: with a CRM listener that got a `500`, the handler that returned the dispatch error answered `500` after the order was saved, and the audit listener after it did not run; with the Correct listeners, the handler answered `204`, the audit ran and the CRM job was pushed; with the Correct handler and a failing synchronous listener, it answered `204` and reported the listener's error
 
 ## Incorrect
 
@@ -3385,6 +3392,7 @@ func Store(r *web.Request) *web.Response {
 
 - **The response says what happened to the order**, and side effects fail, retry and alert on their own
 - **Order matters**: listeners run in the order listed, and a queue push that fails stops the ones after it, so list the work that must happen in the request first
+- **Make the order itself safe to repeat**: `model.Create` outside a transaction can insert twice after a dropped connection, so a real store gives each order an idempotency key with a unique index and creates it with `model.FirstOrCreate` keyed on the user and the key (`data-side-effects-after-commit`)
 - **Inside a transaction**, listeners wait for the commit and `db.Transaction` reports their errors (`data-transactions-use-the-callback-ctx`)
 
 Reference: `<docs>/events.md` (Dispatching events, Failures, Queued listeners, Queue options) · `<docs>/errors.md` (Reporting and carrying on) · Internal: `data-transactions-use-the-callback-ctx`, `jobs-retries-are-opt-in`
@@ -3402,7 +3410,7 @@ Reference: `<docs>/events.md` (Dispatching events, Failures, Queued listeners, Q
 - **Fields need the same care**: "When renaming a field, keep its old name in a `json` tag so previously queued jobs still decode", and "If you add a new model field to a job, make it a pointer or a slice"
 - **Queued listeners and workflows too**: a queued listener's job takes a `JobName` the same way, and "give a workflow you might move a `WorkflowName` method"
 - **Dispatch the value you registered**: `&jobs.SendInvoice{..}` is a different type from the `jobs.SendInvoice{}` in `jobs.All`, and `queue.Dispatch` returns an error for it
-- **Tested on go.laravel.com v0.4.0** (database queue on PostgreSQL 18): a queued payload whose job name no longer matched a registered type went to `failed_jobs` with "no job type is named app/jobs.SendInvoice", although the job has `Tries: 3`; a job with `JobName` was stored as `invoices.send` and ran; dispatching a pointer returned "isn't a job the application knows"
+- **Tested on go.laravel.com v0.5.0** (database queue on PostgreSQL 18): a queued payload whose job name no longer matched a registered type went to `failed_jobs` with "no job type is named app/jobs.SendInvoice", although the job has `Tries: 3`; a job with `JobName` was stored as `invoices.send` and ran; dispatching a pointer returned "isn't a job the application knows"
 
 ## Incorrect
 
@@ -3482,7 +3490,7 @@ Reference: `<docs>/queues.md` (Job names, Creating jobs, Dispatching jobs) · `<
 - **Several servers run every task**: "When `schedule:run` runs on several servers, every server runs every task ... `OnOneRunner` lets only one server run the task each minute". "`OnOneRunner` doesn't stop a long task from overlapping the next minute's run, so combine it with `WithoutOverlapping`"
 - **The locks live in the cache**: "`WithoutOverlapping` holds a lock in your cache while the task runs ... the lock needs a store that every process shares". The `memory` store is the default when `CACHE_STORE` is not set (`ops-shared-cache-store`)
 - **Long work goes on the queue**: "For work that takes more than a few seconds, schedule a queued job with `Job`"
-- **Tested on go.laravel.com v0.4.0**: with the clock at 08:00 in Kuala Lumpur, `DailyAt("08:00")` pushed nothing, and at 08:00 UTC the two unnamed `SendDigest` tasks pushed only one digest; with names and `DailyAt("00:00")`, both digests were pushed at 08:00 in Kuala Lumpur
+- **Tested on go.laravel.com v0.5.0**: with the clock at 08:00 in Kuala Lumpur, `DailyAt("08:00")` pushed nothing, and at 08:00 UTC the two unnamed `SendDigest` tasks pushed only one digest; with names and `DailyAt("00:00")`, both digests were pushed at 08:00 in Kuala Lumpur
 
 ## Incorrect
 
@@ -3554,7 +3562,7 @@ Reference: `<docs>/scheduling.md` (Scheduling queued jobs, Frequencies and const
 - **New apps turn it on**: the `.env.example` a new app copies to `.env` sets `APP_DEBUG=true`, and so does `tests/tests.go`; a server that reuses that `.env` shows debug pages
 - **`Abortf` messages are always public**: with debug off, "Laravel replaces failure messages with "Server Error" ... The only exception is a failure you raised intentionally for clients with `web.Abort` or `web.Abortf`". `web.Abortf(500, "charge failed: %v", err)` sends the internal error to every client, and "A status you chose with `web.Abort`, `web.Abortf`, or a `web.Error` without an `Err` field isn't a fault, so Laravel doesn't report it, even a `503`"
 - **A `Render` function decides what is shown**: "Laravel sends whatever response `Render` returns, so set its status with `WithStatus` when it shows an error, or the response will be `200 OK`. When `Render` builds a page of its own, show the error with `web.PublicMessage(r, err)` rather than `err.Error()`"
-- **Tested on go.laravel.com v0.4.0** (`APP_DEBUG=false`): for a staff user, `web.Abortf(500, "refund failed: %v", err)` returned the provider's internal message, host and user included, and reported nothing; `web.Fail` with the wrapped error returned "Server Error" and reported an error that still holds the internal message; a `Render` that wrote `err.Error()` sent the internal message with status `200`, and with `web.PublicMessage` and `WithStatus` it sent "Server Error" with `500`
+- **Tested on go.laravel.com v0.5.0** (`APP_DEBUG=false`): for a staff user, `web.Abortf(500, "refund failed: %v", err)` returned the provider's internal message, host and user included, and reported nothing; `web.Fail` with the wrapped error returned "Server Error" and reported an error that still holds the internal message; a `Render` that wrote `err.Error()` sent the internal message with status `200`, and with `web.PublicMessage` and `WithStatus` it sent "Server Error" with `500`
 
 ## Incorrect
 
@@ -3654,7 +3662,7 @@ Reference: `<docs>/errors.md` (Debug mode, HTTP errors, Failures and expected ou
 - **The default disk is private unless you change it**: `local` is "`storage/app/private` (the default disk)", reached by "Your handlers and temporary URLs". `FILESYSTEM_DISK` picks the default, so check that it names a private disk (not `public`, nor a public bucket) wherever the code relies on it
 - **Serve private files from a handler that authorizes**: "Because downloads pass through your handler, you can authorize every request. Use `web.DiskDownload` for private files such as invoices rather than exposing a public URL"
 - **Local disks belong to one server**: "A local `storage/` directory belongs to one server, and many hosts erase it on every deploy", so with several servers or ephemeral hosts, use S3-compatible storage (`s3` disk) with the same private-by-default rule
-- **Tested on go.laravel.com v0.4.0**: an invoice stored on the `public` disk was served to a guest at `/storage/invoices/<id>.pdf` with `200`; stored on the default disk, it was served to its owner through the handler below, `404` to another user, and not at `/storage` (`route:list` shows the public disk's mount as a regular `GET|HEAD|PUT /storage/{path...}` route; the default disk's mount, `/storage/private/local/{path...}`, answered `404` without a signed URL)
+- **Tested on go.laravel.com v0.5.0**: an invoice stored on the `public` disk was served to a guest at `/storage/invoices/<id>.pdf` with `200`; stored on the default disk, it was served to its owner through the handler below, `404` to another user, and not at `/storage` (`route:list` shows the public disk's mount as a regular `GET|HEAD|PUT /storage/{path...}` route; the default disk's mount, `/storage/private/local/{path...}`, answered `404` without a signed URL)
 
 ## Incorrect
 
@@ -3732,7 +3740,7 @@ Reference: `<docs>/filesystem.md` (Configuration, The public disk, Downloading f
   - Throttles: "Because the `memory` store is local to a single process and resets when the process restarts, use it only for local development and tests"
   - Atomic locks and cached values, which each server and worker would otherwise keep separately
 - **The warning is easy to miss**: `queue:restart` on `memory` prints a warning, then "Restart signal sent." and exits `0`, so a deploy script carries on
-- **Tested on go.laravel.com v0.4.0**: with `CACHE_STORE=memory`, `queue:restart` printed "Cache store `memory` only reaches this process" and exited successfully; for a schedule with `OnOneRunner` tasks, `schedule:list` printed that the store "keeps its locks in one process"
+- **Tested on go.laravel.com v0.5.0**: with `CACHE_STORE=memory`, `queue:restart` printed "Cache store `memory` only reaches this process" and exited successfully; for a schedule with `OnOneRunner` tasks, `schedule:list` printed that the store "keeps its locks in one process"
 
 ## Incorrect
 
@@ -3776,7 +3784,7 @@ Reference: `<docs>/cache.md` (Configuration, The database store, Atomic locks) �
 - **Workers and the scheduler run the old binary until told**: "A worker runs the code it was built with, so restart your workers on every deploy ... Run `./app queue:restart` after you replace the binary", and run `./app schedule:interrupt` when the schedule has sub-minute tasks. Both signal through the cache (`ops-shared-cache-store`)
 - **`/up` means the process is up, nothing more**: "The health route answers `GET` requests with a `200` before any middleware runs", and Laravel "doesn't connect to the database until the first query". A load balancer that uses `/up` keeps sending traffic to an instance whose database is unreachable
 - **There is no maintenance mode**: "Laravel no longer has a maintenance mode. The `down` and `up` commands, `laravel.IsDownForMaintenance`, and `middleware.PreventRequestsDuringMaintenance` have been removed". "To take an application offline during a deploy, use your load balancer or hosting platform instead". A deploy script written for an older release that still runs `./app down` stops at that line under `set -e`
-- **Tested on go.laravel.com v0.4.0**: with `DATABASE_URL` pointing at a PostgreSQL port where no server listens, `/up` returned `200` while a route that queries returned `500`; `./app down` and `./app up` failed with "unknown command". The listen address, shutdown timeout and `migrate` prompt were read in the docs and the source defaults (`config/config.go`), not run
+- **Tested on go.laravel.com v0.5.0**: with `DATABASE_URL` pointing at a PostgreSQL port where no server listens, `/up` returned `200` while a route that queries returned `500`; `./app down` and `./app up` failed with "unknown command"; started without `SERVER_HOST`, the server listened on `127.0.0.1` only, and on `SIGTERM` it logged "Waiting up to 20s for the work in progress"; with `APP_ENV` unset and no answer to the prompt, `./app migrate` printed "The application is in production." and "Command cancelled." and exited `1` without running
 
 ## Incorrect
 
@@ -3824,7 +3832,7 @@ Reference: `<docs>/deployment.md` (Running the server, Stopping gracefully, Heal
 - **Keep the old key as a previous key**: "list your old keys in `APP_PREVIOUS_KEYS` ... Laravel always encrypts with the current key. To decrypt, it tries the current key first, then each previous key, so your users stay logged in, and the signed URLs and password reset links you've already sent keep working"
 - **Columns stay on the old key until rewritten**: "The values in your database stay encrypted with the old key until something writes them again, so keep the old key in `APP_PREVIOUS_KEYS` until you've moved those rows to the new key"
 - **The cipher is not rotatable this way**: "Changing the cipher later makes everything you've encrypted unreadable", even with previous keys
-- **Tested on go.laravel.com v0.4.0**: a value encrypted with key A failed to decrypt with only key B ("the MAC is invalid") and decrypted with key B and `APP_PREVIOUS_KEYS` set to A
+- **Tested on go.laravel.com v0.5.0**: a value encrypted with key A failed to decrypt with only key B ("the MAC is invalid") and decrypted with key B and `APP_PREVIOUS_KEYS` set to A
 
 ## Incorrect
 
@@ -3866,7 +3874,7 @@ Reference: `<docs>/encryption.md` (Configuration, Rotating your encryption key, 
 - **Relative paths follow the working directory**: `os.ReadFile("storage/app/..")` resolves against wherever the process was started. `go test` runs each package in its own directory (`tests/feature`, for example), and a process manager may start the binary anywhere
 - **Laravel resolves its own paths against the base path**: "To build a path to a file in one of them, use the `App` section's `StoragePath` and `PublicPath` methods, which join their arguments onto the directory". "While you develop, the base path is the directory that holds your `go.mod` file, whichever directory you run `laravel` or `go test` from. A deployed binary has no `go.mod` file beside it, so its base path is the directory you start it from"
 - **`APP_BASE_PATH` does not move `.env`**: "If a process manager starts your binary from somewhere else, set `APP_BASE_PATH` to the directory that holds `public` and `storage`". But "Laravel still reads `.env` from the directory that holds `go.mod`, or from the directory you start a deployed binary in, rather than from the base path", so started elsewhere, the other settings must come from the process environment too
-- **Tested on go.laravel.com v0.4.0**: under `go test`, reading a file with a path relative to the working directory failed with "no such file or directory", while the same file read through `config.From(ctx).App.StoragePath(..)` returned its contents
+- **Tested on go.laravel.com v0.5.0**: under `go test`, reading a file with a path relative to the working directory failed with "no such file or directory", while the same file read through `config.From(ctx).App.StoragePath(..)` returned its contents
 
 ## Incorrect
 
@@ -3922,7 +3930,7 @@ Reference: `<docs>/configuration.md` (The base path) · `<docs>/deployment.md` (
 - **Build in order**: "Build your frontend assets first, then the binary". "Until you run `npm run build` or start the development server, `vite` writes an HTML comment in place of the tags and logs a warning", so a forgotten build is an unstyled site, not an error
 - **Restart after rebuilding**: "Outside debug mode, Laravel reads the manifest only once, so restart your application after you rebuild"
 - **Server-side rendering has its own build**: "If you use Inertia's server-side rendering, build with `npm run build:ssr` instead, and set `INERTIA_SSR=true` in your production environment"
-- **Tested on go.laravel.com v0.4.0**: with a `public/hot` file containing `http://localhost:5173`, the welcome page loaded `http://localhost:5173/@vite/client`; without it, the page did not reference the dev server
+- **Tested on go.laravel.com v0.5.0**: with a `public/hot` file containing `http://localhost:5173`, the welcome page loaded `http://localhost:5173/@vite/client`; without it, the page did not reference the dev server
 
 ## Incorrect
 
@@ -3964,7 +3972,7 @@ Reference: `<docs>/deployment.md` (Building for production, What goes on the ser
 - **Requests interleave**: "Because your application handles many requests concurrently, log lines from different requests are interleaved". Without `request_id`, the lines of one failing request cannot be put back together
 - **Fields, not formatted text**: "When a log message refers to a specific record such as an order or a user, pass its details as structured fields rather than formatting them into the message's text. A message whose text never changes is one you can search for and count"
 - **Your lines leave the server as written**: with tracing on, "Lines you log yourself are exported as you write them, as are URL paths, route parameters, and cache keys, so keep secrets out of them". Laravel redacts its own lines, not yours
-- **Tested on go.laravel.com v0.4.0**: in a command, a line logged with `slog.Info` had no `command=` field, and a line logged with `slog.InfoContext(ctx, ..)` had `command=<name>`
+- **Tested on go.laravel.com v0.5.0**: in a command, a line logged with `slog.Info` had no `command=` field, and a line logged with `slog.InfoContext(ctx, ..)` had `command=<name>`
 
 ## Incorrect
 
@@ -4020,6 +4028,8 @@ func Store(r *web.Request) *web.Response {
 	return web.NoContent()
 }
 ```
+
+The order is created outside a transaction, so a dropped connection can create it twice; see `data-side-effects-after-commit` for the unique key that prevents it.
 
 ## Why
 

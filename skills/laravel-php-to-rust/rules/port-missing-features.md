@@ -14,7 +14,7 @@ tags: laravel-rust, laravel-php, porting, missing-features, migration
 - **Risk**: An agent asked to port a feature that has no equivalent tends to invent one: a `SoftDeletes` trait, a `Gate::define`, a `route('posts.index')`. It does not compile, or worse, a look-alike is written that behaves differently
 - **What to do**: Decide each gap up front, from this table, and say in the port's notes what replaced it
 
-## The Gaps (laravel-rust 0.4.0)
+## The Gaps (laravel-rust 0.5.0)
 
 | Laravel PHP | In Laravel for Rust | Replace with | Rule |
 |---|---|---|---|
@@ -39,7 +39,7 @@ tags: laravel-rust, laravel-php, porting, missing-features, migration
 | `database` and `broadcast` notification channels | None | Email, SMS (Telnyx), Slack, or a custom channel | `async-mail-notifications-broadcasting` |
 | SMTP mailer | Not bundled | `resend`, `ses`, `failover`, `log`, or a custom transport | `async-mail-notifications-broadcasting` |
 | `make:controller`, `make:model` ... | Only `make:migration` | Write the file by hand, following sibling files | `app-console-logging-time` |
-| Translations (`__()`, `trans()`, `lang/`) | None in the 0.4.0 docs | Plain strings, or your own lookup; decide before porting a multilingual app | `port-plan` |
+| Translation files in `lang/en/*.php`, read with short keys such as `__('messages.welcome')` | Only JSON files (0.5.0) | `lang/es.json` keyed by the English text, read with `lang::get!` and `lang::choice!` (`__` and `trans_choice` in templates); move each PHP string into the JSON files, and ship `lang/` with the binary. `App::setLocale()` is `lang::set_locale(..)`, which applies to the current request only: call it in a middleware before the handler, for example with `request.preferred_locale()`, which matches `Accept-Language` against `APP_LOCALE` and the files in `lang/` (tested on 0.5.0: with that middleware on the route, `Accept-Language: es-MX` got the `lang/es.json` text, and no header got the English) | `async-mail-notifications-broadcasting`, `deploy-release-binary` |
 | An app timezone (`config/app.php`) | None | Everything is UTC; convert with `in_tz` when displaying | `app-console-logging-time` |
 | `optimize`, `config:cache`, `storage:link` | Not needed | A release binary; the `public` disk is served at `/storage` | `deploy-release-binary` |
 | Package discovery, `vendor:publish` | None | Register providers with `with_providers`; override config in code | `deploy-release-binary` |
@@ -76,7 +76,7 @@ impl AdminPolicy {
 ## Why
 
 - **Decide once**: Each gap gets one replacement for the whole port, instead of a different workaround in every file
-- **No invented APIs**: Everything in the right-hand column is documented for 0.4.0
-- **Recheck on upgrade**: 0.4.0 closed gaps that 0.3.0 had, such as `ShouldBeUnique` (`#[job(unique)]`, `async-jobs-and-queues`), login throttling (`auth-guards-and-login`) and constrained eager loads (`data-relationships`)
+- **No invented APIs**: Everything in the right-hand column is documented for 0.5.0
+- **Recheck on upgrade**: 0.4.0 closed gaps that 0.3.0 had, such as `ShouldBeUnique` (`#[job(unique)]`, `async-jobs-and-queues`), login throttling (`auth-guards-and-login`) and constrained eager loads (`data-relationships`). 0.5.0 added translations (`<docs>/localization.md`) and an AI SDK for apps that used PHP's `laravel/ai` package (the `ai` Cargo feature, `<docs>/ai.md`)
 
-Reference: `<docs>/documentation.md` and the guide named in each row · Internal: every rule in this skill
+Reference: `<docs>/documentation.md` and the guide named in each row · `<docs>/localization.md` (Choosing the language of a request) · Internal: every rule in this skill

@@ -27,7 +27,7 @@ public function store(Request $request, StorePostRequest $form)
 
 ## What Changes
 
-- **No input bag**: There is no `$request->input()`, `all()` or `only()`. "Define a struct for the fields your handler expects"
+- **No input bag**: There is no `$request->input()`, `all()` or `only()`. "define a struct for the fields your handler expects"
 - **Body and query string are separate**: `Valid<T>` and `request.parse()` read only the body; `Query<T>` (with `#[laravel::query]`) and `request.query()` read only the query string
 - **The body extractor goes last**: "`Valid<T>` and `Request` both read the request's body ... a handler may take only one of them, and it must be the handler's last argument". Use `ValidRequest<T>` when you need both. A handler in the wrong order fails to compile with "this function can't handle requests"
 - **Bad query strings**: fields with `Option<T>` or `#[default]` fall back quietly. A required query field that is missing or invalid returns `400 Bad Request` ("a browser receives an HTML error page rather than a redirect")
@@ -50,7 +50,7 @@ pub async fn index(Query(filters): Query<PostFilters>) -> String {
 }
 ```
 
-Tested on laravel-rust 0.4.0: `GET /posts` with no query string returned `400 Bad Request`.
+Tested on laravel-rust 0.5.0: `GET /posts` with no query string returned `400 Bad Request`.
 
 ## Correct
 

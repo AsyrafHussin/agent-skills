@@ -1,19 +1,19 @@
 ---
 name: laravel-rust-best-practices
-description: "Best practices for apps built with Laravel for Rust (the laravel-rust crate, 0.4.x). Use when writing or reviewing Laravel for Rust code — handlers, input structs, models and queries, migrations, transactions, jobs, events, the scheduler, the HTTP client, cache, config and deployment. Each rule shows the common version (usually code that compiles but behaves wrongly: a panic into a 500, data cleared by a PATCH, another user's record changed, a job lost on deploy, an HTTP 500 handled as success, a time test that cannot pass; a few are configuration or deploy mistakes) and the version to write. Every Rust example compiles against laravel-rust 0.4.0, and the main claims were tested on that version. Complements the eight skills a new app ships in .agents/skills/ (upgrades are upgrading-laravel-rust). For porting from Laravel PHP use laravel-php-to-rust; for a security audit use laravel-rust-audit; for the Rust language itself use rust-for-laravel-developers."
+description: "Best practices for apps built with Laravel for Rust (the laravel-rust crate, 0.5.x). Use when writing or reviewing Laravel for Rust code — handlers, input structs, models and queries, migrations, transactions, jobs, events, the scheduler, the HTTP client, cache, config and deployment. Each rule shows the common version (usually code that compiles but behaves wrongly: a panic into a 500, data cleared by a PATCH, another user's record changed, a job lost on deploy, an HTTP 500 handled as success, a time test that cannot pass; a few are configuration or deploy mistakes) and the version to write. Every Rust example compiles against laravel-rust 0.5.0, and the main claims were tested on that version. Complements the nine skills a new app ships in .agents/skills/ (upgrades are upgrading-laravel-rust). For porting from Laravel PHP use laravel-php-to-rust; for a security audit use laravel-rust-audit; for the Rust language itself use rust-for-laravel-developers."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.3.0"
-  laravelRustVersion: "0.4.x (tested 0.4.0)"
+  version: "1.4.0"
+  laravelRustVersion: "0.5.x (tested 0.5.0)"
   rustVersion: "1.99+"
 ---
 
 # Laravel for Rust Best Practices
 
-Best practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.4.x). Contains 30 rules across 7 categories. Every Rust example compiles against `laravel-rust` 0.4.0, and each "Tested on laravel-rust 0.4.0" note records what a test on that version showed.
+Best practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.5.x). Contains 30 rules across 7 categories. Every Rust example compiles against `laravel-rust` 0.5.0, and each "Tested on laravel-rust 0.5.0" note records what a test on that version showed.
 
-**Version 1.3.0 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs`, which needs `node`, `cargo` and `rustc` on `PATH`; otherwise the docs are in `~/.cargo/registry/src/*/laravel-rust-<version>/docs`).
+**Version 1.4.0 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs`, which needs `node`, `cargo` and `rustc` on `PATH`; otherwise the docs are in `~/.cargo/registry/src/*/laravel-rust-<version>/docs`).
 
 ## When to Apply
 
@@ -23,7 +23,7 @@ Best practices for apps built with [Laravel for Rust](https://laravel.com/rust) 
 
 ## How This Skill Fits
 
-A new app ships eight skills in `.agents/skills/` (writing, testing, database, validation, auth, queues, Inertia, upgrading) that describe how the framework works; to move an app to a new `laravel-rust` release, use the shipped `upgrading-laravel-rust` skill, which applies the upgrade guide bundled with the release (from 0.3.x, its v0.4.0 section: for example, `one_of("draft", "published")` in `#[validate]` becomes `one_of(["draft", "published"])`). This skill adds what they leave out: the mistakes that compile and still behave wrongly, each with the version to write and, where it matters, a test that proves the difference.
+A new app ships nine skills in `.agents/skills/` (writing, testing, database, validation, auth, queues, Inertia, AI SDK, upgrading) that describe how the framework works; to move an app to a new `laravel-rust` release, use the shipped `upgrading-laravel-rust` skill, which applies the upgrade guide bundled with the release (from 0.4.x, its v0.5.0 section: for example, awaiting `queue::dispatch(job)` now returns `Option<JobId>`, `None` when a unique job is skipped, so code that stores the ID handles `None`). This skill adds what they leave out: the mistakes that compile and still behave wrongly, each with the version to write and, where it matters, a test that proves the difference.
 
 - **Writing**: before writing code in an area below, read its rules and follow their Correct examples
 - **Reviewing**: follow "Reviewing Laravel for Rust Code" below
@@ -83,7 +83,7 @@ A new app ships eight skills in `.agents/skills/` (writing, testing, database, v
 
 ### 6. Background Work (HIGH)
 
-- `jobs-payloads-retries-idempotency` - Explicit `tries`; idempotent `handle`; stable `name`; `unique` against duplicate dispatches
+- `jobs-payloads-retries-idempotency` - Explicit `tries`; idempotent `handle` and writes; stable `name`; `unique` against duplicate dispatches
 - `jobs-thin-schedule` - Named functions or jobs; `without_overlapping` with a shared cache
 - `jobs-events-and-listeners` - Queue slow listeners; a listener error fails the dispatch
 
@@ -125,7 +125,7 @@ A new app ships eight skills in `.agents/skills/` (writing, testing, database, v
 | `task::background`, `dispatch_background`, `send_background`; `QUEUE_CONNECTION` in production | Only best-effort work in the background; a durable queue driver with a worker | `run-background-vs-queue` |
 | `client::` calls without `ensure_successful` or `.timeout(`; `.retry(` on a non-idempotent call | Error statuses handled; bounded time; retries only when idempotent | `run-http-client` |
 | `SystemTime::now`, `ZonedDateTime::now`; `is_today` on a stored timestamp | `laravel::now()`; the user's timezone for dates | `run-time-and-clock` |
-| `#[job]` without `tries`; `handle` with side effects; no `name` | Retries; idempotency (a conditional update or a key); stable name | `jobs-payloads-retries-idempotency` |
+| `#[job]` without `tries`; `handle` with side effects; no `name`; a `JobId` kept from a dispatch | Retries; idempotency (a conditional update or a key); stable name; `None` handled for a skipped unique job | `jobs-payloads-retries-idempotency` |
 | `schedule.call(async ..` closures; `without_overlapping`, `on_one_runner`; the scheduler's cache store | Named functions; `name(..)`; a shared cache store; `on_one_runner()` on each task when several servers run the scheduler; bounded work | `jobs-thin-schedule` |
 | `#[listener]` that sends mail or calls APIs; `events.listen` for a `#[listener]` function | `queued`; registered once | `jobs-events-and-listeners` |
 | `tracing::*!("{}", ..)` with secrets; `#[tracing::instrument]` without `skip_all` | Structured fields, no secrets | `ops-logging-and-tracing` |
@@ -147,7 +147,7 @@ rules/http-partial-updates.md
 ```
 
 Each rule file contains:
-- Why it matters, with quotes from the docs bundled with `laravel-rust` 0.4.0
+- Why it matters, with quotes from the docs bundled with `laravel-rust` 0.5.0
 - The common version that compiles, and what it does (tested where noted)
 - The version to write
 

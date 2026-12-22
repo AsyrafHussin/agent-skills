@@ -20,7 +20,8 @@ tags: laravel-rust, rust, transactions, after-commit, jobs, events, mail
   - HTTP calls and anything outside the database
   - a query from `task::spawn`, which fails ("the task could outlive the transaction")
 - **After the commit**: use `db::after_commit(..)` for in-process follow-ups. If a deferred step fails after the commit, the data stays committed and you get an `AfterCommitError`: "Avoid retrying the transaction", or the order is created twice
-- **Tested on laravel-rust 0.4.0** (with `queue::fake()`): a job dispatched inside a transaction was not pushed while the transaction was open, and was never pushed when the transaction then failed with the closure's own error; after a commit it was pushed
+- **Lost connections are not retried inside a transaction**: since 0.5.0, a query whose connection drops is run once more on a new connection, "except for cursors and queries inside a transaction". Inside `db::transaction` a drop returns the lost-connection error, and a drop during the commit leaves the outcome unknown: a transaction observer yields "`Unknown` if the connection drops before the database replies", and jobs held for the commit are discarded. So a transaction stops Laravel's own retry, not a retry by the client, a job or the user: make its writes safe to repeat (`jobs-payloads-retries-idempotency`)
+- **Tested on laravel-rust 0.5.0** (with `queue::fake()`): a job dispatched inside a transaction was not pushed while the transaction was open, and was never pushed when the transaction then failed with the closure's own error; after a commit it was pushed. On PostgreSQL 18, an insert inside `db::transaction` whose connection was terminated mid-query returned the lost-connection error, and no row was written
 
 ## Incorrect
 
@@ -80,4 +81,4 @@ pub async fn publish_first_post(user: &User, title: &str) -> laravel::Result<Pos
 - **All or nothing** for data that belongs together
 - **No messages about changes that never happened**: queued work follows the commit, so roll back and it is as if nothing was sent
 
-Reference: `<docs>/database.md` (Transactions, After-commit work) · `<docs>/queues.md` (Database transactions) · `<docs>/events.md` (Database transactions) · `<docs>/mail.md` (Queueing mail) · Internal: `jobs-payloads-retries-idempotency`, `run-background-vs-queue`
+Reference: `<docs>/database.md` (Transactions, After-commit work, Observing a transaction, Handling errors) · `<docs>/queues.md` (Database transactions) · `<docs>/events.md` (Database transactions) · `<docs>/mail.md` (Queueing mail) · Internal: `jobs-payloads-retries-idempotency`, `run-background-vs-queue`

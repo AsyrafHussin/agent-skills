@@ -1,23 +1,23 @@
 ---
 name: laravel-rust-audit
-description: "Security and correctness audit for Laravel for Rust apps (the laravel-rust crate). Use when asked to audit, security-review or check a Laravel for Rust codebase or pull request, covering record authorization, nested route scoping, broadcast channels, signed and resume links, raw SQL, shell commands and HTTP URLs, template escaping, models serialized to Inertia or JSON, uploads and file paths, login throttling, email verification, debug mode and secrets, trusted proxies, CSRF exclusions, public cache headers, CORS, undeclared job and listener modules, workflow replay, blocking work, panics and dropped test fakes. Every Rust example compiles against laravel-rust 0.4.0, and the main claims were tested on that version. Not for writing new features (use the skills the app ships in .agents/skills/) or Laravel on PHP (use laravel-owasp-security)."
+description: "Security and correctness audit for Laravel for Rust apps (the laravel-rust crate). Use when asked to audit, security-review or check a Laravel for Rust codebase or pull request, covering record authorization, nested route scoping, broadcast channels, signed and resume links, raw SQL, shell commands and HTTP URLs, template escaping, models serialized to Inertia or JSON, uploads and file paths, login throttling, email verification, debug mode and secrets, trusted proxies, CSRF exclusions, public cache headers, CORS, undeclared job and listener modules, workflow replay, blocking work, panics and dropped test fakes. Every Rust example compiles against laravel-rust 0.5.0, and the main claims were tested on that version. Not for writing new features (use the skills the app ships in .agents/skills/) or Laravel on PHP (use laravel-owasp-security)."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.3.0"
-  laravelRustVersion: "0.4.x (tested 0.4.0)"
+  version: "1.4.0"
+  laravelRustVersion: "0.5.x (tested 0.5.0)"
   rustVersion: "1.99+"
 ---
 
 # Laravel for Rust Audit
 
-Audit a [Laravel for Rust](https://laravel.com/rust) application for security holes and silent correctness bugs. Contains 26 rules across 9 categories. Every Rust example compiles against `laravel-rust` 0.4.0. Each "Tested" note in a rule records what a test, build or clippy run on that version showed.
+Audit a [Laravel for Rust](https://laravel.com/rust) application for security holes and silent correctness bugs. Contains 26 rules across 9 categories. Every Rust example compiles against `laravel-rust` 0.5.0. Each "Tested" note in a rule records what a test, build or clippy run on that version showed.
 
-**Version 1.3.0 (December 2026).** Laravel for Rust is in beta, and releases before 1.0 may change APIs. Read the docs bundled with the app's installed version before you report an API as wrong or missing.
+**Version 1.4.0 (December 2026).** Laravel for Rust is in beta, and releases before 1.0 may change APIs. Read the docs bundled with the app's installed version before you report an API as wrong or missing.
 
 ## What This Skill Is For
 
-New Laravel for Rust apps ship `AGENTS.md` and eight skills in `.agents/skills/` that teach agents how to **write** and **upgrade** the app. None of them reviews or audits it. This skill does that: it finds what the compiler lets through.
+New Laravel for Rust apps ship `AGENTS.md` and nine skills in `.agents/skills/` that teach agents how to **write** and **upgrade** the app. None of them reviews or audits it. This skill does that: it finds what the compiler lets through.
 
 - **Writing or changing features**: use the app's own skills (`writing-laravel-rust-apps` and the rest), with `laravel-rust-best-practices` for the mistakes that compile but behave wrongly
 - **Upgrading `laravel-rust`**: use the app's `upgrading-laravel-rust` skill and the crate's `docs/upgrade.md`, then audit the result
@@ -104,7 +104,7 @@ A rule's impact says how early to look. Grade each finding by what you demonstra
 
 ### 5. Authentication (HIGH)
 
-- `auth-throttle-login` - `auth.attempt(..).throttle(..)` (or `rate_limit::attempt`) on login, not `check` / `hit`; limits on registration, reset and verification
+- `auth-throttle-login` - `auth.attempt(..).throttle(..)` (or `rate_limit::attempt`) on login, not `check` / `hit`; keys from `ip_network()`, not `ip()`; limits on registration, reset and verification
 - `auth-verified-email` - `RequireVerifiedEmail` needs `MustVerifyEmail`; clear verification when the email changes
 
 ### 6. Configuration (HIGH)
@@ -123,7 +123,7 @@ A rule's impact says how early to look. Grade each finding by what you demonstra
 ### 8. Runtime (MEDIUM)
 
 - `runtime-blocking-work` - `std::fs` and `std::thread::sleep` block the runtime; use `task::spawn_blocking` and `task::sleep`
-- `runtime-panics-and-ignored-results` - `unwrap()` on input is a 500; `let _ = create!(..)` hides failed writes
+- `runtime-panics-and-ignored-results` - `unwrap()` on input is a 500; `let _ = create!(..)` hides failed writes; since 0.5.0 a write can repeat after a lost connection
 
 ### 9. Tests (MEDIUM)
 
@@ -163,7 +163,7 @@ rules/input-raw-sql.md
 
 Each rule file contains:
 - Why it matters, and how to find candidates
-- Incorrect code, with what happened when it was tested on 0.4.0
+- Incorrect code, with what happened when it was tested on 0.5.0
 - Correct code
 - References to the bundled guides
 

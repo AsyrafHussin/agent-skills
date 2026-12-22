@@ -17,7 +17,7 @@ tags: laravel-go, goroutines, background, context, panics, cache-flexible
 - **Inside a transaction it waits, given the transaction's `ctx`**: "If you start the work inside a transaction, it starts once the transaction commits, and a rollback discards it". `r.Background` uses the request's own context, which is outside a `db.Transaction(r, ..)` callback, so inside the callback start the work with `laravel.Background(ctx, ..)` and the callback's `ctx`
 - **It is still not a queue**: "Background work isn't a queue. Nothing retries it, and a crash or a deploy that outlasts the shutdown timeout loses it. For work that must happen, such as charging a card or sending a receipt, dispatch a queued job instead"
 - **The same applies to functions Laravel runs in the background**: `cache.Flexible` refreshes a stale value in a goroutine that may outlive the request, so its function "receives a context that the end of the request doesn't cancel. Use that `ctx`, not the request"
-- **Tested on go.laravel.com v0.4.0**: a query in a bare goroutine that ran after the response failed with `context canceled`; a panic in a bare goroutine ended the test process, while the same panic in `r.Background` left the process running; the Correct handler returned `403` to a customer, sent the webhook once for an admin (recorded by the HTTP fake), and sent nothing when the same request was repeated; a `cache.Flexible` refresh function that used `r` kept serving the stale value, and one that used its `ctx` refreshed it; inside `db.Transaction(r, ..)` with a rollback, `r.Background` work ran and `laravel.Background(ctx, ..)` work did not
+- **Tested on go.laravel.com v0.5.0**: a query in a bare goroutine that ran after the response failed with `context canceled`; a panic in a bare goroutine ended the test process, while the same panic in `r.Background` left the process running; the Correct handler returned `403` to a customer, sent the webhook once for an admin (recorded by the HTTP fake), and sent nothing when the same request was repeated; a `cache.Flexible` refresh function that used `r` kept serving the stale value, and one that used its `ctx` refreshed it; inside `db.Transaction(r, ..)` with a rollback, `r.Background` work ran and `laravel.Background(ctx, ..)` work did not
 
 ## Incorrect
 
@@ -115,7 +115,7 @@ func Ship(r *web.Request) *web.Response {
 }
 ```
 
-`models.ManageOrders` is the app's policy for staff actions on orders.
+`models.ManageOrders` is the app's policy for staff actions on orders. After a dropped connection, the retried update can return 0 for an order this request shipped, so the webhook is skipped; dispatching a queued job with the update inside `db.Transaction` covers a drop during the update (the request fails and the order stays pending), but not one during `COMMIT`, which needs a scheduled task that re-queues shipped orders without a sent mark (`data-side-effects-after-commit`).
 
 ## Why
 

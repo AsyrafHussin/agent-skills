@@ -18,7 +18,7 @@ tags: laravel-rust, testing, assertions, inertia, json, props
 - **Text split by tags**: `assert_see` matches the raw body, so `assert_see("Order shipped")` fails on `Order <strong>shipped</strong>`. `assert_see_text` (new in 0.4.0) checks the body's text "ignoring tags, decoding character references, and collapsing whitespace"; since tags are removed first, use `assert_dont_see_html` to assert that markup is absent
 - **Name the component**: `.component("Posts/Show")` checks the component name, and when `resources/js/pages` exists it also checks that the page file exists there; `assert_ok()` and a bare `assert_inertia()` pass when it is missing
 - **A typo in a negative assertion passes** (`missing("user.passwrd")`): prefer exhaustive matchers to lists of `missing`
-- **Tested on laravel-rust 0.4.0**: `.has("user").missing("user.password")` passed while the page sent `user.email` and `user.is_admin`; `scope("user", ..)` without `etc()` failed with ``unexpected props in Inertia prop `user` ``. `assert_inertia()` passed on a `403` page; `assert_see("Order shipped today")` failed on `Order <strong>shipped</strong>\n  today` and `assert_see_text` passed
+- **Tested on laravel-rust 0.5.0**: `.has("user").missing("user.password")` passed while the page sent `user.email` and `user.is_admin`; `scope("user", ..)` without `etc()` failed with ``unexpected props in Inertia prop `user` ``. `assert_inertia()` passed on a `403` page; `assert_see("Order shipped today")` failed on `Order <strong>shipped</strong>\n  today` and `assert_see_text` passed
 
 ## Incorrect
 

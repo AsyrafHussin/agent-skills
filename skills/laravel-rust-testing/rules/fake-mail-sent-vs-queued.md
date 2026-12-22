@@ -16,7 +16,7 @@ tags: laravel-rust, testing, mail, notifications, fakes
 - **Rendering is checked**: the fake "reads each file attached ... so a template error or a missing attachment fails the test, even for an email you queue". For the subject and body, `mail::render(mailable)?` returns the rendered email
 - **Recipients from the fixture**: derive the expected address from the models the test created, not a literal the handler might also hard-code. `assert_queued_to::<T>(recipient)` and `assert_sent_to::<T>(recipient)` (new in 0.4.0), like `has_to`, check only that the address is among the `To` recipients; check `to()`, `cc()` and `bcc()` in `assert_queued_where` for queued mail, or `assert_sent_where` for sent mail, when nobody else may receive it
 - **Notifications**: `notification::fake()` records sent and queued notifications and "still builds and renders each message"; while it is active, mail does not reach the mail fake
-- **Tested on laravel-rust 0.4.0**: for a queued email, `assert_sent` and `assert_not_sent` both failed, and `assert_queued`, `assert_sent_times(0)` and `assert_queued_to` passed; `assert_queued_to` also passed for an email queued to two addresses, and `assert_sent_to` failed for it
+- **Tested on laravel-rust 0.5.0**: for a queued email, `assert_sent` and `assert_not_sent` both failed, and `assert_queued`, `assert_sent_times(0)` and `assert_queued_to` passed; `assert_queued_to` also passed for an email queued to two addresses, and `assert_sent_to` failed for it
 
 ## Incorrect
 

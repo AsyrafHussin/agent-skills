@@ -50,7 +50,7 @@ pub async fn destroy(Authenticated(_user): Authenticated<User>, post: Post) -> l
 }
 ```
 
-Tested on laravel-rust 0.4.0: a second user's `PUT /posts/{post}` changed the title, and their `DELETE` removed the row.
+Tested on laravel-rust 0.5.0: a second user's `PUT /posts/{post}` changed the title, and their `DELETE` removed the row.
 
 ## Correct
 

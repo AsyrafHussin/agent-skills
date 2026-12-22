@@ -11,7 +11,7 @@ tags: laravel-rust, audit, configuration, proxies, x-forwarded-for, rate-limitin
 
 ## Why It Matters
 
-- **Too little trust**: Behind a load balancer with no `trust_proxies`, `request.ip()` is the load balancer's address. Every rate limit keyed by IP becomes one shared counter: an attacker's failures lock everyone out, and per-client limits stop meaning anything
+- **Too little trust**: Behind a load balancer with no `trust_proxies`, `request.ip()` is the load balancer's address, and so is `request.ip_network()`. Every rate limit keyed by the client's address becomes one shared counter: an attacker's failures lock everyone out, and per-client limits stop meaning anything
 - **`"*"` trusts the calling proxy only (0.2.0 and later)**: With `trust_proxies(["*"])`, "The client's IP address is then the one that proxy saw, the last address in `X-Forwarded-For` that isn't the proxy's own. Addresses before it may have come from the client, so Laravel ignores them." Behind one load balancer that appends the address it saw, a client can no longer pick its own IP. On 0.1.x, `"*"` took the first address, which the client controls, so check the version in `Cargo.lock` first: there, `"*"` is a finding whenever the load balancer keeps the client's `X-Forwarded-For`
 - **What still goes wrong with `"*"`**:
   - **More than one proxy**: "If requests pass through more than one proxy, such as a CDN in front of your load balancer, `"*"` reports the address of the proxy before the last one." Every client then shares the CDN's address, the same shared counter as too little trust
@@ -35,7 +35,7 @@ pub fn configure() -> ApplicationBuilder {
 }
 ```
 
-Tested on laravel-rust 0.4.0 with `"*"`: a request from the load balancer with `X-Forwarded-For: 203.0.113.7, 192.0.2.10` (client, then CDN) reported `192.0.2.10`. A request sent straight to the app with `X-Forwarded-For: 6.6.6.6` reported `6.6.6.6`. With one load balancer, `6.6.6.6, 203.0.113.7` reported `203.0.113.7`: the address the client wrote itself was ignored.
+Tested on laravel-rust 0.5.0 with `"*"`: a request from the load balancer with `X-Forwarded-For: 203.0.113.7, 192.0.2.10` (client, then CDN) reported `192.0.2.10`. A request sent straight to the app with `X-Forwarded-For: 6.6.6.6` reported `6.6.6.6`. With one load balancer, `6.6.6.6, 203.0.113.7` reported `203.0.113.7`: the address the client wrote itself was ignored. An IPv6 client address from the load balancer, `2001:db8:1:2:3:4:5:6`, gave `request.ip_network()` the value `2001:db8:1:2::/64`, the network the login throttle and guest limits count by.
 
 ## Correct
 
@@ -60,6 +60,6 @@ The same CDN request reported `203.0.113.7`, and a request sent straight to the 
 - **Host and scheme still come from the header**: `X-Forwarded-Host` and `X-Forwarded-Proto` are read from their first value, so check the load balancer overwrites them rather than passing on the client's. That is outside the repo: **Needs validation**, as is whether the origin can be reached without going through the load balancer
 - **Idle connections (0.3.0 and later)**: the server closes a connection idle for 75 seconds. Behind a proxy, the docs say to "keep `SERVER_IDLE_TIMEOUT` above the proxy's upstream idle timeout so the proxy does not reuse a closing connection"; the proxy's timeout is outside the repo, so a missing setting is **Needs validation**, graded as availability, not security
 - **Not a finding on 0.2.0 and later**: `"*"` behind a single load balancer that appends the client's address and is the only way in. Laravel Cloud without a list is the same case
-- **Pair with**: `auth-throttle-login`, whose key includes `request().ip()`
+- **Pair with**: `auth-throttle-login`. Its built-in key, and guest limits, use the client network: "Laravel counts attempts by IPv4 address or IPv6 `/64` network" (0.5.0 and later), as `request.ip_network()` returns it from the address your trusted proxies report
 
-Reference: `<docs>/middleware.md` (Trusting proxies) · `<docs>/requests.md` · Internal: `auth-throttle-login`
+Reference: `<docs>/middleware.md` (Trusting proxies) · `<docs>/requests.md` · `<docs>/authentication.md` (Throttling login attempts) · Internal: `auth-throttle-login`

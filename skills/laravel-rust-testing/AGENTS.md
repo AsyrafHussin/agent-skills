@@ -1,16 +1,16 @@
 # Laravel for Rust Testing - Complete Guide
 
-**Version:** 1.3.0
-**Laravel for Rust:** 0.4.x (tested 0.4.0)
+**Version:** 1.4.0
+**Laravel for Rust:** 0.5.x (tested 0.5.0)
 **Rust:** 1.99+
 **Organization:** AsyrafHussin
 **Date:** December 2026
 
 ## Overview
 
-Testing apps built with Laravel for Rust (the `laravel-rust` crate) with `#[laravel::test]`. Contains 20 rules across 6 categories. Each rule shows a test that passes while the app is broken (or fails for the wrong reason, or is flaky), and the test to write. Every example compiles against `laravel-rust` 0.4.0, and each "Tested on laravel-rust 0.4.0" note records what a test on that version showed.
+Testing apps built with Laravel for Rust (the `laravel-rust` crate) with `#[laravel::test]`. Contains 20 rules across 6 categories. Each rule shows a test that passes while the app is broken (or fails for the wrong reason, or is flaky), and the test to write. Every example compiles against `laravel-rust` 0.5.0, and each "Tested on laravel-rust 0.5.0" note records what a test on that version showed.
 
-Laravel for Rust is in beta: check APIs against the docs bundled with the installed version. A new app ships `testing-laravel-rust-apps` in `.agents/skills/`; this guide complements it (`acting_as` is a method on the request, and `feature::fake(flag, value)` takes two arguments; the copy shipped with 0.1.4 apps got both wrong). To move an app to a new release, use the shipped `upgrading-laravel-rust` skill (it follows the crate's `docs/upgrade.md`; from 0.3.x, follow its v0.4.0 section, where `laravel::str::Ulid` values are now lowercase, so tests that compare them with uppercase text need updating; from 0.2.x, also search tests for `419` and `Page Expired`, since a CSRF failure is a `403` from 0.3.0). For app code use `laravel-rust-best-practices`; for a security audit, `laravel-rust-audit`.
+Laravel for Rust is in beta: check APIs against the docs bundled with the installed version. A new app ships `testing-laravel-rust-apps` in `.agents/skills/`; this guide complements it (`acting_as` is a method on the request, and `feature::fake(flag, value)` takes two arguments; the copy shipped with 0.1.4 apps got both wrong). To move an app to a new release, use the shipped `upgrading-laravel-rust` skill (it follows the crate's `docs/upgrade.md`; from 0.4.x, follow its v0.5.0 section, where awaiting `queue::dispatch`, `queue::bulk` or `queue::chain` returns an `Option` (`None` when a unique job's lock is held), so tests that bind the returned `JobId` need updating, and `App {` struct literals need the new `locale` and `fallback_locale` fields; from 0.3.x, also its v0.4.0 section, where `laravel::str::Ulid` values are now lowercase, so tests that compare them with uppercase text need updating; from 0.2.x, also search tests for `419` and `Page Expired`, since a CSRF failure is a `403` from 0.3.0). For app code use `laravel-rust-best-practices`; for a security audit, `laravel-rust-audit`.
 
 ## Categories
 
@@ -76,7 +76,7 @@ Report each finding with the test name, how it can pass while the app is broken,
 - **Two exceptions**: `storage::fake(disk)?` stays active for the test even when its handle is dropped, and `feature::fake(feature, value)` returns nothing and pins the value "for the remainder of the test"
 - **Order matters**: "Be sure to swap the service before sending any requests that resolve it", and before any setup code resolves it. A service already built keeps the original: swapping `Gateway` after a `Billing` singleton that holds a `Gateway` was built leaves `Billing` on the real one. `storage::fake` after anything has resolved any disk returns an error (`install storage fakes before resolving disks`)
 - **Without a storage fake**, files a test uploads land in the project's real `storage/` and stay there between runs
-- **Tested on laravel-rust 0.4.0**: with `let _ = queue::fake()`, the real job ran; swapping a dependency after its dependent singleton was built left the real one in use, and swapping first gave the fake; `storage::fake` after a request had used the disk returned the error above
+- **Tested on laravel-rust 0.5.0**: with `let _ = queue::fake()`, the real job ran; swapping a dependency after its dependent singleton was built left the real one in use, and swapping first gave the fake; `storage::fake` after a request had used the disk returned the error above
 
 ## Incorrect
 
@@ -144,11 +144,11 @@ Reference: `<docs>/testing.md` (Fakes, Swapping services) · `<docs>/queues.md` 
 - **What sync hides**: a `.delay(10.minutes())` job runs during the request; a job that releases itself runs once and is never retried; "it does not debounce dispatches"; and a job that fails runs its `failed` hook during the request and, when the handler returns the dispatch's error (`.await?`), turns the request into an error response: a `500`, or the status the job's error carries (a `409` for a `#[status(409)]` error). In production the request succeeds once the job is queued, and the worker retries the job only if its `tries` (or its `retry_for` window, which replaces `tries`) allows it ("By default, a job that returns an error or panics is attempted once and not retried")
 - **Test the dispatch with the fake**: `queue::fake()` records jobs instead of running them, "round-trips each job through serialization so serialization bugs fail your test immediately", and "respects database transactions and records jobs only after commit". Assert the job, its data and its delay with `assert_pushed_where`, and how many times it was pushed with `assert_pushed_times::<T>(n)` (`assert_pushed_where` also passes when the job is pushed twice)
 - **The fake records `dispatch_sync` too**: under `queue::fake()`, `job.dispatch_sync()` is recorded and `handle` does not run
-- **Unique jobs**: "The fake tracks unique jobs without taking locks in your application's cache", so a second dispatch of a `#[job(unique)]` job with the same `unique_id` is not recorded, and `assert_pushed_times::<T>(1)` checks that the duplicate was ignored. On `sync`, two dispatches awaited one after the other both run, because the first releases its lock before the second starts; dispatches that overlap are still ignored while one holds the lock
+- **Unique jobs**: "The fake tracks unique jobs without taking locks in your application's cache", so a second dispatch of a `#[job(unique)]` job with the same `unique_id` is not recorded, and `assert_pushed_times::<T>(1)` checks that the duplicate was ignored. Since 0.5.0, awaiting a dispatch returns `Option<JobId>` (`queue::bulk` gives `Vec<Option<JobId>>`, `queue::chain` gives `Option<ChainDispatched>`): `None` "when a unique job already holds its lock", so a test can also assert that the second dispatch returned `None`. On `sync`, two dispatches awaited one after the other both run and both return `Some`, because the first releases its lock before the second starts; a dispatch that overlaps one still holding the lock is ignored and returns `None`
 - **Batches**: `assert_batched_job_where::<T>(..)` and `assert_batched_job_times::<T>(n)` check the jobs inside dispatched batches, chains included; `assert_pushed` does not see them
 - **Queued mail is a job too**: with `queue::fake()` alone, `mail::to(..).queue(..)` is recorded on the queue fake, so `assert_nothing_pushed()` fails in a handler that queues mail
 - **Test the job separately** with `app.job(..)` (`bg-assert-job-outcomes`)
-- **Tested on laravel-rust 0.4.0**: without a fake, a job dispatched with a 10-minute delay ran during the request; a `tries = 3` job that released itself ran once; a failing job made the request return `500`, and one failing with a `#[status(409)]` error made it return `409`. With the fake, a `#[job(unique)]` job dispatched twice with the same `unique_id` was recorded once, and without it two dispatches awaited one after the other both ran, while two overlapping dispatches ran once; two jobs in a `queue::batch` passed `assert_batched_job_times(2)` while `assert_not_pushed` also passed for that job type
+- **Tested on laravel-rust 0.5.0**: without a fake, a job dispatched with a 10-minute delay ran during the request; a `tries = 3` job that released itself ran once; a failing job made the request return `500`, and one failing with a `#[status(409)]` error made it return `409`. With the fake, a `#[job(unique)]` job dispatched twice with the same `unique_id` was recorded once, the first dispatch returning `Some` and the second `None`; without it, two dispatches awaited one after the other both ran and both returned `Some`, while of two overlapping dispatches one ran and the other returned `None`; two jobs in a `queue::batch` passed `assert_batched_job_times(2)` while `assert_not_pushed` also passed for that job type
 
 ## Incorrect
 
@@ -217,7 +217,7 @@ Reference: `<docs>/queues.md` (Testing, Faking the queue) · `<docs>/testing.md`
   - To test that an event fires: `event::fake()` and `assert_dispatched_where`
   - To test a listener's work: `app.listener(listener, event).await?`
   - To test that a queued listener is queued: `queue::fake()` alone and `assert_pushed_where::<Queued<listener>>`
-- **Tested on laravel-rust 0.4.0**: with `event::fake()` and `queue::fake()` both active, `queue.assert_nothing_pushed()` passed although the `OrderPlaced` listener queues a job; with `queue::fake()` alone, the job was pushed. With `mail::fake()` and `queue::fake()`, a queued email was recorded by the mail fake and the queue fake saw nothing
+- **Tested on laravel-rust 0.5.0**: with `event::fake()` and `queue::fake()` both active, `queue.assert_nothing_pushed()` passed although the `OrderPlaced` listener queues a job; with `queue::fake()` alone, the job was pushed. With `mail::fake()` and `queue::fake()`, a queued email was recorded by the mail fake and the queue fake saw nothing
 
 ## Incorrect
 
@@ -309,7 +309,7 @@ Reference: `<docs>/events.md` (Testing events) · `<docs>/notifications.md` (Tes
 - **Sequences**: `client::sequence().push(503).push(json!(..))` for a failure then a success; an exhausted sequence fails unless `when_empty` sets a fallback
 - **Processes too**: `process::fake()` answers every unmatched command with success and empty output, the same trap; add `.prevent_stray_processes()`
 - **The fake's limits**: "Third-party SDKs that create their own internal HTTP client bypass this fake"; test them behind a swapped service (`fake-bind-before-use`)
-- **Tested on laravel-rust 0.4.0**: a bare `client::fake()` answered an unfaked URL with `200` and an empty body; a catch-all registered before a specific pattern won; `"api.example.com/*"` matched `https://wrong-api.example.com/rates`; with `prevent_stray_requests`, the stray request made the handler fail with `500`, and a stray request followed by the right one left `assert_sent_count(1)` passing; with a final `.with("*", 500)` instead, the same two requests counted 2
+- **Tested on laravel-rust 0.5.0**: a bare `client::fake()` answered an unfaked URL with `200` and an empty body; a catch-all registered before a specific pattern won; `"api.example.com/*"` matched `https://wrong-api.example.com/rates`; with `prevent_stray_requests`, the stray request made the handler fail with `500`, and a stray request followed by the right one left `assert_sent_count(1)` passing; with a final `.with("*", 500)` instead, the same two requests counted 2
 
 ## Incorrect
 
@@ -317,7 +317,8 @@ Reference: `<docs>/events.md` (Testing events) · `<docs>/notifications.md` (Tes
 use laravel::http::client;
 use laravel::testing::prelude::*;
 
-// ❌ Any URL gets an empty 200: a typo in the API host still passes
+// ❌ Any URL gets an empty 200, and nothing checks what was sent: with a typo in the API host this
+// passes if the handler accepts an empty body, and fails for the wrong reason (a decode error) if not
 #[laravel::test]
 async fn the_rate_is_fetched(app: Application) {
     let _http = client::fake();
@@ -367,7 +368,7 @@ Reference: `<docs>/http-client.md` (Testing, Stray requests, Response sequences)
 - **Rendering is checked**: the fake "reads each file attached ... so a template error or a missing attachment fails the test, even for an email you queue". For the subject and body, `mail::render(mailable)?` returns the rendered email
 - **Recipients from the fixture**: derive the expected address from the models the test created, not a literal the handler might also hard-code. `assert_queued_to::<T>(recipient)` and `assert_sent_to::<T>(recipient)` (new in 0.4.0), like `has_to`, check only that the address is among the `To` recipients; check `to()`, `cc()` and `bcc()` in `assert_queued_where` for queued mail, or `assert_sent_where` for sent mail, when nobody else may receive it
 - **Notifications**: `notification::fake()` records sent and queued notifications and "still builds and renders each message"; while it is active, mail does not reach the mail fake
-- **Tested on laravel-rust 0.4.0**: for a queued email, `assert_sent` and `assert_not_sent` both failed, and `assert_queued`, `assert_sent_times(0)` and `assert_queued_to` passed; `assert_queued_to` also passed for an email queued to two addresses, and `assert_sent_to` failed for it
+- **Tested on laravel-rust 0.5.0**: for a queued email, `assert_sent` and `assert_not_sent` both failed, and `assert_queued`, `assert_sent_times(0)` and `assert_queued_to` passed; `assert_queued_to` also passed for an email queued to two addresses, and `assert_sent_to` failed for it
 
 ## Incorrect
 
@@ -443,7 +444,7 @@ Reference: `<docs>/mail.md` (Testing, Previewing mail) · `<docs>/notifications.
 - **Fake uploads**: "Because `Attachment::fake` fills the file with zero bytes, validation rules that inspect file contents (`image` or `mimes`, for example) will reject it." For images, `Attachment::fake_image(name, width, height)` "generates a valid PNG"
 - **Feature flags**: tests use the memory store; `feature::fake(features::new_api, true)` pins a flag "for the remainder of the test", for every scope. It takes the flag and its value and returns nothing, so there is no handle to bind. When the test is about which users or teams get the flag, use `fake_using` (varies by scope) or the real resolver instead. Prefer either to fixing lotteries
 - **Cache**: "Each test runs with an isolated application and starts with an empty cache", in memory; it follows `app.travel`, so travelling can expire keys a test uses as probes
-- **Tested on laravel-rust 0.4.0**: a handler that wrote to the default disk, run without a storage fake, created a real file in `storage/app/private`; `storage::fake` after that request returned the error above
+- **Tested on laravel-rust 0.5.0**: a handler that wrote to the default disk, run without a storage fake, created a real file in `storage/app/private`; `storage::fake` after that request returned the error above
 
 ## Incorrect
 
@@ -520,7 +521,7 @@ Reference: `<docs>/filesystem.md` (Testing) · `<docs>/feature-flags.md` (Testin
 - **CSRF in tests**: the test client sends `Sec-Fetch-Site: same-origin`, so CSRF protection passes without a token. If a form's token handling matters, test that path explicitly by sending `.header("sec-fetch-site", "cross-site")`: a missing token then gets `403` with an `X-CSRF-Error: token-mismatch` header (since 0.3.0; `419` on 0.2.x), so assert `assert_forbidden()` and that header, and check that nothing changed
 - **Guests**: they are redirected to the page marked `#[auth::page(login)]`; "A request expecting JSON, or an application without a login page, receives a `401` instead"
 - **Old cookies after logout**: a browser keeps the cookie logout sent, but an attacker may hold a copy of the one login sent. Request a protected page with both. This proves revocation only on a server-side session driver: tests use `SESSION_DRIVER=memory`, and with the `cookie` driver "a copy of an old session cookie remains valid until it expires", so run the test with the driver production uses
-- **Tested on laravel-rust 0.4.0**: with `acting_as`, `assert_guest()` passed after a logout handler that did nothing; with a real login and `with_cookies_from`, the same assertion failed with `expected no user to be logged in`; after a real logout on the `memory` driver, the original login cookie was redirected to `/login`; a signed-in `POST` with `Sec-Fetch-Site: cross-site` and no token got `403` with `X-CSRF-Error: token-mismatch`, and wrote nothing; a `LoggedIn<User>` listener did not run for an `acting_as` request and ran for a real login
+- **Tested on laravel-rust 0.5.0**: with `acting_as`, `assert_guest()` passed after a logout handler that did nothing; with a real login and `with_cookies_from`, the same assertion failed with `expected no user to be logged in`; after a real logout on the `memory` driver, the original login cookie was redirected to `/login`; a signed-in `POST` with `Sec-Fetch-Site: cross-site` and no token got `403` with `X-CSRF-Error: token-mismatch`, and wrote nothing; a `LoggedIn<User>` listener did not run for an `acting_as` request and ran for a real login
 
 ## Incorrect
 
@@ -585,7 +586,7 @@ Reference: `<docs>/authentication.md` (Testing) · `<docs>/testing.md` (Acting a
 - **Check the data too**: a status alone does not prove nothing changed. After each denied request, assert the row still has its old values (`assert_database_has` with the old columns; `assert_model_exists` only checks the row is there). For protected reads, assert the response does not disclose the record
 - **Policies are functions**: "a unit test may also call it directly ... `PostPolicy::update(&user, &post)`. `before` runs in a direct call too"
 - **What happy-path tests miss**: an update input marked `#[validate(authenticated)]` lets any logged-in user edit any post; only the "another user" case catches it
-- **Tested on laravel-rust 0.4.0**: another user's delete returned `403` and the post still existed; the owner's delete redirected and the post was gone
+- **Tested on laravel-rust 0.5.0**: another user's delete returned `403` and the post still existed; the owner's delete redirected and the post was gone
 
 ## Incorrect
 
@@ -667,7 +668,7 @@ Reference: `<docs>/authorization.md` (Testing) · `<docs>/authentication.md` (Re
 - **Text split by tags**: `assert_see` matches the raw body, so `assert_see("Order shipped")` fails on `Order <strong>shipped</strong>`. `assert_see_text` (new in 0.4.0) checks the body's text "ignoring tags, decoding character references, and collapsing whitespace"; since tags are removed first, use `assert_dont_see_html` to assert that markup is absent
 - **Name the component**: `.component("Posts/Show")` checks the component name, and when `resources/js/pages` exists it also checks that the page file exists there; `assert_ok()` and a bare `assert_inertia()` pass when it is missing
 - **A typo in a negative assertion passes** (`missing("user.passwrd")`): prefer exhaustive matchers to lists of `missing`
-- **Tested on laravel-rust 0.4.0**: `.has("user").missing("user.password")` passed while the page sent `user.email` and `user.is_admin`; `scope("user", ..)` without `etc()` failed with ``unexpected props in Inertia prop `user` ``. `assert_inertia()` passed on a `403` page; `assert_see("Order shipped today")` failed on `Order <strong>shipped</strong>\n  today` and `assert_see_text` passed
+- **Tested on laravel-rust 0.5.0**: `.has("user").missing("user.password")` passed while the page sent `user.email` and `user.is_admin`; `scope("user", ..)` without `etc()` failed with ``unexpected props in Inertia prop `user` ``. `assert_inertia()` passed on a `403` page; `assert_see("Order shipped today")` failed on `Order <strong>shipped</strong>\n  today` and `assert_see_text` passed
 
 ## Incorrect
 
@@ -732,7 +733,7 @@ Reference: `<docs>/testing.md` (Available assertions, Fluent JSON assertions) ·
 - **`from` sets the page to go back to**: `assert_redirect_back_with_errors` needs it, and fails loudly without it. Old input is flashed, except password fields, which "are never flashed"
 - **`assert_valid` alone proves nothing**: it checks that there are no validation errors, and a `500`, or a `404` from a route that does not exist, has none. Pair it with the success status, or assert the change in the database
 - **Check that nothing was saved** after invalid input
-- **Tested on laravel-rust 0.4.0**: `assert_valid(&["title", "body"])` and `assert_valid(&[])` both passed on a `500` response
+- **Tested on laravel-rust 0.5.0**: `assert_valid(&["title", "body"])` and `assert_valid(&[])` both passed on a `500` response
 
 ## Incorrect
 
@@ -817,7 +818,7 @@ Reference: `<docs>/validation.md` (Validation responses, Testing) · `<docs>/tes
 - **`assert_error::<T>()` checks the type only**: an error type without `#[derive(Status)]` is returned as a `500` and reported as a failure, and `assert_error::<BookingConflict>()` still passes
 - **Status and reporting tell them apart**: expected outcomes have a non-5xx status, and "Laravel doesn't report them"; 5xx failures are reported. Assert both: the status (`assert_conflict()`, `assert_status(409)`) and `assert_nothing_reported()` (or `assert_reported::<T>()` for a failure you expect)
 - **Messages**: tests run with `APP_DEBUG=true`, so a 5xx failure's message is visible in tests and hidden in production. For a request that expects JSON (such as an `api` route or `Accept: application/json`), the JSON error carries `"Server Error"` unless the error was raised for clients with `abort_with` (`setup-app-factories-and-config`), and keeps the message of a non-5xx error such as a `409` either way. With debug off, any other request, an Inertia visit included, gets an error page with the status's reason (`Service Unavailable`, `Conflict`), except a `403` page, which shows the message; on routes whose `HandleInertiaRequests::error_page` names a component, that text (the reason, or a `403`'s message) is the `error.message` prop of the Inertia page. With debug on, a 5xx error shows the debug page instead ("server failures in debug mode still display the debug page"), except to a request that expects JSON, which gets JSON with the real message
-- **Tested on laravel-rust 0.4.0**: `assert_error::<BookingConflict>()` passed on a `500` for an error type without a status, and that error was reported; with `#[status(409)]` the response was `409` and nothing was reported
+- **Tested on laravel-rust 0.5.0**: `assert_error::<BookingConflict>()` passed on a `500` for an error type without a status, and that error was reported; with `#[status(409)]` the response was `409` and nothing was reported
 
 ## Incorrect
 
@@ -867,9 +868,9 @@ Reference: `<docs>/errors.md` (Errors with their own status, Reporting errors, T
 - **Isolation**: "Each test runs with isolated services, clock, and memoized values so concurrent tests never interfere", and "Cargo runs your tests in parallel". With `refresh_database()` (in the starter's `src/testing.rs`), each test's work on the default connection runs in a transaction that is never committed. Other connections are not isolated, and a separate process (a worker you start yourself) cannot see the test's rows
 - **IDs keep counting**: "Auto-increment IDs keep counting from one test to the next" on PostgreSQL and MySQL. On a fresh, unseeded SQLite test database they restart at 1 in every test, so `"/posts/1"` passes locally and fails in CI. Use the IDs of the models the test created
 - **Tables come from migrations**: "Create tables in migrations, not in tests. On MySQL, a statement like `CREATE TABLE` commits the transaction"
-- **Test files in subfolders are not test targets on their own**: Cargo's auto-discovery makes a target of each `tests/*.rs` and `tests/<folder>/main.rs`, nothing deeper. `tests/jobs/receipt.rs` is compiled only if a target reaches it: a module declared from a discovered target (`mod receipt;` in `tests/jobs/main.rs`, or `#[path = "jobs/receipt.rs"] mod receipt;` in a `tests/*.rs` file), or an explicit `[[test]]` entry in `Cargo.toml` with that `path`. The shipped testing skill suggests such paths, so check that every test file is reached
+- **Test files in subfolders are not test targets on their own**: Cargo's auto-discovery makes a target of each `tests/*.rs` and `tests/<folder>/main.rs`, nothing deeper. `tests/jobs/receipt.rs` is compiled only if a target reaches it: a module declared from a discovered target (`mod receipt;` in `tests/jobs/main.rs`, or `#[path = "jobs/receipt.rs"] mod receipt;` in a `tests/*.rs` file), or an explicit `[[test]]` entry in `Cargo.toml` with that `path`. The shipped testing skill groups tests this way (declaring each file in `tests/<folder>/main.rs`); check that every test file is reached
 - **The library is `app`**: `#[laravel::test]` builds the app with `app::testing::create`, so keep `[lib] name = "app"`
-- **Tested on laravel-rust 0.4.0**: an `async` test without `Application` that called `User::factory()` panicked with the message above; on SQLite, parallel tests each saw IDs starting at 1; on PostgreSQL 18, two tests run one after another on the same database copy got consecutive IDs (2 and 3, on a copy an earlier run had used), and the second test saw only its own row
+- **Tested on laravel-rust 0.5.0**: an `async` test without `Application` that called `User::factory()` panicked with the message above; on SQLite, parallel tests each saw IDs starting at 1; on PostgreSQL 18, two tests run one after another on the same database copy got consecutive IDs (their values depend on earlier runs on that copy), and the second test saw only its own row
 
 ## Incorrect
 
@@ -932,7 +933,7 @@ Reference: `<docs>/testing.md` (Writing tests, Refreshing the database) · Inter
 - **What tests change**: `src/testing.rs` overrides settings for every test, including `APP_DEBUG=true`, `CACHE_STORE=memory`, `QUEUE_CONNECTION=sync`, `MAIL_MAILER=log` and `SESSION_DRIVER=memory`. `.env.testing`, when present, is read instead of `.env`, "and the overrides in `src/testing.rs` still apply on top of it"
 - **What that hides**: with debug on, error responses carry the real message, file and line. "When `APP_DEBUG=false`, Laravel replaces failure messages with `"Server Error"`", so an assertion on a 5xx failure's message passes in tests and fails in production. "The only exception is a failure raised intentionally for clients with `abort_with`", whose message the JSON error keeps. That JSON error is for requests that expect JSON (such as an `api` route or `Accept: application/json`), and it keeps the message of a non-5xx error, such as a `409`, either way. With debug off, other requests, Inertia visits included, get an error page that shows the status's reason instead (`Service Unavailable`, `Conflict`), except a `403` page, which shows the message
 - **Keep one production-like test** per important error path, with `APP_DEBUG=false`, asserting what users really see
-- **Tested on laravel-rust 0.4.0**: a status-less error's message matched in the default test app; with `APP_DEBUG=false` the JSON `message` was `Server Error` and the same assertion failed. With `APP_DEBUG=false`, an `abort_with(503, ..)` message and a `#[status(409)]` error's message were still in the JSON; on routes behind `HandleInertiaRequests` whose `error_page` returns `"Error"`, an Inertia visit to the same `409` and `503` routes got the `Error` page with `error.message` "Conflict" and "Service Unavailable"
+- **Tested on laravel-rust 0.5.0**: a status-less error's message matched in the default test app; with `APP_DEBUG=false` the JSON `message` was `Server Error` and the same assertion failed. With `APP_DEBUG=false`, an `abort_with(503, ..)` message and a `#[status(409)]` error's message were still in the JSON; on routes behind `HandleInertiaRequests` whose `error_page` returns `"Error"`, an Inertia visit to the same `409` and `503` routes got the `Error` page with `error.message` "Conflict" and "Service Unavailable"
 
 ## Incorrect
 
@@ -996,7 +997,7 @@ Reference: `<docs>/testing.md` (Configuring your tests) · `<docs>/errors.md` (D
 
 - **States before `count`**: "Always call custom factory state methods before `count` ... (so `User::factory().count(3).unverified()` will not compile)". States apply in order: "later states overriding earlier values"
 - **Parents**: `for_(Post::user, &user)` attaches to an existing user, and "the definition's default `user: User::factory()` is skipped so no extra users are created". `recycle(&user)` reuses one model for every matching relationship
-- **No `make`**: factories create rows; there is no unsaved `make()` in 0.4.0
+- **No `make`**: factories create rows; there is no unsaved `make()` in 0.5.0
 - **Hooks**: `insert` "skips model hooks, events, and `after_creating` callbacks"; use `create` when the test relies on them
 - **Fake values are fixed per test**: tests "seed the application's faker from the test's name", so values repeat across runs (and change when the test is renamed). `unique()` "only tracks values generated in memory, not existing rows"
 - **Seeders**: prefer factories in each test; when a test needs the seed data, `app.seed(seeders::database).await` runs inside the test's transaction (both `seed` and `seed_once` "require `refresh_database`")
@@ -1058,7 +1059,7 @@ Reference: `<docs>/factories.md` (Factory states, Factory relationships, Recycli
 - **Models**: `assert_model_exists(&post)` and `assert_model_missing(&post)` check by primary key
 - **Timestamps**: "Write dates and times in the database's own text format". A Rust `Timestamp`'s `to_string()` does not match what SQLite stores, so compare timestamps by loading the model instead
 - **Other connections**: `.connection("reporting")` checks a non-default connection; only the default connection gets an isolated copy per test
-- **Tested on laravel-rust 0.4.0**: the Incorrect test below passed, and the build printed the warning for the line without `.await`
+- **Tested on laravel-rust 0.5.0**: the Incorrect test below passed, and the build printed the warning for the line without `.await`
 
 ## Incorrect
 
@@ -1121,7 +1122,7 @@ Reference: `<docs>/testing.md` (Database assertions) · Internal: `http-authoriz
 - **A failing job does not fail the test**: the source says it plainly: "A job that fails or panics doesn't fail the test, so assert how the job ended on the result." `app.job(X).await;` with no assertion passes, and there is not even a warning. End every call with `assert_succeeded()`, `assert_failed_with::<E>()`, `assert_released_after(..)` or `assert_deleted()`
 - **`failed` does not run**: "Test attempts run once without retrying or invoking `failed`." Test the cleanup in `failed` by calling it directly, or through the code it calls
 - **Missing models**: when a job's model row is gone, "the worker deletes the job without running it". `assert_deleted()` also matches that case, so it passes when `handle` never ran; assert the job's effect as well
-- **Tested on laravel-rust 0.4.0**: `app.job(FailingJob { .. }).await;` passed with no assertion; `failed` did not run under `app.job`; a job whose post had been deleted passed `assert_deleted()` without running `handle`
+- **Tested on laravel-rust 0.5.0**: `app.job(FailingJob { .. }).await;` passed with no assertion; `failed` did not run under `app.job`; a job whose post had been deleted passed `assert_deleted()` without running `handle`
 
 ## Incorrect
 
@@ -1177,7 +1178,7 @@ Reference: `<docs>/queues.md` (Testing a job, Models in jobs, Failed jobs) · In
 - **Background work**: "Tests do not wait for a command's background work", so assert it by testing the function the task runs
 - **The schedule**: tests "don't need to run" the scheduler, and "An inline closure in `schedule` can't be called from a test". Schedule a named function or a job and test that directly; travel the clock first when the function reads the date
 - **Ticks**: "Tests do not run ticks on a timer"; `app.tick("name").await?` runs one directly (it panics on an unknown name, and its `Result` must be checked)
-- **Tested on laravel-rust 0.4.0**: for a `drafts:prune` command that ends with `console.success("Pruned stale drafts.")`, `assert_output_contains("Pruned")` failed and `assert_error_output_contains("Pruned")` passed; a command's `task::background` work had not run when `app.command(..)` returned, and had after a short wait; `expects_search("Which user?", "Tay", user.id)` passed for a matching user and failed with a query that did not find them
+- **Tested on laravel-rust 0.5.0**: for a `drafts:prune` command that ends with `console.success("Pruned stale drafts.")`, `assert_output_contains("Pruned")` failed and `assert_error_output_contains("Pruned")` passed; a command's `task::background` work had not run when `app.command(..)` returned, and had after a short wait; `expects_search("Which user?", "Tay", user.id)` passed for a matching user and failed with a query that did not find them
 
 ## Incorrect
 
@@ -1242,7 +1243,7 @@ Reference: `<docs>/console.md` (Testing commands) · `<docs>/scheduling.md` (Tes
 - **A failing step retries**: by default a step gets three attempts in total, waiting 10 seconds and then 1 minute between them (the docs say "retried up to three times with backoffs of 10 seconds and 1 minute"), so after one failure the run is waiting to retry, not failed. A test that checks only side effects passes while the run is stuck
 - **Stubs match by exact name**: `.with_step("charge card", value)` replaces that step. A name that does not match is ignored and the real step runs. "Stubbed steps record as completed with zero attempts". A step that never ran also has zero attempts, so pair `assert_step_tries("charge card", 0)` with `assert_step_ran("charge card")`
 - **Was it started?** `workflow::fake()` records starts without running them
-- **Tested on laravel-rust 0.4.0**: a stub named `"charge-card"` for a step named `"charge card"` was ignored and the real step ran before `app.workflow(..)` returned; a failing step left the run retrying until the test travelled past both backoffs
+- **Tested on laravel-rust 0.5.0**: a stub named `"charge-card"` for a step named `"charge card"` was ignored and the real step ran before `app.workflow(..)` returned; a failing step left the run retrying until the test travelled past both backoffs
 
 ## Incorrect
 
@@ -1296,7 +1297,7 @@ Reference: `<docs>/workflows.md` (Running a workflow in a test, Retries and time
 - **What goes wrong**: asserting the side effect right after the request fails (the work has not run) or passes by luck; adding a sleep makes the test slow and still flaky; and a negative assertion ("nothing was written") passes because the work has not happened yet
 - **Transactions**: background work runs outside the caller's database transaction, so in production it cannot see rows that transaction has not committed. A test does not show this: with `refresh_database()`, the test's own transaction holds the connection, and a background task found a user the test had created and never committed. Test the commit order separately, not through the background task
 - **The fix**: put the work in a named function and test it directly. That test covers the work, not whether the handler starts it; when starting it is part of the contract, test that at the boundary (or queue the work and assert the dispatch). If the work must happen reliably, it belongs on the queue (`run-background-vs-queue` in `laravel-rust-best-practices`), where `queue::fake()` asserts the dispatch
-- **Tested on laravel-rust 0.4.0**: right after a request that started a background task, its cache write was missing; it appeared after a short wait. A background task started in a test found a user the test had created, on PostgreSQL 18
+- **Tested on laravel-rust 0.5.0**: right after a request that started a background task, its cache write was missing; it appeared after a short wait. A background task started in a test found a user the test had created, on PostgreSQL 18
 
 ## Incorrect
 
@@ -1363,7 +1364,7 @@ Reference: `<docs>/tasks.md` (Background work) · `<docs>/console.md` (Testing c
 - **Never sleep to wait for time**: travel instead. A test that sleeps for a TTL is slow and still depends on the machine
 - **Side effect**: travelling also expires cache keys the test itself wrote, so read probes before travelling
 - **Check both sides of a lifetime**: present a second before it ends and gone exactly when it ends (the `memory` store treats a key as expired at its expiry instant), with the clock frozen before the value is written; a check at the start and one well past the end also passes for a much shorter lifetime
-- **Tested on laravel-rust 0.4.0**: with the clock frozen, a 10-minute cache key was present after `travel(599.seconds())` and gone after a further `travel(1.seconds())`, at exactly 10 minutes, while a key written with a 601-second lifetime was still present there; `laravel::now()` returned the same instant twice after travelling; `SystemTime::now()` did not move; `task::sleep(300.milliseconds())` still took 300 ms
+- **Tested on laravel-rust 0.5.0**: with the clock frozen, a 10-minute cache key was present after `travel(599.seconds())` and gone after a further `travel(1.seconds())`, at exactly 10 minutes, while a key written with a 601-second lifetime was still present there; `laravel::now()` returned the same instant twice after travelling; `SystemTime::now()` did not move; `task::sleep(300.milliseconds())` still took 300 ms
 
 ## Incorrect
 

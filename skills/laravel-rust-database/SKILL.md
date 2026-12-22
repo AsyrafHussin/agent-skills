@@ -1,20 +1,20 @@
 ---
 name: laravel-rust-database
-description: "PostgreSQL database practices for apps built with Laravel for Rust (the laravel-rust crate, 0.4.x). Use when writing or reviewing queries, indexes, migrations on live tables, locking and concurrent writes, column types, connection pools, statement timeouts, read replicas or cached query results, or when diagnosing a slow query with EXPLAIN. Each rule shows the common version and the version to write, with what a test on laravel-rust 0.4.0 and PostgreSQL 18 showed: lost updates and double claims between connections, deadlocks, queries queued behind ALTER TABLE, plans that scan because of the SQL the builder sends (is_today, contains, json_contains), parameter-limit errors. Builds on laravel-rust-best-practices, laravel-rust-audit and laravel-rust-testing. Not for Laravel on PHP (laravel-database-optimization) or Laravel for Go (laravel-go-database)."
+description: "PostgreSQL database practices for apps built with Laravel for Rust (the laravel-rust crate, 0.5.x). Use when writing or reviewing queries, indexes, migrations on live tables, locking and concurrent writes, column types, connection pools, statement timeouts, read replicas or cached query results, or when diagnosing a slow query with EXPLAIN. Each rule shows the common version and the version to write, with what a test on laravel-rust 0.5.0 and PostgreSQL 18 showed: lost updates and double claims between connections, writes applied twice by the retry after a lost connection, deadlocks, queries queued behind ALTER TABLE, plans that scan because of the SQL the builder sends (is_today, contains, json_contains), parameter-limit errors. Builds on laravel-rust-best-practices, laravel-rust-audit and laravel-rust-testing. Not for Laravel on PHP (laravel-database-optimization) or Laravel for Go (laravel-go-database)."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.2.0"
-  laravelRustVersion: "0.4.x (tested 0.4.0)"
+  version: "1.3.0"
+  laravelRustVersion: "0.5.x (tested 0.5.0)"
   postgresqlVersion: "18 (tested 18.7)"
   rustVersion: "1.99+"
 ---
 
 # Laravel for Rust Database
 
-PostgreSQL practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.4.x). Contains 29 rules across 7 categories. Every Rust example compiles against `laravel-rust` 0.4.0, and each "Tested on laravel-rust 0.4.0 on PostgreSQL 18" note records what a test showed: plan nodes from `EXPLAIN (ANALYZE, FORMAT JSON)` after `ANALYZE`, errors, row counts and lock waits measured with several connections.
+PostgreSQL practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.5.x). Contains 29 rules across 7 categories. Every Rust example compiles against `laravel-rust` 0.5.0, and each "Tested on laravel-rust 0.5.0 on PostgreSQL 18" note records what a test showed: plan nodes from `EXPLAIN (ANALYZE, FORMAT JSON)` after `ANALYZE`, errors, row counts and lock waits measured with several connections.
 
-**Version 1.2.0 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs`, which needs `node`, `cargo` and `rustc` on `PATH`; otherwise the docs are in `~/.cargo/registry/src/*/laravel-rust-<version>/docs`). To upgrade from 0.3.x, follow the v0.4.0 section of the upgrade guide (`docs/upgrade.md`, or the `upgrading-laravel-rust` skill a new app ships). Among the 0.4.0 changes these rules cover: `cursor_paginate` sends a row comparison that seeks a composite index when two or more order columns all sort in the same direction, `Decimal::round` rounds halfway values away from zero, `fresh` and `refresh` read from the writer, and `db::in_transaction()` reports an open transaction. The SQL the builder generates can change between releases: re-check plans after an upgrade (`diag-explain-built-queries`).
+**Version 1.3.0 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs`, which needs `node`, `cargo` and `rustc` on `PATH`; otherwise the docs are in `~/.cargo/registry/src/*/laravel-rust-<version>/docs`). To upgrade from 0.4.x, follow the v0.5.0 section of the upgrade guide (`docs/upgrade.md`, or the `upgrading-laravel-rust` skill a new app ships). Among the 0.5.0 changes these rules cover: when the connection drops, Laravel runs a query once more on a new connection, writes included, except inside a transaction or for a cursor, so a write that had already committed can be applied twice (`lock-read-modify-write`, `type-decimal-for-money`), and a pooled connection idle for more than one second is pinged before reuse (`ops-pool-size`). From 0.4.0, still current: `cursor_paginate` sends a row comparison that seeks a composite index when two or more order columns all sort in the same direction, `Decimal::round` rounds halfway values away from zero, `fresh` and `refresh` read from the writer, and `db::in_transaction()` reports an open transaction. The SQL the builder generates can change between releases: re-check plans after an upgrade (`diag-explain-built-queries`).
 
 ## When to Apply
 
@@ -54,7 +54,7 @@ The examples assume these app models (each with `created_at` and `updated_at`): 
 
 ### 1. Locking and Concurrency (CRITICAL)
 
-- `lock-read-modify-write` - Positive amounts, owner-scoped rows, and `lock_for_update` or a conditional `update!` with `-=`; a plain read lets two requests pass the same check
+- `lock-read-modify-write` - Positive amounts, owner-scoped rows, and `lock_for_update` or a conditional `update!` with `-=`, in a transaction; a plain read lets two requests pass the same check, and outside a transaction the retry after a lost connection can apply the write twice
 - `lock-skip-locked-claims` - `skip_locked` inside the transaction that marks the row; outside it, two workers claim the same row
 - `lock-order-and-deadlocks` - Lock all rows in one query ordered by id; `transaction_with_attempts` retries the rest
 - `lock-bounded-waits` - `no_wait` or `SET LOCAL lock_timeout`, SQLSTATE `55P03`; keep slow work out of locking transactions
@@ -91,13 +91,13 @@ The examples assume these app models (each with `created_at` and `updated_at`): 
 
 ### 6. Column Types (MEDIUM)
 
-- `type-decimal-for-money` - `decimal(total, places)` and `Decimal`, never `double` and `f64`
+- `type-decimal-for-money` - `decimal(total, places)` and `Decimal`, never `double` and `f64`; a unique reference so a repeated insert records a payment once
 - `type-jsonb-with-gin` - `jsonb` with `.algorithm("gin")`, queried with `attributes @> {filter}::jsonb`
 - `type-string-length` - `max_length` matching the `string` column's 255, or `text`
 
 ### 7. Connections and Operations (MEDIUM)
 
-- `ops-pool-size` - Every pool of every process under each server's `max_connections`; slow calls in queued jobs, not in transactions; `acquire_timeout`
+- `ops-pool-size` - Every pool of every process under each server's `max_connections`; slow calls in queued jobs, not in transactions; `acquire_timeout`; idle connections pinged after one second
 - `ops-statement-timeout` - `.initialize("SET statement_timeout = ..")` on the connection, not a one-off `SET`
 - `ops-read-replicas` - `PreventStaleDatabaseReads` for read-your-writes across requests; `use_write_connection` for reads that decide
 - `ops-cache-invalidate-after-commit` - `db::after_commit` to forget cached query results; it narrows the stale window, it does not close it
@@ -109,7 +109,8 @@ The examples assume these app models (each with `created_at` and `updated_at`): 
 
 | Search for | What to confirm | Rule |
 |---|---|---|
-| A read, an `if` on its value, then `update!` of the same row | `lock_for_update` in the transaction, or the condition in a single `update!` | `lock-read-modify-write` |
+| A read, an `if` on its value, then `update!` of the same row | `lock_for_update` in the transaction, or the condition in a single `update!` in a transaction | `lock-read-modify-write` |
+| A write that must happen once (`-=`, `+=`, an insert of a payment or order) | A unique key the server trusts under a unique index, written so a repeat is a no-op (`insert_or_ignore`, or `first_or_create` with the user in the lookup); a transaction only stops Laravel's own retry | `lock-read-modify-write`, `type-decimal-for-money` |
 | `skip_locked()` | The query and the write that claims the row are in one `db::transaction` | `lock-skip-locked-claims` |
 | Two or more `lock_for_update` reads in one transaction | One query ordered by id, and `transaction_with_attempts` | `lock-order-and-deadlocks` |
 | `lock_for_update` in request handlers; HTTP calls, mail or sleeps inside `db::transaction` | `no_wait` or `lock_timeout`; slow work after the commit | `lock-bounded-waits`, `ops-pool-size` |
@@ -147,7 +148,7 @@ rules/schema-lock-timeout-in-migrations.md
 ```
 
 Each rule file contains:
-- Why it matters, with quotes from the docs bundled with `laravel-rust` 0.4.0
+- Why it matters, with quotes from the docs bundled with `laravel-rust` 0.5.0
 - The common version, and what it did on PostgreSQL 18 (tested where noted)
 - The version to write
 

@@ -25,14 +25,14 @@ foreach ($user->roles as $role) {
 
 ## What Changes
 
-- **No lazy loading**: "Relationships are never lazy-loaded behind the scenes." Reading one you did not load panics: "`Post::comments isn't loaded; add .with(Post::comments) to the query`". Check with `is_loaded()` or `try_loaded()` when it may be either
+- **No lazy loading**: "Relationships are never lazy-loaded behind the scenes." Reading one you did not load panics with ``Post::comments isn't loaded; add `.with(Post::comments)` to the query``. Check with `is_loaded()` or `try_loaded()` when it may be either
 - **Relationships are fields with wrapper types**: `#[belongs_to] user: BelongsTo<User>`, `#[has_many] comments: HasMany<Comment>`, `#[belongs_to_many] tags: BelongsToMany<Tag>`. A nullable foreign key is `BelongsTo<Option<User>>`
 - **Eager loading**: `.with(Post::user)`, `.with((Post::user, Post::comments))`, nested with `User::posts.with(..)`
 - **Constrained eager loads** (0.4.0): PHP's `with(['posts' => fn ($q) => $q->whereNotNull('published_at')])` is `.with_where(User::posts, Post::published_at.is_not_null())`, which keeps users with no matching posts, as PHP does. `withWhereHas('posts', fn ..)` is `.with_required_where(User::posts, ..)`, which also drops those users, and `has('posts')` plus `with('posts')` is `.with_required(User::posts)`. `withCount(['comments' => fn ..])` is `.with_count_where(Post::comments, ..)`, and `$users->load(['posts' => fn ..])` is `users.load_where(User::posts, ..)`. To sort or limit the related rows, pass `User::posts.query(|q| ..)` to `with` or `load`
 - **Counts**: `.with_count(Post::comments)` is read as `post.comments.count()`, not `comments_count` (the JSON key is still `comments_count`)
 - **Pivot data is `.join`, not `->pivot`**, through a `#[join_row]` struct
 - **`syncWithoutDetaching` is `attach_missing`** (0.4.0): `post.tags().attach_missing([2, 3])` links the tags not linked yet and keeps every existing link, as `syncWithoutDetaching` does
-- **`post.tags().delete()` deletes the `Tag` rows themselves** (tested on 0.4.0: the tag was gone for every post); to unlink, call `detach`
+- **`post.tags().delete()` deletes the `Tag` rows themselves** (tested on 0.5.0: the tag was gone for every post); to unlink, call `detach`
 - **Polymorphic type columns hold snake_case names** (`post`), not class names (`App\Models\Post`); keep old values with `#[model(morph = "..")]`
 
 ## Incorrect
@@ -50,7 +50,7 @@ pub async fn show(Params(id): Params<i64>) -> laravel::Result<String> {
 }
 ```
 
-Tested on laravel-rust 0.4.0: the request returned `500`.
+Tested on laravel-rust 0.5.0: the request returned `500`.
 
 ## Correct
 
@@ -88,7 +88,7 @@ pub async fn untag(Authenticated(user): Authenticated<User>, post: Post, Params(
 }
 ```
 
-A model bound from the route has no relationships loaded either; take it as `mut post: Post` and call `post.load(Post::user).await?`. Tested on laravel-rust 0.4.0: `untag` left the tag row in place; a guest was redirected to the login page and another user got `403`, both with the link kept.
+A model bound from the route has no relationships loaded either; take it as `mut post: Post` and call `post.load(Post::user).await?`. Tested on laravel-rust 0.5.0: `untag` left the tag row in place; a guest was redirected to the login page and another user got `403`, both with the link kept.
 
 ## Why
 

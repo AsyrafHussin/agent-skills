@@ -40,7 +40,7 @@ Gate::authorize('update', $post);         // controller (Laravel 11+)
 - **`before`**: `fn before(user: &User) -> Option<bool>`, optionally with `ability: &str`. It is skipped for guests
 - **Guests**: an ability that accepts `Option<&User>`
 - **Denials**: return `Access::deny("..")` for a message, or `Access::deny_as_not_found()` for a `404`
-- **No `@can`**: "Evaluate the abilities in your handler" and pass the booleans to the view or as Inertia props. A hidden button does not protect the route; the handler must still authorize
+- **No `@can`**: "evaluate the abilities in your handler" and pass the booleans to the view or as Inertia props. A hidden button does not protect the route; the handler must still authorize
 
 ## Incorrect
 

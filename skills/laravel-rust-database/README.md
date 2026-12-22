@@ -1,16 +1,17 @@
 # Laravel for Rust Database
 
-PostgreSQL practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.4.x): how PostgreSQL runs the SQL the builder sends, what happens between concurrent connections, and how to change tables that hold data. 29 rules across 7 categories.
+PostgreSQL practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.5.x): how PostgreSQL runs the SQL the builder sends, what happens between concurrent connections, and how to change tables that hold data. 29 rules across 7 categories.
 
-**Version:** 1.2.0 (December 2026)
+**Version:** 1.3.0 (December 2026)
 
-**Targets:** `laravel-rust` 0.4.x and PostgreSQL 18; every Rust example compiles against 0.4.0 (Rust 1.100), and every "Tested" note comes from a test on laravel-rust 0.4.0 with PostgreSQL 18.7 (asserted unless marked as observed). MySQL and MariaDB were not tested; where their behaviour differs, the rules quote the framework docs
+**Targets:** `laravel-rust` 0.5.x and PostgreSQL 18; every Rust example compiles against 0.5.0 (Rust 1.100), and every "Tested" note comes from a test on laravel-rust 0.5.0 with PostgreSQL 18.7 (asserted unless marked as observed). MySQL and MariaDB were not tested; where their behaviour differs, the rules quote the framework docs
 
 ## Overview
 
-Each of these was observed on laravel-rust 0.4.0 with PostgreSQL 18:
+Each of these was observed on laravel-rust 0.5.0 with PostgreSQL 18:
 
 - Two concurrent withdrawals of 80.00 from 100.00 both succeeded when the balance was read without `lock_for_update`
+- A conditional decrement outside a transaction, whose answer was lost after the commit, was run again on a new connection and took the amount twice; inside `db::transaction` it was not retried
 - `skip_locked()` outside a transaction let two workers claim the same row
 - Transfers locking two accounts in opposite orders failed with `deadlock detected`
 - `is_today()` compiled to `"orders"."placed_at"::date = $1`, applied as a row-by-row filter, so the count read every row despite an index on `placed_at`

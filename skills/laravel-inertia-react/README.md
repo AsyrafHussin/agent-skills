@@ -75,4 +75,4 @@ This skill triggers automatically when:
 
 ---
 
-**Version**: 1.3.3 | **Last Updated**: December 2026
+**Version**: 1.3.4 | **Last Updated**: December 2026

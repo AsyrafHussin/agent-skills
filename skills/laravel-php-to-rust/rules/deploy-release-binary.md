@@ -23,7 +23,7 @@ npm run build
 ## What Changes
 
 - **Build a binary**: `cargo build --release` and `npm run build`. The app is a compiled program; there is no `optimize`, `config:cache` or `route:cache` to run
-- **Ship the files beside it**: deploy `public/`, `resources/views/` and `storage/` next to the binary. Views and the Inertia root view are read from disk at runtime
+- **Ship the files beside it**: deploy `public/`, `resources/views/`, `storage/` and, when the app has translations, `lang/` next to the binary. Views and the Inertia root view are read from disk at runtime, and "Laravel loads your translation files when the application starts" (0.5.0). Tested on laravel-rust 0.5.0: the same binary printed `Tablero` for `lang::get!("Dashboard")` in Spanish when started from the app's directory, and `Dashboard` when started from a directory without `lang/`
 - **Listen on every interface**: "The server listens on `127.0.0.1:8000` by default." In a container, or behind a load balancer on another machine, set `SERVER_HOST=0.0.0.0`
 - **Idle connections close after 75 seconds** (since 0.3.0, `SERVER_IDLE_TIMEOUT`): behind nginx or a load balancer that keeps upstream connections open, "keep `SERVER_IDLE_TIMEOUT` above the proxy's upstream idle timeout so the proxy does not reuse a closing connection"
 - **Slow request bodies get `408`**: "a request whose body arrives slower than 16 KB per 60 seconds on average fails with a `408` response". Where a PHP app left that limit to nginx or PHP-FPM, set `SERVER_BODY_TIMEOUT` (seconds, `0` turns it off) for clients that upload with long pauses
@@ -53,7 +53,7 @@ php artisan storage:link
 set -euo pipefail
 cargo build --release
 npm run build
-# copy target/release/example-app, public/, resources/views/ and storage/ to /srv/example-app
+# copy target/release/example-app, public/, resources/views/, storage/ and lang/ to /srv/example-app
 cd /srv/example-app
 ./example-app migrate --force
 systemctl restart example-app example-app-queue   # the server and queue:work, on every deploy
@@ -76,4 +76,4 @@ KillSignal=SIGTERM
 - **Nothing to cache**: configuration and routes are compiled into the binary or loaded at start-up, and outside debug mode "Laravel compiles each view the first time it is rendered and caches it until the application restarts", so the PHP cache commands have no counterpart. A start-up alone does not render every template, so a broken view still shows up on its first request
 - **Fresh code everywhere**: the web process and every worker run the new binary after the deploy
 
-Reference: `<docs>/deployment.md` · `<docs>/installation.md` · `<docs>/queues.md` (Running the worker) · `<docs>/scheduling.md` · `<docs>/packages.md` · Internal: `async-jobs-and-queues`, `data-migrations`
+Reference: `<docs>/deployment.md` · `<docs>/installation.md` · `<docs>/localization.md` (Writing translations) · `<docs>/queues.md` (Running the worker) · `<docs>/scheduling.md` · `<docs>/packages.md` · Internal: `async-jobs-and-queues`, `data-migrations`

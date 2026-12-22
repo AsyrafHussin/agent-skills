@@ -26,7 +26,7 @@ Cache::put('k', 'v'); // a facade
 
 ## What Changes
 
-- **No string keys**: a config file is a `#[config::section]` function in `src/config/*.rs`; your own settings are a `#[derive(Clone, Section)]` struct with `#[env("STRIPE_KEY", required)]` fields. "A misspelled setting is a compile error"
+- **No string keys**: a config file is a `#[config::section]` function in `src/config/*.rs`; your own settings are a `#[derive(Clone, Section)]` struct with `#[env("STRIPE_KEY", required)]` fields. "a misspelled setting is a compile error"
 - **`env()` only in config**: environment variables are read once, at start-up. "When a required variable is missing, or a variable has a value that doesn't make sense ... your application refuses to start and lists every problem." When `APP_ENV` is not set, the app runs as `production`
 - **Reading config**: the `Section<Stripe>` extractor in handlers, or `laravel::config().section::<Stripe>()` elsewhere
 - **The container**: `.with_services(|app| ..)` in `src/app.rs` with `app.singleton(..)`, `app.instance(..)`, `app.bind(..)`, or `#[singleton]` on a type. Resolve with `Inject<T>` or `laravel::resolve::<T>().await?`. Register `Stripe`, not `Arc<Stripe>`

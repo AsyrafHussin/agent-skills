@@ -59,7 +59,7 @@ pub async fn send_receipt(event: Event<OrderPlaced>) -> laravel::Result<()> {
 }
 ```
 
-Tested on laravel-rust 0.4.0: `cargo build` and `cargo clippy --all-targets` passed with no warnings. Dispatching `OrderPlaced` ran `record_order` and never ran `send_receipt`, the command above listed the undeclared `send_receipt.rs`, and `laravel event:list` showed only `record_order` under `OrderPlaced`. With the `mod` line, both listeners ran and both were listed.
+Tested on laravel-rust 0.5.0: `cargo build` and `cargo clippy --all-targets` passed with no warnings. Dispatching `OrderPlaced` ran `record_order` and never ran `send_receipt`, the command above listed the undeclared `send_receipt.rs`, and `laravel event:list` showed only `record_order` under `OrderPlaced`. With the `mod` line, both listeners ran and both were listed.
 
 ## Correct
 

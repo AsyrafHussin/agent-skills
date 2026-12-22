@@ -37,24 +37,44 @@ pub async fn unsubscribe(Valid(form): Valid<Unsubscribe>) -> laravel::Result<Str
 }
 ```
 
-Tested on laravel-rust 0.4.0: with a valid signed link, a `POST` with another user's `user_id` in the body returned `200`, and the handler loaded that other user.
+Tested on laravel-rust 0.5.0: with a valid signed link, a `POST` with another user's `user_id` in the body returned `200`, and the handler loaded that other user.
 
 ## Correct
 
 ```rust
+use laravel::prelude::*;
+use laravel::view::View;
+
 use crate::models::User;
 
-// ✅ Route: GET /unsubscribe/{user} with ValidateSignature. The user is part of the signed URL
+// ✅ Both routes have ValidateSignature, and the user is part of the signed URL:
+//   GET  /unsubscribe/{user} -> confirm      (the emailed link; opening it changes nothing)
+//   POST /unsubscribe/{user} -> unsubscribe  (the form posts back to the same signed URL)
+pub async fn confirm(_user: User, request: Request) -> View {
+    view("unsubscribe", data! { action => request.full_url() })
+}
+
 pub async fn unsubscribe(user: User) -> String {
     format!("unsubscribed {}", user.id)
 }
 ```
 
-Tested on laravel-rust 0.4.0: changing `{user}` in a signed link to another user's ID returned `403`. For a sensitive workflow approval, do not send a bare resume link. Send a link to a confirmation page behind `Authenticate`; its form submit checks that the signed-in user is the approver (a policy) and only then calls `workflow::resume`. A `.respond(..)` route behind `Authenticate` stops strangers and scanners, but any signed-in user holding the link still resumes the run.
+```html
+<!-- resources/views/unsubscribe.html -->
+<form method="POST" action="{{ action }}">
+    {{ csrf_field() }}
+    <button type="submit">Unsubscribe</button>
+</form>
+```
+
+Email the link to `confirm` (`url::signed_route(confirm, user.id)`). A link scanner that opens it gets the form and changes nothing; the change happens only on the `POST`, which keeps `GET` read-only (`config-csrf-exclusions`).
+
+Tested on laravel-rust 0.5.0: opening the signed link answered `200` with the form and did not unsubscribe; posting the form to the same URL unsubscribed that user; changing `{user}` in the link to another user's ID returned `403` on both `GET` and `POST`, and so did a `POST` without the signature. For a sensitive workflow approval, do not send a bare resume link. Send a link to a confirmation page behind `Authenticate`; its form submit checks that the signed-in user is the approver (a policy) and only then calls `workflow::resume`. A `.respond(..)` route behind `Authenticate` stops strangers and scanners, but any signed-in user holding the link still resumes the run.
 
 ## Why
 
 - **Only signed data is trusted**: Everything the handler acts on is inside the signature
+- **Opening a link changes nothing**: The emailed `GET` only shows a form, so scanners and previews cannot unsubscribe anyone
 - **The right person approves**: The confirmation page authorizes the approver before anything resumes; scanners only open the page
 
-Reference: `<docs>/urls.md` (Signed URLs) · `<docs>/workflows.md` (Resume URLs) · Internal: `access-authorize-records`, `background-workflow-replay`
+Reference: `<docs>/urls.md` (Signed URLs) · `<docs>/workflows.md` (Resume URLs) · `<docs>/templates.md` (Forms and CSRF) · Internal: `access-authorize-records`, `background-workflow-replay`, `config-csrf-exclusions`

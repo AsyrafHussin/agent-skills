@@ -45,7 +45,7 @@ cargo clippy --all-targets -- -W clippy::unwrap_used -W clippy::expect_used -W c
 | `Process::shell`, `client::get(format!`, `client::post(format!` | `input-shell-and-http-urls` |
 | `\|safe`, `\|tojson` in `resources/views/`; `Html::raw`, `with_html` in `src/`; `dangerouslySetInnerHTML` in `resources/js/` | `input-template-escaping` |
 | `props! {`, `Json(` with a model value; `data! {` whose template outputs the model; `HandleInertiaRequests::share` | `data-serialize-models` |
-| `auth.attempt` without `.throttle(`, `auth.validate`, `rate_limit::check`, registration, password reset and verification handlers | `auth-throttle-login` |
+| `auth.attempt` without `.throttle(`, `auth.validate`, `rate_limit::check`, `ip()` in `rate_limit::` keys or `.by(..)`, registration, password reset and verification handlers | `auth-throttle-login` |
 | `RequireVerifiedEmail`, `MustVerifyEmail`, `email_verified_at`, `social::` | `auth-verified-email` |
 | `APP_DEBUG`, `APP_KEY`, tracked `.env` files, `errors.respond` | `config-debug-and-secrets` |
 | `trust_proxies` | `config-trusted-proxies` |
@@ -56,7 +56,7 @@ cargo clippy --all-targets -- -W clippy::unwrap_used -W clippy::expect_used -W c
 | `#[workflow]` | `background-workflow-replay` |
 | `std::fs::`, `std::thread::sleep`, `spawn_blocking` | `runtime-blocking-work` |
 
-## Do Not Report (the compiler or the framework stops these in 0.4.0)
+## Do Not Report (the compiler or the framework stops these in 0.5.0)
 
 - A `#[laravel::input]` struct validated from a request with no `#[validate(anyone)]`, `#[validate(authenticated)]` or `authorize` hook: it fails to compile
 - `PasswordHash`, `RememberToken` or `Encrypted<T>` on a model without `#[serde(skip)]`: `#[model]` rejects it at compile time
@@ -82,7 +82,7 @@ cargo clippy --all-targets -- -W clippy::unwrap_used -W clippy::expect_used -W c
 
 ```markdown
 ### Scope
-- laravel-rust 0.4.0 (Cargo.lock), docs read from the bundled `docs/` for 0.4.0
+- laravel-rust 0.5.0 (Cargo.lock), docs read from the bundled `docs/` for 0.5.0
 - 23 routes from `route:list --json`; 3 nested routes read in `src/routes/web.rs`
 - `cargo clippy` with `unwrap_used` and `let_underscore_must_use`: 4 candidates
 

@@ -1,19 +1,19 @@
 ---
 name: laravel-rust-testing
-description: "Testing apps built with Laravel for Rust (the laravel-rust crate, 0.4.x) with #[laravel::test]. Use when writing, reviewing or fixing tests — fakes for the queue, mail, events, notifications, the HTTP client and storage; acting_as and real logins; authorization; response, Inertia, validation and error assertions; database assertions; factories; jobs, commands, workflows and background tasks; time travel. Each rule shows a test that passes while the app is broken, fails for the wrong reason or is flaky (a dropped fake, acting_as hiding a broken logout, assert_valid passing on a 500, a lenient Inertia assertion, an unawaited database assertion, an unasserted job, stacked fakes, the sync queue running delayed jobs at once) and the test to write. Every example compiles against laravel-rust 0.4.0, and the main claims were tested on that version. Complements the testing skill a new app ships; for writing app code use laravel-rust-best-practices."
+description: "Testing apps built with Laravel for Rust (the laravel-rust crate, 0.5.x) with #[laravel::test]. Use when writing, reviewing or fixing tests — fakes for the queue, mail, events, notifications, the HTTP client and storage; acting_as and real logins; authorization; response, Inertia, validation and error assertions; database assertions; factories; jobs, commands, workflows and background tasks; time travel. Each rule shows a test that passes while the app is broken, fails for the wrong reason or is flaky (a dropped fake, acting_as hiding a broken logout, assert_valid passing on a 500, a lenient Inertia assertion, an unawaited database assertion, an unasserted job, stacked fakes, the sync queue running delayed jobs at once) and the test to write. Every example compiles against laravel-rust 0.5.0, and the main claims were tested on that version. Complements the testing skill a new app ships; for writing app code use laravel-rust-best-practices."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.3.0"
-  laravelRustVersion: "0.4.x (tested 0.4.0)"
+  version: "1.4.0"
+  laravelRustVersion: "0.5.x (tested 0.5.0)"
   rustVersion: "1.99+"
 ---
 
 # Laravel for Rust Testing
 
-Testing apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.4.x) with `#[laravel::test]`. Contains 20 rules across 6 categories. Every example compiles against `laravel-rust` 0.4.0, and each "Tested on laravel-rust 0.4.0" note records what a test on that version showed. Examples use the routes, handlers and commands of a typical app (`/login`, `/posts`, `/orders/{id}/ship`, `drafts:prune`); adapt the names to yours.
+Testing apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.5.x) with `#[laravel::test]`. Contains 20 rules across 6 categories. Every example compiles against `laravel-rust` 0.5.0, and each "Tested on laravel-rust 0.5.0" note records what a test on that version showed. Examples use the routes, handlers and commands of a typical app (`/login`, `/posts`, `/orders/{id}/ship`, `drafts:prune`); adapt the names to yours.
 
-**Version 1.3.0 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs`, which needs `node`, `cargo` and `rustc` on `PATH`; apps created before 0.3 ship `docs-path.sh` instead; otherwise `~/.cargo/registry/src/*/laravel-rust-<version>/docs`).
+**Version 1.4.0 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs`, which needs `node`, `cargo` and `rustc` on `PATH`; apps created before 0.3 ship `docs-path.sh` instead; otherwise `~/.cargo/registry/src/*/laravel-rust-<version>/docs`).
 
 ## When to Apply
 
@@ -23,7 +23,7 @@ Testing apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-r
 
 ## How This Skill Fits
 
-A new app ships `testing-laravel-rust-apps` in `.agents/skills/`, which lists the testing tools. This skill covers the ways those tools give false confidence, with the test to write instead. The copy a new app gets on 0.4 shows `acting_as` as a method on the request (`app.post(..).acting_as(&user)`) and `feature::fake(flag, value)` with two arguments and no handle; the copy shipped with 0.1.4 apps got both wrong, so prefer these rules if your app still has it. The app also ships eight skills in all, including `upgrading-laravel-rust` for moving to a new release (it follows the crate's `docs/upgrade.md`; from 0.3.x, follow its v0.4.0 section, where `laravel::str::Ulid` values are now lowercase, so tests that compare them with uppercase text need updating; from 0.2.x, also search tests for `419` and `Page Expired`, since a CSRF failure is a `403` from 0.3.0). For the app code itself use `laravel-rust-best-practices`; for a security audit, `laravel-rust-audit`.
+A new app ships `testing-laravel-rust-apps` in `.agents/skills/`, which lists the testing tools. This skill covers the ways those tools give false confidence, with the test to write instead. The copy a new app gets on 0.5 shows `acting_as` as a method on the request (`app.post(..).acting_as(&user)`) and `feature::fake(flag, value)` with two arguments and no handle, and now lists the AI SDK fakes too; the copy shipped with 0.1.4 apps got both wrong, so prefer these rules if your app still has it. The app also ships nine skills in all (0.5 adds `ai-sdk`), including `upgrading-laravel-rust` for moving to a new release (it follows the crate's `docs/upgrade.md`; from 0.4.x, follow its v0.5.0 section, where awaiting `queue::dispatch`, `queue::bulk` or `queue::chain` returns an `Option` (`None` when a unique job's lock is held), so tests that bind the returned `JobId` need updating, and `App {` struct literals need the new `locale` and `fallback_locale` fields; from 0.3.x, also its v0.4.0 section, where `laravel::str::Ulid` values are now lowercase, so tests that compare them with uppercase text need updating; from 0.2.x, also search tests for `419` and `Page Expired`, since a CSRF failure is a `403` from 0.3.0). For the app code itself use `laravel-rust-best-practices`; for a security audit, `laravel-rust-audit`.
 
 ## Rule Categories by Priority
 
@@ -118,7 +118,7 @@ rules/http-real-login-vs-acting-as.md
 rules/bg-assert-job-outcomes.md
 ```
 
-Each rule file contains why it matters (with quotes from the docs bundled with `laravel-rust` 0.4.0), the test that passes for the wrong reason, and the test to write.
+Each rule file contains why it matters (with quotes from the docs bundled with `laravel-rust` 0.5.0), the test that passes for the wrong reason, and the test to write.
 
 ## References
 

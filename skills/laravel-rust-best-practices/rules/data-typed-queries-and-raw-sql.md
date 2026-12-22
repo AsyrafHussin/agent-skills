@@ -77,7 +77,7 @@ pub async fn index(Query(filters): Query<PostFilters>) -> laravel::Result<Json<V
 pub async fn title_of(Params(id): Params<i64>) -> laravel::Result<String> {
     let row = db::query!("SELECT title FROM posts WHERE id = {id} AND published_at IS NOT NULL").select_one().await?.or_abort(404)?;
 
-    Ok(row.try_get("title")?)
+    row.try_get("title")
 }
 ```
 
