@@ -1,10 +1,10 @@
 ---
 name: laravel-ai-sdk
-description: Laravel AI SDK for building AI-powered features. Use when creating agents or sub-agents, classifying text, generating images or audio, working with embeddings, vector search, or testing AI features. Triggers on tasks involving laravel/ai, AI agents, sub-agents, tool-calling, classification or decide(), structured output, streaming, prompt caching, embeddings, reranking, or AI faking in tests. Not for Laravel for Rust or Laravel for Go apps (laravel-rust crate, go.laravel.com module).
+description: Laravel AI SDK for building AI-powered features. Use when creating agents or sub-agents, classifying text, generating images or audio, working with embeddings, vector search, or testing AI features. Triggers on tasks involving laravel/ai, AI agents, sub-agents, tool-calling, classification or decide(), structured output, streaming, prompt caching, embeddings, reranking, or AI faking in tests. Not for Laravel for Rust or Laravel for Go apps (laravel-rust crate, go.laravel.com module): use laravel-rust-ai or laravel-go-ai.
 license: MIT
 metadata:
   author: Laravel Community
-  version: "1.2.0"
+  version: "1.2.1"
   laravelVersion: "13.x"
   phpVersion: "8.3+"
 ---
@@ -13,7 +13,7 @@ metadata:
 
 Comprehensive guide for building AI-powered features with the Laravel AI SDK (`laravel/ai`). Contains 21 rules across 8 categories covering agents, tools, sub-agents, tool approval, classification, media generation, embeddings, vector stores, and testing.
 
-**Version 1.2.0 (December 2026).** Targets `laravel/ai` ^1.0, tested on 1.7 (1.7.0).
+**Version 1.2.1 (December 2026).** Targets `laravel/ai` ^1.0, tested on 1.7 (1.7.0).
 
 ## When to Apply
 
@@ -30,9 +30,9 @@ Reference these guidelines when:
 - Building RAG (retrieval-augmented generation) features
 - Testing AI features with fakes and assertions
 
-**Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), this skill does not apply: it assumes a Laravel PHP backend. Use the agent skills the app ships in `.agents/skills/` and the version-matched docs bundled with the crate.
+**Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), this skill does not apply: it assumes a Laravel PHP backend. Use the `ai-sdk` skill the app ships in `.agents/skills/`, the version-matched docs bundled with the crate, and `laravel-rust-ai` for the mistakes that compile.
 
-**Not for Laravel for Go.** If the project is a Laravel for Go app (its `go.mod` requires the `go.laravel.com` module), this skill does not apply: it assumes a Laravel PHP backend. Use the agent skills the app ships in `.agents/skills/` and the version-matched docs bundled with the module.
+**Not for Laravel for Go.** If the project is a Laravel for Go app (its `go.mod` requires the `go.laravel.com` module), this skill does not apply: it assumes a Laravel PHP backend. Use the `ai-sdk` skill the app ships in `.agents/skills/`, the version-matched docs bundled with the module, and `laravel-go-ai` for the mistakes that compile.
 
 ## Rule Categories by Priority
 

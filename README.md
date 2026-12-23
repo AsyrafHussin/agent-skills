@@ -11,14 +11,14 @@ Written in the [Agent Skills](https://agentskills.io/) format, so they work in C
 | Area | Skills |
 |---|---|
 | **Laravel & PHP** | [laravel-best-practices](#laravel-best-practices) · [php-best-practices](#php-best-practices) · [laravel-inertia-react](#laravel-inertia-react) · [laravel-owasp-security](#laravel-owasp-security) · [laravel-database-optimization](#laravel-database-optimization) · [laravel-testing](#laravel-testing) · [laravel-queues](#laravel-queues) · [laravel-ai-sdk](#laravel-ai-sdk) · [laravel-mcp](#laravel-mcp) |
-| **Laravel for Rust** | [laravel-rust-best-practices](#laravel-rust-best-practices) · [laravel-rust-testing](#laravel-rust-testing) · [laravel-rust-database](#laravel-rust-database) · [laravel-php-to-rust](#laravel-php-to-rust) · [laravel-rust-audit](#laravel-rust-audit) · [rust-for-laravel-developers](#rust-for-laravel-developers) |
-| **Laravel for Go** | [laravel-go-best-practices](#laravel-go-best-practices) · [laravel-go-testing](#laravel-go-testing) · [laravel-go-database](#laravel-go-database) · [laravel-php-to-go](#laravel-php-to-go) · [laravel-go-audit](#laravel-go-audit) · [go-for-laravel-developers](#go-for-laravel-developers) |
+| **Laravel for Rust** | [laravel-rust-best-practices](#laravel-rust-best-practices) · [laravel-rust-testing](#laravel-rust-testing) · [laravel-rust-database](#laravel-rust-database) · [laravel-php-to-rust](#laravel-php-to-rust) · [laravel-rust-audit](#laravel-rust-audit) · [laravel-rust-ai](#laravel-rust-ai) · [rust-for-laravel-developers](#rust-for-laravel-developers) |
+| **Laravel for Go** | [laravel-go-best-practices](#laravel-go-best-practices) · [laravel-go-testing](#laravel-go-testing) · [laravel-go-database](#laravel-go-database) · [laravel-php-to-go](#laravel-php-to-go) · [laravel-go-audit](#laravel-go-audit) · [laravel-go-ai](#laravel-go-ai) · [go-for-laravel-developers](#go-for-laravel-developers) |
 | **React & Frontend** | [typescript-react-patterns](#typescript-react-patterns) · [react-vite-best-practices](#react-vite-best-practices) · [state-management](#state-management) · [tailwind-best-practices](#tailwind-best-practices) · [web-design-guidelines](#web-design-guidelines) |
 | **Testing** | [testing-best-practices](#testing-best-practices) · [e2e-playwright-testing](#e2e-playwright-testing) · [test-slop](#test-slop) |
 | **Code Quality** | [code-slop](#code-slop) · [technical-debt](#technical-debt) · [clean-code-principles](#clean-code-principles) |
 | **API, SEO & Workflow** | [api-design-patterns](#api-design-patterns) · [seo-best-practices](#seo-best-practices) · [git-workflow](#git-workflow) · [project-docs](#project-docs) · [prd-writing](#prd-writing) |
 
-37 skills. Install all with `npx skills add AsyrafHussin/agent-skills`, or pick one with `--skill <name>`.
+39 skills. Install all with `npx skills add AsyrafHussin/agent-skills`, or pick one with `--skill <name>`.
 
 ## Installation
 
@@ -76,7 +76,7 @@ npx skills update            # Update all skills to latest
 
 ### Using with Laravel Boost
 
-[Laravel Boost](https://laravel.com/docs/boost) ships two skills with the same names as skills in this repo: `laravel-best-practices` and `testing-best-practices`. Both tools write the skill to the same folder (for Claude Code, `.claude/skills/<name>/`), so the last one to install or update wins. The other 35 skills here do not clash.
+[Laravel Boost](https://laravel.com/docs/boost) ships two skills with the same names as skills in this repo: `laravel-best-practices` and `testing-best-practices`. Both tools write the skill to the same folder (for Claude Code, `.claude/skills/<name>/`), so the last one to install or update wins. The other 37 skills here do not clash.
 
 Pick one of these (each was tested with Laravel 13 and Boost 2.10):
 
@@ -124,6 +124,7 @@ php artisan boost:update
 - [laravel-rust-database](#laravel-rust-database) for PostgreSQL performance, indexes, locking and schema changes
 - [laravel-php-to-rust](#laravel-php-to-rust) to port a Laravel PHP app
 - [laravel-rust-audit](#laravel-rust-audit) for security audits
+- [laravel-rust-ai](#laravel-rust-ai) for features built with the AI SDK
 - [rust-for-laravel-developers](#rust-for-laravel-developers) for the Rust language itself
 
 For the frontend, use [laravel-inertia-react](#laravel-inertia-react) (see its "Using with Laravel for Rust" section), plus the TypeScript, Tailwind, web design and Playwright skills. The Laravel PHP skills and `test-slop` do not apply; `code-slop` and `technical-debt` review the frontend only.
@@ -136,6 +137,7 @@ For the frontend, use [laravel-inertia-react](#laravel-inertia-react) (see its "
 - [laravel-go-database](#laravel-go-database) for PostgreSQL performance, indexes, locking and schema changes
 - [laravel-php-to-go](#laravel-php-to-go) to port a Laravel PHP app
 - [laravel-go-audit](#laravel-go-audit) for security audits
+- [laravel-go-ai](#laravel-go-ai) for features built with the AI SDK
 - [go-for-laravel-developers](#go-for-laravel-developers) for the Go language itself
 
 For the frontend, use [laravel-inertia-react](#laravel-inertia-react) (see its "Using with Laravel for Go" section), plus the TypeScript, Tailwind, web design and Playwright skills. The Laravel PHP skills and `test-slop` do not apply; `code-slop` and `technical-debt` review the frontend only.
@@ -316,6 +318,18 @@ npx skills add AsyrafHussin/agent-skills --skill laravel-rust-audit
 
 ---
 
+#### [laravel-rust-ai](skills/laravel-rust-ai)
+
+AI features built with the Laravel for Rust AI SDK (`laravel::ai`, `laravel-rust` 0.5.x) that compile and still behave wrongly or unsafely. Contains 18 rules across 9 categories: tools, conversations and approvals, retrieval, output, cost and keys, streaming, media, testing and classification. Each claim was tested with the SDK's fakes; vector claims on PostgreSQL 18 with pgvector.
+
+**Example:** `Review this Laravel for Rust agent and its tools for approval bypasses and data leaks`
+
+```bash
+npx skills add AsyrafHussin/agent-skills --skill laravel-rust-ai
+```
+
+---
+
 #### [rust-for-laravel-developers](skills/rust-for-laravel-developers)
 
 The Rust language for Laravel and PHP developers: write Rust, review it for PHP habits, and explain Rust errors in PHP terms. Contains 25 rules across 9 categories. PHP behaviour checked on PHP 8.4; Rust examples compile with rustc 1.100.
@@ -386,6 +400,18 @@ Security and correctness audit for Laravel for Go apps. Contains 28 rules across
 
 ```bash
 npx skills add AsyrafHussin/agent-skills --skill laravel-go-audit
+```
+
+---
+
+#### [laravel-go-ai](skills/laravel-go-ai)
+
+AI features built with the Laravel for Go AI SDK (`go.laravel.com/ai`, 0.5.x) that compile and still behave wrongly or unsafely. Contains 21 rules across 7 categories: tools, conversations and approvals, retrieval and attachments, output and responses, cost and providers, testing, and classification and media. Each claim was tested with the SDK's fakes; vector claims on PostgreSQL 18 with pgvector.
+
+**Example:** `Review this Laravel for Go agent and its tools for approval bypasses and data leaks`
+
+```bash
+npx skills add AsyrafHussin/agent-skills --skill laravel-go-ai
 ```
 
 ---

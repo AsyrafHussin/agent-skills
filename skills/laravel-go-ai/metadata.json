@@ -1,0 +1,67 @@
+{
+  "version": "1.0.0",
+  "organization": "AsyrafHussin",
+  "date": "December 2026",
+  "laravelGoVersion": "0.5.x (tested 0.5.0)",
+  "goVersion": "1.27+",
+  "rulesTotal": 21,
+  "abstract": "Mistakes in AI features built with the Laravel for Go AI SDK (go.laravel.com/ai and go.laravel.com/aitest, 0.5.x) that compile and still behave wrongly or unsafely. Contains 21 rules across 7 categories: tools, conversations and approvals, retrieval and attachments, output and responses, cost and providers, testing, and classification and media. Each rule shows the common version and the version to write: a tool that trusts the order ID the model picked reads another user's order; a refund tool runs the moment the model asks; a comment with injected instructions makes an agent delete the user's notes; a tool's error text reaches the model and the stored conversation; ToolConcurrency runs two writes of one step at once; a conversation continued or read without an owner leaks to any user with the ID, and a guest's owner checks nothing; client decisions can carry arguments that replace the call the user approved, while binding ai.Decisions through r.Validate fails on 0.5.0; the customer approves a refund that needs a manager; a sealed approval token resumes twice and Resume does not check which agent paused the turn; each turn re-sends 100 stored messages and stored chats are never pruned; a model's out-of-range answer is stored and the invalid output error is a 500; res.Response() sends tool results to the browser; MaxSteps(50) runs 50 paid calls; failover from a user's key to the app's provider bills the app; SimilaritySearch ranks every user's rows and sends whole rows; FromStorage reads any path the client names; a vector(1536) column passes tests under the fake and fails against 3,072-dimension vectors; ai.Decide rejects at 0.5; images are generated in the request and stored on the public disk past the job's default timeout; unscripted fakes answer 'Fake response.' and 0.9 yes; text-only scripts never run the tools. Includes a review checklist of search patterns mapped to rules. Every Go example compiles against go.laravel.com v0.5.0 in a lab app, and the main claims were tested there with the SDK's fakes and PostgreSQL 18 with pgvector.",
+  "references": [
+    "https://laravel.com/go",
+    "https://laravel.com/go/docs",
+    "https://github.com/laravel/go",
+    "https://github.com/laravel/go-framework"
+  ],
+  "categories": [
+    {
+      "name": "Tools",
+      "prefix": "tools",
+      "impact": "CRITICAL",
+      "description": "IDs from the model scoped to the user, approval for tools that change things, no acting tools on agents that read untrusted text, safe error messages, parallel calls only for reads"
+    },
+    {
+      "name": "Conversations and Approvals",
+      "prefix": "conv",
+      "impact": "CRITICAL",
+      "description": "The owner on every conversation call, decisions built on the server, the right approver, approved calls that run once, the history window and pruning"
+    },
+    {
+      "name": "Retrieval and Attachments",
+      "prefix": "rag",
+      "impact": "CRITICAL",
+      "description": "Similarity search limited to the user's rows, attachments found through the user's records, embedding dimensions that match the vector column"
+    },
+    {
+      "name": "Output and Responses",
+      "prefix": "output",
+      "impact": "HIGH",
+      "description": "Limits in the output schema with the invalid output error handled, responses that send only the answer"
+    },
+    {
+      "name": "Cost and Providers",
+      "prefix": "cost",
+      "impact": "HIGH",
+      "description": "Step limits, token budgets and pruned messages, users' own keys without a fallback to the app's key"
+    },
+    {
+      "name": "Testing",
+      "prefix": "test",
+      "impact": "HIGH",
+      "description": "Scripted answers and stray-call failures for every fake, scripted tool calls that run the real tools"
+    },
+    {
+      "name": "Classification and Media",
+      "prefix": "media",
+      "impact": "MEDIUM",
+      "description": "Classification thresholds with a review band, media generated in queued jobs and stored privately"
+    }
+  ],
+  "keyFeatures": [
+    "AI mistakes that compile and still behave wrongly or unsafely, each with the version to write",
+    "Every Go example compiles against go.laravel.com v0.5.0, and the claim tests run the published code itself",
+    "No real provider calls: agents, tools, approvals, embeddings, classification and images tested with aitest fakes, vector claims on PostgreSQL 18 with pgvector",
+    "A review checklist of search patterns mapped to rules",
+    "Complements the ai-sdk skill a new Laravel for Go app ships"
+  ],
+  "lastUpdated": "2026-12-23"
+}

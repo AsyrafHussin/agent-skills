@@ -1,15 +1,15 @@
 # Laravel AI SDK - Complete Guide
 
-**Version:** 1.2.0
+**Version:** 1.2.1
 **Laravel Version:** 13.x
 **PHP Version:** 8.3+
 **Organization:** Laravel Community
 **Date:** December 2026
 **Targets:** `laravel/ai` ^1.0, tested on 1.7 (1.7.0)
 
-**Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), this skill does not apply: it assumes a Laravel PHP backend. Use the agent skills the app ships in `.agents/skills/` and the version-matched docs bundled with the crate.
+**Not for Laravel for Rust.** If the project is a Laravel for Rust app (its `Cargo.toml` depends on the `laravel-rust` crate), this skill does not apply: it assumes a Laravel PHP backend. Use the `ai-sdk` skill the app ships in `.agents/skills/`, the version-matched docs bundled with the crate, and `laravel-rust-ai` for the mistakes that compile.
 
-**Not for Laravel for Go.** If the project is a Laravel for Go app (its `go.mod` requires the `go.laravel.com` module), this skill does not apply: it assumes a Laravel PHP backend. Use the agent skills the app ships in `.agents/skills/` and the version-matched docs bundled with the module.
+**Not for Laravel for Go.** If the project is a Laravel for Go app (its `go.mod` requires the `go.laravel.com` module), this skill does not apply: it assumes a Laravel PHP backend. Use the `ai-sdk` skill the app ships in `.agents/skills/`, the version-matched docs bundled with the module, and `laravel-go-ai` for the mistakes that compile.
 
 ## Overview
 
