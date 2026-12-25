@@ -1,6 +1,6 @@
 # Laravel for Go Testing - Complete Guide
 
-**Version:** 1.4.0
+**Version:** 1.4.1
 **Laravel for Go:** 0.5.x (tested 0.5.0)
 **Go:** 1.27+
 **Organization:** AsyrafHussin
@@ -10,7 +10,7 @@
 
 Testing apps built with Laravel for Go (the `go.laravel.com` module) with `go test` and `laraveltest`. Contains 28 rules across 6 categories. Each rule shows a test that passes while the app is broken, fails for the wrong reason or is flaky, and the test to write. Every example compiles against `go.laravel.com` v0.5.0, and each was run against a working and a deliberately broken test app (two rules are proved by repeated runs instead).
 
-Laravel for Go is in beta: check APIs against the docs bundled with the installed version (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`). To move an app to a new version, use the `upgrading-laravel-go` skill a new app ships, with the docs' `upgrade.md`. Since v0.4.0, factories take the parent first and the relationship name last or not at all (`factories.Post.For(user)`), and the client visits named routes with `client.GetRoute`. Since v0.5.0, a mailable's `Build` and a notification's `Messages` take a `ctx`, so a test that calls one directly passes `client.Context()`. Since v0.3.0 a CSRF refusal is a `403` with `middleware.ErrCSRFTokenMismatch` instead of a `419` (`http-csrf-cross-site`). This guide complements the testing skill a new app ships in `.agents/skills/` (one of nine skills there), and corrects two points in it: `ActingAs` bypasses the session and request guards, and `schedule:run` can and should be tested on the test's clock. For app code use `laravel-go-best-practices`.
+Laravel for Go is in beta: check APIs against the docs bundled with the installed version (`go list -m -f '{{.Dir}}/docs' go.laravel.com` prints their path). To move an app to a new version, use the `upgrading-laravel-go` skill a new app ships, with the docs' `upgrade.md`. Since v0.4.0, factories take the parent first and the relationship name last or not at all (`factories.Post.For(user)`), and the client visits named routes with `client.GetRoute`. Since v0.5.0, a mailable's `Build` and a notification's `Messages` take a `ctx`, so a test that calls one directly passes `client.Context()`. Since v0.3.0 a CSRF refusal is a `403` with `middleware.ErrCSRFTokenMismatch` instead of a `419` (`http-csrf-cross-site`). This guide complements the testing skill a new app ships in `.agents/skills/` (one of nine skills there), and corrects two points in it: `ActingAs` bypasses the session and request guards, and `schedule:run` can and should be tested on the test's clock. For app code use `laravel-go-best-practices`.
 
 ## Categories
 

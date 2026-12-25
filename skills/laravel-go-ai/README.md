@@ -2,7 +2,7 @@
 
 Mistakes in AI features built with the [Laravel for Go](https://laravel.com/go) AI SDK (`go.laravel.com/ai` and `go.laravel.com/aitest`, 0.5.x) that compile and still behave wrongly or unsafely, and the version to write. 21 rules across 7 categories.
 
-**Version:** 1.0.0 (December 2026)
+**Version:** 1.0.1 (December 2026)
 
 **Targets:** `go.laravel.com` 0.5.x on Go 1.27+; every Go example compiles against v0.5.0, and rules name the lab test behind each tested claim
 

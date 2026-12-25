@@ -1,6 +1,6 @@
 # API Design Patterns - Complete Reference
 
-**Version:** 2.1.0
+**Version:** 2.1.1
 **Date:** November 2026
 **License:** MIT
 
@@ -3352,7 +3352,7 @@ const token = jwt.sign({ userId: 123 }, 'secret'); // Easily guessable
   "user": {
     "id": 123,
     "password": "hashedpassword",
-    "apiKey": "sk_live_abc123"
+    "apiKey": "<live API key>"
   }
 }
 ```
@@ -5023,7 +5023,7 @@ Never expose sensitive information like passwords, tokens, internal IDs, or PII 
 {
   "user": {
     "id": 123,
-    "apiKey": "sk_live_abc123xyz789",
+    "apiKey": "<live API key>",
     "secretKey": "whsec_secret_key_here"
   }
 }

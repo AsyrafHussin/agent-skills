@@ -2,7 +2,7 @@
 
 Port a Laravel PHP (Laravel 13) application, or Laravel PHP habits, to [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.5.x). 32 rules across 9 categories.
 
-**Version:** 1.4.0 (December 2026)
+**Version:** 1.4.1 (December 2026)
 
 **Targets:** Laravel PHP 13.x to `go.laravel.com` 0.5.x on Go 1.27+; every Go example is a file of a test app that compiles against v0.5.0, and each rule says which claims a test there asserted and which rest on the docs
 

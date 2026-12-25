@@ -4,7 +4,7 @@ description: "Testing apps built with Laravel for Rust (the laravel-rust crate, 
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.4.0"
+  version: "1.4.1"
   laravelRustVersion: "0.5.x (tested 0.5.0)"
   rustVersion: "1.99+"
 ---
@@ -13,7 +13,7 @@ metadata:
 
 Testing apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.5.x) with `#[laravel::test]`. Contains 20 rules across 6 categories. Every example compiles against `laravel-rust` 0.5.0, and each "Tested on laravel-rust 0.5.0" note records what a test on that version showed. Examples use the routes, handlers and commands of a typical app (`/login`, `/posts`, `/orders/{id}/ship`, `drafts:prune`); adapt the names to yours.
 
-**Version 1.4.0 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs`, which needs `node`, `cargo` and `rustc` on `PATH`; apps created before 0.3 ship `docs-path.sh` instead; otherwise `~/.cargo/registry/src/*/laravel-rust-<version>/docs`).
+**Version 1.4.1 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`~/.cargo/registry/src/*/laravel-rust-<version>/docs`, with the version from `Cargo.lock`).
 
 ## When to Apply
 

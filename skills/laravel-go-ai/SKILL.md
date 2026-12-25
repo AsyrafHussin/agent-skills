@@ -4,7 +4,7 @@ description: "Mistakes in AI features built with the Laravel for Go AI SDK (go.l
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.0.0"
+  version: "1.0.1"
   laravelGoVersion: "0.5.x (tested 0.5.0)"
   goVersion: "1.27+"
 ---
@@ -13,7 +13,7 @@ metadata:
 
 Mistakes in AI features built with the [Laravel for Go](https://laravel.com/go) AI SDK (`go.laravel.com/ai` and `go.laravel.com/aitest`, 0.5.x) that compile and still behave wrongly or unsafely. Contains 21 rules across 7 categories. Every Go example compiles against `go.laravel.com` v0.5.0, and each "Tested on go.laravel.com v0.5.0" note names the lab test that showed it.
 
-**Version 1.0.0 (December 2026).** Laravel for Go is in beta, and a minor version before 1.0 may change the API; check APIs against the docs bundled with the version you install (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`, then `ai.md`). To move an app to a new release, use the `upgrading-laravel-go` skill the app ships.
+**Version 1.0.1 (December 2026).** Laravel for Go is in beta, and a minor version before 1.0 may change the API; check APIs against the docs bundled with the version you install (`go list -m -f '{{.Dir}}/docs' go.laravel.com` prints their path; read `ai.md` there). To move an app to a new release, use the `upgrading-laravel-go` skill the app ships.
 
 ## When to Apply
 

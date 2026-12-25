@@ -4,7 +4,7 @@ description: Laravel 13 queue and job patterns — driver choice, job design (id
 license: MIT
 metadata:
   author: agent-skills
-  version: "1.1.2"
+  version: "1.1.3"
 ---
 
 # Laravel Queues & Jobs
@@ -13,7 +13,7 @@ Production-grade queue patterns for Laravel 13 (MySQL + Redis). Contains 22 rule
 
 ## Metadata
 
-- **Version:** 1.1.2
+- **Version:** 1.1.3
 - **Scope:** PHP / Laravel 13.x (tested 13.43+) + MySQL + Redis (queues), optional Horizon
 - **Rule Count:** 22 rules across 6 categories
 - **Updated:** December 2026

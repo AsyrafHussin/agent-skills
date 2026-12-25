@@ -1,6 +1,6 @@
 # Laravel for Rust AI - Complete Guide
 
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Laravel for Rust:** 0.5.x (tested 0.5.0)
 **Rust:** 1.99+
 **Organization:** AsyrafHussin
@@ -10,7 +10,7 @@
 
 AI features built with the Laravel for Rust AI SDK (`laravel::ai`, the `laravel-rust` crate's `ai` feature) that compile and still behave wrongly or unsafely. Contains 18 rules across 9 categories. Each rule shows the common version and the version to write. Every Rust example compiles against `laravel-rust` 0.5.0, and each "Tested on laravel-rust 0.5.0" note records what a lab test on that version showed, using the SDK's fakes (no live provider calls).
 
-Laravel for Rust is in beta: check APIs against the docs bundled with the installed version (`node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs`). This guide complements the `ai-sdk` skill a new app ships in `.agents/skills/`, which explains how the SDK works. It is not for Laravel on PHP (use `laravel-ai-sdk`) or Laravel for Go (use `laravel-go-ai`).
+Laravel for Rust is in beta: check APIs against the docs bundled with the installed version (`~/.cargo/registry/src/*/laravel-rust-<version>/docs`, with the version from `Cargo.lock`). This guide complements the `ai-sdk` skill a new app ships in `.agents/skills/`, which explains how the SDK works. It is not for Laravel on PHP (use `laravel-ai-sdk`) or Laravel for Go (use `laravel-go-ai`).
 
 ## Categories
 

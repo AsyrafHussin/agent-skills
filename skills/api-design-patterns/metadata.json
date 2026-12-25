@@ -1,6 +1,6 @@
 {
   "name": "API Design Patterns",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "RESTful API design principles for building consistent, developer-friendly APIs. Contains 38 rules across 7 categories covering resource design, error handling, security, pagination, versioning, response format, and documentation.",
   "license": "MIT",
   "author": {

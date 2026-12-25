@@ -4,7 +4,7 @@ description: "Testing apps built with Laravel for Go (the go.laravel.com module,
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.4.0"
+  version: "1.4.1"
   laravelGoVersion: "0.5.x (tested 0.5.0)"
   goVersion: "1.27+"
 ---
@@ -13,7 +13,7 @@ metadata:
 
 Testing apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.5.x) with `go test` and `laraveltest`. Contains 28 rules across 6 categories. Every example compiles against `go.laravel.com` v0.5.0, and each "Tested on go.laravel.com v0.5.0" note records what a run on that version showed. Examples use the routes, models, jobs and fakes of a typical app (`/posts`, `/login`, `/api/me`, `jobs.ShipOrder`, `factories.Post`); adapt the names to yours.
 
-**Version 1.4.0 (December 2026).** Laravel for Go is in beta, and a minor version before 1.0 may change the API; check APIs against the docs bundled with the version you install (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`, which runs `go list -m -f '{{.Dir}}/docs' go.laravel.com`). To move an app to a new version, use the `upgrading-laravel-go` skill that new apps ship in `.agents/skills/`, with the docs' `upgrade.md`. Since v0.4.0, factories take the parent first and the relationship name last or not at all (`factories.Post.For(user)`, not `For("user", user)`), and the client visits named routes with `client.GetRoute`. Since v0.5.0, a mailable's `Build` and a notification's `Messages` take a `ctx`, so a test that calls one directly passes `client.Context()`. Since v0.3.0 a CSRF refusal is a `403` with `middleware.ErrCSRFTokenMismatch` instead of a `419` (`http-csrf-cross-site`).
+**Version 1.4.1 (December 2026).** Laravel for Go is in beta, and a minor version before 1.0 may change the API; check APIs against the docs bundled with the version you install (`go list -m -f '{{.Dir}}/docs' go.laravel.com` prints their path). To move an app to a new version, use the `upgrading-laravel-go` skill that new apps ship in `.agents/skills/`, with the docs' `upgrade.md`. Since v0.4.0, factories take the parent first and the relationship name last or not at all (`factories.Post.For(user)`, not `For("user", user)`), and the client visits named routes with `client.GetRoute`. Since v0.5.0, a mailable's `Build` and a notification's `Messages` take a `ctx`, so a test that calls one directly passes `client.Context()`. Since v0.3.0 a CSRF refusal is a `403` with `middleware.ErrCSRFTokenMismatch` instead of a `419` (`http-csrf-cross-site`).
 
 ## When to Apply
 

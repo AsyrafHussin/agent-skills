@@ -1,6 +1,6 @@
 # Laravel for Rust Testing - Complete Guide
 
-**Version:** 1.4.0
+**Version:** 1.4.1
 **Laravel for Rust:** 0.5.x (tested 0.5.0)
 **Rust:** 1.99+
 **Organization:** AsyrafHussin

@@ -2,7 +2,7 @@
 
 Best practices for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.5.x): the mistakes that compile and still behave wrongly (plus a few configuration and deploy mistakes), and the version to write. 42 rules across 7 categories.
 
-**Version:** 1.4.0 (December 2026)
+**Version:** 1.4.1 (December 2026)
 
 **Targets:** `go.laravel.com` 0.5.x on Go 1.27+; every Go example compiles against v0.5.0, and rules say which claims were tested
 

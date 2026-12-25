@@ -1,4 +1,4 @@
-# API Design Patterns v2.1.0
+# API Design Patterns v2.1.1
 
 RESTful API design principles for building consistent, developer-friendly APIs.
 

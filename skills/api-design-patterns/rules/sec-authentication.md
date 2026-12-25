@@ -43,7 +43,7 @@ const token = jwt.sign({ userId: 123 }, 'secret'); // Easily guessable
   "user": {
     "id": 123,
     "password": "hashedpassword",
-    "apiKey": "sk_live_abc123"
+    "apiKey": "<live API key>"
   }
 }
 ```

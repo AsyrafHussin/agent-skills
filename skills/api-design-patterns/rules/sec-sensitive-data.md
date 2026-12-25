@@ -26,7 +26,7 @@ Never expose sensitive information like passwords, tokens, internal IDs, or PII 
 {
   "user": {
     "id": 123,
-    "apiKey": "sk_live_abc123xyz789",
+    "apiKey": "<live API key>",
     "secretKey": "whsec_secret_key_here"
   }
 }

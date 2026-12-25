@@ -101,6 +101,8 @@ Schedule::command('queue:prune-failed --hours=720')  // 30 days (default without
     ->daily();
 ```
 
+Pruning and TTL delete failed jobs for good, with their payload and exception: keep them as long as you may need to retry or investigate, and export any you still need first.
+
 `queue:prune-failed` works on the `database`, `database-uuids` and `file` failed-job stores. It does **not** support DynamoDB — the command exits with "does not support pruning". On DynamoDB, Laravel writes an `expires_at` attribute (failure time + 7 days) on every record — turn on DynamoDB TTL for that attribute so old records expire:
 
 ```bash
@@ -141,8 +143,8 @@ fi
 ## Detection
 
 ```bash
-# Failed-jobs storage configured?
-grep -A5 "'failed'" config/queue.php
+# Failed-jobs storage configured? (the driver only: the full block can hold DynamoDB keys)
+php artisan tinker --execute='echo config("queue.failed.driver");'
 
 # failed_jobs migration present? (default jobs migration or make:queue-failed-table)
 grep -l "failed_jobs" database/migrations/*.php

@@ -4,7 +4,7 @@ description: "Database performance and safety for apps built with Laravel for Go
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.3.0"
+  version: "1.3.1"
   laravelGoVersion: "0.5.x (tested 0.5.0)"
   goVersion: "1.27+"
   postgresqlVersion: "18 (tested 18.7)"
@@ -14,7 +14,7 @@ metadata:
 
 Database performance and safety for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.5.x) on PostgreSQL. Contains 29 rules across 7 categories. Every Go example compiles against `go.laravel.com` v0.5.0, and each "Tested on go.laravel.com v0.5.0 on PostgreSQL 18" note records what a named test measured: plan node types, buffers and rows read, lock waits, errors and values.
 
-**Version 1.3.0 (December 2026).** Laravel for Go is in beta, and a minor version before 1.0 may change the API and the SQL it writes; check APIs against the docs bundled with the version you install (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`), and re-check plans after an upgrade (the v0.5.0 section of the bundled `docs/upgrade.md`, or the `upgrading-laravel-go` skill a new app ships in `.agents/skills/`). MySQL and MariaDB behave differently in places (no partial indexes, DDL that commits, other full-text modes); where a rule mentions them, it is from the docs and untested.
+**Version 1.3.1 (December 2026).** Laravel for Go is in beta, and a minor version before 1.0 may change the API and the SQL it writes; check APIs against the docs bundled with the version you install (`go list -m -f '{{.Dir}}/docs' go.laravel.com` prints their path), and re-check plans after an upgrade (the v0.5.0 section of the bundled `docs/upgrade.md`, or the `upgrading-laravel-go` skill a new app ships in `.agents/skills/`). MySQL and MariaDB behave differently in places (no partial indexes, DDL that commits, other full-text modes); where a rule mentions them, it is from the docs and untested.
 
 ## When to Apply
 

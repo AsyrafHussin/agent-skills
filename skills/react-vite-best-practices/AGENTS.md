@@ -1,6 +1,6 @@
 # React + Vite Best Practices - Complete Reference
 
-**Version:** 3.0.0
+**Version:** 3.0.1
 **Framework:** React + Vite
 **Target:** Vite 8.x (Rolldown, Oxc), @vitejs/plugin-react 6, React 19
 **Date:** November 2026
@@ -3224,10 +3224,10 @@ Any environment variable with the `VITE_` prefix is statically replaced in the c
 ```env
 # ❌ Bad — secrets with VITE_ prefix are EXPOSED in the browser bundle
 VITE_DATABASE_URL=postgres://user:password@db.example.com:5432/mydb
-VITE_API_SECRET=sk_live_abc123def456
-VITE_STRIPE_SECRET_KEY=sk_live_789xyz
+VITE_API_SECRET=<your live API secret>
+VITE_STRIPE_SECRET_KEY=<your live Stripe secret key>
 VITE_JWT_SIGNING_KEY=super-secret-key-123
-VITE_AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG
+VITE_AWS_SECRET_ACCESS_KEY=<your AWS secret access key>
 ```
 
 ```typescript
@@ -3261,9 +3261,9 @@ VITE_SENTRY_DSN=https://abc@sentry.io/123
 
 # ✅ SAFE — no VITE_ prefix means NOT exposed to the browser
 DB_PASSWORD=super-secret-password
-STRIPE_SECRET_KEY=sk_live_abc123def456
+STRIPE_SECRET_KEY=<your live Stripe secret key>
 JWT_SIGNING_KEY=super-secret-key-123
-AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG
+AWS_SECRET_ACCESS_KEY=<your AWS secret access key>
 API_INTERNAL_TOKEN=tok_internal_xyz
 ```
 

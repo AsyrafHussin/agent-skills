@@ -1,6 +1,6 @@
 # Laravel for Go AI - Complete Guide
 
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Laravel for Go:** 0.5.x (tested 0.5.0)
 **Go:** 1.27+
 **Organization:** AsyrafHussin
@@ -10,7 +10,7 @@
 
 Mistakes in AI features built with the Laravel for Go AI SDK (`go.laravel.com/ai` and `go.laravel.com/aitest`) that compile and still behave wrongly or unsafely. Contains 21 rules across 7 categories. Each rule shows the common version and the version to write. Every Go example compiles against `go.laravel.com` v0.5.0, and each "Tested on go.laravel.com v0.5.0" note names the lab test that showed it.
 
-Laravel for Go is in beta: check APIs against the docs bundled with the installed version (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`, then `ai.md`). This guide complements the `ai-sdk` skill a new app ships in `.agents/skills/`, which explains how the SDK works. Not for Laravel on PHP (use `laravel-ai-sdk`) or Laravel for Rust (use `laravel-rust-ai`).
+Laravel for Go is in beta: check APIs against the docs bundled with the installed version (`go list -m -f '{{.Dir}}/docs' go.laravel.com` prints their path; read `ai.md` there). This guide complements the `ai-sdk` skill a new app ships in `.agents/skills/`, which explains how the SDK works. Not for Laravel on PHP (use `laravel-ai-sdk`) or Laravel for Rust (use `laravel-rust-ai`).
 
 ## Categories
 

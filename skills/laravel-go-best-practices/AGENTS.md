@@ -1,6 +1,6 @@
 # Laravel for Go Best Practices - Complete Guide
 
-**Version:** 1.4.0
+**Version:** 1.4.1
 **Laravel for Go:** 0.5.x (tested 0.5.0)
 **Go:** 1.27+
 **Organization:** AsyrafHussin
@@ -10,7 +10,7 @@
 
 Best practices for apps built with Laravel for Go (the `go.laravel.com` module). Contains 42 rules across 7 categories. Each rule shows the common version, usually code that compiles but behaves wrongly, and the version to write. Every Go example compiles against `go.laravel.com` v0.5.0, and each "Tested on go.laravel.com v0.5.0" note records what a test on that version showed.
 
-Laravel for Go is in beta: check APIs against the docs bundled with the installed version (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`). This guide complements the nine skills a new app ships in `.agents/skills/`; use their `upgrading-laravel-go` skill to move an app to a new release. For the React side of an Inertia app use `laravel-inertia-react`.
+Laravel for Go is in beta: check APIs against the docs bundled with the installed version (`go list -m -f '{{.Dir}}/docs' go.laravel.com` prints their path). This guide complements the nine skills a new app ships in `.agents/skills/`; use their `upgrading-laravel-go` skill to move an app to a new release. For the React side of an Inertia app use `laravel-inertia-react`.
 
 ## Categories
 

@@ -4,7 +4,7 @@ description: "Port a Laravel PHP (Laravel 13) application, or Laravel PHP habits
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.4.0"
+  version: "1.4.1"
   laravelRustVersion: "0.5.x (tested 0.5.0)"
   laravelPhpVersion: "13.x"
   rustVersion: "1.99+"
@@ -14,7 +14,7 @@ metadata:
 
 Port a Laravel PHP application, or the habits of a Laravel PHP developer, to [Laravel for Rust](https://laravel.com/rust). Contains 28 rules across 9 categories. Every Rust example compiles against `laravel-rust` 0.5.0, and each "Tested" note records what a test or command run on that version showed.
 
-**Version 1.4.0 (December 2026).** Laravel for Rust is in beta, and releases before 1.0 may change APIs. The bundled docs never mention PHP, so there is no official porting guide; check every API against the docs bundled with the version you install. To move an app to a newer release, use the `upgrading-laravel-rust` skill that new apps ship in `.agents/skills/`, with the bundled `upgrade.md` guide (from 0.4.x it follows the v0.5.0 section: awaiting `queue::dispatch` returns an `Option<JobId>`, `retry_on_lost_connection` is gone, and `config::app::App` has `locale` and `fallback_locale` fields).
+**Version 1.4.1 (December 2026).** Laravel for Rust is in beta, and releases before 1.0 may change APIs. The bundled docs never mention PHP, so there is no official porting guide; check every API against the docs bundled with the version you install. To move an app to a newer release, use the `upgrading-laravel-rust` skill that new apps ship in `.agents/skills/`, with the bundled `upgrade.md` guide (from 0.4.x it follows the v0.5.0 section: awaiting `queue::dispatch` returns an `Option<JobId>`, `retry_on_lost_connection` is gone, and `config::app::App` has `locale` and `fallback_locale` fields).
 
 ## When to Apply
 

@@ -23,11 +23,11 @@ For each environment (dev, staging, prod), check:
 
 ```bash
 # Audit any .env files committed historically
-gitleaks git                                  # full history scan
+gitleaks git --redact                         # full history scan, values redacted
 git log --all --diff-filter=A --name-only | grep -E '\\.env$'
 
 # CI: scan for echoes of secrets in logs (common when devs add `set -x`)
-grep -E 'API_KEY=|TOKEN=|PASSWORD=' .github/workflows/*.yml
+grep -HnE 'API_KEY=|TOKEN=|PASSWORD=' .github/workflows/*.yml | cut -d: -f1,2   # file:line only
 
 # Cloud: list long-lived access keys (AWS example)
 aws iam list-access-keys --user-name <iam-user>   # any keys > 90 days old?

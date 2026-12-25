@@ -2,7 +2,7 @@
 
 AI features built with the [Laravel for Rust](https://laravel.com/rust) AI SDK (`laravel::ai`, `laravel-rust` 0.5.x): the mistakes that compile and still behave wrongly or unsafely, and the version to write. 18 rules across 9 categories.
 
-**Version:** 1.0.0 (December 2026)
+**Version:** 1.0.1 (December 2026)
 
 **Targets:** `laravel-rust` 0.5.x with the `ai` Cargo feature; every Rust example compiles against 0.5.0, and rules say which claims were tested (with the SDK's fakes, and PostgreSQL 18 with pgvector 1.0.0 for vector search)
 

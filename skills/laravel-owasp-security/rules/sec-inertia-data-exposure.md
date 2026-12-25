@@ -18,7 +18,7 @@ tags: security, inertia, data-exposure, api-resources, props, react, owasp-r2
 ```html
 <!-- Inertia v3: everything in Inertia props is visible here — anyone can View Source -->
 <script data-page="app" type="application/json">{"component":"admin/settings/index",
-  "props":{"payment_gateway":{"secret_key":"sk_live_abc123..."}}}</script>
+  "props":{"payment_gateway":{"secret_key":"<live secret key>"}}}</script>
 <div id="app"></div>
 
 <!-- Inertia v2 and earlier: the same data in an attribute -->

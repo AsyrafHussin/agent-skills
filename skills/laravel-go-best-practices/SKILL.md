@@ -4,7 +4,7 @@ description: "Best practices for apps built with Laravel for Go (the go.laravel.
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.4.0"
+  version: "1.4.1"
   laravelGoVersion: "0.5.x (tested 0.5.0)"
   goVersion: "1.27+"
 ---
@@ -13,7 +13,7 @@ metadata:
 
 Best practices for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.5.x). Contains 42 rules across 7 categories. Every Go example compiles against `go.laravel.com` v0.5.0, and each "Tested on go.laravel.com v0.5.0" note records what a test on that version showed.
 
-**Version 1.4.0 (December 2026).** Laravel for Go is in beta, and a minor version before 1.0 may change the API; check APIs against the docs bundled with the version you install (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`, which runs `go list -m -f '{{.Dir}}/docs' go.laravel.com`). To move an app to a new release, use the `upgrading-laravel-go` skill the app ships, which applies the release's `docs/upgrade.md`.
+**Version 1.4.1 (December 2026).** Laravel for Go is in beta, and a minor version before 1.0 may change the API; check APIs against the docs bundled with the version you install (`go list -m -f '{{.Dir}}/docs' go.laravel.com` prints their path). To move an app to a new release, use the `upgrading-laravel-go` skill the app ships, which applies the release's `docs/upgrade.md`.
 
 ## When to Apply
 

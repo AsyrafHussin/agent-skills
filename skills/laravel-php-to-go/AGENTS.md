@@ -1,6 +1,6 @@
 # Laravel PHP to Laravel for Go - Complete Guide
 
-**Version:** 1.4.0
+**Version:** 1.4.1
 **Laravel for Go:** 0.5.x (tested 0.5.0)
 **Laravel PHP:** 13.x
 **Go:** 1.27+
@@ -11,7 +11,7 @@
 
 Port a Laravel PHP (Laravel 13) application, or Laravel PHP habits, to Laravel for Go (the `go.laravel.com` module). Contains 32 rules across 9 categories. Each rule maps the PHP concepts to their Go equivalents, lists the PHP features with no equivalent and what replaces them, and shows the PHP habit that compiles in Go but behaves differently, with the version to write. Every Go example is a file of a test app that compiles against `go.laravel.com` v0.5.0, and each "Tested" note records what a test there asserted; claims that rest on the docs say so.
 
-Laravel for Go is in beta: check APIs against the docs bundled with the installed version (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`). To move an app to a newer release, use the `upgrading-laravel-go` skill a new app ships in `.agents/skills/`; it applies the breaking changes in the release's `docs/upgrade.md` (`docs/upgrading.md` explains how it works). For code with no PHP original use `laravel-go-best-practices`; for tests use `laravel-go-testing`.
+Laravel for Go is in beta: check APIs against the docs bundled with the installed version (`go list -m -f '{{.Dir}}/docs' go.laravel.com` prints their path). To move an app to a newer release, use the `upgrading-laravel-go` skill a new app ships in `.agents/skills/`; it applies the breaking changes in the release's `docs/upgrade.md` (`docs/upgrading.md` explains how it works). For code with no PHP original use `laravel-go-best-practices`; for tests use `laravel-go-testing`.
 
 ## Categories
 
@@ -76,7 +76,7 @@ ShipOrder::dispatch($order->id);
 | `composer require vendor/package` | `go get` |
 
 - **Start from the starter, not from the PHP tree**: create the app with `laravel new` and port into it. The docs say "Your application's Go module is always named `app`, whatever you call your project, so imports of your own packages start with `app/`"
-- **Read the docs of the installed version, not Laravel PHP's**: "the `go.laravel.com` module bundles the complete Markdown guides for the exact version your application depends on". The starter's `.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh` prints their path. Many names match Laravel PHP and behave differently (the other rules of this skill list them)
+- **Read the docs of the installed version, not Laravel PHP's**: "the `go.laravel.com` module bundles the complete Markdown guides for the exact version your application depends on". `go list -m -f '{{.Dir}}/docs' go.laravel.com` prints their path. Many names match Laravel PHP and behave differently (the other rules of this skill list them)
 - **Nothing is discovered**: "Laravel doesn't look through your directories, so it runs only the code that `bootstrap.Options` lists." A job, a listener, a command and a feature flag each need listing; a mailable or a policy does not, because your own code calls it
 - **A forgotten job fails, a forgotten listener is silent**: "If you forget to list a job, dispatching it returns an error that tells you to add it. If you forget to list a listener, though, Laravel never calls the listener, and nothing warns you." A ported `app/Listeners` folder can be dead code that compiles
 - **Port one feature at a time, end to end**: the migration, the model, the handler, its jobs and listeners, and its Pest test as a Go feature test (see `test-pest-to-go-test`). Register each job, listener and command in the same change, and port the next feature when the test passes

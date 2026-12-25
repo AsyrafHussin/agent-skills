@@ -4,7 +4,7 @@ description: RESTful API design, error handling, versioning, and best practices.
 license: MIT
 metadata:
   author: agent-skills
-  version: "2.1.0"
+  version: "2.1.1"
 ---
 
 # API Design Patterns
@@ -13,7 +13,7 @@ RESTful API design principles for building consistent, developer-friendly APIs. 
 
 ## Metadata
 
-- **Version:** 2.1.0
+- **Version:** 2.1.1
 - **Rule Count:** 38 rules across 7 categories
 - **License:** MIT
 

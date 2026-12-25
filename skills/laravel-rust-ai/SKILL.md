@@ -4,7 +4,7 @@ description: "AI features that compile and still behave wrongly or unsafely in L
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.0.0"
+  version: "1.0.1"
   laravelRustVersion: "0.5.x (tested 0.5.0)"
   rustVersion: "1.99+"
 ---
@@ -13,7 +13,7 @@ metadata:
 
 The mistakes in AI features built with the [Laravel for Rust](https://laravel.com/rust) AI SDK (`laravel::ai`, `laravel-rust` 0.5.x) that compile and still behave wrongly or unsafely. Contains 18 rules across 9 categories. Every Rust example compiles against `laravel-rust` 0.5.0, and each "Tested on laravel-rust 0.5.0" note records what a lab test on that version showed, using the SDK's fakes (no live provider calls) and PostgreSQL 18 with pgvector 1.0.0.
 
-**Version 1.0.0 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs`, which needs `node`, `cargo` and `rustc` on `PATH`; otherwise the docs are in `~/.cargo/registry/src/*/laravel-rust-<version>/docs/ai.md`).
+**Version 1.0.1 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`~/.cargo/registry/src/*/laravel-rust-<version>/docs/ai.md`, with the version from `Cargo.lock`).
 
 ## When to Apply
 

@@ -15,13 +15,14 @@ A secret committed to git is compromised the moment the commit lands, even if yo
 
 ```bash
 # Scan current tree and full history for secrets
-gitleaks git                                  # scan repo history
-gitleaks git --pre-commit --staged            # pre-commit hook form (v8.19+)
-trufflehog filesystem .                       # alternative scanner
-trufflehog git file://. --only-verified       # verified live secrets
+gitleaks git --redact                         # scan repo history; --redact keeps values out of the output
+gitleaks git --pre-commit --staged --redact   # pre-commit hook form (v8.19+)
+# trufflehog prints the raw secret by default: keep only the detector and the place
+trufflehog filesystem . --json | jq -r '[.DetectorName, .Verified, (.SourceMetadata.Data[] | .file, .line)] | @tsv'
+trufflehog git file://. --results=verified --json | jq -r '[.DetectorName, (.SourceMetadata.Data.Git | .commit, .file, .line)] | @tsv'
 
 # Targeted grep
-grep -rEn '(aws_secret|api_key|password|token)\s*=\s*["\047][A-Za-z0-9/+=_-]{16,}' .
+grep -rEn '(aws_secret|api_key|password|token)\s*=\s*["\047][A-Za-z0-9/+=_-]{16,}' . | cut -d: -f1,2   # file:line only, not the value
 
 # Pre-commit hook (gitleaks) — pin to the latest stable release tag
 # .pre-commit-config.yaml
@@ -37,7 +38,7 @@ grep -rEn '(aws_secret|api_key|password|token)\s*=\s*["\047][A-Za-z0-9/+=_-]{16,
 // config/services.php
 return [
     'stripe' => [
-        'secret' => 'sk_live_51Hxxxxxxxxxxxxxxxxxxx',         // committed to repo
+        'secret' => '<live Stripe secret key>',         // committed to repo
     ],
     'aws' => [
         'key' => 'AKIAIOSFODNN7EXAMPLE',

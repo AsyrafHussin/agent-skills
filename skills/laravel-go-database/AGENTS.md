@@ -1,6 +1,6 @@
 # Laravel for Go Database - Complete Guide
 
-**Version:** 1.3.0
+**Version:** 1.3.1
 **Laravel for Go:** 0.5.x (tested 0.5.0)
 **Go:** 1.27+
 **PostgreSQL:** 18 (tested 18.7)
@@ -11,7 +11,7 @@
 
 Database performance and safety for apps built with Laravel for Go (the `go.laravel.com` module) on PostgreSQL. Contains 29 rules across 7 categories. Each rule shows the common version and the version to write. Every Go example compiles against `go.laravel.com` v0.5.0, and each "Tested on go.laravel.com v0.5.0 on PostgreSQL 18" note records what a named test measured.
 
-Laravel for Go is in beta: check APIs against the docs bundled with the installed version (`.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`), and re-check query plans after an upgrade (the v0.5.0 section of the bundled `docs/upgrade.md`, or the `upgrading-laravel-go` skill a new app ships in `.agents/skills/`). MySQL and MariaDB notes come from the docs and are untested.
+Laravel for Go is in beta: check APIs against the docs bundled with the installed version (`go list -m -f '{{.Dir}}/docs' go.laravel.com` prints their path), and re-check query plans after an upgrade (the v0.5.0 section of the bundled `docs/upgrade.md`, or the `upgrading-laravel-go` skill a new app ships in `.agents/skills/`). MySQL and MariaDB notes come from the docs and are untested.
 
 ## How This Skill Fits
 

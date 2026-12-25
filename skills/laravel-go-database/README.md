@@ -2,7 +2,7 @@
 
 Database performance and safety for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.5.x) on PostgreSQL: indexes, locking and concurrency, schema changes on live tables, queries, column types, connections, caching and diagnosing slow queries. 29 rules across 7 categories.
 
-**Version:** 1.3.0 (December 2026)
+**Version:** 1.3.1 (December 2026)
 
 **Targets:** `go.laravel.com` 0.5.x (tested 0.5.0) on Go 1.27+ and PostgreSQL 18; every Go example compiles against v0.5.0, and every tested claim has a named test on PostgreSQL 18.7
 

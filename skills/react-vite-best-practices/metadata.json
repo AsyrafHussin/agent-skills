@@ -1,6 +1,6 @@
 {
   "name": "React + Vite Best Practices",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "Performance optimization guide for React applications built with Vite 8.x (Rolldown, Oxc), @vitejs/plugin-react 6 and React 19. Contains 24 rules across 6 categories covering build optimization, code splitting, development, asset handling, environment config, and bundle analysis.",
   "framework": "React + Vite",
   "license": "MIT",
