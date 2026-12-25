@@ -72,7 +72,7 @@ git reset --hard origin/feature/shared-work
 
 Force pushing to shared branches causes serious problems:
 
-1. **Lost Work**: Other developers' commits can be overwritten
+1. **Lost Work**: Other developers' commits can be overwritten, and the remote keeps no copy: they come back only from a clone that still has them (`git reflog` on that machine)
 2. **Broken History**: Local branches diverge from remote
 3. **Sync Issues**: Developers see conflicts when pulling
 4. **Confusion**: Commit SHAs change, breaking references

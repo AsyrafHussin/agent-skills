@@ -196,7 +196,7 @@ interface SchemaScriptProps {
 }
 
 export function SchemaScript({ schema }: SchemaScriptProps) {
-  const jsonString = JSON.stringify(schema);
+  const jsonString = JSON.stringify(schema).replace(/</g, '\\u003c');
 
   // Validate in development — catch issues before they reach production
   if (import.meta.env.DEV) {

@@ -1,6 +1,6 @@
 # Laravel PHP to Laravel for Rust - Complete Guide
 
-**Version:** 1.4.1
+**Version:** 1.4.2
 **Laravel for Rust:** 0.5.x (tested 0.5.0)
 **Laravel PHP:** 13.x
 **Rust:** 1.99+
@@ -616,7 +616,7 @@ return new class extends Migration {
 - **Compiled into the binary**: `laravel::db::migrations!(fn migrations = "database/migrations");` in `src/app.rs` embeds the folder at compile time and defines a `migrations()` function, passed to `.with_migrations(migrations())`. (Before 0.2 it was an expression, `with_migrations(laravel::db::migrations!("database/migrations"))`; the app's `upgrading-laravel-rust` skill walks through that change.) "Subdirectories are not scanned", and the app's `build.rs` must keep `cargo::rerun-if-changed=database/migrations` so new files are picked up
 - **Commands**: `laravel make:migration create_posts_table`, `laravel migrate`, `migrate:status`, `migrate:fresh --seed`
 - **The schema builder is close to PHP's**, with Rust names: `foreign_id(..).constrained().cascade_on_delete()`, `soft_deletes()`, `timestamps()`, `enumeration`, `date_time`. On MySQL, InnoDB creates an index for a foreign key itself; on PostgreSQL and SQLite, `constrained()` adds no index, so add `table.index(..)` for the column when no existing index already covers it (`data-indexes-and-migrations` in `laravel-rust-best-practices`). On MySQL and MariaDB, DDL is not transactional: keep one table change per migration
-- **`migrate:fresh` drops the tables**, including ones Laravel did not create; on PostgreSQL see `<docs>/migrations.md` (Rebuilding the database) for what else it drops
+- **`migrate:fresh` drops the tables and their rows**, including ones Laravel did not create, so run it only on a local or test database; on PostgreSQL see `<docs>/migrations.md` (Rebuilding the database) for what else it drops
 
 ## Incorrect
 

@@ -138,7 +138,7 @@ function Breadcrumb({ items, baseUrl }: BreadcrumbProps) {
       </nav>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }}
       />
     </>
   );
@@ -195,7 +195,7 @@ $breadcrumbSchema = [
 </nav>
 
 <script type="application/ld+json">
-    {!! json_encode($breadcrumbSchema, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
+    {!! json_encode($breadcrumbSchema, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_PRETTY_PRINT) !!}
 </script>
 
 {{-- Usage: <x-breadcrumb :items="[

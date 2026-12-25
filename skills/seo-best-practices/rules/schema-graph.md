@@ -144,7 +144,7 @@ $graph = [
 @endphp
 
 <script type="application/ld+json">
-    {!! json_encode($graph, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
+    {!! json_encode($graph, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_PRETTY_PRINT) !!}
 </script>
 ```
 
@@ -226,7 +226,7 @@ function SchemaGraph({ schemas }: SchemaGraphProps) {
     <Head>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(graph) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(graph).replace(/</g, '\\u003c') }}
       />
     </Head>
   );

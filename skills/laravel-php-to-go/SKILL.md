@@ -4,7 +4,7 @@ description: "Port a Laravel PHP (Laravel 13) application, or Laravel PHP habits
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.4.1"
+  version: "1.4.2"
   laravelGoVersion: "0.5.x (tested 0.5.0)"
   laravelPhpVersion: "13.x"
   goVersion: "1.27+"
@@ -14,7 +14,7 @@ metadata:
 
 Port a Laravel PHP application, or the habits of a Laravel PHP developer, to [Laravel for Go](https://laravel.com/go). Contains 32 rules across 9 categories. Every Go example compiles against `go.laravel.com` v0.5.0 and is a file of a test app, and each "Tested" note records what a test on that version asserted.
 
-**Version 1.4.1 (December 2026).** Laravel for Go is in beta, and releases before 1.0 may change APIs. The bundled docs are not a porting guide; check every API against the docs bundled with the version you install (`go list -m -f '{{.Dir}}/docs' go.laravel.com` prints their path). To move an app to a newer release, use the `upgrading-laravel-go` skill a new app ships in `.agents/skills/`; it applies the breaking changes in the release's `docs/upgrade.md` (`docs/upgrading.md` explains how it works).
+**Version 1.4.2 (December 2026).** Laravel for Go is in beta, and releases before 1.0 may change APIs. The bundled docs are not a porting guide; check every API against the docs bundled with the version you install (`go list -m -f '{{.Dir}}/docs' go.laravel.com` prints their path). To move an app to a newer release, use the `upgrading-laravel-go` skill a new app ships in `.agents/skills/`; it applies the breaking changes in the release's `docs/upgrade.md` (`docs/upgrading.md` explains how it works).
 
 ## When to Apply
 

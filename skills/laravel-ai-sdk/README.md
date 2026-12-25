@@ -2,7 +2,7 @@
 
 Comprehensive guide for building AI-powered features with the Laravel AI SDK (`laravel/ai`). 21 rules across 8 categories.
 
-**Version:** 1.2.1 (December 2026)
+**Version:** 1.2.2 (December 2026)
 
 **Targets:** `laravel/ai` ^1.0, tested on 1.7 (1.7.0)
 

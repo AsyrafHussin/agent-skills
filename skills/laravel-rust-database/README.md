@@ -2,7 +2,7 @@
 
 PostgreSQL practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.5.x): how PostgreSQL runs the SQL the builder sends, what happens between concurrent connections, and how to change tables that hold data. 29 rules across 7 categories.
 
-**Version:** 1.3.1 (December 2026)
+**Version:** 1.3.2 (December 2026)
 
 **Targets:** `laravel-rust` 0.5.x and PostgreSQL 18; every Rust example compiles against 0.5.0 (Rust 1.100), and every "Tested" note comes from a test on laravel-rust 0.5.0 with PostgreSQL 18.7 (asserted unless marked as observed). MySQL and MariaDB were not tested; where their behaviour differs, the rules quote the framework docs
 

@@ -1,6 +1,6 @@
 # Code Slop Detection - Complete Reference
 
-**Version:** 1.0.3
+**Version:** 1.0.4
 **Organization:** Agent Skills Contributors
 **Date:** December 2026
 **License:** MIT

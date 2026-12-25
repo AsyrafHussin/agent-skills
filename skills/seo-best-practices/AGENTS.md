@@ -1,6 +1,6 @@
 # SEO Best Practices - Complete Reference
 
-**Version:** 1.3.0
+**Version:** 1.3.1
 **Organization:** Agent Skills Contributors
 **Date:** November 2026
 **License:** MIT
@@ -1669,7 +1669,7 @@ function JsonLd({ data }: JsonLdProps) {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
     />
   );
 }
@@ -1717,11 +1717,12 @@ $organization = [
 @endphp
 
 <script type="application/ld+json">
-    {!! json_encode($organization, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
+    {!! json_encode($organization, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_PRETTY_PRINT) !!}
 </script>
 ```
 
 **Benefits:**
+- Escaping `<` (`JSON_HEX_TAG` in PHP, `.replace(/</g, '\\u003c')` in JS) stops a value such as `</script><script>...` from closing the tag and running as script. `JSON_UNESCAPED_SLASHES` without `JSON_HEX_TAG` lets it through, and so does a bare `JSON.stringify`
 - JSON-LD is decoupled from HTML, making it easy to add, update, and debug
 - Organization schema enables knowledge panel features in search results
 - WebSite schema on the home page tells Google your preferred site name (`name`, `alternateName`). Do not add `SearchAction` for a sitelinks search box: Google removed that feature in November 2024
@@ -1851,7 +1852,7 @@ function ArticleSchema({
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }}
     />
   );
 }
@@ -1891,7 +1892,7 @@ $articleSchema = [
 @endphp
 
 <script type="application/ld+json">
-    {!! json_encode($articleSchema, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
+    {!! json_encode($articleSchema, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_PRETTY_PRINT) !!}
 </script>
 ```
 
@@ -2063,7 +2064,7 @@ function ProductSchema({
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }}
     />
   );
 }
@@ -2103,7 +2104,7 @@ $productSchema = [
 @endphp
 
 <script type="application/ld+json">
-    {!! json_encode($productSchema, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
+    {!! json_encode($productSchema, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_PRETTY_PRINT) !!}
 </script>
 ```
 
@@ -2251,7 +2252,7 @@ function Breadcrumb({ items, baseUrl }: BreadcrumbProps) {
       </nav>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }}
       />
     </>
   );
@@ -2308,7 +2309,7 @@ $breadcrumbSchema = [
 </nav>
 
 <script type="application/ld+json">
-    {!! json_encode($breadcrumbSchema, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
+    {!! json_encode($breadcrumbSchema, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_PRETTY_PRINT) !!}
 </script>
 
 {{-- Usage: <x-breadcrumb :items="[
@@ -2469,7 +2470,7 @@ $graph = [
 @endphp
 
 <script type="application/ld+json">
-    {!! json_encode($graph, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
+    {!! json_encode($graph, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_PRETTY_PRINT) !!}
 </script>
 ```
 
@@ -2551,7 +2552,7 @@ function SchemaGraph({ schemas }: SchemaGraphProps) {
     <Head>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(graph) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(graph).replace(/</g, '\\u003c') }}
       />
     </Head>
   );
@@ -2748,7 +2749,7 @@ $faqSchema = [
 @endphp
 
 <script type="application/ld+json">
-    {!! json_encode($faqSchema, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
+    {!! json_encode($faqSchema, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_PRETTY_PRINT) !!}
 </script>
 
 {{-- Visible FAQ content must match the schema --}}
@@ -2804,7 +2805,7 @@ export default function FaqPage({ faqs, title, description }: FaqPageProps) {
         <meta head-key="description" name="description" content={description} />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema).replace(/</g, '\\u003c') }}
         />
       </Head>
 
@@ -3026,7 +3027,7 @@ interface SchemaScriptProps {
 }
 
 export function SchemaScript({ schema }: SchemaScriptProps) {
-  const jsonString = JSON.stringify(schema);
+  const jsonString = JSON.stringify(schema).replace(/</g, '\\u003c');
 
   // Validate in development — catch issues before they reach production
   if (import.meta.env.DEV) {

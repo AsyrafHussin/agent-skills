@@ -100,7 +100,7 @@ function JsonLd({ data }: JsonLdProps) {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
     />
   );
 }
@@ -148,11 +148,12 @@ $organization = [
 @endphp
 
 <script type="application/ld+json">
-    {!! json_encode($organization, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
+    {!! json_encode($organization, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_PRETTY_PRINT) !!}
 </script>
 ```
 
 **Benefits:**
+- Escaping `<` (`JSON_HEX_TAG` in PHP, `.replace(/</g, '\\u003c')` in JS) stops a value such as `</script><script>...` from closing the tag and running as script. `JSON_UNESCAPED_SLASHES` without `JSON_HEX_TAG` lets it through, and so does a bare `JSON.stringify`
 - JSON-LD is decoupled from HTML, making it easy to add, update, and debug
 - Organization schema enables knowledge panel features in search results
 - WebSite schema on the home page tells Google your preferred site name (`name`, `alternateName`). Do not add `SearchAction` for a sitelinks search box: Google removed that feature in November 2024

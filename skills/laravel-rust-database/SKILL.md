@@ -4,7 +4,7 @@ description: "PostgreSQL database practices for apps built with Laravel for Rust
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.3.1"
+  version: "1.3.2"
   laravelRustVersion: "0.5.x (tested 0.5.0)"
   postgresqlVersion: "18 (tested 18.7)"
   rustVersion: "1.99+"
@@ -14,7 +14,7 @@ metadata:
 
 PostgreSQL practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.5.x). Contains 29 rules across 7 categories. Every Rust example compiles against `laravel-rust` 0.5.0, and each "Tested on laravel-rust 0.5.0 on PostgreSQL 18" note records what a test showed: plan nodes from `EXPLAIN (ANALYZE, FORMAT JSON)` after `ANALYZE`, errors, row counts and lock waits measured with several connections.
 
-**Version 1.3.1 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`~/.cargo/registry/src/*/laravel-rust-<version>/docs`, with the version from `Cargo.lock`). To upgrade from 0.4.x, follow the v0.5.0 section of the upgrade guide (`docs/upgrade.md`, or the `upgrading-laravel-rust` skill a new app ships). Among the 0.5.0 changes these rules cover: when the connection drops, Laravel runs a query once more on a new connection, writes included, except inside a transaction or for a cursor, so a write that had already committed can be applied twice (`lock-read-modify-write`, `type-decimal-for-money`), and a pooled connection idle for more than one second is pinged before reuse (`ops-pool-size`). From 0.4.0, still current: `cursor_paginate` sends a row comparison that seeks a composite index when two or more order columns all sort in the same direction, `Decimal::round` rounds halfway values away from zero, `fresh` and `refresh` read from the writer, and `db::in_transaction()` reports an open transaction. The SQL the builder generates can change between releases: re-check plans after an upgrade (`diag-explain-built-queries`).
+**Version 1.3.2 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`~/.cargo/registry/src/*/laravel-rust-<version>/docs`, with the version from `Cargo.lock`). To upgrade from 0.4.x, follow the v0.5.0 section of the upgrade guide (`docs/upgrade.md`, or the `upgrading-laravel-rust` skill a new app ships). Among the 0.5.0 changes these rules cover: when the connection drops, Laravel runs a query once more on a new connection, writes included, except inside a transaction or for a cursor, so a write that had already committed can be applied twice (`lock-read-modify-write`, `type-decimal-for-money`), and a pooled connection idle for more than one second is pinged before reuse (`ops-pool-size`). From 0.4.0, still current: `cursor_paginate` sends a row comparison that seeks a composite index when two or more order columns all sort in the same direction, `Decimal::round` rounds halfway values away from zero, `fresh` and `refresh` read from the writer, and `db::in_transaction()` reports an open transaction. The SQL the builder generates can change between releases: re-check plans after an upgrade (`diag-explain-built-queries`).
 
 ## When to Apply
 

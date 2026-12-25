@@ -1,6 +1,6 @@
 # Laravel PHP to Laravel for Go - Complete Guide
 
-**Version:** 1.4.1
+**Version:** 1.4.2
 **Laravel for Go:** 0.5.x (tested 0.5.0)
 **Laravel PHP:** 13.x
 **Go:** 1.27+
@@ -1709,6 +1709,7 @@ return new class extends Migration
 - **Names are identities**: "an edited migration won't run again, and a renamed migration will run a second time". `migrate` runs entries in name order, so the PHP timestamps keep their order
 - **The starter's own migrations do not match the PHP skeleton's names**: a new v0.5.0 app lists `0001_01_01_000000_create_users_table`, `0001_01_01_000001_create_sessions_table`, `0001_01_01_000002_create_cache_table` and `0001_01_01_000003_create_jobs_table`. The PHP skeleton creates `sessions` inside its users migration and names the other two `0001_01_01_000001_create_cache_table` and `0001_01_01_000002_create_jobs_table`. On a database the PHP skeleton migrated, `migrate` skips the users entry and runs the sessions entry, which fails on the `sessions` table that is already there. Before the first `migrate`, give the entries the PHP names: have the users entry also call `session.CreateTable`, as the PHP users migration also created `sessions`, and rename the cache and jobs entries. The tables are not the same either: Go's `queue.CreateTables` also makes `job_batch_jobs`, which the PHP jobs migration does not. Compare each table and add a new migration for what is missing
 - **Forward only**: "Migrations only run forward: there's no `down` function or rollback command". Drop the `down()` methods when porting, and plan a new migration for any undo
+- **`migrate:fresh` drops every table and its rows**: run it only on a local or test database, never on the database the PHP app still uses
 - **Every migration must be listed**: "Go can't discover the functions in a directory at run time", so a file missing from `All` never runs; `migrate:status` warns about it
 - **Rows PHP migrations no longer cover**: rows in `migrations` that no Go entry lists show as `ran, not registered` in `migrate:status`. When the app has a schema dump, `migrate:status` leaves those migrations out of the table it prints (the rows stay in the database) and counts them on its "migrations are squashed into the schema dump" line instead (rests on the docs and `migrate.go`; not run here)
 - **MySQL DDL is not transactional in either framework**: keep each table change in its own migration

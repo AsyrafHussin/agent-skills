@@ -106,7 +106,7 @@ $store->documents()
 // Remove file from store
 $store->remove('file_id');
 
-// Remove and delete permanently
+// Remove and delete the file at the provider: it cannot be recovered
 $store->remove('file_id', deleteFile: true);
 ```
 

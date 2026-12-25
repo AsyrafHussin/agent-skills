@@ -2,7 +2,7 @@
 
 Comprehensive SEO patterns for web applications built with React and Laravel. Supports both coding reference and SEO audit mode with PASS/FAIL output.
 
-**Version:** 1.3.0
+**Version:** 1.3.1
 
 ## Overview
 

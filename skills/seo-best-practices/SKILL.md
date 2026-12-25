@@ -4,7 +4,7 @@ description: SEO patterns, conventions, and audit for web applications. Use when
 license: MIT
 metadata:
   author: agent-skills
-  version: "1.3.0"
+  version: "1.3.1"
 ---
 
 # SEO Best Practices
@@ -13,7 +13,7 @@ Comprehensive SEO patterns for web applications built with React and Laravel. Co
 
 ## Metadata
 
-- **Version:** 1.3.0
+- **Version:** 1.3.1
 - **Scope:** Laravel Blade and Laravel + Inertia.js + React
 - **Rule Count:** 32 rules across 8 categories
 - **License:** MIT

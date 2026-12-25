@@ -2,7 +2,7 @@
 
 Git best practices, commit conventions, and branching strategies for clean, maintainable repositories.
 
-**Version:** 1.3.0 | **Rules:** 31 | **License:** MIT
+**Version:** 1.3.1 | **Rules:** 31 | **License:** MIT
 
 ---
 
