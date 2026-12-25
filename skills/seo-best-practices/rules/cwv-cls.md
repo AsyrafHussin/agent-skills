@@ -124,6 +124,8 @@ CLS measures unexpected visual shifts during a page's lifecycle. A CLS score abo
 
 ```tsx
 // ✅ React: explicit dimensions and aspect-ratio to prevent layout shift
+import DOMPurify from 'dompurify';
+
 interface Article {
   title: string;
   heroImage: string;
@@ -143,7 +145,7 @@ export default function ArticlePage({ article }: { article: Article }) {
         style={{ aspectRatio: "1200 / 630", width: "100%", height: "auto" }}
         fetchPriority="high"
       />
-      <div dangerouslySetInnerHTML={{ __html: article.content }} />
+      <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(article.content) }} />
     </article>
   );
 }

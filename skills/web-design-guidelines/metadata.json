@@ -1,6 +1,6 @@
 {
   "name": "Web Design Guidelines",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "WCAG accessibility, semantic HTML, keyboard navigation, forms, and performance patterns for inclusive web interfaces. Contains 24 rules across 4 categories. Supports accessibility audit mode with PASS/FAIL checklist output.",
   "license": "MIT",
   "author": {

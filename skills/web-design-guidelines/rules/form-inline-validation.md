@@ -347,22 +347,30 @@ function validateConfirm() {
 }
 
 // Feedback display helpers
+// The message goes in as text, so it is never parsed as HTML
+function setFeedback(feedback, iconClass, iconText, message) {
+  const icon = document.createElement('span');
+  icon.className = iconClass;
+  icon.textContent = iconText;
+  feedback.replaceChildren(icon, ` ${message}`);
+}
+
 function showError(input, feedback, message) {
   input.setAttribute('aria-invalid', 'true');
   feedback.className = 'feedback error';
-  feedback.innerHTML = `<span class="icon">&#10005;</span> ${message}`;
+  setFeedback(feedback, 'icon', '\u2715', message);
 }
 
 function showSuccess(input, feedback, message) {
   input.setAttribute('aria-invalid', 'false');
   feedback.className = 'feedback success';
-  feedback.innerHTML = `<span class="icon">&#10003;</span> ${message}`;
+  setFeedback(feedback, 'icon', '\u2713', message);
 }
 
 function showPending(input, feedback, message) {
   input.removeAttribute('aria-invalid');
   feedback.className = 'feedback pending';
-  feedback.innerHTML = `<span class="spinner"></span> ${message}`;
+  setFeedback(feedback, 'spinner', '', message);
 }
 </script>
 

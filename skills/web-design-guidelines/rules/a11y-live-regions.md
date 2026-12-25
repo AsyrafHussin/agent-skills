@@ -137,7 +137,7 @@ function loadContent() {
     .then(response => response.json())
     .then(data => {
       spinner.hidden = true;
-      document.getElementById('content').innerHTML = data.html;
+      document.getElementById('content').textContent = data.text; // text, not server HTML parsed into the page
       status.textContent = 'Content loaded successfully';
     })
     .catch(error => {
@@ -149,16 +149,14 @@ function loadContent() {
 // Toast notification
 function showToast(message, type = 'info') {
   const area = document.getElementById('notification-area');
-  area.innerHTML = `
-    <div class="toast ${type}">
-      <svg aria-hidden="true" class="${type}-icon"><!-- icon --></svg>
-      ${message}
-    </div>
-  `;
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`; // the icon comes from CSS for each type
+  toast.textContent = message; // text, never parsed as HTML
+  area.replaceChildren(toast);
 
   // Auto-dismiss after delay
   setTimeout(() => {
-    area.innerHTML = '';
+    area.replaceChildren();
   }, 5000);
 }
 

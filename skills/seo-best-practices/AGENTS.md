@@ -1,6 +1,6 @@
 # SEO Best Practices - Complete Reference
 
-**Version:** 1.3.1
+**Version:** 1.3.2
 **Organization:** Agent Skills Contributors
 **Date:** November 2026
 **License:** MIT
@@ -432,6 +432,8 @@ CLS measures unexpected visual shifts during a page's lifecycle. A CLS score abo
 
 ```tsx
 // ✅ React: explicit dimensions and aspect-ratio to prevent layout shift
+import DOMPurify from 'dompurify';
+
 interface Article {
   title: string;
   heroImage: string;
@@ -451,7 +453,7 @@ export default function ArticlePage({ article }: { article: Article }) {
         style={{ aspectRatio: "1200 / 630", width: "100%", height: "auto" }}
         fetchPriority="high"
       />
-      <div dangerouslySetInnerHTML={{ __html: article.content }} />
+      <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(article.content) }} />
     </article>
   );
 }
@@ -2758,7 +2760,7 @@ $faqSchema = [
     @foreach ($faqs as $faq)
         <details>
             <summary>{{ $faq->question }}</summary>
-            <div>{!! $faq->answer !!}</div>
+            <div>{{ $faq->answer }}</div>
         </details>
     @endforeach
 </section>
@@ -2814,7 +2816,7 @@ export default function FaqPage({ faqs, title, description }: FaqPageProps) {
         {faqs.map((faq) => (
           <details key={faq.id}>
             <summary>{faq.question}</summary>
-            <div dangerouslySetInnerHTML={{ __html: faq.answer }} />
+            <div>{faq.answer}</div>
           </details>
         ))}
       </section>

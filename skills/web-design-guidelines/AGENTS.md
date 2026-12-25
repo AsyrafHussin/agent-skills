@@ -1,6 +1,6 @@
 # Web Design Guidelines - Complete Reference
 
-**Version:** 2.2.0
+**Version:** 2.2.1
 **Date:** November 2026
 **License:** MIT
 
@@ -1531,9 +1531,15 @@ function showErrorSummary(errors) {
   const list = summary.querySelector('ul');
 
   // Build error list
-  list.innerHTML = errors.map(error =>
-    `<li><a href="#${error.fieldId}">${error.message}</a></li>`
-  ).join('');
+  // Build nodes: a message is set as text, never parsed as HTML
+  list.replaceChildren(...errors.map(error => {
+    const link = document.createElement('a');
+    link.href = `#${error.fieldId}`;
+    link.textContent = error.message;
+    const item = document.createElement('li');
+    item.append(link);
+    return item;
+  }));
 
   // Update heading
   summary.querySelector('h2').textContent =
@@ -1910,7 +1916,7 @@ function loadContent() {
     .then(response => response.json())
     .then(data => {
       spinner.hidden = true;
-      document.getElementById('content').innerHTML = data.html;
+      document.getElementById('content').textContent = data.text; // text, not server HTML parsed into the page
       status.textContent = 'Content loaded successfully';
     })
     .catch(error => {
@@ -1922,16 +1928,14 @@ function loadContent() {
 // Toast notification
 function showToast(message, type = 'info') {
   const area = document.getElementById('notification-area');
-  area.innerHTML = `
-    <div class="toast ${type}">
-      <svg aria-hidden="true" class="${type}-icon"><!-- icon --></svg>
-      ${message}
-    </div>
-  `;
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`; // the icon comes from CSS for each type
+  toast.textContent = message; // text, never parsed as HTML
+  area.replaceChildren(toast);
 
   // Auto-dismiss after delay
   setTimeout(() => {
-    area.innerHTML = '';
+    area.replaceChildren();
   }, 5000);
 }
 
@@ -2647,9 +2651,15 @@ function validateForm() {
 
 function displayErrors(errors) {
   // Build error summary
-  errorList.innerHTML = errors.map(error =>
-    `<li><a href="#${error.field}">${error.message}</a></li>`
-  ).join('');
+  // Build nodes: a message is set as text, never parsed as HTML
+  errorList.replaceChildren(...errors.map(error => {
+    const link = document.createElement('a');
+    link.href = `#${error.field}`;
+    link.textContent = error.message;
+    const item = document.createElement('li');
+    item.append(link);
+    return item;
+  }));
 
   errorSummary.hidden = false;
 
@@ -2674,7 +2684,7 @@ function displayErrors(errors) {
 
 function clearAllErrors() {
   errorSummary.hidden = true;
-  errorList.innerHTML = '';
+  errorList.replaceChildren();
 
   document.querySelectorAll('.field-error').forEach(el => {
     el.hidden = true;
@@ -3352,22 +3362,30 @@ function validateConfirm() {
 }
 
 // Feedback display helpers
+// The message goes in as text, so it is never parsed as HTML
+function setFeedback(feedback, iconClass, iconText, message) {
+  const icon = document.createElement('span');
+  icon.className = iconClass;
+  icon.textContent = iconText;
+  feedback.replaceChildren(icon, ` ${message}`);
+}
+
 function showError(input, feedback, message) {
   input.setAttribute('aria-invalid', 'true');
   feedback.className = 'feedback error';
-  feedback.innerHTML = `<span class="icon">&#10005;</span> ${message}`;
+  setFeedback(feedback, 'icon', '\u2715', message);
 }
 
 function showSuccess(input, feedback, message) {
   input.setAttribute('aria-invalid', 'false');
   feedback.className = 'feedback success';
-  feedback.innerHTML = `<span class="icon">&#10003;</span> ${message}`;
+  setFeedback(feedback, 'icon', '\u2713', message);
 }
 
 function showPending(input, feedback, message) {
   input.removeAttribute('aria-invalid');
   feedback.className = 'feedback pending';
-  feedback.innerHTML = `<span class="spinner"></span> ${message}`;
+  setFeedback(feedback, 'spinner', '', message);
 }
 </script>
 

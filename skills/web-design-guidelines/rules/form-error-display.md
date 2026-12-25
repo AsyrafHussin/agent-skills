@@ -185,9 +185,15 @@ function validateForm() {
 
 function displayErrors(errors) {
   // Build error summary
-  errorList.innerHTML = errors.map(error =>
-    `<li><a href="#${error.field}">${error.message}</a></li>`
-  ).join('');
+  // Build nodes: a message is set as text, never parsed as HTML
+  errorList.replaceChildren(...errors.map(error => {
+    const link = document.createElement('a');
+    link.href = `#${error.field}`;
+    link.textContent = error.message;
+    const item = document.createElement('li');
+    item.append(link);
+    return item;
+  }));
 
   errorSummary.hidden = false;
 
@@ -212,7 +218,7 @@ function displayErrors(errors) {
 
 function clearAllErrors() {
   errorSummary.hidden = true;
-  errorList.innerHTML = '';
+  errorList.replaceChildren();
 
   document.querySelectorAll('.field-error').forEach(el => {
     el.hidden = true;

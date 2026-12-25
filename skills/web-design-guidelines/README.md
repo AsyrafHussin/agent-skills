@@ -1,4 +1,4 @@
-# Web Design Guidelines v2.2.0
+# Web Design Guidelines v2.2.1
 
 WCAG accessibility, semantic HTML, keyboard navigation, forms, and performance patterns. Supports both coding reference and accessibility audit mode with PASS/FAIL output.
 

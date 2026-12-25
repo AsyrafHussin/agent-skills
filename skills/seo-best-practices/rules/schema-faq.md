@@ -122,7 +122,7 @@ $faqSchema = [
     @foreach ($faqs as $faq)
         <details>
             <summary>{{ $faq->question }}</summary>
-            <div>{!! $faq->answer !!}</div>
+            <div>{{ $faq->answer }}</div>
         </details>
     @endforeach
 </section>
@@ -178,7 +178,7 @@ export default function FaqPage({ faqs, title, description }: FaqPageProps) {
         {faqs.map((faq) => (
           <details key={faq.id}>
             <summary>{faq.question}</summary>
-            <div dangerouslySetInnerHTML={{ __html: faq.answer }} />
+            <div>{faq.answer}</div>
           </details>
         ))}
       </section>

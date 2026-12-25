@@ -4,7 +4,7 @@ description: UI/UX best practices and accessibility audit. Use when reviewing UI
 license: MIT
 metadata:
   author: agent-skills
-  version: "2.2.0"
+  version: "2.2.1"
 ---
 
 # Web Design Guidelines
@@ -13,7 +13,7 @@ WCAG accessibility, semantic HTML, keyboard navigation, forms, and performance p
 
 ## Metadata
 
-- **Version:** 2.2.0
+- **Version:** 2.2.1
 - **Rule Count:** 24 rules across 4 categories
 - **License:** MIT
 

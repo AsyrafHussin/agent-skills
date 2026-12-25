@@ -165,9 +165,15 @@ function showErrorSummary(errors) {
   const list = summary.querySelector('ul');
 
   // Build error list
-  list.innerHTML = errors.map(error =>
-    `<li><a href="#${error.fieldId}">${error.message}</a></li>`
-  ).join('');
+  // Build nodes: a message is set as text, never parsed as HTML
+  list.replaceChildren(...errors.map(error => {
+    const link = document.createElement('a');
+    link.href = `#${error.fieldId}`;
+    link.textContent = error.message;
+    const item = document.createElement('li');
+    item.append(link);
+    return item;
+  }));
 
   // Update heading
   summary.querySelector('h2').textContent =
