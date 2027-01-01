@@ -1,6 +1,6 @@
 # Laravel AI SDK - Complete Guide
 
-**Version:** 1.2.2
+**Version:** 1.2.3
 **Laravel Version:** 13.x
 **PHP Version:** 8.3+
 **Organization:** Laravel Community
