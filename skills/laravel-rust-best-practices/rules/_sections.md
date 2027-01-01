@@ -13,7 +13,7 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 ## 2. Authorization (auth)
 
 **Impact:** CRITICAL
-**Description:** Authorizing every record action, scoping nested routes, and hiding other tenants' records.
+**Description:** Authorizing every record action, scoping nested routes, hiding other tenants' records, two-factor on every login path, and personal access token scopes.
 
 ## 3. Architecture (arch)
 

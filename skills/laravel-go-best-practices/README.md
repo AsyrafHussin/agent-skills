@@ -1,14 +1,14 @@
 # Laravel for Go Best Practices
 
-Best practices for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.5.x): the mistakes that compile and still behave wrongly (plus a few configuration and deploy mistakes), and the version to write. 42 rules across 7 categories.
+Best practices for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.7.x): the mistakes that compile and still behave wrongly (plus a few configuration and deploy mistakes), and the version to write. 44 rules across 7 categories.
 
-**Version:** 1.4.1 (December 2026)
+**Version:** 1.5.0 (January 2027)
 
-**Targets:** `go.laravel.com` 0.5.x on Go 1.27+; every Go example compiles against v0.5.0, and rules say which claims were tested
+**Targets:** `go.laravel.com` 0.7.x on Go 1.27+; every Go example compiles against v0.7.0, and rules say which claims were tested
 
 ## Overview
 
-Go's compiler catches type mistakes; Laravel for Go adds checks such as form fields that must exist. This skill covers what neither catches. Each of these compiles; the rules say which were tested on v0.5.0:
+Go's compiler catches type mistakes; Laravel for Go adds checks such as form fields that must exist. This skill covers what neither catches. Each of these compiles; the rules say which were tested on v0.7.0:
 
 - `model.Save` on a struct built from a form sets every column it does not hold to NULL, 0 or false
 - A query in `db.Transaction` that uses `r` instead of the callback's `ctx` runs outside the transaction, and a job dispatched with `r` runs even when the transaction rolls back
@@ -25,6 +25,8 @@ Go's compiler catches type mistakes; Laravel for Go adds checks such as form fie
 - The scheduler reads `DailyAt` in UTC, and one job type scheduled twice under the same lock without `Name` runs once
 - `web.Abortf(500, ..)` sends its message to users even with debug mode off
 - `/up` answers `200` while the database is unreachable
+- A password reset that calls `auth.Login` signs in a user who turned on two-factor authentication without the code
+- A personal access token created without scopes can delete data, and survives a password change
 
 A new app also ships nine skills in `.agents/skills/` that describe how the framework works (including `upgrading-laravel-go` for moving to a new release); this skill complements them. For the React side of an Inertia app use `laravel-inertia-react`.
 
@@ -34,7 +36,7 @@ A new app also ships nine skills in `.agents/skills/` that describe how the fram
 Updates that write only what changed, defaulted columns, writes that skip hooks, transactions and what waits for the commit, eager loading, grouped OrWhere conditions, sort allow-lists, nullable columns and aggregates, chunking while writing, pagination links.
 
 ### 2. Authorization (Critical)
-Nested routes scoped through the parent, form authorization through `r.Validate`, `Exists` rules that are not ownership, guest abilities, the login email and throttle.
+Nested routes scoped through the parent, form authorization through `r.Validate`, `Exists` rules that are not ownership, guest abilities, two-factor on every sign-in path, the login email and throttle, personal access token scopes.
 
 ### 3. Architecture (High)
 Settings read once in `services.New`, services that hold no per-request values.
@@ -69,8 +71,10 @@ Debug mode and error messages, private files, the shared cache store, deployment
 | `auth-scope-nested-routes` | Authorization | CRITICAL |
 | `auth-validate-runs-authorize` | Authorization | CRITICAL |
 | `auth-exists-is-not-ownership` | Authorization | CRITICAL |
+| `auth-two-factor-on-every-login` | Authorization | CRITICAL |
 | `auth-guest-abilities` | Authorization | HIGH |
 | `auth-login-email-and-throttle` | Authorization | HIGH |
+| `auth-personal-access-token-scopes` | Authorization | HIGH |
 | `arch-env-through-services` | Architecture | HIGH |
 | `arch-services-hold-no-request-state` | Architecture | HIGH |
 | `http-partial-updates` | HTTP | HIGH |

@@ -15,7 +15,7 @@ tags: laravel-go, ai, tools, prompt-injection, untrusted-content
 - **Tools act with the user's authority**: a tool scoped to the user (`tools-scope-ids-to-the-user`) stops cross-user access, but an injected call against the user's own data is still the user's data lost
 - **Split the work**: the agent that reads untrusted text gets no tools, or only read-only ones over data that text cannot choose; acting tools live on an agent that takes the user's own request, and pause for approval (`tools-approve-side-effects`)
 - **Instructions are not a secret store**: the instructions go to the provider with every step, and the model can repeat them. Keep keys, internal rules and other users' data out of instructions and tool results
-- **Tested on go.laravel.com v0.5.0** (`TestToolsUntrustedContentCannotAct`): a comment from another user asked for `delete_note`; with the scripted call, the Incorrect agent deleted Alice's note while summarizing. The Correct agent's requests carried no tools at all and the note stayed. The instructions were present in every recorded request
+- **Tested on go.laravel.com v0.7.0** (`TestToolsUntrustedContentCannotAct`): a comment from another user asked for `delete_note`; with the scripted call, the Incorrect agent deleted Alice's note while summarizing. The Correct agent's requests carried no tools at all and the note stayed. The instructions were present in every recorded request
 
 ## Incorrect
 
@@ -123,5 +123,6 @@ func Summary(r *web.Request) *web.Response {
 
 - **What the model cannot call, injected text cannot call**: the fix holds whatever the comment says
 - **Approval is the fallback, not the plan**: when one agent must both read untrusted text and act, every acting tool needs `.NeedsApproval()`, and the user must see the arguments before saying yes
+- **Web search results are untrusted text too**: `ai.AllowedDomains` and `ai.BlockedDomains` choose which sites a provider searches, not what the pages say. Since v0.7.0 "OpenAI and xAI now follow `ai.AllowedDomains` and `ai.BlockedDomains`. Gemini can't filter by domain, so a request that includes a domain filter now fails instead of searching every site" (from the upgrade guide, not tested here)
 
-Reference: `<docs>/ai.md` (Defining agents, Tools, Requiring approval) · Internal: `tools-approve-side-effects`, `rag-scope-search-to-the-user`, `rag-attachments-from-trusted-paths`
+Reference: `<docs>/ai.md` (Defining agents, Tools, Requiring approval, Provider tools) · `<docs>/upgrade.md` (v0.7.0) · Internal: `tools-approve-side-effects`, `rag-scope-search-to-the-user`, `rag-attachments-from-trusted-paths`

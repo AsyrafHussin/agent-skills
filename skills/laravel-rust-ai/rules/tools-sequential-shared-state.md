@@ -12,9 +12,9 @@ tags: laravel-rust, rust, ai, tools, concurrency, race-condition, sequential
 ## Why It Matters
 
 - **Calls in one step run at the same time**: "When a model requests several tool calls in one step, Laravel runs them concurrently and returns their results in the order the model requested them." A tool that reads a count, checks a limit and then inserts can run twice side by side: both reads see the old count, and both insert
-- **`sequential` stops the overlap**: "To force a specific tool to run alone without overlapping other tool calls in the same step, mark it `sequential`." In 0.5.0, one sequential call in a step makes every call in that step run one at a time (source: `laravel-rust-ai-0.5.0/src/ai/loop_runner.rs:1378-1385`). `tool_call_concurrency` only caps how many run together
+- **`sequential` stops the overlap**: "To force a specific tool to run alone without overlapping other tool calls in the same step, mark it `sequential`." In 0.7.0, one sequential call in a step makes every call in that step run one at a time (source: `laravel-rust-ai-0.7.0/src/ai/loop_runner.rs:1415-1422`). `tool_call_concurrency` only caps how many run together
 - **It covers one run only**: two requests (two runs) can still overlap. A limit that must hold across requests needs a database guarantee as well, such as a unique index or a row lock in a transaction (see `data-transactions` in `laravel-rust-best-practices`)
-- **Tested on laravel-rust 0.5.0**: with a scripted step asking for two `reserve_seat` calls and a limit of one seat per user, the Incorrect tool stored two seats; the Correct tool stored one, and the second call returned the `409` message to the model
+- **Tested on laravel-rust 0.7.0**: with a scripted step asking for two `reserve_seat` calls and a limit of one seat per user, the Incorrect tool stored two seats; the Correct tool stored one, and the second call returned the `409` message to the model
 
 ## Incorrect
 

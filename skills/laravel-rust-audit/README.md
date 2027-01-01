@@ -1,10 +1,10 @@
 # Laravel for Rust Audit
 
-Security and correctness audit for [Laravel for Rust](https://laravel.com/rust) apps (the `laravel-rust` crate). 26 rules across 9 categories.
+Security and correctness audit for [Laravel for Rust](https://laravel.com/rust) apps (the `laravel-rust` crate). 28 rules across 9 categories.
 
-**Version:** 1.4.1 (December 2026)
+**Version:** 1.5.0 (January 2027)
 
-**Targets:** `laravel-rust` 0.5.x; every Rust example compiles against 0.5.0 (Rust 1.100), and rules say which claims were tested
+**Targets:** `laravel-rust` 0.7.x; every Rust example compiles against 0.7.0 (Rust 1.100), and rules say which claims were tested
 
 ## Overview
 
@@ -14,13 +14,13 @@ New Laravel for Rust apps ship nine agent skills in `.agents/skills/` that teach
 - Broadcast channels any visitor can join, and signed links that trust the request body
 - Raw SQL built from `?sort=`, shell commands and HTTP URLs built with `format!`, unescaped template output
 - Models sent whole to Inertia props and JSON
-- Login forms with no rate limit or a limit a burst of requests can pass, and email verification that does not gate anything
+- Password checks that skip the built-in login limit, logins that skip the two-factor code, security settings without password confirmation, token routes that never check scopes, and email verification that does not gate anything
 - Debug mode, leaked keys, trusted proxies, CSRF exclusions, public cache headers, CORS with credentials and removed global middleware
 - Jobs and listeners in files Rust never compiles, workflows unsafe to replay
 - Blocking calls on the async runtime, panics on input, dropped `Result`s
 - Test fakes dropped on the line they were created
 
-Each rule has the incorrect code, what happened when it ran on 0.5.0, and the fix.
+Each rule has the incorrect code, what happened when it ran on 0.7.0, and the fix.
 
 ## Categories
 
@@ -37,7 +37,7 @@ No user input in `AssertSqlSafe`; Laravel's `Valid` and `Query` instead of Axum'
 Send pages a shape, not a whole model.
 
 ### 5. Authentication (High)
-Throttle login, registration, password reset and verification with an atomic limit; make email verification gate what it claims to.
+Keep password checks behind the built-in login limit and limit registration, reset, verification and password confirmation; ask for the two-factor code on every login; confirm the password before security settings; check token scopes; make email verification gate what it claims to.
 
 ### 6. Configuration (High)
 Debug off and keys out of Git; trust every proxy in front of the app, and only those; CSRF exclusions only for signed webhooks; no public cache headers on per-user responses; narrow CORS and the global safety middleware kept.
@@ -69,6 +69,8 @@ Bind every fake; no hardcoded IDs or real clock.
 | `input-template-escaping` | Input and Queries | HIGH |
 | `data-serialize-models` | Data Exposure | HIGH |
 | `auth-throttle-login` | Authentication | HIGH |
+| `auth-two-factor-and-password-confirmation` | Authentication | HIGH |
+| `auth-personal-access-tokens` | Authentication | HIGH |
 | `auth-verified-email` | Authentication | HIGH |
 | `config-debug-and-secrets` | Configuration | HIGH |
 | `config-trusted-proxies` | Configuration | HIGH |

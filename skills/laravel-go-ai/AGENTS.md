@@ -1,14 +1,14 @@
 # Laravel for Go AI - Complete Guide
 
-**Version:** 1.0.1
-**Laravel for Go:** 0.5.x (tested 0.5.0)
+**Version:** 1.1.0
+**Laravel for Go:** 0.7.x (tested 0.7.0)
 **Go:** 1.27+
 **Organization:** AsyrafHussin
-**Date:** December 2026
+**Date:** January 2027
 
 ## Overview
 
-Mistakes in AI features built with the Laravel for Go AI SDK (`go.laravel.com/ai` and `go.laravel.com/aitest`) that compile and still behave wrongly or unsafely. Contains 21 rules across 7 categories. Each rule shows the common version and the version to write. Every Go example compiles against `go.laravel.com` v0.5.0, and each "Tested on go.laravel.com v0.5.0" note names the lab test that showed it.
+Mistakes in AI features built with the Laravel for Go AI SDK (`go.laravel.com/ai` and `go.laravel.com/aitest`) that compile and still behave wrongly or unsafely. Contains 21 rules across 7 categories. Each rule shows the common version and the version to write. Every Go example compiles against `go.laravel.com` v0.7.0, and each "Tested on go.laravel.com v0.7.0" note names the lab test that showed it.
 
 Laravel for Go is in beta: check APIs against the docs bundled with the installed version (`go list -m -f '{{.Dir}}/docs' go.laravel.com` prints their path; read `ai.md` there). This guide complements the `ai-sdk` skill a new app ships in `.agents/skills/`, which explains how the SDK works. Not for Laravel on PHP (use `laravel-ai-sdk`) or Laravel for Rust (use `laravel-rust-ai`).
 
@@ -74,7 +74,7 @@ This guide is organized into 7 categories:
 - **The arguments are attacker-controlled**: the model fills them in, and it takes orders from text. A user can type any order number, and a document or comment the model reads can ask for one too. A tool's `In` struct is input from outside, like a form
 - **The tool knows who is asking**: "Every tool handler receives the active `context.Context` from `Run(ctx)` or `Stream(ctx)`", so `models.CurrentUser(ctx)` inside the tool is the user of the request. Limit every query by that user, the same way a handler would
 - **Pass `r`, not `context.Background()`**: the user and the database scope travel in the context. A job or workflow step attaches the user with `auth.WithUser` first ("attach the user to the context with `auth.WithUser` before running the agent if your tools read `auth.ID(ctx)`")
-- **Tested on go.laravel.com v0.5.0** (`TestToolsScopeIDsToTheUser`): with Alice signed in, a scripted `lookup_order` call for Bob's order returned Bob's total to the model with the Incorrect tool; with the Correct tool the model got `order not found` and the total never appeared in any request
+- **Tested on go.laravel.com v0.7.0** (`TestToolsScopeIDsToTheUser`): with Alice signed in, a scripted `lookup_order` call for Bob's order returned Bob's total to the model with the Incorrect tool; with the Correct tool the model got `order not found` and the total never appeared in any request
 
 ## Incorrect
 
@@ -212,8 +212,9 @@ Reference: `<docs>/ai.md` (Defining tools, Accessing services and the database) 
 - **A tool runs as soon as the model asks**: "When a model requests a tool call, Laravel validates the arguments, runs your Go handler, feeds the JSON result back to the model". Nothing asks the user first unless the tool says so
 - **Approval is built in**: "Some tools carry real-world consequences, such as issuing refunds, deleting records, or deploying releases. Mark those tools for human approval so Laravel pauses the agent loop before executing them and resumes only after a person approves or denies each call." `.NeedsApproval()` always pauses; `.NeedsApprovalWhen(fn)` decides from the arguments
 - **A predicate reads arguments the model chose**: a check such as `in.AmountCents >= 2000` is a cost control, not a security boundary, because the model can ask for several smaller refunds. Keep the limits that matter inside the tool (the order belongs to the user, the amount is at most the total, one refund per order)
-- **Approval is not authorization**: the paused call still runs the tool's own checks when it is approved, so keep them
-- **Tested on go.laravel.com v0.5.0** (`TestToolsApproveSideEffects`): a scripted `issue_refund` call after "Where is my parcel?" created a refund at once with the Incorrect tool (a cancelled order got `order not found`); with `.NeedsApproval()` the handler returned the pending call with its arguments (`"amount_cents":3000`) and no refund row was written
+- **Approval is not authorization**: "Approving a tool call doesn't check that the user is allowed to perform the action, so authorize the action inside the tool, as you would in a route handler." The approved call runs the tool's own checks, so keep them
+- **Sub-agents pause too**: since v0.7.0, when a tool of an agent given to another agent with `ai.AgentTool` needs approval, the parent turn pauses and lists the call in its own `res.PendingApprovals`; approving it through the parent runs the sub-agent's tool. Check the parent's name when you resume (`PausedBy` below reads it)
+- **Tested on go.laravel.com v0.7.0** (`TestToolsApproveSideEffects`): a scripted `issue_refund` call after "Where is my parcel?" created a refund at once with the Incorrect tool (a cancelled order got `order not found`); with `.NeedsApproval()` the handler returned the pending call with its arguments (`"amount_cents":3000`) and no refund row was written. With `agents.Billing` as a sub-agent, the parent paused on `issue_refund` with no refund written, and approving through the parent wrote it
 
 ## Incorrect
 
@@ -372,16 +373,23 @@ func Chat(r *web.Request) *web.Response {
 
 // PausedBy names the agent whose turn in conv waits for approval, or "" when none does.
 // Resume does not check it, and conv.Agent is the agent that created the conversation,
-// which another agent may have continued since.
+// which another agent may have continued since. While approved calls run, the paused
+// state sits under a "running" key; reading it there lets Resume answer 409, not 404.
 func PausedBy(conv ai.Conversation) string {
 	if conv.PendingState == nil {
 		return ""
 	}
 	var state struct {
-		Agent string `json:"agent"`
+		Agent   string `json:"agent"`
+		Running *struct {
+			Agent string `json:"agent"`
+		} `json:"running"`
 	}
 	if err := json.Unmarshal([]byte(*conv.PendingState), &state); err != nil {
 		return ""
+	}
+	if state.Running != nil {
+		return state.Running.Agent
 	}
 
 	return state.Agent
@@ -395,7 +403,7 @@ This file is `agents/billing.go`; the `conv-*` rules resume its paused turns and
 - **The user sees the exact call**: `res.PendingApprovals` holds the tool name and arguments, so the page can show the order and the amount before the user says yes
 - **The stored turn is the source of truth**: the paused state lives on the user's conversation, and the next rules resume it safely
 
-Reference: `<docs>/ai.md` (Tools, Requiring approval, Inspecting and resuming approvals) · Internal: `conv-decisions-from-the-server`, `conv-approver-must-be-authorized`, `conv-approvals-run-once`
+Reference: `<docs>/ai.md` (Tools, Requiring approval, Inspecting and resuming approvals, Sub-agents) · Internal: `conv-decisions-from-the-server`, `conv-approver-must-be-authorized`, `conv-approvals-run-once`
 
 ---
 
@@ -409,7 +417,7 @@ Reference: `<docs>/ai.md` (Tools, Requiring approval, Inspecting and resuming ap
 - **Tools act with the user's authority**: a tool scoped to the user (`tools-scope-ids-to-the-user`) stops cross-user access, but an injected call against the user's own data is still the user's data lost
 - **Split the work**: the agent that reads untrusted text gets no tools, or only read-only ones over data that text cannot choose; acting tools live on an agent that takes the user's own request, and pause for approval (`tools-approve-side-effects`)
 - **Instructions are not a secret store**: the instructions go to the provider with every step, and the model can repeat them. Keep keys, internal rules and other users' data out of instructions and tool results
-- **Tested on go.laravel.com v0.5.0** (`TestToolsUntrustedContentCannotAct`): a comment from another user asked for `delete_note`; with the scripted call, the Incorrect agent deleted Alice's note while summarizing. The Correct agent's requests carried no tools at all and the note stayed. The instructions were present in every recorded request
+- **Tested on go.laravel.com v0.7.0** (`TestToolsUntrustedContentCannotAct`): a comment from another user asked for `delete_note`; with the scripted call, the Incorrect agent deleted Alice's note while summarizing. The Correct agent's requests carried no tools at all and the note stayed. The instructions were present in every recorded request
 
 ## Incorrect
 
@@ -517,8 +525,9 @@ func Summary(r *web.Request) *web.Response {
 
 - **What the model cannot call, injected text cannot call**: the fix holds whatever the comment says
 - **Approval is the fallback, not the plan**: when one agent must both read untrusted text and act, every acting tool needs `.NeedsApproval()`, and the user must see the arguments before saying yes
+- **Web search results are untrusted text too**: `ai.AllowedDomains` and `ai.BlockedDomains` choose which sites a provider searches, not what the pages say. Since v0.7.0 "OpenAI and xAI now follow `ai.AllowedDomains` and `ai.BlockedDomains`. Gemini can't filter by domain, so a request that includes a domain filter now fails instead of searching every site" (from the upgrade guide, not tested here)
 
-Reference: `<docs>/ai.md` (Defining agents, Tools, Requiring approval) · Internal: `tools-approve-side-effects`, `rag-scope-search-to-the-user`, `rag-attachments-from-trusted-paths`
+Reference: `<docs>/ai.md` (Defining agents, Tools, Requiring approval, Provider tools) · `<docs>/upgrade.md` (v0.7.0) · Internal: `tools-approve-side-effects`, `rag-scope-search-to-the-user`, `rag-attachments-from-trusted-paths`
 
 ---
 
@@ -532,7 +541,7 @@ Reference: `<docs>/ai.md` (Defining agents, Tools, Requiring approval) · Intern
 - **Errors become tool results**: "If a tool handler returns an error or panics, Laravel catches it, dispatches `ai.ToolFailed`, and returns an error `ai.ToolResult` to the model so the model can recover or explain the failure instead of crashing the request." The result is `{"error": err.Error()}` (`ai/loop.go`, `executeLocalTools`), so the whole text is sent
 - **A panic is caught the same way**: its message (`tool "name" panicked: ...`) also goes to the model
 - **Log the details, return a sentence**: write the cause with `slog.ErrorContext(ctx, ...)`, which keeps the request's context, and return an error the model can repeat
-- **Tested on go.laravel.com v0.5.0** (`TestToolsErrorsReachTheModel`): the billing service (faked with `httpclienttest`) answered `500` with a database login error; with the Incorrect tool that text (`billing_admin at 10.0.3.7`) was in the next request to the model; with the Correct tool only "the billing service is not answering; try again later" was
+- **Tested on go.laravel.com v0.7.0** (`TestToolsErrorsReachTheModel`): the billing service (faked with `httpclienttest`) answered `500` with a database login error; with the Incorrect tool that text (`billing_admin at 10.0.3.7`) was in the next request to the model; with the Correct tool only "the billing service is not answering; try again later" was
 
 ## Incorrect
 
@@ -662,7 +671,7 @@ Reference: `<docs>/ai.md` (Concurrency and errors, Events and tracing) · Intern
 - **The default is one call at a time**: "By default, Laravel executes tool calls sequentially (`ToolConcurrency(1)`), which keeps database transactions and ordered side effects predictable. When an agent exposes independent read-only tools and you want parallel execution within a step, set `.ToolConcurrency(n)`"
 - **Read, change, write loses data**: two calls that each load a note and save it with a line added both read the old body; the second save drops the first line
 - **Make the write itself safe too**: one `UPDATE` that changes the row in the database (`body || ?`) holds up even when two requests run the tool at the same moment, which the agent's setting cannot prevent. Atomic is not exactly-once: if the connection drops after the commit, Laravel reruns the statement outside a transaction and the line is added twice (`laravel-go-best-practices`, `data-side-effects-after-commit`)
-- **Tested on go.laravel.com v0.5.0** (`TestToolsConcurrencyForReadsOnly`): with `ToolConcurrency(4)` both `append_to_note` calls of one step were in flight at the same time; with the default they ran one after the other, in the order the model asked, and the note ended `milk\neggs\nbread`
+- **Tested on go.laravel.com v0.7.0** (`TestToolsConcurrencyForReadsOnly`): with `ToolConcurrency(4)` both `append_to_note` calls of one step were in flight at the same time; with the default they ran one after the other, in the order the model asked, and the note ended `milk\neggs\nbread`
 
 ## Incorrect
 
@@ -783,7 +792,7 @@ Reference: `<docs>/ai.md` (Concurrency and errors) · Internal: `tools-approve-s
 - **Ownership is checked only when you pass an owner**: "When you pass an `ai.Owner` (`ai.OwnerFromContext(r)`, `ai.OwnerFor(user.ID)`, or `ai.OwnerForUser(user)`), Laravel enforces ownership on every read, continuation, and deletion." `Continue`, `Resume` and the store methods take the owner as an optional last argument
 - **Without it, the ID is the only key**: "The `owner` argument on `Find`, `Messages`, `RecentMessages`, and `Delete` is optional." and omitting it "lets admin tools or background jobs look up or delete a conversation by ID alone". Conversation IDs travel in URLs, logs and browser history
 - **A guest's owner is empty, and an empty owner checks nothing**: `OwnerFromContext` returns an "empty [Owner] if no user is authenticated" (`ai/conversation.go`), and `Continue` ignores an owner whose `UserID` is empty. Put conversation routes behind `auth.Authenticate`
-- **Tested on go.laravel.com v0.5.0** (`TestConvPassTheOwner`): Bob continued Alice's conversation through the Incorrect handler, and her earlier message ("My therapist appointment is on Tuesday.") was sent to the model with his turn; the Incorrect history route returned it to him. The Correct routes answered `404` and sent nothing to the model. The Correct handler on a route without `auth.Authenticate` loaded Alice's history for a guest
+- **Tested on go.laravel.com v0.7.0** (`TestConvPassTheOwner`): Bob continued Alice's conversation through the Incorrect handler, and her earlier message ("My therapist appointment is on Tuesday.") was sent to the model with his turn; the Incorrect history route returned it to him. The Correct routes answered `404` and sent nothing to the model. The Correct handler on a route without `auth.Authenticate` loaded Alice's history for a guest
 
 ## Incorrect
 
@@ -907,13 +916,14 @@ Reference: `<docs>/ai.md` (Storing conversations, Managing conversations) · Int
 
 ## Why It Matters
 
-- **A decision can replace the arguments**: "Build decisions with `ai.Approve(callID)`, `ai.ApproveWith(callID, editedArgs)`, `ai.Deny(callID, reason)`, and `ai.AlwaysApprove(callID)`, or bind `ai.Decisions` directly from request JSON". In JSON, an `approve` with an `arguments` field is an `ApproveWith`: the tool runs with those arguments instead of the stored ones (`ai/loop.go`, `preflightApprovalDecisions`)
-- **A client can also approve the tool for the rest of the turn**: `"action":"always_approve"` in JSON is `ai.AlwaysApprove`, which runs later calls of that tool in the resumed turn without pausing (`ai/loop.go`, `preflightApprovalDecisions`). The Correct handler can only send `ai.Approve` or `ai.Deny`
+- **A decision can replace the arguments**: "Build decisions with `ai.Approve(callID)`, `ai.ApproveWith(callID, editedArgs)`, `ai.Deny(callID, reason)`, and `ai.AlwaysApprove(callID)`". `ai.Decisions` still decodes from JSON (`ai/tool.go`, `UnmarshalJSON`), and an `approve` with an `arguments` field is an `ApproveWith`: the tool runs with those arguments instead of the stored ones (`ai/loop.go`, `preflight`)
+- **The docs now build decisions on the server**: since v0.7.0 the decision route takes a `true` or `false` per call ID, then says to "Read whether the user approved each call, build the `ai.Decisions`, and pass them to `agent.Resume(conversationID, decisions, owner)`". Code written from the older docs, which bound `ai.Decisions` from the request, still takes the client's arguments
+- **A client can also approve the tool for the rest of the turn**: `"action":"always_approve"` in JSON is `ai.AlwaysApprove`, which runs later calls of that tool in the resumed turn without pausing (`ai/loop.go`, `preflight`). The Correct handler can only send `ai.Approve` or `ai.Deny`
 - **The edited call is not checked again**: the tool's schema still applies, but `NeedsApprovalWhen` is not asked about the new arguments, and the user approved the old ones
-- **Binding `ai.Decisions` through `r.Validate` does not work in 0.5.0**: a JSON array is rejected with `422` ("must be an array") and a single object binds as an empty set, which `Resume` then rejects with `409`. Decoding the body with `r.JSON` works, and is the version that honors client `arguments`
+- **Binding `ai.Decisions` through `r.Validate` still does not work on 0.7.0**: a JSON array is rejected with `422` ("must be an array") and a single object binds as an empty set, which `Resume` then rejects with `409`. Decoding the body with `r.JSON` works, and is the version that honors client `arguments`
 - **The agent is not checked**: `Resume` runs a conversation paused by any agent with the resuming agent's tools, so the route finds the conversation with the owner and checks the pausing agent with `agents.PausedBy` (`conv.Agent` is only the agent that created it). The check and `Resume` read the row separately; the call-ID check and unique tool names cover a pause in between (`conv-approver-must-be-authorized`)
 - **The call IDs are checked**: "Laravel validates the entire `Decisions` set against every pending call before executing any approved tool. If a call ID is missing, unknown, or the token was tampered with, Laravel returns `*ai.ApprovalMismatchError` (HTTP `409 Conflict`) without executing a single tool." That protects the set of calls, not their arguments
-- **Tested on go.laravel.com v0.5.0** (`TestConvDecisionsFromTheServer`, `TestDecisionsDoNotBindThroughValidation`): the user was shown a refund of `1000`; posting `approve` with `"amount_cents": 5000` to the Incorrect handler refunded `5000`. The Correct handler ignored the extra field and refunded `1000`. `r.Validate` and `r.Bind` gave `422` for an array of decisions, `r.Bind` gave an empty set for one object, and `Resume` with an empty set returned `*ai.ApprovalMismatchError` (`409`)
+- **Tested on go.laravel.com v0.7.0** (`TestConvDecisionsFromTheServer`): the user was shown a refund of `1000`; posting `approve` with `"amount_cents": 5000` to the Incorrect handler refunded `5000`. The Correct handler ignored the extra fields and refunded `1000`. A tool that pauses at `amount >= 100` ran with `99999` after `ai.ApproveWith`, without pausing again. `r.Validate` gave `422` for an array of decisions and an empty set for one object, and `Resume` with an empty set returned `*ai.ApprovalMismatchError` (`409`)
 
 ## Incorrect
 
@@ -1008,7 +1018,7 @@ func Decide(r *web.Request) *web.Response {
 }
 ```
 
-`agents.Billing` is the Correct agent from `tools-approve-side-effects`, whose capped self-service refunds the customer approves; a refund that needs a manager uses the route in `conv-approver-must-be-authorized`. When one step pauses two calls, this form decides one of them and `Resume` answers `409` (a decision is missing); send the list of call IDs with a yes or no each, and build the decisions the same way, if your agent asks for several at once.
+`agents.Billing` is the Correct agent from `tools-approve-side-effects`, whose capped self-service refunds the customer approves; a refund that needs a manager uses the route in `conv-approver-must-be-authorized`. When one step pauses two calls, this form decides one of them and `Resume` answers `409` (a decision is missing); if your agent asks for several at once, take a map of call ID to yes or no, as the docs' decision route does, and build each decision the same way.
 
 ## Why
 
@@ -1028,12 +1038,12 @@ Reference: `<docs>/ai.md` (Inspecting and resuming approvals, Complete approval 
 - **Decide who approves each agent's calls**: the customer's yes is consent (`tools-approve-side-effects`); a refund the business must sign off needs a manager's yes, on an agent whose approvals only managers can send
 - **The owner check answers whose conversation it is, not who may approve**: `Resume(id, decisions, owner)` makes sure the conversation is the owner's. If the owner may also post decisions, the person who asked for the refund approves it
 - **The docs' manager flow checks the approver**: the workflow example returns `403` unless `user.IsManager`, and "Because a wait token is an identifier rather than a secret, protect the approval route with authorization or a signed URL."
-- **The tool runs as the user in the context**: when a manager resumes the turn, `models.CurrentUser(ctx)` in the tool is the manager. Resume as the customer with `auth.WithUser`, as the docs do for workflows ("If your tools read `auth.ID(ctx)`, store the user's ID on the workflow struct and attach it inside each step with `auth.WithUser`.")
+- **The tool runs as the user in the context**: when a manager resumes the turn, `models.CurrentUser(ctx)` in the tool is the manager. Resume as the customer with `auth.WithUser`, as the docs do for workflows ("store the user's ID on the workflow struct and attach it inside each step with `auth.WithUser`")
 - **Find without an owner only after your own check**: the manager is not the owner, so the lookup leaves it out
 - **`Resume` does not check which agent paused the turn**: it loads the paused calls and runs the resuming agent's tool of the same name (`ai/loop.go`, `executeRun`; the paused state's `Agent` field is not compared). `conv.Agent` does not help: it is the agent that created the conversation (`ai/conversation.go`, `createConversationRow`), and any agent can `Continue` it and pause there. Every resume route checks the pausing agent with `agents.PausedBy(conv)`, from the paused state (`tools-approve-side-effects`). `PausedBy` and `Resume` read the row separately, so if another agent pauses the conversation in between, `Resume` loads that turn; the call-ID check (`409`) and unique tool names keep its call from running
 - **Give every agent and every tool a name no other agent uses**: `ai.Agent` does not enforce unique names, and the `PausedBy` check compares them; an approved call runs whatever tool of that name the resuming agent has, so two agents with an `issue_refund` would run each other's paused refunds. Here the manager-approved tool is `request_refund` and Billing's is `issue_refund`
 - **The manager must see the call**: `ai.Conversations().Find` returns `PendingState`, the paused state as JSON (its `pending` list holds each `call_id`, `tool_name` and `arguments`); the SDK has no typed reader for it. Decode it for the manager's page the way `PausedBy` reads `agent`, or save `res.PendingApprovals` in a table of your own when the turn pauses
-- **Tested on go.laravel.com v0.5.0** (`TestConvApproverMustBeAuthorized`): through the Incorrect route the customer approved her own refund of `50000`. The Correct route gave her `403` and no refund; a manager's approval refunded her order, with the refund row under her user ID; a conversation of another agent gave `404`; the customer's Billing decision route (`conv-decisions-from-the-server`) gave `404` for a refunds conversation, and both routes gave `404` for a conversation one agent created and the other continued and paused (`TestConvResumeChecksTheAgent`)
+- **Tested on go.laravel.com v0.7.0** (`TestConvApproverMustBeAuthorized`): through the Incorrect route the customer approved her own refund of `50000`. The Correct route gave her `403` and no refund; a manager's approval refunded her order, with the refund row under her user ID; a conversation of another agent gave `404`; the customer's Billing decision route (`conv-decisions-from-the-server`) gave `404` for a refunds conversation, and both routes gave `404` for a conversation one agent created and the other continued and paused (`TestConvResumeChecksTheAgent`). `Resume` by one agent of a turn another agent paused ran the resuming agent's tool of the same name (`TestResumeDoesNotCheckTheAgent`)
 
 ## Incorrect
 
@@ -1226,10 +1236,10 @@ Reference: `<docs>/ai.md` (Inspecting and resuming approvals, Combining approval
 ## Why It Matters
 
 - **A token proves it was not changed, not that it was not used**: the turn's state is "a sealed `res.ApprovalToken` encrypted and authenticated with `APP_KEY` so clients cannot tamper with pending tool arguments or history". Nothing records that it was resumed, so the same token and decision resume the turn again, and the token names no user (`ai/conversation.go`, `pausedApprovalState`)
-- **A stored turn is cleared when resumed**: for a turn started with `ForUser`, "Laravel saves the pending state on the conversation row and expects you to resume via `Resume(conversationID, decisions, owner)`". After the approved tools run, the pending state is set to null (`ai/loop.go`), so a second resume gets `*ai.ApprovalMismatchError` (`409`); the Correct route's check of the pausing agent answers `404` first
-- **Two resumes at the same moment both run**: the state is cleared after the tools run, not before, so a double submit runs the approved tool twice and adds a second tool result and reply to the conversation
-- **So the tool's write needs a key of its own**: a unique key the server trusts, for what the write is for. `agents.Billing` keys its refund on the order (`model.FirstOrCreate` with the user in the lookup; see `laravel-go-best-practices`, `data-side-effects-after-commit`), so a repeat adds no second refund. A side effect without such a key, such as an email, still happens twice
-- **Tested on go.laravel.com v0.5.0** (`TestConvApprovalsRunOnce`, `TestConvConcurrentResume`): posting the same approval token twice to the Incorrect handler ran `issue_refund` twice (the second run answered from the order key, so one refund row). The Correct handler ran it once and answered `404` to the second post (nothing paused). Two concurrent resumes of the Correct turn both succeeded and both ran the tool; the order key left one refund, and the conversation stored a second tool result and reply
+- **A stored turn runs its approved calls once**: for a turn started with `ForUser`, "Laravel saves the pending state on the conversation row and expects you to resume via `Resume(conversationID, decisions, owner)`". Since v0.7.0 the resume claims that state before any tool runs (it swaps the row's `pending_state` for a copy under a `running` key, only if the row still holds the state it read; `ai/loop.go`, `executeRun`), so "Laravel now runs an approved tool call only once, even if two requests approve it." A second resume, at the same moment or later, gets `*ai.ApprovalMismatchError` (`409`); after the turn finishes, the Correct route's check of the pausing agent answers `404` first
+- **A tool stopped mid-run leaves the conversation stuck**: "If your server stops while the tool is running, or your database can't save the tool's result, Laravel can't tell whether the tool finished, so the conversation returns a `409` for every new message." To reopen it, the docs say to "check whether the tool did its work. Then replace the conversation's `pending_state` in `agent_conversations` with the JSON under its `running` key, and deny the call if the tool already ran." Plan that check before you need it
+- **So the tool's write still needs a key of its own**: a unique key the server trusts, for what the write is for. `agents.Billing` keys its refund on the order (`model.FirstOrCreate` with the user in the lookup; see `laravel-go-best-practices`, `data-side-effects-after-commit`), so a repeat adds no second refund, and checking whether the tool ran is a lookup of that key. The key also covers the sealed token, which still resumes twice, and Laravel's retry of a write after a lost connection. A side effect without such a key, such as an email, can still happen twice through a token, and cannot be checked after a crash
+- **Tested on go.laravel.com v0.7.0** (`TestConvApprovalsRunOnce`): posting the same approval token twice to the Incorrect handler ran `issue_refund` twice (the second run answered from the order key, so one refund row). The Correct handler ran it once and answered `404` to the second post (nothing paused). Of two concurrent `Resume` calls on one stored turn, one succeeded and the other returned `*ai.ApprovalMismatchError`; the tool ran once. With `pending_state` left under `running`, as a crash mid-tool leaves it, a new message, `Resume` and the Correct route all answered `409`; after the state was put back from the `running` key and the call denied, the conversation continued
 
 ## Incorrect
 
@@ -1340,14 +1350,14 @@ func Approve(r *web.Request) *web.Response {
 }
 ```
 
-`agents.Billing` and `agents.ChatInput` are from `tools-approve-side-effects`. If you key a write by the tool call instead, note that `ai.ToolContextFrom` returns the context and an `ok` flag (`ai/tool.go`); the docs' one-value form (`tc := ai.ToolContextFrom(ctx)`) does not compile on 0.5.0.
+`agents.Billing` and `agents.ChatInput` are from `tools-approve-side-effects`. If you key a write by the tool call instead, note that `ai.ToolContextFrom` returns the context and an `ok` flag (`ai/tool.go`); the docs' one-value form (`tc := ai.ToolContextFrom(ctx)`) does not compile on 0.7.0.
 
 ## Why
 
-- **The database remembers what the token cannot**: a cleared pending state and a unique key both survive restarts and other servers, and the unique key also covers the double submit
+- **The database remembers what the token cannot**: a claimed pending state and a unique key both survive restarts and other servers, and the unique key also tells you whether a tool that was stopped mid-run did its work
 - **Stateless tokens still have a place**: inside a workflow, where `run.Step` records the result, as the docs show; resume it only from a route that checks the approver (`conv-approver-must-be-authorized`)
 
-Reference: `<docs>/ai.md` (Inspecting and resuming approvals, Tool context, Combining approvals with workflows) · Internal: `conv-decisions-from-the-server`, `tools-approve-side-effects`
+Reference: `<docs>/ai.md` (Inspecting and resuming approvals, Tool context, Combining approvals with workflows) · `<docs>/upgrade.md` (v0.7.0) · Internal: `conv-decisions-from-the-server`, `tools-approve-side-effects`
 
 ---
 
@@ -1359,7 +1369,7 @@ Reference: `<docs>/ai.md` (Inspecting and resuming approvals, Tool context, Comb
 
 - **The default window is a cost, measured**: the shipped `ai-sdk` skill lists the 100-message default and `MaxConversationMessages`; what it costs is that a long chat sends a hundred stored messages as input tokens on every turn, so turn 200 costs far more than turn 2
 - **Retention is a privacy decision**: stored conversations keep what users typed and what tools returned (orders, notes, documents). Nothing deletes them until you schedule `ai.PruneConversations`; pick the period from your privacy policy, and include conversations when a user asks to be deleted (`ai.Conversations().Delete`)
-- **Tested on go.laravel.com v0.5.0** (`TestConvLimitAndPruneHistory`): after 75 turns (150 stored messages), the next turn sent 101 messages with the Incorrect agent and 21 with `MaxConversationMessages(20)`. After `client.Travel` of 91 days, `PruneConversations(ctx, 90*24*time.Hour)` deleted the conversation and all its messages
+- **Tested on go.laravel.com v0.7.0** (`TestConvLimitAndPruneHistory`): after 75 turns (150 stored messages), the next turn sent 101 messages with the Incorrect agent and 21 with `MaxConversationMessages(20)`. After `client.Travel` of 91 days, `PruneConversations(ctx, 90*24*time.Hour)` deleted the conversation and all its messages
 
 ## Incorrect
 
@@ -1431,7 +1441,7 @@ Reference: `<docs>/ai.md` (Limiting loaded messages, Pruning old conversations, 
 - **The closest match may be someone else's**: a question about my blood test results ranks another user's medical note first
 - **Whole rows go to the model**: "the tool returns matching records to the agent with the vector column stripped from JSON". Every other column (`user_id`, private fields) is sent
 - **`ai.SimilaritySearchUsing` gets `ctx`**: read the user from it, filter by `user_id` in the same query as the vector condition, and select only the columns the model needs. Passing the question as a string embeds it with the query hint and the cache
-- **Tested on go.laravel.com v0.5.0 with pgvector** (`TestRagScopeSearchToTheUser`): Alice asked a question whose closest note was Bob's; the Incorrect tool sent Bob's whole row (with `user_id`, without the vector) to the model. The Correct tool returned none of Bob's notes, returned Alice's note with only `title` and `body`, and embedded the question with the query purpose
+- **Tested on go.laravel.com v0.7.0 with pgvector** (`TestRagScopeSearchToTheUser`): Alice asked a question whose closest note was Bob's; the Incorrect tool sent Bob's whole row (with `user_id`, without the vector) to the model. The Correct tool returned none of Bob's notes, returned Alice's note with only `title` and `body`, and embedded the question with the query purpose
 
 ## Incorrect
 
@@ -1517,8 +1527,9 @@ Reference: `<docs>/ai.md` (Similarity search tool, Querying embeddings) · Inter
 - **The attachment helpers read whatever path they get**: "To attach a file from your default storage disk, a named storage disk, or a local path relative to your application's base path, use `ai.FromStorage`, `ai.FromDisk`, or `ai.FromPath`. Each infers the MIME type and filename from the path and reads the file lazily when the prompt runs". `FromPath` also reads absolute paths (`ai/message.go`, `resolve`)
 - **The bytes go to the provider, and the model can repeat them**: a client that names another user's upload, or a server file, gets it summarized back
 - **Look up the user's record, then use its stored path**: the same ownership check as a download handler
-- **`ai.FromURL` is not fetched by Laravel**: the URL is passed to the provider, which may fetch it from its own network (`ai/message.go`, `resolve` returns URL attachments as they are). "The Laravel Cloud Model Gateway does not fetch remote file URLs." Still, a URL from a user is an input: allow-list the hosts you expect
-- **Tested on go.laravel.com v0.5.0** (`TestRagAttachmentsFromTrustedPaths`): Bob posted the storage path of Alice's file to the Incorrect handler, and its contents went to the model in his request; the Correct handler answered `404` for Bob's request with Alice's attachment ID and sent nothing. `ai.FromPath` with an absolute path sent that file's bytes; `ai.FromURL` passed the URL through unchanged
+- **A stored conversation reads the file again on every later turn**: since v0.7.0, "Laravel stores a reference to each file and reads it again on later turns, so keep the files for as long as the conversation may continue." The path is read as it is then: a file written over at that path is what the next turn sends. Store each upload under a new name (never a fixed one such as `avatar.png`), and when a user deletes an upload, delete the file: "If a file has been deleted, Laravel tells the model that the attachment is no longer available and continues the conversation."
+- **`ai.FromURL` is not fetched by Laravel**: the URL is passed to the provider, which may fetch it from its own network (`ai/message.go`, `resolve` returns URL attachments as they are). "The Laravel Cloud Model Gateway does not fetch remote file URLs." Still, a URL from a user is an input: allow-list the hosts you expect. On OpenAI-compatible providers, "A file that isn't an image can't be attached by URL, so `ai.FromURL` now returns an error for one"; the run fails with `*ai.UnsupportedAttachmentError`, so attach the contents from your own storage instead
+- **Tested on go.laravel.com v0.7.0** (`TestRagAttachmentsFromTrustedPaths`, `TestRagAttachmentsReadAgainOnLaterTurns`, `TestFromURLNonImageOnOpenAICompatible`): Bob posted the storage path of Alice's file to the Incorrect handler, and its contents went to the model in his request; the Correct handler answered `404` for Bob's request with Alice's attachment ID and sent nothing. `ai.FromPath` with an absolute path sent that file's bytes; `ai.FromURL` passed the URL through unchanged. In a stored conversation the message row held the path, not the bytes; after the file was written over, the next turn sent the new contents, and after it was deleted, the next turn sent `[The attachment ... is no longer available.]`. A PDF `ai.FromURL` on an OpenAI-compatible provider failed with `*ai.UnsupportedAttachmentError` before any request; an image URL was sent
 
 ## Incorrect
 
@@ -1604,14 +1615,14 @@ func Explain(r *web.Request) *web.Response {
 }
 ```
 
-The route sits behind `auth.Authenticate`. For a file in the same request, `ai.FromUpload(in.File)` attaches the upload itself.
+The route sits behind `auth.Authenticate`. For a file in the same request, `ai.FromUpload(in.File)` attaches the upload itself; in a stored conversation, "Uploaded files are saved in the database with the message", so store a large upload first and attach it by its record.
 
 ## Why
 
 - **An ID the user owns is a claim the database can check**; a path is not
-- **The provider is outside your app**: once a file is sent, deleting it on your side does not take it back
+- **The provider is outside your app**: once a file is sent, deleting it on your side does not take it back, though later turns of a stored conversation stop sending it
 
-Reference: `<docs>/ai.md` (Attachments, Laravel Cloud) · Internal: `tools-untrusted-content-cannot-act`, `media-queue-and-store-private`
+Reference: `<docs>/ai.md` (Attachments, Attachments in stored conversations, Laravel Cloud) · `<docs>/upgrade.md` (v0.7.0) · Internal: `tools-untrusted-content-cannot-act`, `media-queue-and-store-private`
 
 ---
 
@@ -1626,7 +1637,7 @@ Reference: `<docs>/ai.md` (Attachments, Laravel Cloud) · Internal: `tools-untru
 - **`db.Embed` and string searches use the configured size**: they embed with the provider's default dimensions (`ai/embeddings.go`, `EmbedTexts` gets `0`), so set `LARAVEL_CLOUD_EMBEDDING_DIMENSIONS` (or `OPENAI_EMBEDDING_DIMENSIONS`, `GEMINI_EMBEDDING_DIMENSIONS`) to the column's size
 - **The fake hides the mismatch**: with no dimensions configured, `aitest.FakeEmbeddings` returns 1536 (`aitest/fakes.go`), the size of the Incorrect column
 - **Changing the model or size means re-embedding**: vectors from different models are not comparable. "Embeddings also reject `ai.Failover(...)` because vectors from different embedding models live in incompatible vector spaces."
-- **Tested on go.laravel.com v0.5.0 with pgvector** (`TestRagDimensionsMatchTheColumn`): with no dimensions set, an insert with `db.Embed` into `vector(1536)` passed under the fake; with 3,072-dimension vectors it failed with `expected 1536 dimensions, not 3072`. With `LARAVEL_CLOUD_EMBEDDING_DIMENSIONS=1024` and `vector(1024)`, the insert and a similarity search worked, and the fake recorded 1024 dimensions with the document and query purposes
+- **Tested on go.laravel.com v0.7.0 with pgvector** (`TestRagDimensionsMatchTheColumn`): with no dimensions set, an insert with `db.Embed` into `vector(1536)` passed under the fake; with 3,072-dimension vectors it failed with `expected 1536 dimensions, not 3072`. With `LARAVEL_CLOUD_EMBEDDING_DIMENSIONS=1024` and `vector(1024)`, the insert and a similarity search worked, and the fake recorded 1024 dimensions with the document and query purposes
 
 ## Incorrect
 
@@ -1689,7 +1700,7 @@ func CreateArticlesTable(ctx context.Context) error {
 }
 ```
 
-The docs' migration example imports `go.laravel.com/db/schema`; on 0.5.0 the package is `go.laravel.com/schema`, as above.
+The docs' migration example imports `go.laravel.com/db/schema`; on 0.7.0 the package is `go.laravel.com/schema`, as above.
 
 ## Why
 
@@ -1711,7 +1722,7 @@ Reference: `<docs>/ai.md` (Querying embeddings, Testing embeddings) · Internal:
 - **That error is a 500 unless you handle it**: `*ai.InvalidOutputError` has no status code, so `web.Fail` renders `500` and the user's ticket is lost. Save the input with a fallback, or answer with a message
 - **Pointer and `omitempty` fields are optional**: "pointer fields and `omitempty`/`omitzero` fields default to optional", so check for nil
 - **Model output is input**: never let it decide authorization (who may see or change what); treat it like any other untrusted field
-- **Tested on go.laravel.com v0.5.0** (`TestOutputValidateInTheSchema`): the answer `{"category":"URGENT!!","priority":42}` was stored as is by the Incorrect handler. With the tags the agent asked twice (the second request carried "failed schema validation"), returned `*ai.InvalidOutputError`, and the Correct handler saved the ticket as `unsorted` with priority 3; when the retry answered `bug`/`5`, that was stored
+- **Tested on go.laravel.com v0.7.0** (`TestOutputValidateInTheSchema`): the answer `{"category":"URGENT!!","priority":42}` was stored as is by the Incorrect handler. With the tags the agent asked twice (the second request carried "failed schema validation"), returned `*ai.InvalidOutputError`, and the Correct handler saved the ticket as `unsorted` with priority 3; when the retry answered `bug`/`5`, that was stored
 
 ## Incorrect
 
@@ -1850,7 +1861,7 @@ Reference: `<docs>/ai.md` (Structured output, Enums and field descriptions, Vali
 - **Tool results are written for the model**: internal limits, other fields of a record, notes for staff. Whatever a tool returned reaches the user's browser
 - **Choose the fields**: return `web.JSON` with the answer (and the conversation ID or pending approvals when the page needs them), the same way a handler sends a response struct instead of a model
 - **The model can still repeat what it read**: a response shape stops the guaranteed leak; giving the model only what the user may see stops the rest
-- **Tested on go.laravel.com v0.5.0** (`TestOutputResponseSendsToolResults`): after one `goodwill_policy` call, the Incorrect handler's JSON held `tool_results` with `"max_credit_cents":2500`; the Correct handler's JSON held only the answer
+- **Tested on go.laravel.com v0.7.0** (`TestOutputResponseSendsToolResults`): after one `goodwill_policy` call, the Incorrect handler's JSON held `tool_results` with `"max_credit_cents":2500`; the Correct handler's JSON held only the answer
 
 ## Incorrect
 
@@ -1982,7 +1993,7 @@ Reference: `<docs>/ai.md` (Returning responses from handlers, Inspecting the res
 - **Each step re-sends the turn so far**: "Long tool loops can accumulate large tool outputs and reasoning blocks that inflate token costs or crowd the context window." `ai.PruneMessages` in `PrepareStep` keeps the in-memory messages short
 - **Stop on cost, not only on count**: `StopWhen(ai.TokenBudgetExceeds(n))` ends the turn once the steps so far used more than `n` tokens (`ai/step.go`, `TokenBudgetExceeds`), with `res.StoppedBy == ai.StoppedCondition`
 - **Hitting the step limit is an error**: "If the loop reaches `.MaxSteps(n)` without finishing naturally or matching a stop condition, `Run` returns `*ai.TooManyStepsError`." Unhandled, that is a `500`
-- **Tested on go.laravel.com v0.5.0** (`TestCostBoundTheLoop`): a scripted model that always searched again (6,000 tokens a step) made 50 model calls through the Incorrect handler, which then answered `500`. The Correct agent stopped after 4 calls (past 20,000 tokens) with `StoppedCondition`; with cheap steps it stopped at `MaxSteps(6)` with `*ai.TooManyStepsError`, and the handler answered `200` with a message both times
+- **Tested on go.laravel.com v0.7.0** (`TestCostBoundTheLoop`): a scripted model that always searched again (6,000 tokens a step) made 50 model calls through the Incorrect handler, which then answered `500`. The Correct agent stopped after 4 calls (past 20,000 tokens) with `StoppedCondition`; with cheap steps it stopped at `MaxSteps(6)` with `*ai.TooManyStepsError`, and the handler answered `200` with a message both times
 
 ## Incorrect
 
@@ -2135,9 +2146,9 @@ Reference: `<docs>/ai.md` (Preparing steps and stop conditions, Pruning messages
 
 - **Use a runtime target per request**: "If your application lets tenants bring their own API keys (BYOK) or routes requests to per-user endpoints, build a provider target at runtime instead of reading from environment variables". Never write a user's key into the environment or the shared config, which every request reads
 - **Failover moves to the next target on the errors a user's key hits most**: "Laravel tries each provider in order when an attempt fails with a rate limit (`*ai.RateLimitedError`), overload (`*ai.OverloadedError`), exhausted credits (`*ai.InsufficientCreditsError`), timeout, or `5xx` server error." A configured provider after the user's key is the app's account
-- **Failover between the user's own keys is fine**, with model tiers (`ai.Balanced`) rather than vendor model IDs, so each provider picks its own model
+- **Failover between the user's own keys is fine**, with model tiers (`ai.Balanced`) rather than vendor model IDs, so each provider picks its own model. Since v0.7.0 every provider in the chain receives the options set with `Option`, so "put an option that only one of them accepts under that provider's name" (the upgrade guide; not tested here)
 - **Store the key encrypted and keep it out of logs**: a `crypt.Encrypted[string]` field with `json:"-"`, and never the key in a log line or an error message
-- **Tested on go.laravel.com v0.5.0** (`TestCostUserKeysWithoutFallback`): with the user's `anthropic` key rate limited, the Incorrect handler answered `200` from the app's `openai` provider; the Correct handler answered `429` and sent nothing to any other provider; a user without a key got `422`
+- **Tested on go.laravel.com v0.7.0** (`TestCostUserKeysWithoutFallback`): with the user's `anthropic` key rate limited, the Incorrect handler answered `200` from the app's `openai` provider; the Correct handler answered `429` and sent nothing to any other provider; a user without a key got `422`
 
 ## Incorrect
 
@@ -2260,7 +2271,7 @@ The route sits behind `auth.Authenticate`, so `models.CurrentUser(r)` is never n
 - **The user's plan is the user's limit**: when their key is out of credit, they should know, not get a free answer on yours
 - **One request, one key**: a runtime target lives for the call, so nothing carries one user's key into another's request
 
-Reference: `<docs>/ai.md` (Providers and failover, Runtime providers and user keys) · `<docs>/encryption.md` (Encrypting model columns) · Internal: `cost-bound-the-loop`
+Reference: `<docs>/ai.md` (Providers and failover, Runtime providers and user keys) · `<docs>/encryption.md` (Encrypting model columns) · `<docs>/upgrade.md` (v0.7.0) · Internal: `cost-bound-the-loop`
 
 ---
 
@@ -2274,7 +2285,7 @@ Reference: `<docs>/ai.md` (Providers and failover, Runtime providers and user ke
 - **So a test can pass whatever the code sends**: a spam check that reads the wrong field still rejects spam in the test
 - **Prevent stray calls**: "call `fake.PreventStrayPrompts()` so unexpected model requests fail loudly"; the other fakes have `.PreventStray()`. Then answer with `Respond` or `RespondFunc` based on the input, and assert on what was sent (`AssertClassified`, `AssertPrompted`)
 - **Keep the fake you installed**: each `aitest` constructor returns the fake to script and assert on; a second install of the same kind fails the test (`internal/fake`, `Install`)
-- **Tested on go.laravel.com v0.5.0** (`run_all.sh`, `LAB_BROKEN=classify-name`): with a handler that classified the author's name instead of the comment, the Incorrect test still passed and the Correct test failed; both passed against the working handler. `TestFakesAnswerWhenNothingIsScripted` checked the `Fake response.` and 0.9 defaults
+- **Tested on go.laravel.com v0.7.0** (`run_all.sh`, `LAB_BROKEN=classify-name`): with a handler that classified the author's name instead of the comment, the Incorrect test still passed and the Correct test failed; both passed against the working handler. `TestFakesAnswerWhenNothingIsScripted` checked the `Fake response.` and 0.9 defaults
 
 ## Incorrect
 
@@ -2365,7 +2376,7 @@ Reference: `<docs>/ai.md` (Testing agents, Testing classification) · Internal: 
 - **Scripted calls run your code**: "Queue tool-call steps with `aitest.Call(toolName, args)` followed by the model's final answer. Your real Go tool handlers execute during the test, including database queries and approval checks"
 - **Script the attack**: a call with another user's ID is the case that matters; then assert what the tool sent back. Each `aitest.RecordedRequest` holds the messages of one model step, so the step after the call carries the tool's result
 - **`AssertPromptedCount` counts steps**: "a run that calls a tool once and then answers counts as 2"
-- **Tested on go.laravel.com v0.5.0** (`run_all.sh`, `LAB_BROKEN=unscoped-lookup`): with a `lookup_order` tool that dropped its user filter, the Incorrect test still passed and the Correct test failed; both passed against the working tool
+- **Tested on go.laravel.com v0.7.0** (`run_all.sh`, `LAB_BROKEN=unscoped-lookup`): with a `lookup_order` tool that dropped its user filter, the Incorrect test still passed and the Correct test failed; both passed against the working tool
 
 ## Incorrect
 
@@ -2473,7 +2484,7 @@ Reference: `<docs>/ai.md` (Testing agents, Scripting multi-step tool runs) · In
 - **Use the probability**: `ai.Classify(..).Decide(..).Run(ctx)` returns a `BooleanAnswer` with `IsTrueAbove(threshold)`. Act alone only when the model is nearly sure; put the middle band in a queue for a person
 - **A failed check is not a yes**: when the call fails, hold the item for review instead of rejecting it or dropping the user's input
 - **Ask several questions in one call** when you need them: `.Boolean`, `.Choice` and `.Score` on one `ai.Classify` share one request
-- **Tested on go.laravel.com v0.5.0** (`TestMediaClassifyWithThresholds`, with `aitest.FakeClassification`): at probability 0.55 the Incorrect handler rejected the comment; the Correct handler published it, held one at 0.7 as `pending`, and rejected one at 0.97
+- **Tested on go.laravel.com v0.7.0** (`TestMediaClassifyWithThresholds`, with `aitest.FakeClassification`): at probability 0.55 the Incorrect handler rejected the comment; the Correct handler published it, held one at 0.7 as `pending`, and rejected one at 0.97
 
 ## Incorrect
 
@@ -2595,7 +2606,7 @@ Reference: `<docs>/ai.md` (Yes / no decisions, Asking multiple questions) · Int
 - **A job's default timeout is shorter than the image call's**: a job attempt gets "Maximum duration for a single attempt" of 60 seconds by default (`<docs>/queues.md`), so a job that waits for a 120-second image is ended first. Give the job a longer `Timeout` than the call
 - **A retry pays again**: jobs run once by default; add `Tries` only if paying for a second image is acceptable
 - **`ai.Disk("public")` makes the file public**: the `public` disk is served under `/storage`. Store users' media on the default `local` disk (`storage/app/private`) and serve it from a handler that checks the owner (`laravel-go-best-practices`, `ops-private-files`)
-- **Tested on go.laravel.com v0.5.0** (`TestMediaQueueAndStorePrivate`, with `aitest.FakeImages` and `queuetest`): the Incorrect handler generated the image during the request and wrote it to the public disk. The Correct handler generated nothing during the request and pushed one `GeneratePoster` job; running the job generated the image, stored it under `posters/` on the default disk (not the public one) and saved the path; running the job again generated nothing. The timeouts are from source (`ai/image.go`, `queue/job.go`)
+- **Tested on go.laravel.com v0.7.0** (`TestMediaQueueAndStorePrivate`, with `aitest.FakeImages` and `queuetest`): the Incorrect handler generated the image during the request and wrote it to the public disk. The Correct handler generated nothing during the request and pushed one `GeneratePoster` job; running the job generated the image, stored it under `posters/` on the default disk (not the public one) and saved the path; running the job again generated nothing. The timeouts are from source (`ai/image.go`, `queue/job.go`)
 
 ## Incorrect
 

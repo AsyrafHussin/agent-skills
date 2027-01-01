@@ -1,20 +1,20 @@
 ---
 name: laravel-rust-database
-description: "PostgreSQL database practices for apps built with Laravel for Rust (the laravel-rust crate, 0.5.x). Use when writing or reviewing queries, indexes, migrations on live tables, locking and concurrent writes, column types, connection pools, statement timeouts, read replicas or cached query results, or when diagnosing a slow query with EXPLAIN. Each rule shows the common version and the version to write, with what a test on laravel-rust 0.5.0 and PostgreSQL 18 showed: lost updates and double claims between connections, writes applied twice by the retry after a lost connection, deadlocks, queries queued behind ALTER TABLE, plans that scan because of the SQL the builder sends (is_today, contains, json_contains), parameter-limit errors. Builds on laravel-rust-best-practices, laravel-rust-audit and laravel-rust-testing. Not for Laravel on PHP (laravel-database-optimization) or Laravel for Go (laravel-go-database)."
+description: "PostgreSQL database practices for apps built with Laravel for Rust (the laravel-rust crate, 0.7.x). Use when writing or reviewing queries, indexes, migrations on live tables, locking and concurrent writes, column types, connection pools, statement timeouts, read replicas or cached query results, or when diagnosing a slow query with EXPLAIN. Each rule shows the common version and the version to write, with what a test on laravel-rust 0.7.0 and PostgreSQL 18 showed: lost updates and double claims between connections, writes applied twice by the retry after a lost connection, deadlocks, queries queued behind ALTER TABLE, plans that scan because of the SQL the builder sends (is_today, contains, relationship aggregate sorts), parameter-limit errors, ip_address columns that became inet. Builds on laravel-rust-best-practices, laravel-rust-audit and laravel-rust-testing. Not for Laravel on PHP (laravel-database-optimization) or Laravel for Go (laravel-go-database)."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.3.2"
-  laravelRustVersion: "0.5.x (tested 0.5.0)"
+  version: "1.4.0"
+  laravelRustVersion: "0.7.x (tested 0.7.0)"
   postgresqlVersion: "18 (tested 18.7)"
   rustVersion: "1.99+"
 ---
 
 # Laravel for Rust Database
 
-PostgreSQL practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.5.x). Contains 29 rules across 7 categories. Every Rust example compiles against `laravel-rust` 0.5.0, and each "Tested on laravel-rust 0.5.0 on PostgreSQL 18" note records what a test showed: plan nodes from `EXPLAIN (ANALYZE, FORMAT JSON)` after `ANALYZE`, errors, row counts and lock waits measured with several connections.
+PostgreSQL practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.7.x). Contains 31 rules across 7 categories. Every Rust example compiles against `laravel-rust` 0.7.0, and each "Tested on laravel-rust 0.7.0 on PostgreSQL 18" note records what a test showed: plan nodes from `EXPLAIN (ANALYZE, FORMAT JSON)` after `ANALYZE`, errors, row counts and lock waits measured with several connections.
 
-**Version 1.3.2 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`~/.cargo/registry/src/*/laravel-rust-<version>/docs`, with the version from `Cargo.lock`). To upgrade from 0.4.x, follow the v0.5.0 section of the upgrade guide (`docs/upgrade.md`, or the `upgrading-laravel-rust` skill a new app ships). Among the 0.5.0 changes these rules cover: when the connection drops, Laravel runs a query once more on a new connection, writes included, except inside a transaction or for a cursor, so a write that had already committed can be applied twice (`lock-read-modify-write`, `type-decimal-for-money`), and a pooled connection idle for more than one second is pinged before reuse (`ops-pool-size`). From 0.4.0, still current: `cursor_paginate` sends a row comparison that seeks a composite index when two or more order columns all sort in the same direction, `Decimal::round` rounds halfway values away from zero, `fresh` and `refresh` read from the writer, and `db::in_transaction()` reports an open transaction. The SQL the builder generates can change between releases: re-check plans after an upgrade (`diag-explain-built-queries`).
+**Version 1.4.0 (January 2027).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`~/.cargo/registry/src/*/laravel-rust-<version>/docs`, with the version from `Cargo.lock`). To upgrade from 0.5.x, follow the v0.6.0 and v0.7.0 sections of the upgrade guide (`docs/upgrade.md`, or the `upgrading-laravel-rust` skill a new app ships). Among the 0.6.0 and 0.7.0 changes these rules cover: `table.ip_address(..)` creates an `inet` column on PostgreSQL, which a `String` field cannot read (`type-ip-address-inet`); `json_contains` can use a GIN index (`type-jsonb-with-gin`); models sort and filter by a relationship's `sum`, `avg`, `min` and `max` (`query-relationship-aggregate-order`); `lock_for_no_key_update` lets inserts of child rows through a row lock (`lock-read-modify-write`); and query listeners report the app's line for model queries (`diag-explain-built-queries`). From 0.5.0, still current: when the connection drops, Laravel runs a query once more on a new connection, writes included, except inside a transaction or for a cursor, so a write that had already committed can be applied twice (`lock-read-modify-write`, `type-decimal-for-money`), and a pooled connection idle for more than one second is pinged before reuse (`ops-pool-size`). From 0.4.0: `cursor_paginate` sends a row comparison that seeks a composite index when two or more order columns all sort in the same direction, `Decimal::round` rounds halfway values away from zero, `fresh` and `refresh` read from the writer, and `db::in_transaction()` reports an open transaction. The SQL the builder generates can change between releases: re-check plans after an upgrade (`diag-explain-built-queries`).
 
 ## When to Apply
 
@@ -54,7 +54,7 @@ The examples assume these app models (each with `created_at` and `updated_at`): 
 
 ### 1. Locking and Concurrency (CRITICAL)
 
-- `lock-read-modify-write` - Positive amounts, owner-scoped rows, and `lock_for_update` or a conditional `update!` with `-=`, in a transaction; a plain read lets two requests pass the same check, and outside a transaction the retry after a lost connection can apply the write twice
+- `lock-read-modify-write` - Positive amounts, owner-scoped rows, and `lock_for_no_key_update` (or `lock_for_update`) or a conditional `update!` with `-=`, in a transaction; a plain read lets two requests pass the same check, and outside a transaction the retry after a lost connection can apply the write twice
 - `lock-skip-locked-claims` - `skip_locked` inside the transaction that marks the row; outside it, two workers claim the same row
 - `lock-order-and-deadlocks` - Lock all rows in one query ordered by id; `transaction_with_attempts` retries the rest
 - `lock-bounded-waits` - `no_wait` or `SET LOCAL lock_timeout`, SQLSTATE `55P03`; keep slow work out of locking transactions
@@ -67,6 +67,7 @@ The examples assume these app models (each with `created_at` and `updated_at`): 
 - `query-bulk-writes` - `Model::insert(rows)` in chunks sized from the bindings per row (65,535 parameters per statement)
 - `query-large-table-pagination` - No count on every page; since 0.4.0, `cursor_paginate` ordered by two columns in the same direction sends a row comparison that seeks an index on those columns; mixed directions bound only the first column
 - `query-full-text-search` - `db::search` with a `full_text` index on exactly the same columns and language; `websearch()` for user input
+- `query-relationship-aggregate-order` - `.has(..)` before sorting by a relationship's `avg`, `min` or `max` (`NULL` sorts first in `desc`); an index on the child's foreign key and the aggregated column
 
 ### 3. Indexes (HIGH)
 
@@ -92,8 +93,9 @@ The examples assume these app models (each with `created_at` and `updated_at`): 
 ### 6. Column Types (MEDIUM)
 
 - `type-decimal-for-money` - `decimal(total, places)` and `Decimal`, never `double` and `f64`; a unique reference so a repeated insert records a payment once
-- `type-jsonb-with-gin` - `jsonb` with `.algorithm("gin")`, queried with `attributes @> {filter}::jsonb`
+- `type-jsonb-with-gin` - `jsonb` with `.algorithm("gin")`, queried with `json_contains` on the whole column (a GIN index serves it since 0.7.0), not `->` path comparisons
 - `type-string-length` - `max_length` matching the `string` column's 255, or `text`
+- `type-ip-address-inet` - `IpAddr` fields for `ip_address` columns (`inet` on PostgreSQL since 0.6.0); `<<=` with a GiST `inet_ops` index for network lookups
 
 ### 7. Connections and Operations (MEDIUM)
 
@@ -109,7 +111,7 @@ The examples assume these app models (each with `created_at` and `updated_at`): 
 
 | Search for | What to confirm | Rule |
 |---|---|---|
-| A read, an `if` on its value, then `update!` of the same row | `lock_for_update` in the transaction, or the condition in a single `update!` in a transaction | `lock-read-modify-write` |
+| A read, an `if` on its value, then `update!` of the same row | `lock_for_no_key_update` or `lock_for_update` in the transaction, or the condition in a single `update!` in a transaction | `lock-read-modify-write` |
 | A write that must happen once (`-=`, `+=`, an insert of a payment or order) | A unique key the server trusts under a unique index, written so a repeat is a no-op (`insert_or_ignore`, or `first_or_create` with the user in the lookup); a transaction only stops Laravel's own retry | `lock-read-modify-write`, `type-decimal-for-money` |
 | `skip_locked()` | The query and the write that claims the row are in one `db::transaction` | `lock-skip-locked-claims` |
 | Two or more `lock_for_update` reads in one transaction | One query ordered by id, and `transaction_with_attempts` | `lock-order-and-deadlocks` |
@@ -122,7 +124,9 @@ The examples assume these app models (each with `created_at` and `updated_at`): 
 | `contains`, `starts_with`, `like` on large text columns | A trigram index, or `db::search` with a matching `full_text` index | `index-trigram-for-contains`, `query-full-text-search` |
 | New list queries; single-column indexes beside multi-column filters | A composite index in equality-then-sort order | `index-composite-order` |
 | Email or username lookups and uniqueness | A `lower(..)` unique index and the same expression in the query | `index-expression-lower` |
-| `json_contains` and `->` paths in filters; `table.json(..)` | `jsonb`, a GIN index, and `@>` on the bare column | `type-jsonb-with-gin` |
+| `json_contains` and `->` paths in filters; `table.json(..)` | `jsonb`, a GIN index, and `json_contains` on the whole column | `type-jsonb-with-gin` |
+| `.avg(`, `.min(`, `.max(` of a relationship in `order_by` | `.has(..)` on the relationship; an index on the child's foreign key and column | `query-relationship-aggregate-order` |
+| `ip_address` in migrations; `String` fields for IP addresses | `IpAddr` fields; `<<=` and a GiST index for network checks | `type-ip-address-inet` |
 | `alter(` in a migration on an existing large table | `SET LOCAL lock_timeout`; no rewrite; a nullable column plus batches | `schema-lock-timeout-in-migrations`, `schema-table-rewrites` |
 | `UPDATE` of a whole table in a migration | A non-transactional migration with batches | `schema-backfill-in-batches` |
 | `table.check(..)` or new foreign keys on existing tables | `NOT VALID`, then `VALIDATE CONSTRAINT` | `schema-constraints-not-valid` |
@@ -148,7 +152,7 @@ rules/schema-lock-timeout-in-migrations.md
 ```
 
 Each rule file contains:
-- Why it matters, with quotes from the docs bundled with `laravel-rust` 0.5.0
+- Why it matters, with quotes from the docs bundled with `laravel-rust` 0.7.0
 - The common version, and what it did on PostgreSQL 18 (tested where noted)
 - The version to write
 

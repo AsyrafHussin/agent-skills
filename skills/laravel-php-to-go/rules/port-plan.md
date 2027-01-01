@@ -47,8 +47,8 @@ ShipOrder::dispatch($order->id);
 - **Nothing is discovered**: "Laravel doesn't look through your directories, so it runs only the code that `bootstrap.Options` lists." A job, a listener, a command and a feature flag each need listing; a mailable or a policy does not, because your own code calls it
 - **A forgotten job fails, a forgotten listener is silent**: "If you forget to list a job, dispatching it returns an error that tells you to add it. If you forget to list a listener, though, Laravel never calls the listener, and nothing warns you." A ported `app/Listeners` folder can be dead code that compiles
 - **Port one feature at a time, end to end**: the migration, the model, the handler, its jobs and listeners, and its Pest test as a Go feature test (see `test-pest-to-go-test`). Register each job, listener and command in the same change, and port the next feature when the test passes
-- **Check what has no equivalent before you start** (`port-missing-features`), so a package such as Sanctum or Horizon does not surprise you halfway through
-- **Tested on go.laravel.com v0.5.0**: with the Incorrect `listeners.All`, `event.Dispatch` of `OrderPlaced` returned `nil` and `mailtest` recorded 0 receipts; with the Correct one, 1 receipt. Dispatching a job type that `jobs.All` does not list returned `queue: struct { OrderID int64 } isn't a job the application knows: add struct { OrderID int64 }{} to laravel.Options.Jobs`
+- **Check what has no equivalent before you start** (`port-missing-features`), so a package such as Passport or Horizon does not surprise you halfway through
+- **Tested on go.laravel.com v0.7.0**: with the Incorrect `listeners.All`, `event.Dispatch` of `OrderPlaced` returned `nil` and `mailtest` recorded 0 receipts; with the Correct one, 1 receipt. Dispatching a job type that `jobs.All` does not list returned `queue: struct { OrderID int64 } isn't a job the application knows: add struct { OrderID int64 }{} to laravel.Options.Jobs`
 
 ## Incorrect
 

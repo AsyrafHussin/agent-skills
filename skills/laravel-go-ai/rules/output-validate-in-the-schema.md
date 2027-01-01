@@ -16,7 +16,7 @@ tags: laravel-go, ai, structured-output, validation, schema
 - **That error is a 500 unless you handle it**: `*ai.InvalidOutputError` has no status code, so `web.Fail` renders `500` and the user's ticket is lost. Save the input with a fallback, or answer with a message
 - **Pointer and `omitempty` fields are optional**: "pointer fields and `omitempty`/`omitzero` fields default to optional", so check for nil
 - **Model output is input**: never let it decide authorization (who may see or change what); treat it like any other untrusted field
-- **Tested on go.laravel.com v0.5.0** (`TestOutputValidateInTheSchema`): the answer `{"category":"URGENT!!","priority":42}` was stored as is by the Incorrect handler. With the tags the agent asked twice (the second request carried "failed schema validation"), returned `*ai.InvalidOutputError`, and the Correct handler saved the ticket as `unsorted` with priority 3; when the retry answered `bug`/`5`, that was stored
+- **Tested on go.laravel.com v0.7.0** (`TestOutputValidateInTheSchema`): the answer `{"category":"URGENT!!","priority":42}` was stored as is by the Incorrect handler. With the tags the agent asked twice (the second request carried "failed schema validation"), returned `*ai.InvalidOutputError`, and the Correct handler saved the ticket as `unsorted` with priority 3; when the retry answered `bug`/`5`, that was stored
 
 ## Incorrect
 

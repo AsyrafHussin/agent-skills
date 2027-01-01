@@ -13,9 +13,9 @@ tags: laravel-go, ai, byok, providers, failover, secrets
 
 - **Use a runtime target per request**: "If your application lets tenants bring their own API keys (BYOK) or routes requests to per-user endpoints, build a provider target at runtime instead of reading from environment variables". Never write a user's key into the environment or the shared config, which every request reads
 - **Failover moves to the next target on the errors a user's key hits most**: "Laravel tries each provider in order when an attempt fails with a rate limit (`*ai.RateLimitedError`), overload (`*ai.OverloadedError`), exhausted credits (`*ai.InsufficientCreditsError`), timeout, or `5xx` server error." A configured provider after the user's key is the app's account
-- **Failover between the user's own keys is fine**, with model tiers (`ai.Balanced`) rather than vendor model IDs, so each provider picks its own model
+- **Failover between the user's own keys is fine**, with model tiers (`ai.Balanced`) rather than vendor model IDs, so each provider picks its own model. Since v0.7.0 every provider in the chain receives the options set with `Option`, so "put an option that only one of them accepts under that provider's name" (the upgrade guide; not tested here)
 - **Store the key encrypted and keep it out of logs**: a `crypt.Encrypted[string]` field with `json:"-"`, and never the key in a log line or an error message
-- **Tested on go.laravel.com v0.5.0** (`TestCostUserKeysWithoutFallback`): with the user's `anthropic` key rate limited, the Incorrect handler answered `200` from the app's `openai` provider; the Correct handler answered `429` and sent nothing to any other provider; a user without a key got `422`
+- **Tested on go.laravel.com v0.7.0** (`TestCostUserKeysWithoutFallback`): with the user's `anthropic` key rate limited, the Incorrect handler answered `200` from the app's `openai` provider; the Correct handler answered `429` and sent nothing to any other provider; a user without a key got `422`
 
 ## Incorrect
 
@@ -138,4 +138,4 @@ The route sits behind `auth.Authenticate`, so `models.CurrentUser(r)` is never n
 - **The user's plan is the user's limit**: when their key is out of credit, they should know, not get a free answer on yours
 - **One request, one key**: a runtime target lives for the call, so nothing carries one user's key into another's request
 
-Reference: `<docs>/ai.md` (Providers and failover, Runtime providers and user keys) · `<docs>/encryption.md` (Encrypting model columns) · Internal: `cost-bound-the-loop`
+Reference: `<docs>/ai.md` (Providers and failover, Runtime providers and user keys) · `<docs>/encryption.md` (Encrypting model columns) · `<docs>/upgrade.md` (v0.7.0) · Internal: `cost-bound-the-loop`

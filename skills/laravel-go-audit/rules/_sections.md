@@ -28,7 +28,7 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 ## 5. Authentication (auth)
 
 **Impact:** HIGH
-**Description:** Login throttling, email verification on the routes that need it, and API token guards.
+**Description:** Password checks behind the login throttle, two-factor authentication on every sign-in path, email verification on the routes that need it, and API tokens with their scopes.
 
 ## 6. Configuration (config)
 

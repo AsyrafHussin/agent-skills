@@ -15,7 +15,7 @@ tags: laravel-go, ai, testing, aitest, fakes
 - **So a test can pass whatever the code sends**: a spam check that reads the wrong field still rejects spam in the test
 - **Prevent stray calls**: "call `fake.PreventStrayPrompts()` so unexpected model requests fail loudly"; the other fakes have `.PreventStray()`. Then answer with `Respond` or `RespondFunc` based on the input, and assert on what was sent (`AssertClassified`, `AssertPrompted`)
 - **Keep the fake you installed**: each `aitest` constructor returns the fake to script and assert on; a second install of the same kind fails the test (`internal/fake`, `Install`)
-- **Tested on go.laravel.com v0.5.0** (`run_all.sh`, `LAB_BROKEN=classify-name`): with a handler that classified the author's name instead of the comment, the Incorrect test still passed and the Correct test failed; both passed against the working handler. `TestFakesAnswerWhenNothingIsScripted` checked the `Fake response.` and 0.9 defaults
+- **Tested on go.laravel.com v0.7.0** (`run_all.sh`, `LAB_BROKEN=classify-name`): with a handler that classified the author's name instead of the comment, the Incorrect test still passed and the Correct test failed; both passed against the working handler. `TestFakesAnswerWhenNothingIsScripted` checked the `Fake response.` and 0.9 defaults
 
 ## Incorrect
 

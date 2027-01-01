@@ -13,11 +13,11 @@ tags: laravel-rust, rust, postgresql, jsonb, gin, json-contains, indexes
 
 - **Two column types**: "`json`, `jsonb` | A JSON document. Only PostgreSQL distinguishes `jsonb`". A GIN index can be built on a `jsonb` column, not on a `json` one
 - **GIN for containment**: "To choose a specific index algorithm, such as `gin` for a PostgreSQL `jsonb` column, chain `.algorithm(..)`". The index serves the containment operator on the bare column, `attributes @> '{"color": "red"}'`
-- **`json_contains` does not reach the index in 0.5.0 (as in 0.2.x to 0.4.x)**: on PostgreSQL it compiles to `coalesce(("attributes")::jsonb @> $1, false)`, and with that wrapper around it the planner did not use the index. Write the containment with `db::raw!`, which binds the value (`{filter}::jsonb`), and check the plan (`diag-explain-built-queries`) after upgrading, in case a later release changes the generated SQL
+- **`json_contains` reaches the index since 0.7.0**: on PostgreSQL it now compiles to `("attributes")::jsonb @> $1 and ("attributes") is not null` ("`json_contains` can use a GIN index on PostgreSQL and a multi-valued index on MySQL", in the v0.7.0 changelog). 0.2.x to 0.6.x wrapped it in `coalesce(..)`, which the index did not serve, so code written for those versions may still use `db::raw!("attributes @> {filter}::jsonb")`; that form still works and uses the index too.
 - **A new table can take the index in its create migration**, as below; adding it to a table that already holds data is an online build (`.online()` in a migration that takes `&Connection`)
 - **Pending entries after a bulk load**: a GIN index can keep newly inserted entries in a pending list that `ANALYZE` does not clear. In the test, after inserting 100,000 products and running `ANALYZE`, the index reported pending pages (`pgstatginindex`; 467 observed); `VACUUM` emptied the list. After 50,000 more rows the index had pending pages again, which `SELECT gin_clean_pending_list('products_attributes_index')` emptied, while a second GIN index on the column created `WITH (fastupdate = off)` had none. The plans below were measured after `VACUUM ANALYZE`. When a workload queries a GIN-indexed table right after a bulk load, `VACUUM` or `gin_clean_pending_list` is an option to run after the load
-- **Path comparisons are not covered either**: `col("attributes->color").eq("red")` compiles to `"attributes"->>'color' = $1`, an expression the index on the whole column does not cover
-- **Tested on laravel-rust 0.5.0 on PostgreSQL 18** (100,000 products, 50 of them red, after `VACUUM ANALYZE`): the Incorrect migration failed with `data type json has no default operator class for access method "gin"`. With the Correct migration, the Incorrect query (`json_contains`) did not use the GIN index and removed 99,950 rows by filter (asserted; it walked the primary key, observed), and a `->>` path comparison did not use it either (asserted; 99,950 removed, observed); the Correct query, `attributes @> $1::jsonb`, was a `Bitmap Index Scan` on `products_attributes_index` and returned the same 50 products
+- **Path comparisons are not covered**: `col("attributes->color").eq("red")` compiles to `"attributes"->>'color' = $1`, an expression the index on the whole column does not cover; write the same filter as containment on the whole column (`json_contains(json!({ "color": "red" }))`)
+- **Tested on laravel-rust 0.7.0 on PostgreSQL 18** (100,000 products, 50 of them red, after `VACUUM ANALYZE`): the Incorrect migration failed with `data type json has no default operator class for access method "gin"`. With the Correct migration, the Incorrect query (a `->>` path comparison) did not use the GIN index (asserted; it walked the primary key and removed 99,950 rows by filter, observed); the Correct query (`json_contains` on the whole column) was a `Bitmap Index Scan` on `products_attributes_index` (asserted), as was `db::raw!("attributes @> {filter}::jsonb")`, and both returned the same 50 products. `to_sql()` of the Correct query showed the SQL above
 
 ## Incorrect
 
@@ -41,14 +41,13 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
 
 ```rust
 use laravel::db::col;
-use serde_json::json;
 
 use crate::models::Product;
 
-// ❌ Compiles to coalesce(("attributes")::jsonb @> $1, false): a GIN index on attributes is not used
+// ❌ Compiles to "attributes"->>'color' = $1: the GIN index on the whole column is not used
 pub async fn red_products() -> laravel::Result<Vec<Product>> {
     Product::query()
-        .filter(col("attributes").json_contains(json!({ "color": "red" })))
+        .filter(col("attributes->color").eq("red"))
         .order_by(Product::id)
         .limit(50)
         .get()
@@ -77,17 +76,15 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
 ```
 
 ```rust
-use laravel::db;
+use laravel::db::col;
 use serde_json::json;
 
 use crate::models::Product;
 
-// ✅ The bare operator on the column, which the GIN index serves; the filter is a bound value
+// ✅ Containment on the whole jsonb column, which the GIN index serves (since 0.7.0)
 pub async fn red_products() -> laravel::Result<Vec<Product>> {
-    let filter = json!({ "color": "red" });
-
     Product::query()
-        .filter(db::raw!("attributes @> {filter}::jsonb"))
+        .filter(col("attributes").json_contains(json!({ "color": "red" })))
         .order_by(Product::id)
         .limit(50)
         .get()

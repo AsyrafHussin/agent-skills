@@ -23,10 +23,11 @@ tags: laravel-rust, audit, testing, proof, remediation
 4. **Fix at the decision point.** Put the check in the policy, the input struct or the route, not in the React page.
 5. **Keep the test** as the regression test.
 
-Three details for 0.5.0:
+Details for 0.7.0:
 
 - `acting_as` is a method on the test request, not on `Application`. Write `app.put(..).acting_as(&user)`; `app.acting_as(&user).put(..)` does not compile
 - Test requests send `Sec-Fetch-Site: same-origin`, which `PreventRequestForgery` lets through. To prove a CSRF finding, send the request as another site would, with `.header("sec-fetch-site", "cross-site")`
+- A route behind `RequirePassword` redirects a test user to the confirmation page. Chain `.password_confirmed()` after `acting_as` to test the route itself, and test the redirect without it. For an API route that checks token scopes, `.with_scopes(["orders:read"])` after `acting_as` stands for a token with those scopes; without it the user has every scope (0.6.0 and later)
 - Cargo discovers test targets only directly in `tests/` (and `tests/<name>/main.rs`). A file such as `tests/security/ownership.rs` runs only when a discovered target declares it as a module or `Cargo.toml` lists it as a `[[test]]` target; otherwise it never runs
 
 ## Incorrect

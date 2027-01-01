@@ -15,7 +15,7 @@ tags: laravel-go, ai, tools, concurrency, tool-concurrency
 - **The default is one call at a time**: "By default, Laravel executes tool calls sequentially (`ToolConcurrency(1)`), which keeps database transactions and ordered side effects predictable. When an agent exposes independent read-only tools and you want parallel execution within a step, set `.ToolConcurrency(n)`"
 - **Read, change, write loses data**: two calls that each load a note and save it with a line added both read the old body; the second save drops the first line
 - **Make the write itself safe too**: one `UPDATE` that changes the row in the database (`body || ?`) holds up even when two requests run the tool at the same moment, which the agent's setting cannot prevent. Atomic is not exactly-once: if the connection drops after the commit, Laravel reruns the statement outside a transaction and the line is added twice (`laravel-go-best-practices`, `data-side-effects-after-commit`)
-- **Tested on go.laravel.com v0.5.0** (`TestToolsConcurrencyForReadsOnly`): with `ToolConcurrency(4)` both `append_to_note` calls of one step were in flight at the same time; with the default they ran one after the other, in the order the model asked, and the note ended `milk\neggs\nbread`
+- **Tested on go.laravel.com v0.7.0** (`TestToolsConcurrencyForReadsOnly`): with `ToolConcurrency(4)` both `append_to_note` calls of one step were in flight at the same time; with the default they ran one after the other, in the order the model asked, and the note ended `milk\neggs\nbread`
 
 ## Incorrect
 

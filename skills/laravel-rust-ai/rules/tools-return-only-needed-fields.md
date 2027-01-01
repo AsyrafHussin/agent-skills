@@ -15,7 +15,7 @@ tags: laravel-rust, rust, ai, tools, data-exposure, similarity-search
 - **The similarity search tool strips only the vector**: `tools::similarity_search` "returns matching records to the agent with the vector column stripped", so every other column goes to the model. "If you'd like to choose which fields the agent receives, pass a closure to `tools::similarity_search_using`"
 - **Instructions are not a secret store either**: the model can repeat its instructions when asked. Keep API keys, other users' data and anything the user may not see out of `instructions()` and out of tool results
 - **Same rule as for the browser**: send a response struct or `json!` with chosen fields, as `http-responses-send-only-needed` in `laravel-rust-best-practices` does for props
-- **Tested on laravel-rust 0.5.0**: the Incorrect order tool and the plain `similarity_search` tool both returned the `internal_note` / `internal_notes` text and the `user_id` to the model; the Correct tools returned only the chosen fields
+- **Tested on laravel-rust 0.7.0**: the Incorrect order tool and the plain `similarity_search` tool both returned the `internal_note` / `internal_notes` text and the `user_id` to the model; the Correct tools returned only the chosen fields
 
 ## Incorrect
 

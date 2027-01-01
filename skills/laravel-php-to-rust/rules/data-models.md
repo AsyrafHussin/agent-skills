@@ -38,6 +38,7 @@ class Post extends Model
 ## What Changes
 
 - **Every column is a field**: `#[model] pub struct Post { .. }`. A nullable column must be `Option<T>`. `$table`, `$primaryKey` and `$connection` become `#[model(table = "..", connection = "..")]` and `#[key]`
+- **Check each default table name against the PHP table**: the default is "The struct's name in snake case, made plural", and since 0.6.0 "a few models now read from a different table by default" (`Feedback` reads `feedback`, `Medium` reads `media`). The port keeps the PHP tables, so where the default differs from the existing table, name it with `#[model(table = "..")]`, and use `.references("..")` instead of `.constrained()` in new migrations
 - **Casts are field types**: dates are `laravel::time::Timestamp`, enums derive `Enum`, JSON columns derive `db::Json`, encrypted columns are `Encrypted<T>`, money is `laravel::numeric::Decimal`
 - **Timestamps come from fields**: they are maintained "If your model defines `created_at` and `updated_at` fields"; there is no `$timestamps` flag
 - **`$hidden` is `#[serde(skip)]`**: "By default, every column on your struct is included in the serialized output." There is no `$visible` or `$appends`: return a response struct instead
@@ -63,7 +64,7 @@ pub struct Article {
 }
 ```
 
-`summary` is nullable in the database and `excerpt` is not a column at all. Tested on laravel-rust 0.5.0, one mistake per struct: with `summary: String`, loading a row whose summary is `NULL` failed with an error containing ``unexpected null; try decoding as an `Option` ``; with an `excerpt` field and `summary` fixed, loading any row failed with PostgreSQL's `column articles.excerpt does not exist`, because the query selects every field by name.
+`summary` is nullable in the database and `excerpt` is not a column at all. Tested on laravel-rust 0.7.0, one mistake per struct: with `summary: String`, loading a row whose summary is `NULL` failed with an error containing ``unexpected null; try decoding as an `Option` ``; with an `excerpt` field and `summary` fixed, loading any row failed with PostgreSQL's `column articles.excerpt does not exist`, because the query selects every field by name.
 
 ## Correct
 

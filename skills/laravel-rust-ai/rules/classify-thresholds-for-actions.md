@@ -11,10 +11,10 @@ tags: laravel-rust, rust, ai, classification, moderation, thresholds
 
 ## Why It Matters
 
-- **The bare boolean is a coin-flip cut-off**: the prelude's `.decide(...)` "returns a plain `bool` (using a `0.5` threshold by default)", and `is_true()` is true at a probability of 0.5 or more (source: `laravel-rust-ai-0.5.0/src/ai/classification.rs:582-596`). Classification models "return calibrated probabilities directly": use them
+- **The bare boolean is a coin-flip cut-off**: the prelude's `.decide(...)` "returns a plain `bool` (using a `0.5` threshold by default)", and `is_true()` is true at a probability of 0.5 or more (source: `laravel-rust-ai-0.7.0/src/ai/classification.rs:581-595`). Classification models "return calibrated probabilities directly": use them
 - **Pick the threshold by the cost of being wrong**: `is_true_above(threshold)`, or `.threshold(...)` on the prelude call. Hold or flag for a person in the uncertain band instead of taking an action you cannot undo
 - **Ask related questions in one call**: "When you want to evaluate several criteria against the same input in one request, chain `.boolean`, `.choice`, and `.score` questions"
-- **Tested on laravel-rust 0.5.0**: with the classification fake replying 0.55, the Incorrect handler deleted the comment; the Correct handler kept it and did not hold it, and at 0.95 it held it for review
+- **Tested on laravel-rust 0.7.0**: with the classification fake replying 0.55, the Incorrect handler deleted the comment; the Correct handler kept it and did not hold it, and at 0.95 it held it for review
 
 ## Incorrect
 

@@ -1,20 +1,20 @@
 ---
 name: laravel-php-to-go
-description: "Port a Laravel PHP (Laravel 13) application, or Laravel PHP habits, to Laravel for Go (the go.laravel.com module). Use when moving routes, controllers, form requests, Eloquent models, migrations, policies, Sanctum, jobs, events, the scheduler, mail, Blade, Inertia pages or Pest tests from PHP to Go, or when a Laravel PHP developer writes Laravel for Go code and reaches for $fillable, save(), lazy loading, soft deletes, down() migrations, listener discovery, now() or Carbon formats. Maps each concept to its Go equivalent, lists the PHP features with no equivalent and what replaces them, and shows the PHP habit that compiles in Go but behaves differently. Every Go example compiles against go.laravel.com v0.5.0, and the main differences were tested on that version. Not for code with no PHP original (use laravel-go-best-practices) or tests alone (use laravel-go-testing)."
+description: "Port a Laravel PHP (Laravel 13) application, or Laravel PHP habits, to Laravel for Go (the go.laravel.com module). Use when moving routes, controllers, form requests, Eloquent models, migrations, policies, Sanctum, Fortify two-factor login, password.confirm, jobs, events, the scheduler, mail, Blade, Inertia pages or Pest tests from PHP to Go, or when a Laravel PHP developer writes Laravel for Go code and reaches for $fillable, save(), lazy loading, soft deletes, down() migrations, listener discovery, now() or Carbon formats. Maps each concept to its Go equivalent, lists the PHP features with no equivalent and what replaces them, and shows the PHP habit that compiles in Go but behaves differently. Every Go example compiles against go.laravel.com v0.7.0, and the main differences were tested on that version. Not for code with no PHP original (use laravel-go-best-practices) or tests alone (use laravel-go-testing)."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.4.2"
-  laravelGoVersion: "0.5.x (tested 0.5.0)"
+  version: "1.5.0"
+  laravelGoVersion: "0.7.x (tested 0.7.0)"
   laravelPhpVersion: "13.x"
   goVersion: "1.27+"
 ---
 
 # Laravel PHP to Laravel for Go
 
-Port a Laravel PHP application, or the habits of a Laravel PHP developer, to [Laravel for Go](https://laravel.com/go). Contains 32 rules across 9 categories. Every Go example compiles against `go.laravel.com` v0.5.0 and is a file of a test app, and each "Tested" note records what a test on that version asserted.
+Port a Laravel PHP application, or the habits of a Laravel PHP developer, to [Laravel for Go](https://laravel.com/go). Contains 33 rules across 9 categories. Every Go example compiles against `go.laravel.com` v0.7.0 and is a file of a test app, and each "Tested" note records what a test on that version asserted.
 
-**Version 1.4.2 (December 2026).** Laravel for Go is in beta, and releases before 1.0 may change APIs. The bundled docs are not a porting guide; check every API against the docs bundled with the version you install (`go list -m -f '{{.Dir}}/docs' go.laravel.com` prints their path). To move an app to a newer release, use the `upgrading-laravel-go` skill a new app ships in `.agents/skills/`; it applies the breaking changes in the release's `docs/upgrade.md` (`docs/upgrading.md` explains how it works).
+**Version 1.5.0 (January 2027).** Laravel for Go is in beta, and releases before 1.0 may change APIs. The bundled docs are not a porting guide; check every API against the docs bundled with the version you install (`go list -m -f '{{.Dir}}/docs' go.laravel.com` prints their path). To move an app to a newer release, use the `upgrading-laravel-go` skill a new app ships in `.agents/skills/`; it applies the breaking changes in the release's `docs/upgrade.md` (`docs/upgrading.md` explains how it works).
 
 ## When to Apply
 
@@ -56,8 +56,9 @@ Not for: writing new features without a PHP original (`laravel-go-best-practices
 | `abort(403)`, API Resources | `return web.Abort(403)`, response structs | `http-responses-errors` |
 | Middleware classes, `terminate()`, `session()->get()` | Middleware values, `r.AfterResponse`, `r.Session().Value[T]` or `ValueOr` | `http-middleware-session` |
 | CSRF `419` "Page Expired" | `403` with `X-CSRF-Error: token-mismatch` | `http-middleware-session` |
-| `Auth::attempt` with Breeze's throttle, `auth()->user()` | `auth.AttemptThrottled`, `r.User`, `auth.WithUser` outside requests | `auth-login-and-guards` |
-| Sanctum | A request guard over the token table, with expiry and abilities | `auth-api-tokens` |
+| `Auth::attempt` with Breeze's throttle, `auth()->user()` | `auth.Attempt` (throttled for you), `r.User`, `auth.WithUser` outside requests | `auth-login-and-guards` |
+| Sanctum tokens, abilities, `statefulApi()` | `m.Tokens`, `auth.CreateToken` with `auth.WithScopes`, `auth.RequireScopes`, `m.StatefulAPI` | `auth-api-tokens` |
+| Fortify two-factor login, `password.confirm`, `logoutOtherDevices` | `auth.Attempt` asks for the code, `auth.RequirePassword`, `auth.LogoutOtherDevices` | `auth-two-factor-and-confirmation` |
 | Policies, `$this->authorize()` | Ability functions; return the denial | `auth-policies` |
 | `Hash` (bcrypt), password change, verification | `hash`, `auth.UpdatePassword` | `auth-passwords-verification` |
 | Blade | `html/template` views | `view-blade-to-templates` |
@@ -117,8 +118,9 @@ Not for: writing new features without a PHP original (`laravel-go-best-practices
 
 ### 4. Authentication and Authorization (HIGH)
 
-- `auth-login-and-guards` - One session guard; commands and jobs have no user; `auth.AttemptThrottled` replaces Breeze's login throttle
-- `auth-api-tokens` - Sanctum tokens need a guard that reads `id|plaintext`, expiry and abilities
+- `auth-login-and-guards` - One session guard; commands and jobs have no user; `auth.Attempt` throttles the login, and JSON clients get `429`
+- `auth-api-tokens` - Built-in tokens replace Sanctum: old tokens stop working, the table name clashes, and routes without scope checks accept any token
+- `auth-two-factor-and-confirmation` - A custom login must call `auth.LoginWithTwoFactor`; Fortify's secrets do not carry over; throttle `auth.ConfirmPassword`
 - `auth-policies` - An `auth.Authorize` result that is not returned authorizes nothing
 - `auth-passwords-verification` - PHP bcrypt hashes work (Argon2 hashes do not); `auth.UpdatePassword` keeps the current device logged in
 
@@ -160,7 +162,7 @@ rules/http-form-requests.md
 Each rule contains:
 - The Laravel PHP code being ported
 - What changes: a mapping table, the PHP features with no equivalent, and quotes from the bundled docs
-- A "Tested" note with what a test on v0.5.0 asserted, and which claims rest on the docs only
+- A "Tested" note with what a test on v0.7.0 asserted, and which claims rest on the docs only
 - Incorrect Go that follows the PHP habit
 - Correct Go
 - References to the bundled guides

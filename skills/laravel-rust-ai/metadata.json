@@ -1,11 +1,11 @@
 {
-  "version": "1.0.1",
+  "version": "1.1.0",
   "organization": "AsyrafHussin",
-  "date": "December 2026",
-  "laravelRustVersion": "0.5.x (tested 0.5.0)",
+  "date": "January 2027",
+  "laravelRustVersion": "0.7.x (tested 0.7.0)",
   "rustVersion": "1.99+",
   "rulesTotal": 18,
-  "abstract": "AI features built with the Laravel for Rust AI SDK (laravel::ai, laravel-rust 0.5.x) that compile and still behave wrongly or unsafely. Contains 18 rules across 9 categories: tools, conversations and approvals, retrieval, output, cost and keys, streaming, media, testing and classification. Each rule shows the common version and the version to write: a tool that loads a record by the model's ID returns another user's order; a refund tool without approval runs at once, and a predicate sees one call so split refunds pass it; a customer approves their own manager-level refund, approve_all approves calls the reviewer never saw, an edit decision skips the approval predicate, and messages sent back by the browser carry forged tool calls; conversation tables queried by ID alone serve anyone's chat; a paused structured run returns a schema placeholder; similar_to without a user filter answers from another user's documents; a provider's default embedding size breaks a fixed vector column; whole models and the similarity search tool send internal columns to the model; 4xx tool errors show internal details; concurrent tool calls pass a limit twice; user API keys sit in queue payloads; on_finish is skipped on disconnect; Attachment::from_path with input sends .env to the provider; decide acts at 0.5; unscripted prompts under a fake get made-up replies and reply-only tests never run the tools. Includes a review checklist of search patterns mapped to rules. Every Rust example compiles against laravel-rust 0.5.0, and the main claims were tested on that version with the SDK's fakes and PostgreSQL with pgvector.",
+  "abstract": "AI features built with the Laravel for Rust AI SDK (laravel::ai, laravel-rust 0.7.x) that compile and still behave wrongly or unsafely. Contains 18 rules across 9 categories: tools, conversations and approvals, retrieval, output, cost and keys, streaming, media, testing and classification. Each rule shows the common version and the version to write: a tool that loads a record by the model's ID returns another user's order; a refund tool without approval runs at once, and a predicate sees one call so split refunds pass it; a customer approves their own manager-level refund, approve_all approves calls the reviewer never saw, an edit decision skips the approval predicate, and messages sent back by the browser carry forged tool calls; conversation tables queried by ID alone serve anyone's chat; a paused structured run returns a schema placeholder; similar_to without a user filter answers from another user's documents; a provider's default embedding size breaks a fixed vector column; whole models and the similarity search tool send internal columns to the model; 4xx tool errors show internal details; concurrent tool calls pass a limit twice; user API keys sit in queue payloads; on_finish is skipped on disconnect; Attachment::from_path with input sends .env to the provider; decide acts at 0.5; unscripted prompts under a fake get made-up replies and reply-only tests never run the tools. Includes a review checklist of search patterns mapped to rules. Every Rust example compiles against laravel-rust 0.7.0, and the main claims were tested on that version with the SDK's fakes and PostgreSQL with pgvector.",
   "references": [
     "https://laravel.com/rust",
     "https://laravel.com/rust/docs",
@@ -70,11 +70,11 @@
   ],
   "keyFeatures": [
     "AI mistakes that compile and still behave wrongly or unsafely, each with the version to write",
-    "Behaviour claims tested on laravel-rust 0.5.0 with the SDK's fakes, no live provider calls",
+    "Behaviour claims tested on laravel-rust 0.7.0 with the SDK's fakes, no live provider calls",
     "Vector search claims tested on PostgreSQL 18 with pgvector 1.0.0",
-    "Every Rust example compiles against laravel-rust 0.5.0",
+    "Every Rust example compiles against laravel-rust 0.7.0",
     "A review checklist of search patterns mapped to rules",
     "Complements the ai-sdk skill a new Laravel for Rust app ships"
   ],
-  "lastUpdated": "2026-12-23"
+  "lastUpdated": "2027-01-02"
 }

@@ -1,27 +1,41 @@
 ---
-title: Replace Sanctum With a Request Guard That Reads Its Tokens
+title: Replace Sanctum With the Built-In Personal Access Tokens
 impact: HIGH
-impactDescription: Stops every existing API token being rejected after the port, and SPA calls that lose their session on /api routes
-tags: laravel-go, laravel-php, porting, sanctum, api-tokens, request-guard, spa
+impactDescription: Stops a token table that never gets created, API routes that forget their abilities, and SPA calls that lose their session on /api routes
+tags: laravel-go, laravel-php, porting, sanctum, api-tokens, personal-access-tokens, scopes, spa
 ---
 
-## Replace Sanctum With a Request Guard That Reads Its Tokens
+## Replace Sanctum With the Built-In Personal Access Tokens
 
-**Impact: HIGH (Stops every existing API token being rejected after the port, and SPA calls that lose their session on /api routes)**
+**Impact: HIGH (Stops a token table that never gets created, API routes that forget their abilities, and SPA calls that lose their session on /api routes)**
 
 ## In Laravel PHP
 
 ```php
+// database/migrations/2019_12_14_000001_create_personal_access_tokens_table.php (Sanctum 4)
+Schema::create('personal_access_tokens', function (Blueprint $table) {
+    $table->id();
+    $table->morphs('tokenable');
+    $table->text('name');
+    $table->string('token', 64)->unique();
+    $table->text('abilities')->nullable();
+    $table->timestamp('last_used_at')->nullable();
+    $table->timestamp('expires_at')->nullable()->index();
+    $table->timestamps();
+});
+
 // Issuing a token: the client receives "<id>|<plaintext>"
-$token = $user->createToken('cli', ['posts:read'])->plainTextToken;
+$token = $request->user()->createToken($request->name, ['posts:read'])->plainTextToken;
 
 // routes/api.php
-Route::middleware(['auth:sanctum', 'ability:posts:read'])->get('/me', fn (Request $request) => [
-    'id' => $request->user()->id,
-]);
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/posts', [PostController::class, 'index'])->middleware('abilities:posts:read');
+    Route::post('/posts', [PostController::class, 'store'])->middleware('ability:posts:write,posts:admin');
+    Route::delete('/tokens/current', fn (Request $request) => $request->user()->currentAccessToken()->delete());
+});
 
 // config/sanctum.php
-'expiration' => 60 * 24 * 7, // minutes since created_at
+'expiration' => 60 * 24 * 7, // minutes
 
 // bootstrap/app.php: the first-party SPA calls /api routes with its session cookie
 ->withMiddleware(function (Middleware $middleware) {
@@ -33,182 +47,197 @@ Route::middleware(['auth:sanctum', 'ability:posts:read'])->get('/me', fn (Reques
 
 | Laravel PHP (Sanctum) | Laravel for Go |
 |---|---|
-| `auth:sanctum` on API routes | `route.Middleware(auth.Via(apitokens.Guard("posts:read")))` with a guard you write |
-| The `personal_access_tokens` table | a model over the same table, read by your guard |
-| `$request->user()` under Sanctum | `r.User[models.User]()` returns the guard's user |
-| `$user->createToken(...)` | no helper: store a SHA-256 hash of a long random token yourself |
-| `tokenCan()`, the `ability` middleware | no helper: the guard below reads the `abilities` column |
-| `'expiration'` in `config/sanctum.php` | a constant in the guard, compared with `created_at` |
-| `Sanctum::actingAs($user)` in tests | `client.ActingAs(&user)`, which skips the guard |
-| `statefulApi()` for a first-party SPA | put the SPA's JSON routes in `routes/web.go` behind `auth.Authenticate{}` |
-| `auth:sanctum` on a route that both token clients and the SPA call | `auth.Via(apitokens.Guard("posts:read")).OrSession()` on a route in `routes/web.go` |
+| `composer require laravel/sanctum`, `HasApiTokens` on `User` | `m.Tokens = true` in `bootstrap/app.go`; nothing on the model |
+| Sanctum's `personal_access_tokens` migration | `auth.CreateTokensTable` in a new migration; the table has the same name and other columns |
+| `auth:sanctum` on API routes | `auth.Authenticate{}` on routes in `routes/api.go` |
+| `$user->createToken($name, $abilities)->plainTextToken` | `auth.CreateToken(r, user, name, auth.WithScopes(...))`, then `token.PlainText()` |
+| `abilities:a,b` (all), `ability:a,b` (any) middleware | `auth.RequireScopes("a", "b")`, `auth.RequireAnyScope("a", "b")` |
+| `$request->user()->tokenCan('x')` | `auth.TokenCan(r, "x")`, or `auth.TokenCanFor(ctx, user, "x")` in a policy |
+| `'expiration'` in `config/sanctum.php`, `expiresAt` on `createToken` | `auth.ExpiresIn(d)` on each `CreateToken` |
+| `currentAccessToken()->delete()`, `$user->tokens()->delete()` | `auth.CurrentToken(r).Revoke(r)`, `auth.RevokeAllTokens(r, user)` |
+| `$user->tokens`, `$user->tokens()->find($id)` | `auth.Tokens(r, user)`, `auth.FindToken(r, user, id)` (`nil, nil` for another user's token) |
+| `sanctum:prune-expired` | `auth:prune-tokens` |
+| `Sanctum::$personalAccessTokenModel`, `tokenable` on other models | none: tokens belong to the one user type in `auth.Session` |
+| `statefulApi()` for a first-party SPA | `m.StatefulAPI = true` |
+| `Sanctum::actingAs($user, ['posts:read'])` | `client.ActingAs(&user).WithScopes("posts:read")` |
 
-- **A guard is a function**: "A request guard is a function that inspects the incoming request and returns the matching user, or `nil` when the request can't be authenticated." `auth.Via` runs it on each request; a `nil` user gets a `401`
-- **Sanctum's token format**: the client holds `<id>|<plaintext>`, and the `token` column holds the SHA-256 of the plaintext part only. The guard in the docs hashes the whole bearer value, so pointed at a Sanctum table it rejects every token. Split on `|`, find the row by ID, and compare the hash in constant time
-- **Check what Sanctum checked**: reject a row whose `expires_at` has passed, and a row older than the `expiration` minutes in `config/sanctum.php` even when its `expires_at` is null. Check `tokenable_type` (`App\Models\User` unless the PHP app used a morph map), so a token issued to another model with the same ID does not log in a user
-- **Abilities are dropped unless you port them**: nothing in the framework reads the `abilities` column. A guard that skips it lets a token restricted to `posts:write` call every route that `ability:posts:read` protected in PHP. The guard below takes the one ability its routes need and answers `403` without it, as Sanctum's ability middleware did. For `abilities:a,b` (all of them) or `ability:a,b` (any of them), extend `tokenCan` to match
-- **No session on `/api`**: "A request guard needs no session, so it works on routes in the `api` group." `auth.Via` alone never reads a session cookie, so a SPA that relied on Sanctum's stateful mode gets `401` there. Its JSON routes belong in `routes/web.go`, where the session and CSRF protection already run. To accept a token or the session on one `web` route, chain `.OrSession()`; the docs warn that "on `web` routes, `ValidateCSRFToken` runs before route middleware, so state-changing (`POST`, `PUT`, `PATCH`, `DELETE`) requests from non-browser token clients need CSRF handling or a separate stateless `api` route"
-- **Not ported**: the guard does not update `last_used_at`
-- **Tested on go.laravel.com v0.5.0**: with a row stored as Sanctum stores it, the Incorrect guard answered `401`. The Correct guard, on a route needing `posts:read`, answered `200` with the user's ID for a token with `["posts:read"]` and for one with `["*"]`, and `403` for one with only `["posts:write"]`. It answered `401` for `<id>|wrong`, for `abc|x` and `99999999999999999999|x`, for the plaintext without its ID, for a token whose `tokenable_type` was `App\Models\Admin`, for a row whose `expires_at` had passed, and for a row whose `created_at` was older than `Expiration`, and for a token without the ability whose user had been deleted. A browser logged in through the session got `401` from the `auth.Via` route and `200` from the same `Me` handler registered in the `web` group. A client given `ActingAs` and no token got `200` from the `auth.Via` route. On a `web` route behind `auth.Via(apitokens.Guard("posts:read")).OrSession()`, a `GET` answered `200` with the token and no session, `200` with a session and no token, and `401` with neither
+- **Built in since v0.6.0**: "Laravel provides built-in personal access tokens and cookie-based session authentication for authenticating routes in `routes/api.go`". Set `m.Tokens = true` next to `m.Web.Append(auth.Session[models.User]{})`; "Tokens automatically reuse your existing database connection and user provider"
+- **Existing tokens do not carry over**: Sanctum gives the client `<id>|<plaintext>` and stores a SHA-256 of the plaintext next to `tokenable_type`, `tokenable_id` and `abilities`. Go issues its own format and stores `user_id` and `scopes`, so the built-in guard answers `401` to every Sanctum token. Ask API clients to create new tokens at the switch
+- **The table name clashes**: both tables are `personal_access_tokens`. Registered under the PHP migration's name, as `data-migrations` advises for other tables, `auth.CreateTokensTable` never runs on the PHP database, and the first `auth.CreateToken` fails on Sanctum's columns. Give the replacement a new name and drop Sanctum's table first. Renaming the old table instead keeps its index names, and the new `expires_at` index then clashes with Sanctum's
+- **Scopes are abilities with another name**: a token has every scope unless you pass `auth.WithScopes`, and `"*"` grants every scope, as in Sanctum. "An empty list grants none." Routes without `RequireScopes` or `RequireAnyScope` accept a token of any scope, so port each `abilities:` and `ability:` middleware. For a session request, "`auth.TokenCanFor(ctx, user, ...)` always returns `true`", as Sanctum's `tokenCan` did for the SPA
+- **Expiry is per token**: there is no global setting like Sanctum's `expiration`. "Tokens work until you revoke them, even if the user changes or resets their password", so pass `auth.ExpiresIn` on every `CreateToken` that should expire. An expired token gets `401` with `WWW-Authenticate: Bearer error="invalid_token"`
+- **Create tokens from the browser session**: the docs "register a `POST` route in `routes/web.go` so creating a token requires a browser session". `auth.CreateToken` itself does not ask how the request was authenticated, so a token-creating route in `routes/api.go` lets a token limited to `posts:read` create one with every scope. A bearer token does not log the user in on `web` routes
+- **The SPA**: "To allow your frontend's session cookies to authenticate requests to `routes/api.go`, set `m.StatefulAPI` to `true`". Without it, a browser session gets `401` on `/api` routes. "On API routes, Laravel ignores session cookies whenever the request includes an `Authorization` header"
+- **Your own guards still work, but alone**: a route with `auth.Via(...)` uses only the guards you chained, and the built-in token is not tried there. Keep custom guards for credentials the built-in tokens do not cover
+- **Mobile logins** use `auth.Validate`, which "enforces the same five-attempts-per-minute rate limit as `Attempt`", then `auth.CreateToken`; check the second factor first (`auth-two-factor-and-confirmation`)
+- **Tested on go.laravel.com v0.7.0** (SQLite): on a database holding Sanctum 4's table under its PHP migration name, the Incorrect list migrated nothing and `auth.CreateToken` failed with `table personal_access_tokens has no column named scopes`. A migration that renamed Sanctum's table and then called `auth.CreateTokensTable` failed with `index personal_access_tokens_expires_at_index already exists`. With the Correct list, the migration ran there and on an empty database, a Sanctum token `1|<plaintext>` got `401`, and a new token got `200`. A `posts:read` token got `200` from `GET /api/posts` and `403` from `POST /api/posts` with `WWW-Authenticate: Bearer error="insufficient_scope", scope="posts:write posts:admin"`; tokens with no `WithScopes`, with `"*"` and with `posts:admin` created posts; a token with `WithScopes()` got `403` from both routes, and still revoked itself through `DELETE /api/tokens/current`, after which it got `401`. `ActingAs(&user).WithScopes("posts:read")` got `403` from `POST /api/posts`. The Correct `Create` stored a token that expired 168 hours after it was created, answered `422` for the scope `"*"` and for an empty list, and the token kept working after the user's password hash changed; after `Expiration` plus a minute it got `401` with `WWW-Authenticate: Bearer error="invalid_token", scope="posts:read"`. A `posts:read` token posted to a token-creating route in `routes/api.go` got a token with every scope, which created a post; the same token got `401` from the Correct `/settings/tokens`. A browser logged in through the session got `401` from an `/api` route behind `auth.Authenticate` without `m.StatefulAPI` and `200` with it, and `401` there when it also sent an invalid bearer token. A valid token got `401` from a route behind `auth.Via` with a guard of its own
 
 ## Incorrect
 
-The guard from the docs, pointed at the PHP app's Sanctum table:
-
 ```go
-package apitokens
+package migrations
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
-
 	"go.laravel.com/auth"
-	"go.laravel.com/model"
-	"go.laravel.com/web"
-
-	"app/models"
+	"go.laravel.com/db"
 )
 
-// User is the guard from the docs, pointed at the PHP app's Sanctum table.
-func User(r *web.Request) (*models.User, error) {
-	token := r.BearerToken()
-	if token == "" {
-		return nil, nil
-	}
-	sum := sha256.Sum256([]byte(token)) // hashes "5|plaintext" as a whole
-
-	row, err := model.Query[models.PersonalAccessToken]().
-		Where("token", "=", hex.EncodeToString(sum[:])).
-		First(r)
-	found, err := auth.Found(&row, err)
-	if err != nil || found == nil {
-		return nil, err
-	}
-
-	user, err := model.Find[models.User](r, row.TokenableID)
-
-	return auth.Found(&user, err)
-}
-
-// Me answers GET /api/me.
-func Me(r *web.Request) *web.Response {
-	return web.JSON(map[string]int64{"id": r.User[models.User]().ID})
+// ❌ The PHP migration's name, kept as data-migrations advises: migrate treats it as
+// run, so Sanctum's table stays and auth.CreateToken fails on its columns
+var Tokens = []db.Migration{
+	{Name: "2019_12_14_000001_create_personal_access_tokens_table", Run: auth.CreateTokensTable},
 }
 ```
 
 ## Correct
 
+`Tokens` is appended to `migrations.All`:
+
+```go
+package migrations
+
+import (
+	"context"
+
+	"go.laravel.com/auth"
+	"go.laravel.com/db"
+	"go.laravel.com/schema"
+)
+
+// ✅ A new migration drops Sanctum's table, whose tokens Go can't read, and creates
+// Laravel's own. It runs on the PHP database and on a fresh one alike
+func replaceSanctumTokens(ctx context.Context) error {
+	if err := schema.DropIfExists(ctx, "personal_access_tokens"); err != nil {
+		return err
+	}
+
+	return auth.CreateTokensTable(ctx)
+}
+
+var Tokens = []db.Migration{
+	{Name: "2027_01_04_000000_replace_sanctum_tokens", Run: replaceSanctumTokens},
+}
+```
+
+The routes and handlers, with `m.Tokens = true` in `bootstrap/app.go`:
+
 ```go
 package apitokens
 
 import (
-	"crypto/sha256"
-	"crypto/subtle"
-	"encoding/hex"
-	"encoding/json"
 	"net/http"
-	"slices"
-	"strings"
 	"time"
 
 	"go.laravel.com/auth"
-	"go.laravel.com/date"
 	"go.laravel.com/model"
+	"go.laravel.com/routing"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
 	"app/models"
 )
 
-// Expiration is the 'expiration' minutes from the PHP app's
-// config/sanctum.php: a token older than this is refused even when its
-// expires_at is null. Set it to 0 if the PHP app had no expiration.
+// Expiration is the 'expiration' minutes from config/sanctum.php. Go has no global
+// setting, so every token gets it when it is created.
 const Expiration = 7 * 24 * time.Hour
 
-// Guard returns a request guard for the "<id>|<plaintext>" tokens that
-// Sanctum issued. The row's token column holds the SHA-256 of the plaintext
-// part only. The token must also hold ability (or "*"), as Sanctum's
-// ability middleware required. last_used_at is not updated.
-func Guard(ability string) func(r *web.Request) (*models.User, error) {
-	return func(r *web.Request) (*models.User, error) {
-		id, plain, ok := strings.Cut(r.BearerToken(), "|")
-		if !ok || plain == "" {
-			return nil, nil
-		}
-
-		// Find parses the ID, so a malformed one is "not found", not a 500
-		row, err := model.Query[models.PersonalAccessToken]().
-			WhereEq("tokenable_type", `App\Models\User`).
-			Find(r, id)
-		found, err := auth.Found(&row, err)
-		if err != nil || found == nil {
-			return nil, err
-		}
-
-		now := date.Now(r)
-		if row.ExpiresAt != nil && !row.ExpiresAt.After(now) {
-			return nil, nil
-		}
-		if Expiration > 0 && !row.CreatedAt.Add(Expiration).After(now) {
-			return nil, nil
-		}
-
-		sum := sha256.Sum256([]byte(plain))
-		if subtle.ConstantTimeCompare([]byte(row.Token), []byte(hex.EncodeToString(sum[:]))) != 1 {
-			return nil, nil
-		}
-
-		user, err := model.Find[models.User](r, row.TokenableID)
-		owner, err := auth.Found(&user, err)
-		if err != nil || owner == nil {
-			return nil, err
-		}
-
-		if !tokenCan(row, ability) {
-			return nil, web.Errorf(http.StatusForbidden, "Invalid ability provided.")
-		}
-
-		return owner, nil
-	}
+// API is called from routes.API. auth:sanctum becomes auth.Authenticate (with m.Tokens
+// set in bootstrap/app.go), abilities:x becomes RequireScopes, and ability:x,y RequireAnyScope.
+func API(route *routing.Router) {
+	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
+		route.Get("/posts", Index).Middleware(auth.RequireScopes("posts:read"))
+		route.Post("/posts", Store).Middleware(auth.RequireAnyScope("posts:write", "posts:admin"))
+		route.Delete("/tokens/current", Logout)
+	})
 }
 
-// tokenCan reads the abilities column, a JSON list such as ["*"].
-func tokenCan(row models.PersonalAccessToken, ability string) bool {
-	var abilities []string
-	if row.Abilities == nil || json.Unmarshal([]byte(*row.Abilities), &abilities) != nil {
-		return false
-	}
-
-	return slices.Contains(abilities, "*") || slices.Contains(abilities, ability)
+// Web is called from routes.Web: only a browser session creates tokens, so a
+// token limited to posts:read can't create one with more scopes. RequirePassword
+// stops a stolen session cookie from minting a token that outlives a password reset.
+func Web(route *routing.Router) {
+	route.Middleware(auth.Authenticate{}).Post("/settings/tokens", Create).Middleware(auth.RequirePassword{})
 }
 
-// Me answers GET /api/me, and GET /spa/me in routes/web.go.
-func Me(r *web.Request) *web.Response {
-	return web.JSON(map[string]int64{"id": r.User[models.User]().ID})
+type CreateToken struct {
+	Name   string   `json:"name"`
+	Scopes []string `json:"scopes"`
+}
+
+func (CreateToken) Authorize(r *web.Request) error {
+	return auth.Authenticated(r)
+}
+
+func (f *CreateToken) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.Name, rule.Required, rule.Max(255)),
+		rule.Field(&f.Scopes, rule.Required, rule.Min(1),
+			rule.Each(rule.Required, rule.Distinct, rule.In("posts:read", "posts:write"))),
+	)
+}
+
+// Create replaces $user->createToken($name, $abilities)->plainTextToken.
+func Create(r *web.Request) *web.Response {
+	form, err := r.Validate[CreateToken]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	token, err := auth.CreateToken(r, models.CurrentUser(r), form.Name,
+		auth.WithScopes(form.Scopes...),
+		auth.ExpiresIn(Expiration),
+	)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.Created(map[string]string{"token": token.PlainText()})
+}
+
+func Index(r *web.Request) *web.Response {
+	posts, err := model.Query[models.Post]().WhereEq("user_id", models.CurrentUser(r).ID).Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(posts)
+}
+
+type StorePost struct {
+	Title string `json:"title"`
+}
+
+func (f *StorePost) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Title, rule.Required, rule.Max(255)))
+}
+
+func Store(r *web.Request) *web.Response {
+	form, err := r.Validate[StorePost]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	post := models.Post{UserID: models.CurrentUser(r).ID, Title: form.Title}
+	if err := model.Create(r, &post); err != nil {
+		return web.Fail(err)
+	}
+
+	return web.Created(post)
+}
+
+// Logout replaces $request->user()->currentAccessToken()->delete().
+func Logout(r *web.Request) *web.Response {
+	token := auth.CurrentToken(r)
+	if token == nil {
+		return web.Abort(http.StatusUnauthorized)
+	}
+
+	if err := token.Revoke(r); err != nil {
+		return web.Fail(err)
+	}
+
+	return web.NoContent()
 }
 ```
 
-The model over Sanctum's table, in `models/personal_access_token.go`:
-
-```go
-package models
-
-import "time"
-
-// PersonalAccessToken is a row of the table Sanctum created in the PHP app.
-type PersonalAccessToken struct {
-	ID            int64      `json:"id"`
-	TokenableType string     `json:"tokenable_type"`
-	TokenableID   int64      `json:"tokenable_id"`
-	Name          string     `json:"name"`
-	Token         string     `json:"-"`
-	Abilities     *string    `json:"abilities"`
-	LastUsedAt    *time.Time `json:"last_used_at"`
-	ExpiresAt     *time.Time `json:"expires_at"`
-	CreatedAt     time.Time  `json:"created_at"`
-	UpdatedAt     time.Time  `json:"updated_at"`
-}
-```
-
-Register the same `Me` handler twice: in `routes/api.go` behind `auth.Via(apitokens.Guard("posts:read"))` for token clients, and in `routes/web.go` behind `auth.Authenticate{}` for the SPA, whose session cookie Sanctum's stateful mode accepted on `/api` routes.
-
-Reference: `<docs>/authentication.md` (Stateless authentication, Fallback guards, Protecting routes, Testing) · `<docs>/routing.md` (The default route files) · `<docs>/csrf.md` (JavaScript and Inertia) · Internal: `auth-login-and-guards`, `data-models`, `data-polymorphic-types`
+Reference: `<docs>/api-authentication.md` (Getting started, The tokens table, Issuing tokens, Token scopes, Token expiration, Protecting routes, Checking scopes, Revoking tokens, Pruning expired tokens, Authenticating single-page apps, Testing) · `<docs>/authentication.md` (Stateless authentication, Fallback guards) · `<docs>/migrations.md` · Internal: `data-migrations`, `auth-login-and-guards`, `auth-two-factor-and-confirmation`, `auth-policies`

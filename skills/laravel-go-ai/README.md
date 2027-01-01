@@ -1,14 +1,14 @@
 # Laravel for Go AI
 
-Mistakes in AI features built with the [Laravel for Go](https://laravel.com/go) AI SDK (`go.laravel.com/ai` and `go.laravel.com/aitest`, 0.5.x) that compile and still behave wrongly or unsafely, and the version to write. 21 rules across 7 categories.
+Mistakes in AI features built with the [Laravel for Go](https://laravel.com/go) AI SDK (`go.laravel.com/ai` and `go.laravel.com/aitest`, 0.7.x) that compile and still behave wrongly or unsafely, and the version to write. 21 rules across 7 categories.
 
-**Version:** 1.0.1 (December 2026)
+**Version:** 1.1.0 (January 2027)
 
-**Targets:** `go.laravel.com` 0.5.x on Go 1.27+; every Go example compiles against v0.5.0, and rules name the lab test behind each tested claim
+**Targets:** `go.laravel.com` 0.7.x on Go 1.27+; every Go example compiles against v0.7.0, and rules name the lab test behind each tested claim
 
 ## Overview
 
-A new app ships an `ai-sdk` skill that explains the SDK. This skill covers what goes wrong when using it. Each of these compiles; the rules say which were tested on v0.5.0:
+A new app ships an `ai-sdk` skill that explains the SDK. This skill covers what goes wrong when using it. Each of these compiles; the rules say which were tested on v0.7.0:
 
 - A tool that trusts the `order_id` the model picked returns another user's order
 - A refund tool runs the moment the model asks, and a comment with injected instructions makes an agent delete the user's notes

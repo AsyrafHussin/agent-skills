@@ -1,19 +1,19 @@
 ---
 name: laravel-rust-testing
-description: "Testing apps built with Laravel for Rust (the laravel-rust crate, 0.5.x) with #[laravel::test]. Use when writing, reviewing or fixing tests — fakes for the queue, mail, events, notifications, the HTTP client and storage; acting_as and real logins; authorization; response, Inertia, validation and error assertions; database assertions; factories; jobs, commands, workflows and background tasks; time travel. Each rule shows a test that passes while the app is broken, fails for the wrong reason or is flaky (a dropped fake, acting_as hiding a broken logout, assert_valid passing on a 500, a lenient Inertia assertion, an unawaited database assertion, an unasserted job, stacked fakes, the sync queue running delayed jobs at once) and the test to write. Every example compiles against laravel-rust 0.5.0, and the main claims were tested on that version. Complements the testing skill a new app ships; for writing app code use laravel-rust-best-practices."
+description: "Testing apps built with Laravel for Rust (the laravel-rust crate, 0.7.x) with #[laravel::test]. Use when writing, reviewing or fixing tests — fakes for the queue, mail, events, notifications, the HTTP client and storage; acting_as and real logins; authorization; response, Inertia, validation and error assertions; database assertions; factories; jobs, commands, workflows and background tasks; time travel. Each rule shows a test that passes while the app is broken, fails for the wrong reason or is flaky (a dropped fake, acting_as hiding a broken logout, assert_valid passing on a 500, a lenient Inertia assertion, an unawaited database assertion, an unasserted job, stacked fakes, the sync queue running delayed jobs at once) and the test to write. Every example compiles against laravel-rust 0.7.0, and the main claims were tested on that version. Complements the testing skill a new app ships; for writing app code use laravel-rust-best-practices."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.4.1"
-  laravelRustVersion: "0.5.x (tested 0.5.0)"
+  version: "1.5.0"
+  laravelRustVersion: "0.7.x (tested 0.7.0)"
   rustVersion: "1.99+"
 ---
 
 # Laravel for Rust Testing
 
-Testing apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.5.x) with `#[laravel::test]`. Contains 20 rules across 6 categories. Every example compiles against `laravel-rust` 0.5.0, and each "Tested on laravel-rust 0.5.0" note records what a test on that version showed. Examples use the routes, handlers and commands of a typical app (`/login`, `/posts`, `/orders/{id}/ship`, `drafts:prune`); adapt the names to yours.
+Testing apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.7.x) with `#[laravel::test]`. Contains 21 rules across 6 categories. Every example compiles against `laravel-rust` 0.7.0, and each "Tested on laravel-rust 0.7.0" note records what a test on that version showed. Examples use the routes, handlers and commands of a typical app (`/login`, `/posts`, `/orders/{id}/ship`, `drafts:prune`); adapt the names to yours.
 
-**Version 1.4.1 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`~/.cargo/registry/src/*/laravel-rust-<version>/docs`, with the version from `Cargo.lock`).
+**Version 1.5.0 (January 2027).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`~/.cargo/registry/src/*/laravel-rust-<version>/docs`, with the version from `Cargo.lock`).
 
 ## When to Apply
 
@@ -23,7 +23,7 @@ Testing apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-r
 
 ## How This Skill Fits
 
-A new app ships `testing-laravel-rust-apps` in `.agents/skills/`, which lists the testing tools. This skill covers the ways those tools give false confidence, with the test to write instead. The copy a new app gets on 0.5 shows `acting_as` as a method on the request (`app.post(..).acting_as(&user)`) and `feature::fake(flag, value)` with two arguments and no handle, and now lists the AI SDK fakes too; the copy shipped with 0.1.4 apps got both wrong, so prefer these rules if your app still has it. The app also ships nine skills in all (0.5 adds `ai-sdk`), including `upgrading-laravel-rust` for moving to a new release (it follows the crate's `docs/upgrade.md`; from 0.4.x, follow its v0.5.0 section, where awaiting `queue::dispatch`, `queue::bulk` or `queue::chain` returns an `Option` (`None` when a unique job's lock is held), so tests that bind the returned `JobId` need updating, and `App {` struct literals need the new `locale` and `fallback_locale` fields; from 0.3.x, also its v0.4.0 section, where `laravel::str::Ulid` values are now lowercase, so tests that compare them with uppercase text need updating; from 0.2.x, also search tests for `419` and `Page Expired`, since a CSRF failure is a `403` from 0.3.0). For the app code itself use `laravel-rust-best-practices`; for a security audit, `laravel-rust-audit`.
+A new app ships `testing-laravel-rust-apps` in `.agents/skills/`, which lists the testing tools (on 0.7 it also lists `.with_scopes(..)` and `.password_confirmed()` after `acting_as`, `.token(..)` for real bearer tokens, and the two-factor helpers). This skill covers the ways those tools give false confidence, with the test to write instead. The app also ships `upgrading-laravel-rust` for moving to a new release (it follows the crate's `docs/upgrade.md`; from 0.5.x, follow its v0.6.0 and v0.7.0 sections: login attempts are now throttled by default, so a test that posts more than five wrong passwords for one email gets `429` from the sixth; `RelationCount` is now `RelationAggregate<u64>`; and a few default table names changed, so tests that name tables in `assert_database_has` may need the new names). For the app code itself use `laravel-rust-best-practices`; for a security audit, `laravel-rust-audit`.
 
 ## Rule Categories by Priority
 
@@ -50,6 +50,7 @@ A new app ships `testing-laravel-rust-apps` in `.agents/skills/`, which lists th
 ### 2. HTTP (CRITICAL)
 
 - `http-real-login-vs-acting-as` - `acting_as` skips the session, guards and login events; test login and logout for real
+- `http-api-tokens` - `acting_as` skips the token guard and grants every scope; a real token, and `with_scopes` per scope
 - `http-authorization-matrix` - Guest, another user, owner; check the row after each denial
 - `http-exhaustive-assertions` - Status first; `scope` and `assert_json_matches` instead of `missing`; `assert_see_text` for text split by tags
 - `http-validation-assertions` - Form redirect versus JSON `422`; never `assert_valid` alone
@@ -89,6 +90,7 @@ Search the tests for these patterns. A match is a place to read, not a finding.
 | `process::fake()` without `prevent_stray_processes()`; `client::fake()` without `prevent_stray_requests()` or a final failing `"*"` pattern; a `"*"` pattern first; host-only patterns; `url().contains(` | Full-URL patterns, exact URL assertions and the count, a final `"*"` that fails | `fake-http-client-strict` |
 | `assert_sent` / `assert_not_sent` for mail the code queues; `assert_queued_to` / `assert_sent_to` as the only recipient check where nobody else may receive the email | `assert_queued`; `assert_sent_times(0)`; `to()`, `cc()` and `bcc()` in `assert_queued_where` or `assert_sent_where` | `fake-mail-sent-vs-queued` |
 | `acting_as` in login, logout, session, token-guard or login-event tests | A real login with `with_cookies_from`, or `.token(..)` | `http-real-login-vs-acting-as` |
+| API tests that use only `acting_as`, or `acting_as` without `with_scopes` on routes that need a scope | One real token with `.token(..)` (and a wrong one), and `.with_scopes([..])` for each scope | `http-api-tokens` |
 | Tests of protected routes with only the owner | Guest and another user too, with the row checked | `http-authorization-matrix` |
 | `assert_inertia()` without a status or `.component(..)`; `missing(`; `assert_json(` or `assert_dont_see` as the only proof that data is hidden; `assert_see(` for text that spans HTML tags | The expected status first; the component; `scope` or `assert_json_matches` without `etc()`; `assert_see_text` | `http-exhaustive-assertions` |
 | `assert_valid(` as the only success check | The status and the database change | `http-validation-assertions` |
@@ -118,7 +120,7 @@ rules/http-real-login-vs-acting-as.md
 rules/bg-assert-job-outcomes.md
 ```
 
-Each rule file contains why it matters (with quotes from the docs bundled with `laravel-rust` 0.5.0), the test that passes for the wrong reason, and the test to write.
+Each rule file contains why it matters (with quotes from the docs bundled with `laravel-rust` 0.7.0), the test that passes for the wrong reason, and the test to write.
 
 ## References
 

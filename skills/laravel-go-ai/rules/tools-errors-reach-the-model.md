@@ -15,7 +15,7 @@ tags: laravel-go, ai, tools, errors, logging
 - **Errors become tool results**: "If a tool handler returns an error or panics, Laravel catches it, dispatches `ai.ToolFailed`, and returns an error `ai.ToolResult` to the model so the model can recover or explain the failure instead of crashing the request." The result is `{"error": err.Error()}` (`ai/loop.go`, `executeLocalTools`), so the whole text is sent
 - **A panic is caught the same way**: its message (`tool "name" panicked: ...`) also goes to the model
 - **Log the details, return a sentence**: write the cause with `slog.ErrorContext(ctx, ...)`, which keeps the request's context, and return an error the model can repeat
-- **Tested on go.laravel.com v0.5.0** (`TestToolsErrorsReachTheModel`): the billing service (faked with `httpclienttest`) answered `500` with a database login error; with the Incorrect tool that text (`billing_admin at 10.0.3.7`) was in the next request to the model; with the Correct tool only "the billing service is not answering; try again later" was
+- **Tested on go.laravel.com v0.7.0** (`TestToolsErrorsReachTheModel`): the billing service (faked with `httpclienttest`) answered `500` with a database login error; with the Incorrect tool that text (`billing_admin at 10.0.3.7`) was in the next request to the model; with the Correct tool only "the billing service is not answering; try again later" was
 
 ## Incorrect
 

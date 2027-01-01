@@ -260,7 +260,7 @@ npx skills add AsyrafHussin/agent-skills --skill laravel-mcp
 
 #### [laravel-rust-best-practices](skills/laravel-rust-best-practices)
 
-Best practices for Laravel for Rust apps (`laravel-rust` 0.5.x). Contains 30 rules across 7 categories: code that compiles but behaves wrongly, and the fix. Examples compile against 0.5.0.
+Best practices for Laravel for Rust apps (`laravel-rust` 0.7.x). Contains 32 rules across 7 categories: code that compiles but behaves wrongly, and the fix. Examples compile against 0.7.0.
 
 **Example:** `Review this Laravel for Rust handler module for bugs that compile`
 
@@ -272,7 +272,7 @@ npx skills add AsyrafHussin/agent-skills --skill laravel-rust-best-practices
 
 #### [laravel-rust-testing](skills/laravel-rust-testing)
 
-Testing Laravel for Rust apps with `#[laravel::test]`. Contains 20 rules across 6 categories: tests that pass while the app is broken, and the test to write. Every recommended test was run against a test app.
+Testing Laravel for Rust apps with `#[laravel::test]`. Contains 21 rules across 6 categories: tests that pass while the app is broken, and the test to write. Every recommended test was run against a test app.
 
 **Example:** `Review these Laravel for Rust tests for ones that pass while the app is broken`
 
@@ -284,7 +284,7 @@ npx skills add AsyrafHussin/agent-skills --skill laravel-rust-testing
 
 #### [laravel-rust-database](skills/laravel-rust-database)
 
-PostgreSQL practices for Laravel for Rust apps (`laravel-rust` 0.5.x). Contains 29 rules across 7 categories: locking and concurrent writes, queries, indexes, changes to live tables, diagnosing slow queries, column types, and connections. Each claim was tested on PostgreSQL 18.
+PostgreSQL practices for Laravel for Rust apps (`laravel-rust` 0.7.x). Contains 31 rules across 7 categories: locking and concurrent writes, queries, indexes, changes to live tables, diagnosing slow queries, column types, and connections. Each claim was tested on PostgreSQL 18.
 
 **Example:** `Check this Laravel for Rust migration and query for PostgreSQL performance and locking problems`
 
@@ -296,7 +296,7 @@ npx skills add AsyrafHussin/agent-skills --skill laravel-rust-database
 
 #### [laravel-php-to-rust](skills/laravel-php-to-rust)
 
-Port a Laravel 13 app to Laravel for Rust. Contains 28 rules across 9 categories mapping each PHP concept to Rust, with the features that have no equivalent and the behaviour that changes.
+Port a Laravel 13 app to Laravel for Rust. Contains 29 rules across 9 categories mapping each PHP concept to Rust, with the features that have no equivalent and the behaviour that changes.
 
 **Example:** `Port this Laravel controller and its form request to Laravel for Rust`
 
@@ -308,7 +308,7 @@ npx skills add AsyrafHussin/agent-skills --skill laravel-php-to-rust
 
 #### [laravel-rust-audit](skills/laravel-rust-audit)
 
-Security and correctness audit for Laravel for Rust apps. Contains 26 rules across 9 categories, from authorization and raw SQL to uploads, configuration and background jobs. Findings are proved with a test.
+Security and correctness audit for Laravel for Rust apps. Contains 28 rules across 9 categories, from authorization and raw SQL to uploads, configuration and background jobs. Findings are proved with a test.
 
 **Example:** `Audit this Laravel for Rust app for security issues`
 
@@ -320,7 +320,7 @@ npx skills add AsyrafHussin/agent-skills --skill laravel-rust-audit
 
 #### [laravel-rust-ai](skills/laravel-rust-ai)
 
-AI features built with the Laravel for Rust AI SDK (`laravel::ai`, `laravel-rust` 0.5.x) that compile and still behave wrongly or unsafely. Contains 18 rules across 9 categories: tools, conversations and approvals, retrieval, output, cost and keys, streaming, media, testing and classification. Each claim was tested with the SDK's fakes; vector claims on PostgreSQL 18 with pgvector.
+AI features built with the Laravel for Rust AI SDK (`laravel::ai`, `laravel-rust` 0.7.x) that compile and still behave wrongly or unsafely. Contains 18 rules across 9 categories: tools, conversations and approvals, retrieval, output, cost and keys, streaming, media, testing and classification. Each claim was tested with the SDK's fakes; vector claims on PostgreSQL 18 with pgvector.
 
 **Example:** `Review this Laravel for Rust agent and its tools for approval bypasses and data leaks`
 
@@ -346,7 +346,7 @@ npx skills add AsyrafHussin/agent-skills --skill rust-for-laravel-developers
 
 #### [laravel-go-best-practices](skills/laravel-go-best-practices)
 
-Best practices for Laravel for Go apps (`go.laravel.com` 0.5.x). Contains 42 rules across 7 categories: code that compiles but behaves wrongly, and the fix. Examples compile against v0.5.0.
+Best practices for Laravel for Go apps (`go.laravel.com` 0.7.x). Contains 44 rules across 7 categories: code that compiles but behaves wrongly, and the fix. Examples compile against v0.7.0.
 
 **Example:** `Review this Laravel for Go handler package for bugs that compile`
 
@@ -370,7 +370,7 @@ npx skills add AsyrafHussin/agent-skills --skill laravel-go-testing
 
 #### [laravel-go-database](skills/laravel-go-database)
 
-PostgreSQL practices for Laravel for Go apps (`go.laravel.com` 0.5.x). Contains 29 rules across 7 categories: indexes, locking and concurrent writes, changes to live tables, queries, column types, connections and caching, and diagnosing slow queries. Each claim was tested on PostgreSQL 18.
+PostgreSQL practices for Laravel for Go apps (`go.laravel.com` 0.7.x). Contains 29 rules across 7 categories: indexes, locking and concurrent writes, changes to live tables, queries, column types, connections and caching, and diagnosing slow queries. Each claim was tested on PostgreSQL 18.
 
 **Example:** `Check this Laravel for Go migration and query for PostgreSQL performance and locking problems`
 
@@ -382,7 +382,7 @@ npx skills add AsyrafHussin/agent-skills --skill laravel-go-database
 
 #### [laravel-php-to-go](skills/laravel-php-to-go)
 
-Port a Laravel 13 app to Laravel for Go. Contains 32 rules across 9 categories mapping each PHP concept to Go, with the features that have no equivalent and the behaviour that changes.
+Port a Laravel 13 app to Laravel for Go. Contains 33 rules across 9 categories mapping each PHP concept to Go, with the features that have no equivalent and the behaviour that changes.
 
 **Example:** `Port this Laravel controller and its form request to Laravel for Go`
 
@@ -394,7 +394,7 @@ npx skills add AsyrafHussin/agent-skills --skill laravel-php-to-go
 
 #### [laravel-go-audit](skills/laravel-go-audit)
 
-Security and correctness audit for Laravel for Go apps. Contains 28 rules across 9 categories, with an audit method, search patterns and a report template. The main exploits were proved by tests.
+Security and correctness audit for Laravel for Go apps. Contains 29 rules across 9 categories, with an audit method, search patterns and a report template. The main exploits were proved by tests.
 
 **Example:** `Audit this Laravel for Go app for security holes`
 
@@ -406,7 +406,7 @@ npx skills add AsyrafHussin/agent-skills --skill laravel-go-audit
 
 #### [laravel-go-ai](skills/laravel-go-ai)
 
-AI features built with the Laravel for Go AI SDK (`go.laravel.com/ai`, 0.5.x) that compile and still behave wrongly or unsafely. Contains 21 rules across 7 categories: tools, conversations and approvals, retrieval and attachments, output and responses, cost and providers, testing, and classification and media. Each claim was tested with the SDK's fakes; vector claims on PostgreSQL 18 with pgvector.
+AI features built with the Laravel for Go AI SDK (`go.laravel.com/ai`, 0.7.x) that compile and still behave wrongly or unsafely. Contains 21 rules across 7 categories: tools, conversations and approvals, retrieval and attachments, output and responses, cost and providers, testing, and classification and media. Each claim was tested with the SDK's fakes; vector claims on PostgreSQL 18 with pgvector.
 
 **Example:** `Review this Laravel for Go agent and its tools for approval bypasses and data leaks`
 

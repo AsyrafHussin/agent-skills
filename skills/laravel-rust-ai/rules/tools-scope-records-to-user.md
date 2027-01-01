@@ -15,7 +15,7 @@ tags: laravel-rust, rust, ai, tools, authorization, idor, prompt-injection
 - **The docs' first tool example loads by ID alone**: `Order::find_or_fail(order_id as i64)` in the "Defining tools" section returns any order. A tool "runs inside the active Laravel application context, so it can query your database and models directly", with no user scope unless you add one
 - **Carry the user on the agent**: tools can "borrow the running agent instance as a leading `&MyAgent` parameter", and that parameter is not in the schema the model sees. Put the user's ID on the agent struct when the handler builds it from `Authenticated<User>`, and filter by it in every tool
 - **Not found, not forbidden**: return `404` for a record the user does not own, so the model (and the user) cannot tell other users' IDs exist. A `4xx` error "and argument validation errors are returned to the model as a failed tool result so the model can recover" (see `tools-model-visible-errors`)
-- **Tested on laravel-rust 0.5.0**: with a scripted tool call for another user's order, the Incorrect tool returned that order's status to the model; the Correct tool returned a failed tool result with the not-found message and no status
+- **Tested on laravel-rust 0.7.0**: with a scripted tool call for another user's order, the Incorrect tool returned that order's status to the model; the Correct tool returned a failed tool result with the not-found message and no status
 
 ## Incorrect
 

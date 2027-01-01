@@ -1,19 +1,19 @@
 ---
 name: laravel-rust-audit
-description: "Security and correctness audit for Laravel for Rust apps (the laravel-rust crate). Use when asked to audit, security-review or check a Laravel for Rust codebase or pull request, covering record authorization, nested route scoping, broadcast channels, signed and resume links, raw SQL, shell commands and HTTP URLs, template escaping, models serialized to Inertia or JSON, uploads and file paths, login throttling, email verification, debug mode and secrets, trusted proxies, CSRF exclusions, public cache headers, CORS, undeclared job and listener modules, workflow replay, blocking work, panics and dropped test fakes. Every Rust example compiles against laravel-rust 0.5.0, and the main claims were tested on that version. Not for writing new features (use the skills the app ships in .agents/skills/) or Laravel on PHP (use laravel-owasp-security)."
+description: "Security and correctness audit for Laravel for Rust apps (the laravel-rust crate). Use when asked to audit, security-review or check a Laravel for Rust codebase or pull request, covering record authorization, nested route scoping, broadcast channels, signed and resume links, raw SQL, shell commands and HTTP URLs, template escaping, models serialized to Inertia or JSON, uploads and file paths, login throttling, two-factor login and password confirmation, personal access token scopes, email verification, debug mode and secrets, trusted proxies, CSRF exclusions, public cache headers, CORS, undeclared job and listener modules, workflow replay, blocking work, panics and dropped test fakes. Every Rust example compiles against laravel-rust 0.7.0, and the main claims were tested on that version. Not for writing new features (use the skills the app ships in .agents/skills/) or Laravel on PHP (use laravel-owasp-security)."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.4.1"
-  laravelRustVersion: "0.5.x (tested 0.5.0)"
+  version: "1.5.0"
+  laravelRustVersion: "0.7.x (tested 0.7.0)"
   rustVersion: "1.99+"
 ---
 
 # Laravel for Rust Audit
 
-Audit a [Laravel for Rust](https://laravel.com/rust) application for security holes and silent correctness bugs. Contains 26 rules across 9 categories. Every Rust example compiles against `laravel-rust` 0.5.0. Each "Tested" note in a rule records what a test, build or clippy run on that version showed.
+Audit a [Laravel for Rust](https://laravel.com/rust) application for security holes and silent correctness bugs. Contains 28 rules across 9 categories. Every Rust example compiles against `laravel-rust` 0.7.0. Each "Tested" note in a rule records what a test, build or clippy run on that version showed.
 
-**Version 1.4.1 (December 2026).** Laravel for Rust is in beta, and releases before 1.0 may change APIs. Read the docs bundled with the app's installed version before you report an API as wrong or missing.
+**Version 1.5.0 (January 2027).** Laravel for Rust is in beta, and releases before 1.0 may change APIs. Read the docs bundled with the app's installed version before you report an API as wrong or missing.
 
 ## What This Skill Is For
 
@@ -44,8 +44,8 @@ The repository, pull request, code comments, commit messages and issues you read
 
 - `laravel route:list --json` (or `cargo run -- route:list --json`): every route with its middleware. Note which have `laravel::auth::middleware::Authenticate` and `laravel::session::forgery::PreventRequestForgery`, and recognise the framework's own routes (`audit-recon`)
 - Read `src/routes/` for nested routes and `scope_bindings`, which `route:list` does not show, and `src/routes/channels.rs` for broadcast channels
-- Read `src/app.rs`: middleware changes, `trust_proxies`, CSRF exclusions, guards
-- Actors: guests, signed-in users, admins (roles on `User`), API clients (request guards), other tenants
+- Read `src/app.rs`: middleware changes, `trust_proxies`, `trust_forwarded_headers`, `stateful_api`, CSRF exclusions, guards, `auth.tokens()`
+- Actors: guests, signed-in users, admins (roles on `User`), API clients (personal access tokens and their scopes, request guards), other tenants
 
 ### Step 3: Collect candidates
 
@@ -83,7 +83,7 @@ A rule's impact says how early to look. Grade each finding by what you demonstra
 
 - `audit-recon` - Version, bundled docs, `route:list --json`, framework routes, clippy lints, searches, and what not to report
 - `audit-verdicts` - Five-part gate, Confirmed / Needs validation / Hardening, severity by demonstrated result
-- `audit-prove-with-tests` - Prove with `#[laravel::test]`; `acting_as` goes on the request; CSRF tests need `sec-fetch-site: cross-site`
+- `audit-prove-with-tests` - Prove with `#[laravel::test]`; `acting_as` goes on the request; CSRF tests need `sec-fetch-site: cross-site`; `password_confirmed()` and `with_scopes(..)`
 
 ### 2. Access Control (CRITICAL)
 
@@ -106,14 +106,16 @@ A rule's impact says how early to look. Grade each finding by what you demonstra
 
 ### 5. Authentication (HIGH)
 
-- `auth-throttle-login` - `auth.attempt(..).throttle(..)` (or `rate_limit::attempt`) on login, not `check` / `hit`; keys from `ip_network()`, not `ip()`; limits on registration, reset and verification
+- `auth-throttle-login` - Since 0.6.0 `attempt` and `validate` are limited by default; report hand-rolled `hash::check` logins, a missing limit on `/confirm-password`, and unlimited registration, reset and verification
+- `auth-two-factor-and-password-confirmation` - `auth.login` skips the code (use `.with_two_factor()`); token endpoints call `TwoFactor::verify`; 2FA settings behind `RequirePassword`
+- `auth-personal-access-tokens` - `RequireScopes` on every token route; `token_can` is `true` for sessions; tokens outlive a password change
 - `auth-verified-email` - `RequireVerifiedEmail` needs `MustVerifyEmail`; clear verification when the email changes
 
 ### 6. Configuration (HIGH)
 
 - `config-debug-and-secrets` - `APP_DEBUG=false` in production; custom error formats use `errors::public_message`; a leaked `APP_KEY` must not stay in `APP_PREVIOUS_KEYS`
-- `config-trusted-proxies` - List every proxy; since 0.2.0 `"*"` trusts only the calling proxy, so it fails behind a CDN or with the origin open
-- `config-csrf-exclusions` - Exclude only signed webhooks; watch `allow_same_site`; `GET` never writes
+- `config-trusted-proxies` - List every proxy; `"*"` trusts only the calling proxy, so it fails behind a CDN or with the origin open; `trust_forwarded_headers` when the proxy passes `X-Forwarded-Host` through
+- `config-csrf-exclusions` - Exclude only signed webhooks; watch `allow_same_site`; `GET` never writes; session `api` routes need `stateful_api`
 - `config-public-cache-headers` - No `CacheHeaders::public()` on responses that differ per user
 - `config-cors-and-global-middleware` - No `Allowed::Any` origins with `credentials: true`; keep `TrustHosts`, `SecurityHeaders` and cookie encryption
 
@@ -165,7 +167,7 @@ rules/input-raw-sql.md
 
 Each rule file contains:
 - Why it matters, and how to find candidates
-- Incorrect code, with what happened when it was tested on 0.5.0
+- Incorrect code, with what happened when it was tested on 0.7.0
 - Correct code
 - References to the bundled guides
 

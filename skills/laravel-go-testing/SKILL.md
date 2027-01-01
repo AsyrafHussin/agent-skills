@@ -1,19 +1,19 @@
 ---
 name: laravel-go-testing
-description: "Testing apps built with Laravel for Go (the go.laravel.com module, 0.5.x) with go test and laraveltest. Use when writing, reviewing or fixing tests: fakes for the queue, mail, events, notifications, the HTTP client, processes and storage; ActingAs versus real logins and API tokens; authorization; CSRF; validation, redirect, JSON, Inertia and error assertions; database assertions and factories; jobs with client.Attempt, background work, the schedule, ticks; time travel; parallel tests. Each rule shows a test that passes while the app is broken, fails for the wrong reason or is flaky (the sync queue hiding a missing delay, a fake installed after the request, stacked fakes, ActingAs hiding a broken logout or API guard, AssertValid passing on a 500, a followed redirect hiding a 500, lenient JSON and Inertia assertions, a hard-coded ID on SQLite, a second client, AssertSucceeded on a job that did nothing) and the test to write. Every example compiles against go.laravel.com v0.5.0, and the examples were run against a working and a deliberately broken test app (two rules are proved by repeated runs instead). Complements the testing skill a new app ships; for writing app code use laravel-go-best-practices."
+description: "Testing apps built with Laravel for Go (the go.laravel.com module, 0.7.x) with go test and laraveltest. Use when writing, reviewing or fixing tests: fakes for the queue, mail, events, notifications, the HTTP client, processes and storage; ActingAs versus real logins and API tokens; authorization; CSRF; validation, redirect, JSON, Inertia and error assertions; database assertions and factories; jobs with client.Attempt, background work, the schedule, ticks; time travel; parallel tests. Each rule shows a test that passes while the app is broken, fails for the wrong reason or is flaky (the sync queue hiding a missing delay, a fake installed after the request, stacked fakes, ActingAs hiding a broken logout or API guard, AssertValid passing on a 500, a followed redirect hiding a 500, lenient JSON and Inertia assertions, a hard-coded ID on SQLite, a second client, AssertSucceeded on a job that did nothing) and the test to write. Every example compiles against go.laravel.com v0.7.0, and the examples were run against a working and a deliberately broken test app (two rules are proved by repeated runs instead). Complements the testing skill a new app ships; for writing app code use laravel-go-best-practices."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.4.1"
-  laravelGoVersion: "0.5.x (tested 0.5.0)"
+  version: "1.5.0"
+  laravelGoVersion: "0.7.x (tested 0.7.0)"
   goVersion: "1.27+"
 ---
 
 # Laravel for Go Testing
 
-Testing apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.5.x) with `go test` and `laraveltest`. Contains 28 rules across 6 categories. Every example compiles against `go.laravel.com` v0.5.0, and each "Tested on go.laravel.com v0.5.0" note records what a run on that version showed. Examples use the routes, models, jobs and fakes of a typical app (`/posts`, `/login`, `/api/me`, `jobs.ShipOrder`, `factories.Post`); adapt the names to yours.
+Testing apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.7.x) with `go test` and `laraveltest`. Contains 28 rules across 6 categories. Every example compiles against `go.laravel.com` v0.7.0, and each "Tested on go.laravel.com v0.7.0" note records what a run on that version showed. Examples use the routes, models, jobs and fakes of a typical app (`/posts`, `/login`, `/api/me`, `jobs.ShipOrder`, `factories.Post`); adapt the names to yours.
 
-**Version 1.4.1 (December 2026).** Laravel for Go is in beta, and a minor version before 1.0 may change the API; check APIs against the docs bundled with the version you install (`go list -m -f '{{.Dir}}/docs' go.laravel.com` prints their path). To move an app to a new version, use the `upgrading-laravel-go` skill that new apps ship in `.agents/skills/`, with the docs' `upgrade.md`. Since v0.4.0, factories take the parent first and the relationship name last or not at all (`factories.Post.For(user)`, not `For("user", user)`), and the client visits named routes with `client.GetRoute`. Since v0.5.0, a mailable's `Build` and a notification's `Messages` take a `ctx`, so a test that calls one directly passes `client.Context()`. Since v0.3.0 a CSRF refusal is a `403` with `middleware.ErrCSRFTokenMismatch` instead of a `419` (`http-csrf-cross-site`).
+**Version 1.5.0 (January 2027).** Laravel for Go is in beta, and a minor version before 1.0 may change the API; check APIs against the docs bundled with the version you install (`go list -m -f '{{.Dir}}/docs' go.laravel.com` prints their path). To move an app to a new version, use the `upgrading-laravel-go` skill that new apps ship in `.agents/skills/`, with the docs' `upgrade.md`. Since v0.4.0, factories take the parent first and the relationship name last or not at all (`factories.Post.For(user)`, not `For("user", user)`), and the client visits named routes with `client.GetRoute`. Since v0.5.0, a mailable's `Build` and a notification's `Messages` take a `ctx`, so a test that calls one directly passes `client.Context()`. Since v0.3.0 a CSRF refusal is a `403` with `middleware.ErrCSRFTokenMismatch` instead of a `419` (`http-csrf-cross-site`). Since v0.6.0, apps have built-in personal access tokens (`http-api-tokens`), and `auth.Attempt` allows five attempts per minute for each login from the same network, so a test that sends a sixth wrong password in a minute gets the throttle's message instead of the wrong-password one.
 
 ## When to Apply
 
@@ -23,7 +23,7 @@ Testing apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.co
 
 ## How This Skill Fits
 
-A new app ships nine skills in `.agents/skills/`, among them `testing-laravel-go-apps`, which lists the testing tools, and `upgrading-laravel-go`. This skill covers the ways those tools give false confidence, with the test to write instead. Two corrections to the shipped skill, both still in the copy a v0.5.0 app ships:
+A new app ships nine skills in `.agents/skills/`, among them `testing-laravel-go-apps`, which lists the testing tools, and `upgrading-laravel-go`. This skill covers the ways those tools give false confidence, with the test to write instead. Two corrections to the shipped skill, both still in the copy a v0.7.0 app ships:
 
 - It calls `client.ActingAs(&user)` the tool "for session auth". `ActingAs` bypasses the session and request guards (`http-real-login-vs-acting-as`, `http-api-tokens`)
 - It says never to run `schedule:run` in tests. That leaves the schedule entry untested; `schedule:run` works in a test on the test's clock (`bg-schedule-and-ticks`)
@@ -58,7 +58,7 @@ How the examples were checked: the Incorrect tests passed against a deliberately
 ### 2. HTTP (CRITICAL)
 
 - `http-real-login-vs-acting-as` - `ActingAs` skips the session; test login and logout through the routes
-- `http-api-tokens` - `ActingAs` skips request guards; send a real token
+- `http-api-tokens` - `ActingAs` skips the token guard and grants every scope; send a real token, and test scopes with `WithScopes`
 - `http-authorization-matrix` - Guest, another user, owner; check the row after each denial
 - `http-csrf-cross-site` - The client is same-origin; send a cross-site request to test CSRF
 - `http-assert-valid-is-not-success` - `AssertValid` passes on a `500`; check the outcome
@@ -106,7 +106,7 @@ How the examples were checked: the Incorrect tests passed against a deliberately
 | `AssertSentTo` for notifications that must be queued | A match function that checks `Queued` | `fake-notification-queued` |
 | `client.Disk(` with no `laraveltest.FakeDisk` | The disk is faked | `fake-disk` |
 | `ActingAs` in tests of login, logout, sessions, or middleware that reads the user | A real login through the routes | `http-real-login-vs-acting-as` |
-| `ActingAs` on `/api/` routes | `WithToken` with a real token, plus wrong and missing tokens | `http-api-tokens` |
+| `ActingAs` on `/api/` routes without `WithScopes`; hand-made token columns | `WithToken` with a token from `auth.CreateToken`, plus wrong and missing tokens; `ActingAs(..).WithScopes(..)` for each scope a route needs | `http-api-tokens` |
 | Authorization tests with one actor; `AssertForbidden()` with no row check | Guest, other user, owner; the row checked after each | `http-authorization-matrix` |
 | Routes in `ValidateCSRFToken`'s `Except`; forms that change accounts or money; `AssertStatus(419)` | A cross-site test expecting `403` with `AssertError(middleware.ErrCSRFTokenMismatch)` | `http-csrf-cross-site` |
 | `AssertValid()` as the last assertion | The redirect, the landing page and the row | `http-assert-valid-is-not-success` |
@@ -140,7 +140,7 @@ rules/bg-attempt-assert-the-effect.md
 ```
 
 Each rule file contains:
-- Why it matters, with quotes from the docs (and a few source comments) bundled with `go.laravel.com` v0.5.0
+- Why it matters, with quotes from the docs (and a few source comments) bundled with `go.laravel.com` v0.7.0
 - The common test, as a complete Go file that compiles, and how it passes while the app is broken
 - The test to write
 

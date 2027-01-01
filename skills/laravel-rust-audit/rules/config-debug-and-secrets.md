@@ -22,10 +22,10 @@ tags: laravel-rust, audit, configuration, debug, secrets, app-key, env
 # .env committed to Git, or copied from .env.example to the server
 APP_ENV=production
 APP_DEBUG=true
-APP_KEY=base64:J63qRTDLub5NuZvP+kb8YIorGS6qFYHKVo6u7179stY=
+APP_KEY=base64:<a real key, now in every clone>
 ```
 
-Tested on laravel-rust 0.5.0 with `APP_DEBUG=true`: a failing query rendered an HTML error page whose title held the full SQL statement, connection and driver. With `APP_DEBUG=false` the JSON body was `{"message":"Server Error"}`, but an `errors.respond` that put `error.to_string()` in the body sent the SQL; with `errors::public_message(error)` it sent `"Server Error"`.
+Tested on laravel-rust 0.7.0 with `APP_DEBUG=true`: a failing query rendered an HTML error page whose title held the full SQL statement, connection and driver. With `APP_DEBUG=false` the JSON body was `{"message":"Server Error"}`, but an `errors.respond` that put `error.to_string()` in the body sent the SQL; with `errors::public_message(error)` it sent `"Server Error"`.
 
 ## Correct
 

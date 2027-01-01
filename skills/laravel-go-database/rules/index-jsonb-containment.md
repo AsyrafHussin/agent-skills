@@ -1,20 +1,20 @@
 ---
-title: Query JSONB With @> So the GIN Index Is Used
+title: Filter JSONB by Containment on the Whole Column So the GIN Index Is Used
 impact: HIGH
 impactDescription: Prevents JSON filters that read the whole table while a GIN index sits unused
 tags: laravel-go, postgresql, indexes, jsonb, gin
 ---
 
-## Query JSONB With @> So the GIN Index Is Used
+## Filter JSONB by Containment on the Whole Column So the GIN Index Is Used
 
 **Impact: HIGH (Prevents JSON filters that read the whole table while a GIN index sits unused)**
 
 ## Why It Matters
 
 - **Use `JSONB` and a GIN index for documents you filter by**: "Only PostgreSQL distinguishes `JSONB`", and "To choose an index algorithm, such as `gin` for a PostgreSQL `JSONB` column, call `.Algorithm`". A `JSON` column cannot take that index
-- **`WhereJSONContains` does not use the GIN index on PostgreSQL 18**: on v0.5.0 it writes `coalesce(("attributes"::jsonb) @> $1, false)`, and the `coalesce` around the operator hides it from the index. `WhereEq("attributes->color", ..)` writes `"attributes"->>'color' = $1`, which a GIN index on the column does not serve either
-- **`WhereRaw` with the bare `@>` operator does**: `WhereRaw("attributes @> ?", db.NewJSON(filter))` keeps the value a bound parameter: the docs say to "Wrap values with `db.NewJSON`, bind them in queries as you would a string or a number"
-- **Tested on go.laravel.com v0.5.0 on PostgreSQL 18** (200,000 products, 2,000 red): with a GIN index on `attributes`, the Incorrect query ran as a `Seq Scan`, and so did `WhereEq("attributes->color", "red")`; the Correct query ran as a `Bitmap Index Scan` on `products_attributes_index`. Both returned the same 2,000 rows. Creating a GIN index on a `json` column failed with `data type json has no default operator class for access method "gin"`
+- **A GIN index on the column serves containment of the whole document**: `WhereJSONContains("attributes", map[string]string{"color": color})` writes `(("attributes"::jsonb) @> $1 and ("attributes"::jsonb) is not null)` on v0.7.0, which the index can serve. Earlier releases wrapped the operator in `coalesce`, which hid it from the index (the v0.7.0 CHANGELOG: "`WhereJSONContains` can use a GIN index on PostgreSQL")
+- **A path in the column name is not served by that index**: `WhereEq("attributes->color", ..)` writes `"attributes"->>'color' = $1`, and `WhereJSONContains("attributes->color", ..)` writes `@>` on `("attributes"::jsonb->'color')`. Both compare a value taken out of the document, not the indexed column, so both read every row
+- **Tested on go.laravel.com v0.7.0 on PostgreSQL 18** (200,000 products, 2,000 red, a GIN index on `attributes`): the Incorrect query (`WhereEq` on the path) ran as a `Seq Scan`, and so did `WhereJSONContains("attributes->color", "red")`. The Correct query ran as a `Bitmap Index Scan` on `products_attributes_index`. Both returned the same 2,000 rows. Creating a GIN index on a `json` column failed with `data type json has no default operator class for access method "gin"`, and `WhereJSONContains` on a `json` column ran as a `Seq Scan`
 
 ## Incorrect
 
@@ -32,11 +32,11 @@ type Product struct {
 	Name string
 }
 
-// ❌ coalesce(("attributes"::jsonb) @> $1, false): the GIN index is not used
+// ❌ "attributes"->>'color' = $1: the GIN index on attributes is not used
 func ByColor(ctx context.Context, color string) ([]Product, error) {
 	return db.Table("products").
 		Select("id", "name").
-		WhereJSONContains("attributes", map[string]string{"color": color}).
+		WhereEq("attributes->color", color).
 		Get[Product](ctx)
 }
 ```
@@ -77,11 +77,11 @@ type Product struct {
 	Name string
 }
 
-// ✅ The bare @> operator, with the document bound as a parameter
+// ✅ Containment of the whole document: ("attributes"::jsonb) @> $1, with the filter bound
 func ByColor(ctx context.Context, color string) ([]Product, error) {
 	return db.Table("products").
 		Select("id", "name").
-		WhereRaw("attributes @> ?", db.NewJSON(map[string]string{"color": color})).
+		WhereJSONContains("attributes", map[string]string{"color": color}).
 		Get[Product](ctx)
 }
 ```
@@ -90,6 +90,6 @@ func ByColor(ctx context.Context, color string) ([]Product, error) {
 
 - **Containment queries can use the index**: the bitmap scan finds candidate rows and rechecks them
 - **The filter value is never SQL**: it is encoded as JSON and bound, so request input stays safe
-- **Keep `WhereJSONContains` for small tables or other databases**; it is portable, but on PostgreSQL 18 it ran as a `Seq Scan` with the GIN index present. Re-check the plan (`diag-explain-the-built-query`) after upgrading the framework, since the SQL it writes may change
+- **Filter on the column, not a path**: put the path into the filter document instead (`{"color": ..}`, `{"tags": ["sale"]}`). Keep path comparisons for small tables. Re-check the plan (`diag-explain-the-built-query`) after upgrading the framework, since the SQL it writes may change
 
-Reference: `<docs>/schema.md` (Column types, Creating indexes) · `<docs>/queries.md` (JSON columns, Raw expressions) · `<docs>/database.md` (JSON columns and types of your own) · lab tests `TestIndexJSONBContainment` · Internal: `diag-explain-the-built-query`, `index-online-without-transaction`
+Reference: `<docs>/schema.md` (Column types, Creating indexes) · `<docs>/queries.md` (JSON columns) · `CHANGELOG.md` (v0.7.0, Added) · lab tests `TestIndexJSONBContainment` · Internal: `diag-explain-the-built-query`, `index-online-without-transaction`

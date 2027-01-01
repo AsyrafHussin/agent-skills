@@ -14,7 +14,7 @@ tags: laravel-rust, rust, ai, tools, errors, data-exposure
 - **4xx messages go to the model word for word**: errors with a `4xx` status (such as `laravel::abort_with(409, ..)`) "and argument validation errors are returned to the model as a failed tool result so the model can recover". The tool result is the error's message, and the model can repeat it to the user
 - **5xx is masked**: "Any `5xx` or unexpected error is reported through `laravel::report`" and the model gets `The tool call failed.` instead. So a database error with `?` is safe to return; a `4xx` you build with `format!` is not
 - **Write 4xx messages for the user**: say what happens next (for example, that the order needs a manual review), and log the details with `tracing` for your team
-- **Tested on laravel-rust 0.5.0**: the Incorrect tool's failed tool result contained the order's internal note; the Correct tool's contained only the generic message. A tool returning a `500` error produced the tool result `The tool call failed.`
+- **Tested on laravel-rust 0.7.0**: the Incorrect tool's failed tool result contained the order's internal note; the Correct tool's contained only the generic message. A tool returning a `500` error produced the tool result `The tool call failed.`
 
 ## Incorrect
 

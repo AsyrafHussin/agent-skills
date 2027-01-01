@@ -15,7 +15,7 @@ tags: laravel-rust, rust, ai, structured-output, validation, schema, invalid-out
 - **Add the bounds you rely on**: "Supported constraints are `min` (or `min_value`), `max` (or `max_value`), `min_length`, `max_length`, `min_items`, `max_items`, and `pattern`". An `Option<T>` field may be missing even when the instructions ask for it; handle `None`
 - **One retry, then an error**: "If the model returns malformed JSON or violates a `#[validate(..)]` constraint, Laravel automatically appends the validation error and retries once when step budget remains. If the retry also fails, the call returns an `ai::InvalidOutput` error." Unhandled, that error becomes a `500`; decide what the feature does instead (skip, mark for review, retry later)
 - **Model output is a suggestion, not a permission**: never let a field such as `approved` or `is_admin` decide what the user may do; check that in code, as for any input
-- **Tested on laravel-rust 0.5.0**: a scripted reply with `confidence` 250 came back from the Incorrect agent as 250. With the Correct schema, the same reply was retried once; a valid second reply was returned, and a second invalid reply produced `InvalidOutput`, which the Correct function turned into `None` (unhandled, its status was `500`)
+- **Tested on laravel-rust 0.7.0**: a scripted reply with `confidence` 250 came back from the Incorrect agent as 250. With the Correct schema, the same reply was retried once; a valid second reply was returned, and a second invalid reply produced `InvalidOutput`, which the Correct function turned into `None` (unhandled, its status was `500`)
 
 ## Incorrect
 

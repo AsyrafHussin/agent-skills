@@ -23,7 +23,7 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 ## 4. Authentication and Authorization (auth)
 
 **Impact:** HIGH
-**Description:** Logins and guards, Sanctum tokens, gates and policies, password hashes, resets and verification.
+**Description:** Logins and guards, built-in tokens in place of Sanctum, two-factor login and password confirmation in place of Fortify, gates and policies, password hashes, resets and verification.
 
 ## 5. Views (view)
 

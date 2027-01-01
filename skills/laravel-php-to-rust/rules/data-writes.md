@@ -31,7 +31,8 @@ $post->delete();
 - **No `isDirty`, `wasChanged` or `getOriginal` on the model**: compare the input with the loaded model before calling `update!` (for example, clear `email_verified_at` in the same `update!` when the email differs). For side effects after a write, an `Updated<M>` listener gets `event.changes.has(..)` and `event.changes.old(..)`; an `updating` hook gets `&Changes<Self>`. A queued listener gets only the names of the changed columns: `old` and `new` panic there, so put the old value in the job's payload yourself
 - **`delete` takes ownership**: `post.delete().await?` consumes `post`
 - **Bulk writes skip hooks and events**: query-level updates and deletes "never instantiate models"
-- **A lost connection runs the query again** (0.5.0), as PHP does outside a transaction: "This applies to both reads and writes, except for cursors and queries inside a transaction." "If the database commits a write before the connection drops, the retry can apply it twice", so give a write that must happen once a unique key the server trusts (a provider ID, or an idempotency key that stays the same across attempts) with a unique index, and write it so a repeat is a no-op (with the index alone, the retry of a committed insert fails with the unique violation, as the laravel-rust-best-practices lab reproduced on 0.5.0): `insert_or_ignore`, or `first_or_create` with the user in the lookup. Catching `db::is_unique_violation(&error)` yourself works only outside a transaction, and a plain `upsert` is not "already done": it overwrites the stored row. Tested on laravel-rust 0.5.0 with PostgreSQL 18: a query whose connection was terminated mid-query returned its result on the retry, and the same query inside `db::transaction` returned the error
+- **`upsert` on MySQL**: since 0.6.0, "MySQL and MariaDB upserts fail with a unique violation, instead of updating a different row, when a row conflicts on another unique index" (from the changelog; not tested here, the lab has no MySQL). PHP's `upsert` there updated whichever row MySQL picked, so a port that relied on that now gets an error
+- **A lost connection runs the query again** (0.5.0), as PHP does outside a transaction: "This applies to both reads and writes, except for cursors and queries inside a transaction." "If the database commits a write before the connection drops, the retry can apply it twice", so give a write that must happen once a unique key the server trusts (a provider ID, or an idempotency key that stays the same across attempts) with a unique index, and write it so a repeat is a no-op (with the index alone, the retry of a committed insert fails with the unique violation, as the laravel-rust-best-practices lab reproduced on 0.5.0): `insert_or_ignore`, or `first_or_create` with the user in the lookup. Catching `db::is_unique_violation(&error)` yourself works only outside a transaction, and a plain `upsert` is not "already done": it overwrites the stored row. Tested on laravel-rust 0.7.0 with PostgreSQL 18: a query whose connection was terminated mid-query returned its result on the retry, and the same query inside `db::transaction` returned the error
 
 ## Incorrect
 
@@ -56,7 +57,7 @@ pub async fn update(mut post: Post, Valid(input): Valid<PatchPost>) -> laravel::
 }
 ```
 
-Tested on laravel-rust 0.5.0: a `PATCH` with an empty JSON body set `summary` to `NULL`. The version below kept `"keep me"`.
+Tested on laravel-rust 0.7.0: a `PATCH` with an empty JSON body set `summary` to `NULL`. The version below kept `"keep me"`.
 
 ## Correct
 

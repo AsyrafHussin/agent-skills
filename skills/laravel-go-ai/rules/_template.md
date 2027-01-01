@@ -11,8 +11,8 @@ tags: laravel-go, ai, tag
 
 ## Why It Matters
 
-- **The practice**: One or two sentences, with a quote from the docs bundled with go.laravel.com v0.5.0
-- **What goes wrong**: What the common version does: a leak, a wrong write, a paid call too many. Say "Tested on go.laravel.com v0.5.0" only when a named lab test showed it, and cite source files for the rest
+- **The practice**: One or two sentences, with a quote from the docs bundled with go.laravel.com v0.7.0
+- **What goes wrong**: What the common version does: a leak, a wrong write, a paid call too many. Say "Tested on go.laravel.com v0.7.0" only when a named lab test showed it, and cite source files for the rest
 
 ## Incorrect
 

@@ -14,7 +14,7 @@ tags: laravel-rust, rust, ai, testing, tools, fakes, authorization
 - **`.reply(..)` skips the tools**: it answers the prompt in one step, so no tool runs. A test that only checks the reply text passes whatever the tools do
 - **`.script([..])` runs them**: "`Reply::call(tool_name, arguments)` makes the fake request a single tool call on that step, causing Laravel to run your actual tool function with those JSON arguments." Script the call an attacker would cause (another user's ID, an amount over the limit) and assert what the tool did: `fake.assert_tool_called(..)`, the failed tool result in `response.messages`, the rows in the database, `is_awaiting_approval()` for gated tools
 - **Tools can also be tested alone**: "Because `#[ai::tool]` leaves your original `async fn` intact, you can also call `lookup_order(42).await` directly in a unit test without involving a model"
-- **Tested on laravel-rust 0.5.0**: a `.reply(..)` test like the Incorrect one passed against both the scoped and the unscoped `lookup_order` agent from `tools-scope-records-to-user`, with no tool called; the Correct test passed against the scoped agent and failed against the unscoped one
+- **Tested on laravel-rust 0.7.0**: a `.reply(..)` test like the Incorrect one passed against both the scoped and the unscoped `lookup_order` agent from `tools-scope-records-to-user`, with no tool called; the Correct test passed against the scoped agent and failed against the unscoped one
 
 ## Incorrect
 

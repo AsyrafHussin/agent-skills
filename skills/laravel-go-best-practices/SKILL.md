@@ -1,19 +1,19 @@
 ---
 name: laravel-go-best-practices
-description: "Best practices for apps built with Laravel for Go (the go.laravel.com module, 0.5.x). Use when writing or reviewing Laravel for Go code: handlers, input structs, models and queries, transactions, policies, Inertia props, middleware, jobs, listeners, workflows, the scheduler, the HTTP client, services, configuration and deployment. Each rule shows the common version (usually code that compiles but behaves wrongly: columns zeroed by model.Save, another user's record served or changed, a job pushed for a rolled-back order, a panic into a 500, a goroutine that dies with the request, a job lost or run twice, a secret sent to the browser; a few are configuration or deploy mistakes) and the version to write. Every Go example compiles against go.laravel.com v0.5.0, and the main claims were tested on that version. Complements the nine skills a new app ships in .agents/skills/. Not for Laravel on PHP (use laravel-best-practices) or Laravel for Rust (use laravel-rust-best-practices)."
+description: "Best practices for apps built with Laravel for Go (the go.laravel.com module, 0.7.x). Use when writing or reviewing Laravel for Go code: handlers, input structs, models and queries, transactions, policies, Inertia props, middleware, jobs, listeners, workflows, the scheduler, the HTTP client, services, configuration and deployment. Each rule shows the common version (usually code that compiles but behaves wrongly: columns zeroed by model.Save, another user's record served or changed, a job pushed for a rolled-back order, a panic into a 500, a goroutine that dies with the request, a job lost or run twice, a secret sent to the browser, a password reset that skips two-factor; a few are configuration or deploy mistakes) and the version to write. Every Go example compiles against go.laravel.com v0.7.0, and the main claims were tested on that version. Complements the nine skills a new app ships in .agents/skills/. Not for Laravel on PHP (use laravel-best-practices) or Laravel for Rust (use laravel-rust-best-practices)."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.4.1"
-  laravelGoVersion: "0.5.x (tested 0.5.0)"
+  version: "1.5.0"
+  laravelGoVersion: "0.7.x (tested 0.7.0)"
   goVersion: "1.27+"
 ---
 
 # Laravel for Go Best Practices
 
-Best practices for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.5.x). Contains 42 rules across 7 categories. Every Go example compiles against `go.laravel.com` v0.5.0, and each "Tested on go.laravel.com v0.5.0" note records what a test on that version showed.
+Best practices for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.7.x). Contains 44 rules across 7 categories. Every Go example compiles against `go.laravel.com` v0.7.0, and each "Tested on go.laravel.com v0.7.0" note records what a test on that version showed.
 
-**Version 1.4.1 (December 2026).** Laravel for Go is in beta, and a minor version before 1.0 may change the API; check APIs against the docs bundled with the version you install (`go list -m -f '{{.Dir}}/docs' go.laravel.com` prints their path). To move an app to a new release, use the `upgrading-laravel-go` skill the app ships, which applies the release's `docs/upgrade.md`.
+**Version 1.5.0 (January 2027).** Laravel for Go is in beta, and a minor version before 1.0 may change the API; check APIs against the docs bundled with the version you install (`go list -m -f '{{.Dir}}/docs' go.laravel.com` prints their path). To move an app to a new release, use the `upgrading-laravel-go` skill the app ships, which applies the release's `docs/upgrade.md`.
 
 ## When to Apply
 
@@ -62,8 +62,10 @@ A new app ships nine skills in `.agents/skills/` (writing, database, validation,
 - `auth-scope-nested-routes` - `model.Related(&parent, ..).FromRoute`, then the policy
 - `auth-validate-runs-authorize` - A form's `Authorize` runs through `r.Validate`, never `r.Bind`
 - `auth-exists-is-not-ownership` - `model.Exists(..).Where("user_id", ..)` and a scoped write
+- `auth-two-factor-on-every-login` - Password resets and token logins go through `auth.LoginWithTwoFactor` or `auth.VerifyTwoFactor`, not `auth.Login` or a bare token
 - `auth-guest-abilities` - `auth.Ability` denies guests before it runs; `auth.GuestAbility` and nil checks
-- `auth-login-email-and-throttle` - `transform:"lowercase"` on the login email; `auth.AttemptThrottled`; `WithBucket` on route throttles
+- `auth-login-email-and-throttle` - `transform:"lowercase"` on the login email; keep the login limit `auth.Attempt` applies, with no limit of your own keyed on the email; `WithBucket` on route throttles
+- `auth-personal-access-token-scopes` - `WithScopes` when creating a token, and `auth.RequireScopes` or `auth.TokenCanFor` on every route that writes
 
 ### 3. Architecture (HIGH)
 
@@ -129,7 +131,9 @@ A new app ships nine skills in `.agents/skills/` (writing, database, validation,
 | `r.Bind[` / `BindInto(` | The type has no `Authorize` method, or the handler authorizes itself | `auth-validate-runs-authorize` |
 | `model.Exists[` in rules, then writes by those IDs | The rule and the write are both limited to the user's rows | `auth-exists-is-not-ownership` |
 | `auth.Ability` for pages guests can see; `CurrentUser(r).` on guest routes | `auth.GuestAbility` and nil checks | `auth-guest-abilities` |
-| Login and sign-up forms; `auth.Attempt(`; `ThrottlePer...` without `WithBucket` | `transform:"lowercase"` on the email; `auth.AttemptThrottled`; a bucket per sensitive route | `auth-login-email-and-throttle` |
+| `auth.Login(` after a password reset or sign-up; `auth.Validate(` then `auth.CreateToken(` | Users with two-factor turned on go through `auth.LoginWithTwoFactor`, or `auth.VerifyTwoFactor` before a token | `auth-two-factor-on-every-login` |
+| Login and sign-up forms; `auth.Attempt(`; `rate.Attempt(` or `rate.Hit(` around a login; `ThrottlePer...` without `WithBucket` | `transform:"lowercase"` on the email; no limit of your own keyed on the email; a bucket per sensitive route | `auth-login-email-and-throttle` |
+| `auth.CreateToken(` without `WithScopes`; API routes that write without `auth.RequireScopes` or `auth.TokenCanFor` | Scopes from an allow-list, checked on each writing route | `auth-personal-access-token-scopes` |
 | `os.Getenv(` | Read in `services.New` or config through `*config.Env` | `arch-env-through-services` |
 | Fields on service structs that are set after `services.New` | Request values passed as arguments; shared state behind a mutex | `arch-services-hold-no-request-state` |
 | `*string` fields in update forms copied into `db.Values` | `validation.Sometimes` when the client may leave fields out | `http-partial-updates` |
@@ -169,7 +173,7 @@ rules/run-background-not-go-func.md
 ```
 
 Each rule file contains:
-- Why it matters, with quotes from the docs (and a few source comments) bundled with `go.laravel.com` v0.5.0
+- Why it matters, with quotes from the docs (and a few source comments) bundled with `go.laravel.com` v0.7.0
 - The common version, as a complete Go file that compiles, and what it does (tested where noted)
 - The version to write
 

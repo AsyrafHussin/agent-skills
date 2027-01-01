@@ -15,7 +15,7 @@ tags: laravel-go, audit, verdicts, severity, findings
 - **Impact**: Owners fix the easy items and ship the real hole
 - **Rule impact is not finding severity**: a rule's impact says how early to look. Grade each finding by the result you showed. The Incorrect handler below is an authorization hole (a CRITICAL-impact rule), yet what it leaks is a draft's title and vote count, so the finding is Medium
 - **How to find it**: run every candidate through the gate below before writing it up
-- **Tested on go.laravel.com v0.5.0**: with the Incorrect handler a guest's `GET /posts/{Bob's draft}/stats` returned `200` with `{"title":"Unannounced launch","votes":0}`. With the Correct handler the guest and another user got `403`, Bob got his draft's stats, and a guest still got a published post's stats
+- **Tested on go.laravel.com v0.7.0**: with the Incorrect handler a guest's `GET /posts/{Bob's draft}/stats` returned `200` with `{"title":"Unannounced launch","votes":0}`. With the Correct handler the guest and another user got `403`, Bob got his draft's stats, and a guest still got a published post's stats
 
 ## The Gate
 
@@ -36,7 +36,7 @@ Correctness candidates (a listener missing from `listeners.All`, a fake installe
 | Verdict | Meaning | Severity |
 |---|---|---|
 | **Confirmed** | Passes the gate, and the result was observed. Prefer a failing `laraveltest` test (`audit-prove-with-tests`); when a test is not practical, a source trace from input to result with no layer that stops it. Say which you used | Yes |
-| **Needs validation** | Plausible from source, but one named fact is missing (often outside the repo: production `.env`, the load balancer, `m.Proxies`) | No: state the fact and how to check it |
+| **Needs validation** | Plausible from source, but one named fact is missing (often outside the repo: production `.env`, the load balancer, `m.TrustedProxies`) | No: state the fact and how to check it |
 | **Hardening** | A best practice is missing and nothing reaches it today (no route, no caller, nothing broadcast on the channel) | No |
 | **Rejected** | Investigated and disproved, or on the Do Not Report list in `audit-recon` (optional, useful on re-audits) | No |
 
@@ -58,7 +58,7 @@ Never grade above what you showed. A `500` alone does not show that input reache
   (no policy in `handlers/poststats/poststats.go:17`; proved by test)
 
 ### Needs validation
-- Login throttle counts by IP, and `m.Proxies` is `"*"`. Missing fact: can the server be reached
+- Guest throttle counts by IP, and `m.TrustedProxies` is `"*"`. Missing fact: can the server be reached
   without the load balancer, or does a CDN sit in front? Check the security group, and `r.IP()` on staging.
 
 ### Hardening

@@ -11,13 +11,14 @@ tags: laravel-go, ai, approvals, decisions, mass-assignment
 
 ## Why It Matters
 
-- **A decision can replace the arguments**: "Build decisions with `ai.Approve(callID)`, `ai.ApproveWith(callID, editedArgs)`, `ai.Deny(callID, reason)`, and `ai.AlwaysApprove(callID)`, or bind `ai.Decisions` directly from request JSON". In JSON, an `approve` with an `arguments` field is an `ApproveWith`: the tool runs with those arguments instead of the stored ones (`ai/loop.go`, `preflightApprovalDecisions`)
-- **A client can also approve the tool for the rest of the turn**: `"action":"always_approve"` in JSON is `ai.AlwaysApprove`, which runs later calls of that tool in the resumed turn without pausing (`ai/loop.go`, `preflightApprovalDecisions`). The Correct handler can only send `ai.Approve` or `ai.Deny`
+- **A decision can replace the arguments**: "Build decisions with `ai.Approve(callID)`, `ai.ApproveWith(callID, editedArgs)`, `ai.Deny(callID, reason)`, and `ai.AlwaysApprove(callID)`". `ai.Decisions` still decodes from JSON (`ai/tool.go`, `UnmarshalJSON`), and an `approve` with an `arguments` field is an `ApproveWith`: the tool runs with those arguments instead of the stored ones (`ai/loop.go`, `preflight`)
+- **The docs now build decisions on the server**: since v0.7.0 the decision route takes a `true` or `false` per call ID, then says to "Read whether the user approved each call, build the `ai.Decisions`, and pass them to `agent.Resume(conversationID, decisions, owner)`". Code written from the older docs, which bound `ai.Decisions` from the request, still takes the client's arguments
+- **A client can also approve the tool for the rest of the turn**: `"action":"always_approve"` in JSON is `ai.AlwaysApprove`, which runs later calls of that tool in the resumed turn without pausing (`ai/loop.go`, `preflight`). The Correct handler can only send `ai.Approve` or `ai.Deny`
 - **The edited call is not checked again**: the tool's schema still applies, but `NeedsApprovalWhen` is not asked about the new arguments, and the user approved the old ones
-- **Binding `ai.Decisions` through `r.Validate` does not work in 0.5.0**: a JSON array is rejected with `422` ("must be an array") and a single object binds as an empty set, which `Resume` then rejects with `409`. Decoding the body with `r.JSON` works, and is the version that honors client `arguments`
+- **Binding `ai.Decisions` through `r.Validate` still does not work on 0.7.0**: a JSON array is rejected with `422` ("must be an array") and a single object binds as an empty set, which `Resume` then rejects with `409`. Decoding the body with `r.JSON` works, and is the version that honors client `arguments`
 - **The agent is not checked**: `Resume` runs a conversation paused by any agent with the resuming agent's tools, so the route finds the conversation with the owner and checks the pausing agent with `agents.PausedBy` (`conv.Agent` is only the agent that created it). The check and `Resume` read the row separately; the call-ID check and unique tool names cover a pause in between (`conv-approver-must-be-authorized`)
 - **The call IDs are checked**: "Laravel validates the entire `Decisions` set against every pending call before executing any approved tool. If a call ID is missing, unknown, or the token was tampered with, Laravel returns `*ai.ApprovalMismatchError` (HTTP `409 Conflict`) without executing a single tool." That protects the set of calls, not their arguments
-- **Tested on go.laravel.com v0.5.0** (`TestConvDecisionsFromTheServer`, `TestDecisionsDoNotBindThroughValidation`): the user was shown a refund of `1000`; posting `approve` with `"amount_cents": 5000` to the Incorrect handler refunded `5000`. The Correct handler ignored the extra field and refunded `1000`. `r.Validate` and `r.Bind` gave `422` for an array of decisions, `r.Bind` gave an empty set for one object, and `Resume` with an empty set returned `*ai.ApprovalMismatchError` (`409`)
+- **Tested on go.laravel.com v0.7.0** (`TestConvDecisionsFromTheServer`): the user was shown a refund of `1000`; posting `approve` with `"amount_cents": 5000` to the Incorrect handler refunded `5000`. The Correct handler ignored the extra fields and refunded `1000`. A tool that pauses at `amount >= 100` ran with `99999` after `ai.ApproveWith`, without pausing again. `r.Validate` gave `422` for an array of decisions and an empty set for one object, and `Resume` with an empty set returned `*ai.ApprovalMismatchError` (`409`)
 
 ## Incorrect
 
@@ -112,7 +113,7 @@ func Decide(r *web.Request) *web.Response {
 }
 ```
 
-`agents.Billing` is the Correct agent from `tools-approve-side-effects`, whose capped self-service refunds the customer approves; a refund that needs a manager uses the route in `conv-approver-must-be-authorized`. When one step pauses two calls, this form decides one of them and `Resume` answers `409` (a decision is missing); send the list of call IDs with a yes or no each, and build the decisions the same way, if your agent asks for several at once.
+`agents.Billing` is the Correct agent from `tools-approve-side-effects`, whose capped self-service refunds the customer approves; a refund that needs a manager uses the route in `conv-approver-must-be-authorized`. When one step pauses two calls, this form decides one of them and `Resume` answers `409` (a decision is missing); if your agent asks for several at once, take a map of call ID to yes or no, as the docs' decision route does, and build each decision the same way.
 
 ## Why
 

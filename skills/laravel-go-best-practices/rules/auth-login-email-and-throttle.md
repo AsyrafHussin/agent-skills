@@ -1,20 +1,22 @@
 ---
-title: Lowercase the Login Email and Give the Login Throttle Its Own Bucket
+title: Lowercase the Login Email, Keep the Built-In Login Throttle, and Give Route Throttles Their Own Bucket
 impact: HIGH
-impactDescription: Prevents logins that fail on capital letters, and login limits shared with every other route
+impactDescription: Prevents logins that fail on capital letters, a hand-made login limit that lets anyone lock a user out, and login limits shared with every other route
 tags: laravel-go, authentication, login, throttle, rate-limiting, email
 ---
 
-## Lowercase the Login Email and Give the Login Throttle Its Own Bucket
+## Lowercase the Login Email, Keep the Built-In Login Throttle, and Give Route Throttles Their Own Bucket
 
-**Impact: HIGH (Prevents logins that fail on capital letters, and login limits shared with every other route)**
+**Impact: HIGH (Prevents logins that fail on capital letters, a hand-made login limit that lets anyone lock a user out, and login limits shared with every other route)**
 
 ## Why It Matters
 
 - **Email comparison follows the database**: "On PostgreSQL and SQLite, text comparisons are case-sensitive, so `Taylor@example.com` and `taylor@example.com` don't match during sign-up or login. Adding `transform:"lowercase"` normalizes the email address before `model.Unique` and `auth.Attempt` run". Without it, a user who signed up in lower case cannot log in with a capital letter, and sign-up accepts the same address twice in different case
-- **Throttle the login itself**: "To limit how often someone can try a password, use `auth.AttemptThrottled` in place of `auth.Attempt`". "Laravel counts each attempt before checking the password and clears the count when the user signs in", and the docs' example "allows five attempts per minute for each email address from the same client network. Laravel counts attempts by IPv4 address or IPv6 `/64` network". At the limit, "the next attempt returns a validation error on the login field telling them how many seconds to wait". The 0.4.0 changelog notes why counting first matters: the docs' example now "counts attempts before checking passwords so concurrent requests can't bypass the limit"
-- **Same limit, same count**: route throttles are counted per client, not per route. "Routes with the same limit share each client's count ... To give a route a count of its own, chain `WithBucket` with a bucket name". A login throttle of 5 a minute without a bucket shares its count with every other route throttled at 5 a minute (password reset, resend verification), so one route's use locks the others. A route throttle with its own bucket still helps on the login route: `AttemptThrottled` counts per email address, so it does not stop one client from trying many addresses. A route throttle counts a logged-in user by user ID and a guest by network: "For logged-in users, Laravel counts requests by user ID across devices and IP addresses". "Each IPv4 address gets its own limit. IPv6 addresses on the same `/64` network share a limit"
-- **Tested on go.laravel.com v0.5.0** (PostgreSQL 18): a user stored as `taylor@example.com` got `422` logging in as `Taylor@Example.com` without the transform, and was logged in (`302`) with it; after five requests to `/forgot-password`, the first login attempt got `429` when both routes used `ThrottlePerMinute(5)`, and reached the login check (`422` for unknown credentials) when both kept `ThrottlePerMinute(5)` but each had its own bucket; with `AttemptThrottled`, the sixth wrong password in a minute got `422` with "Too many login attempts. Please try again in 12 seconds."; the limit is a token bucket ("a client may use its whole allowance in a burst, and then gets attempts back steadily over time"), so the right password was still refused 11 seconds later and logged in 13 seconds later; a successful login cleared the count; and two IPv6 addresses in one `/64` shared one count, for `AttemptThrottled` (the sixth wrong password, sent from the second address, got the wait message) and for a route throttle, while another `/64` and a second IPv4 address each had a count of their own
+- **Logins are throttled for you since 0.6.0**: "To slow down password guessing, `auth.Attempt` and `auth.Validate` allow five attempts per minute for each login from the same client network. Laravel counts attempts by IPv4 address or IPv6 `/64` network. To change the limit on your login form, call `auth.AttemptThrottled`". "Laravel counts each attempt before checking the password and clears the count when the password matches. Once the user reaches the limit, Laravel sends them back to the form with a message on the login field telling them how many seconds to wait. JSON clients receive the same message with a `429` status"
+- **Remove the limit you wrote yourself**: the upgrade guide says "If you count attempts yourself with `rate.Attempt`, remove that code". A hand-made key often leaves out the network: a key on the email alone lets anyone, from anywhere, send five wrong passwords and lock the real user out of their account for a minute. There is no option that turns the built-in limit off, so on review check that `AttemptThrottled`, where used, keeps a small limit
+- **Same limit, same count**: route throttles are counted per client, not per route. "Routes with the same limit share each client's count ... To give a route a count of its own, chain `WithBucket` with a bucket name". A login throttle of 5 a minute without a bucket shares its count with every other route throttled at 5 a minute (password reset, resend verification), so one route's use locks the others. A route throttle with its own bucket still helps on the login route: the built-in limit counts per login, so it does not stop one client from trying many addresses. A route throttle counts a logged-in user by user ID and a guest by network: "For logged-in users, Laravel counts requests by user ID across devices and IP addresses". "Each IPv4 address gets its own limit. IPv6 addresses on the same `/64` network share a limit"
+- **Several servers need a shared cache**: "If you run several servers, use a shared cache so they all enforce the same limit" (`ops-shared-cache-store`)
+- **Tested on go.laravel.com v0.7.0** (PostgreSQL 18): a user stored as `taylor@example.com` got `422` logging in as `Taylor@Example.com` without the transform, and was logged in (`302`) with it; with a plain `auth.Attempt`, the sixth wrong password in a minute was sent back to the form with "Too many login attempts. Please try again in 12 seconds." on `email`, and a JSON login then got `429` with the same message; the limit is a token bucket ("a client may use its whole allowance in a burst, and then gets attempts back steadily over time"), so the right password was still refused 11 seconds later and logged in 13 seconds later; a successful login cleared the count; two IPv6 addresses in one `/64` shared one count, while another `/64` had a count of its own; after five wrong passwords from one address, the real user logged in from another address through `auth.Attempt`, and was refused through the hand-made limit keyed on the email; after five requests to `/forgot-password`, the first login attempt got `429` when both routes used `ThrottlePerMinute(5)`, and reached the login check (`422` for unknown credentials) when each had its own bucket
 
 ## Incorrect
 
@@ -22,8 +24,11 @@ tags: laravel-go, authentication, login, throttle, rate-limiting, email
 package sessions
 
 import (
+	"strings"
+
 	"go.laravel.com/auth"
 	"go.laravel.com/middleware"
+	"go.laravel.com/rate"
 	"go.laravel.com/routing"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
@@ -43,12 +48,21 @@ func (f *Login) Rules() validation.Rules {
 	)
 }
 
+// ❌ A second limit keyed on the email alone: five wrong passwords from anywhere lock the
+// real user out, on top of the limit auth.Attempt already applies
 func Store(r *web.Request) *web.Response {
 	form, err := r.Validate[Login]()
 	if err != nil {
 		return web.Fail(err)
 	}
+	key := "login:" + strings.ToLower(form.Email)
+	if _, err := rate.Attempt(r, key, rate.PerMinute(5)); err != nil {
+		return web.Fail(err)
+	}
 	if err := auth.Attempt(r, form.Email, form.Password, false); err != nil {
+		return web.Fail(err)
+	}
+	if err := rate.Clear(r, key); err != nil {
 		return web.Fail(err)
 	}
 
@@ -70,7 +84,6 @@ package sessions
 import (
 	"go.laravel.com/auth"
 	"go.laravel.com/middleware"
-	"go.laravel.com/rate"
 	"go.laravel.com/routing"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
@@ -90,14 +103,14 @@ func (f *Login) Rules() validation.Rules {
 	)
 }
 
-// ✅ Five attempts a minute for each email address and client network (an IPv4 address or an
-// IPv6 /64), counted before the password check
+// ✅ auth.Attempt allows five attempts a minute for each login and client network (an IPv4
+// address or an IPv6 /64), counted before the password check
 func Store(r *web.Request) *web.Response {
 	form, err := r.Validate[Login]()
 	if err != nil {
 		return web.Fail(err)
 	}
-	if err := auth.AttemptThrottled(r, form.Email, form.Password, false, rate.PerMinute(5)); err != nil {
+	if err := auth.Attempt(r, form.Email, form.Password, false); err != nil {
 		return web.Fail(err)
 	}
 
@@ -115,9 +128,10 @@ func Routes(route *routing.Router, resetLink web.Handler) {
 ## Why
 
 - **Users log in however they type their address**, and sign-up cannot create two accounts for one address
-- **The login limit protects only the login**, and does not lock users out of other routes
-- **Use `auth.Attempt` with `rate.Attempt` and `rate.Clear` only for your own key or message**: the docs show that version, which also counts before the password check and builds its key with `r.IPNetwork()`
+- **Password guessing is slowed per login and network**, so an attacker elsewhere cannot lock the real user out
+- **The login route's own limit protects only the login**, and does not lock users out of other routes
+- **`auth.AttemptThrottled` only changes the number**: use it for a stricter limit, such as `rate.PerMinute(3)`, not to loosen the limit for a client that complains
 - **Use the same transform on the sign-up and password-reset forms**, so every form stores and compares the same text
 - **Lowercase the existing rows first**: an account stored as `Taylor@example.com` can no longer log in once the form lowercases the input, so lowercase the stored emails first (and resolve any duplicates it reveals) before turning the transform on. Lowercase them in Go with `strings.ToLower`, the same function the transform uses: SQLite's `lower()` changes only ASCII letters
 
-Reference: `<docs>/authentication.md` (Attempting a login, Throttling login attempts, Logging in a user you already have) · `<docs>/rate-limiting.md` (Throttling routes, Clearing attempts) · `<docs>/validation.md` (Transforming input fields)
+Reference: `<docs>/authentication.md` (Attempting a login, Throttling login attempts) · `<docs>/rate-limiting.md` (Throttling routes, Clearing attempts) · `<docs>/validation.md` (Transforming input fields) · `<docs>/upgrade.md` (v0.6.0) · Internal: `ops-shared-cache-store`, `auth-two-factor-on-every-login`

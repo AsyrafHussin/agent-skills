@@ -13,7 +13,7 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 ## 2. Authorization (auth)
 
 **Impact:** CRITICAL
-**Description:** Nested routes scoped through the parent, form authorization that runs only through r.Validate, Exists rules that are not ownership, abilities guests can pass, and the login form's email and throttle.
+**Description:** Nested routes scoped through the parent, form authorization that runs only through r.Validate, Exists rules that are not ownership, abilities guests can pass, two-factor codes on every path that signs a user in, the login form's email and throttle, and personal access token scopes.
 
 ## 3. Architecture (arch)
 

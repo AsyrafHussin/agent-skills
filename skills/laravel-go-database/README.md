@@ -1,25 +1,26 @@
 # Laravel for Go Database
 
-Database performance and safety for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.5.x) on PostgreSQL: indexes, locking and concurrency, schema changes on live tables, queries, column types, connections, caching and diagnosing slow queries. 29 rules across 7 categories.
+Database performance and safety for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.7.x) on PostgreSQL: indexes, locking and concurrency, schema changes on live tables, queries, column types, connections, caching and diagnosing slow queries. 29 rules across 7 categories.
 
-**Version:** 1.3.2 (December 2026)
+**Version:** 1.4.0 (January 2027)
 
-**Targets:** `go.laravel.com` 0.5.x (tested 0.5.0) on Go 1.27+ and PostgreSQL 18; every Go example compiles against v0.5.0, and every tested claim has a named test on PostgreSQL 18.7
+**Targets:** `go.laravel.com` 0.7.x (tested 0.7.0) on Go 1.27+ and PostgreSQL 18; every Go example compiles against v0.7.0, and every tested claim has a named test on PostgreSQL 18.7
 
 ## Overview
 
-Each of these was measured on go.laravel.com v0.5.0 and PostgreSQL 18:
+Each of these was measured on go.laravel.com v0.7.0 and PostgreSQL 18:
 
 - `ForeignID("post_id").Constrained()` adds no index, so a post's comments, and the cascade when a post is deleted, scan the whole table
 - `model.Unique` lets two concurrent sign-ups with the same email both insert; only a unique index stops it
-- When the connection dropped after PostgreSQL ran an insert or a `Decrement` outside a transaction, v0.5.0 ran it again on a new connection: one request stored two rows or took two items of stock; inside `db.Transaction` it is not retried, and the drop (mid-statement) fails the request with nothing written
-- A plain index build in a migration blocks inserts until the migration commits, and `Online()` in a `NoTransaction` migration makes `migrate` hang on v0.5.0 (as on earlier releases), waiting on `migrate`'s own lock transaction
-- `WhereJSONContains` still writes `coalesce(.. @> $1, false)`, which skips the GIN index
+- When the connection dropped after PostgreSQL ran an insert or a `Decrement` outside a transaction, v0.7.0 ran it again on a new connection: one request stored two rows or took two items of stock; inside `db.Transaction` it is not retried, and the drop (mid-statement) fails the request with nothing written
+- A plain index build in a migration blocks inserts until the migration commits, and `Online()` in a `NoTransaction` migration makes `migrate` hang on v0.7.0 (as on earlier releases), waiting on `migrate`'s own lock transaction
+- `WhereEq("attributes->color", ..)` and `WhereJSONContains` on a path read every row; since v0.7.0, `WhereJSONContains` on the whole `JSONB` column uses its GIN index
 - Reading stock, checking it and writing it in a transaction sells the last item twice
 - A migration adding a column, waiting for its lock behind one open transaction, made a later `select` on the table wait too; `lock_timeout` makes it give up after a set wait
-- Dropping a column the previous build's model still has fails every query of that model that loads rows with `column posts.legacy does not exist`, because model queries name their columns; after adding a column, a cached `select *` failed once with `cached plan must not change result type` inside a transaction (outside one, v0.5.0 runs it again)
+- Dropping a column the previous build's model still has fails every query of that model that loads rows with `column posts.legacy does not exist`, because model queries name their columns; after adding a column, a cached `select *` failed once with `cached plan must not change result type` inside a transaction (outside one, v0.7.0 runs it again)
 - `WhereDate` and `WhereYear` read every row in the test; page 10,000 with `Paginate` read 150,000 rows to return 15
 - `model.Upsert` still sends all its rows in one statement and fails past 65,535 parameters
+- Comparing two `numeric.Decimal` values with `==` no longer compiles; `Equal` treats `1.5` and `1.50` as equal
 - `search:"text"` searched with `ilike '%..%'` as a `Seq Scan`; `search:"fulltext"` with `table.FullText` used the GIN index, also in the lab when the model mixed `text` and `fulltext` fields (the `text` part still read every row)
 - A `timezone` in `DATABASE_URL` shifted comparisons with `now()`, and `UseCurrent()` defaults, by 8 hours on a `timestamp` column
 - `cache.Forget` inside a transaction lets another request cache the old value again before the commit
@@ -85,7 +86,7 @@ Pool sizes across processes, statement timeouts, read replicas and stale reads, 
 
 ## Upgrading
 
-When moving an app from 0.4.x to 0.5.x, read the v0.5.0 section of the bundled `docs/upgrade.md` (or the `upgrading-laravel-go` skill a new app ships in `.agents/skills/`), then rerun the plans and tests this skill describes.
+When moving an app from 0.5.x to 0.7.x, read the v0.6.0 and v0.7.0 sections of the bundled `docs/upgrade.md` (or the `upgrading-laravel-go` skill a new app ships in `.agents/skills/`), then rerun the plans and tests this skill describes.
 
 ## Usage
 

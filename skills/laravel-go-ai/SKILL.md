@@ -1,19 +1,19 @@
 ---
 name: laravel-go-ai
-description: "Mistakes in AI features built with the Laravel for Go AI SDK (go.laravel.com/ai, 0.5.x) that compile and still behave wrongly or unsafely. Use when writing or reviewing agents, tools, tool approvals, stored conversations, structured output, embeddings and vector search, classification, media generation, per-user provider keys, or AI tests in a Laravel for Go app. Each rule shows the common version (a tool that reads another user's order, a refund the model runs without asking, an approval that runs twice, a search that answers from another user's documents, a test that passes because the fake said yes) and the version to write. Every Go example compiles against go.laravel.com v0.5.0, and the main claims were tested with the SDK's fakes and PostgreSQL with pgvector. Complements the ai-sdk skill a new app ships in .agents/skills/. Not for Laravel on PHP (use laravel-ai-sdk) or Laravel for Rust (use laravel-rust-ai)."
+description: "Mistakes in AI features built with the Laravel for Go AI SDK (go.laravel.com/ai, 0.7.x) that compile and still behave wrongly or unsafely. Use when writing or reviewing agents, tools, tool approvals, stored conversations, structured output, embeddings and vector search, classification, media generation, per-user provider keys, or AI tests in a Laravel for Go app. Each rule shows the common version (a tool that reads another user's order, a refund the model runs without asking, an approval that runs twice, a search that answers from another user's documents, a test that passes because the fake said yes) and the version to write. Every Go example compiles against go.laravel.com v0.7.0, and the main claims were tested with the SDK's fakes and PostgreSQL with pgvector. Complements the ai-sdk skill a new app ships in .agents/skills/. Not for Laravel on PHP (use laravel-ai-sdk) or Laravel for Rust (use laravel-rust-ai)."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.0.1"
-  laravelGoVersion: "0.5.x (tested 0.5.0)"
+  version: "1.1.0"
+  laravelGoVersion: "0.7.x (tested 0.7.0)"
   goVersion: "1.27+"
 ---
 
 # Laravel for Go AI
 
-Mistakes in AI features built with the [Laravel for Go](https://laravel.com/go) AI SDK (`go.laravel.com/ai` and `go.laravel.com/aitest`, 0.5.x) that compile and still behave wrongly or unsafely. Contains 21 rules across 7 categories. Every Go example compiles against `go.laravel.com` v0.5.0, and each "Tested on go.laravel.com v0.5.0" note names the lab test that showed it.
+Mistakes in AI features built with the [Laravel for Go](https://laravel.com/go) AI SDK (`go.laravel.com/ai` and `go.laravel.com/aitest`, 0.7.x) that compile and still behave wrongly or unsafely. Contains 21 rules across 7 categories. Every Go example compiles against `go.laravel.com` v0.7.0, and each "Tested on go.laravel.com v0.7.0" note names the lab test that showed it.
 
-**Version 1.0.1 (December 2026).** Laravel for Go is in beta, and a minor version before 1.0 may change the API; check APIs against the docs bundled with the version you install (`go list -m -f '{{.Dir}}/docs' go.laravel.com` prints their path; read `ai.md` there). To move an app to a new release, use the `upgrading-laravel-go` skill the app ships.
+**Version 1.1.0 (January 2027).** Laravel for Go is in beta, and a minor version before 1.0 may change the API; check APIs against the docs bundled with the version you install (`go list -m -f '{{.Dir}}/docs' go.laravel.com` prints their path; read `ai.md` there). To move an app to a new release, use the `upgrading-laravel-go` skill the app ships.
 
 ## When to Apply
 
@@ -58,13 +58,13 @@ A new app ships an `ai-sdk` skill in `.agents/skills/` that explains how the SDK
 - `conv-pass-the-owner` - Without an owner any ID loads; a guest's owner is empty; routes behind `auth.Authenticate`
 - `conv-decisions-from-the-server` - Client decisions can carry `arguments`; build `ai.Approve`/`ai.Deny` from a call ID and a yes or no; check the pausing agent
 - `conv-approver-must-be-authorized` - When a manager must approve, check the manager and resume as the customer
-- `conv-approvals-run-once` - A sealed token can be resumed again; resume stored turns, check the agent, and key the tool's write on what it is for
+- `conv-approvals-run-once` - A sealed token can be resumed again; resume stored turns (run once since v0.7.0, `409` after a crash mid-tool), check the agent, and key the tool's write on what it is for
 - `conv-limit-and-prune-history` - 100 stored messages per turn by default; `MaxConversationMessages`, scheduled `PruneConversations`
 
 ### 3. Retrieval and Attachments (CRITICAL)
 
 - `rag-scope-search-to-the-user` - `SimilaritySearch` ranks the whole table; `SimilaritySearchUsing` with the user from `ctx` and chosen columns
-- `rag-attachments-from-trusted-paths` - `FromStorage`/`FromPath` read any path they get; attach by the user's record
+- `rag-attachments-from-trusted-paths` - `FromStorage`/`FromPath` read any path they get, again on every later turn since v0.7.0; attach by the user's record
 - `rag-dimensions-match-the-column` - Set `LARAVEL_CLOUD_EMBEDDING_DIMENSIONS` to the column's size; the fake's 1536 hides a mismatch
 
 ### 4. Output and Responses (HIGH)
@@ -129,7 +129,7 @@ rules/rag-scope-search-to-the-user.md
 ```
 
 Each rule file contains:
-- Why it matters, with quotes from the docs (and a few source files) bundled with `go.laravel.com` v0.5.0
+- Why it matters, with quotes from the docs (and a few source files) bundled with `go.laravel.com` v0.7.0
 - The common version, as a complete Go file that compiles, and what it does (with the test that showed it)
 - The version to write
 

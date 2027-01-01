@@ -12,10 +12,10 @@ tags: laravel-rust, rust, ai, structured-output, approvals, max-steps, stopped-b
 ## Why It Matters
 
 - **`.await?` succeeds even when the model did not answer**: a run that pauses for approval or stops at its step limit returns `Ok`. "`response.stopped_by` tells you why the loop ended (for example, `StoppedBy::Model`, `StoppedBy::MaxSteps`, or `StoppedBy::Approval`)"
-- **A paused structured run returns a placeholder**: in 0.5.0, when a structured-output agent pauses for approval (or is stopped by middleware) before writing its answer, `output` is an example value built from the schema: `"example"` for strings, `false` for booleans, the first enum variant (source: `laravel-rust-ai-0.5.0/src/ai/loop_runner.rs:1219-1230`, `schema.rs:234`)
+- **A paused structured run returns a placeholder**: in 0.7.0, when a structured-output agent pauses for approval (or is stopped by middleware) before writing its answer, `output` is an example value built from the schema: `"example"` for strings, `false` for booleans, the first enum variant (source: `laravel-rust-ai-0.7.0/src/ai/loop_runner.rs:1254-1265`, `schema.rs:286`)
 - **A plain-text run that hits `max_steps` returns the last step's text**, which is empty when that step was a tool call
 - **Only `StoppedBy::Model` is a finished answer**; for `Approval`, tell the user the action is waiting (store the run with `.for_user(..)` so it can resume), and treat `MaxSteps` or `StopCondition` as "no answer"
-- **Tested on laravel-rust 0.5.0**: with a scripted call to an approval-gated tool, the Incorrect function stored a triage row with summary `example` and `urgent` false; the Correct one stored nothing and returned `StoppedBy::Approval`. A plain-text agent with `max_steps = 4` given five scripted tool calls returned `Ok` with `StoppedBy::MaxSteps` and an empty `output`
+- **Tested on laravel-rust 0.7.0**: with a scripted call to an approval-gated tool, the Incorrect function stored a triage row with summary `example` and `urgent` false; the Correct one stored nothing and returned `StoppedBy::Approval`. A plain-text agent with `max_steps = 4` given five scripted tool calls returned `Ok` with `StoppedBy::MaxSteps` and an empty `output`
 
 ## Incorrect
 

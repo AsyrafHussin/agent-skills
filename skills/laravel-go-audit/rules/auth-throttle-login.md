@@ -1,24 +1,31 @@
 ---
-title: Limit Login Attempts Per Account, Before the Password Check
+title: Keep Every Password Check Behind a Throttle, and Check the Limits
 impact: HIGH
-impactDescription: Prevents unlimited password guessing, including from many IP addresses or in parallel
-tags: laravel-go, audit, authentication, login, rate-limiting, brute-force
+impactDescription: Prevents unlimited password guessing through a check that skips the built-in login limit
+tags: laravel-go, audit, authentication, login, rate-limiting, brute-force, password-confirmation
 ---
 
-## Limit Login Attempts Per Account, Before the Password Check
+## Keep Every Password Check Behind a Throttle, and Check the Limits
 
-**Impact: HIGH (Prevents unlimited password guessing, including from many IP addresses or in parallel)**
+**Impact: HIGH (Prevents unlimited password guessing through a check that skips the built-in login limit)**
 
 ## Why It Matters
 
-- **Risk**: A new app has no login route, so nothing limits the one the app adds. Since v0.4.0 the docs' handler uses `auth.AttemptThrottled`, which "allows five attempts per minute for each email address from the same client network. Laravel counts attempts by IPv4 address or IPv6 `/64` network", and "Laravel counts each attempt before checking the password and clears the count when the user signs in." An audit finds four weaker versions:
-  - **No limit at all**
-  - **Only a route throttle**: "For guests, Laravel uses the client address reported by your trusted proxies. Each IPv4 address gets its own limit. IPv6 addresses on the same `/64` network share a limit", so an attacker who moves to another IPv4 address or another IPv6 `/64` gets a fresh count each time
-  - **Check, then hit**: `rate.Check` does not count, and `rate.Hit` runs only after the password check, so parallel requests all pass `Check` before any `Hit` is recorded. This was the docs' login handler up to v0.3.0, so apps written from it still have it; the docs keep the pattern for coupon codes ("Counting only some attempts"), not for logins
-  - **A key per login and network**: `auth.AttemptThrottled` (since v0.5.0 per login and IPv4 address or IPv6 `/64`; on 0.4.x per login and IP address, from the v0.5.0 changelog), and a `rate.Attempt` key that joins the email with `r.IPNetwork()` (the docs' "Clearing attempts" example) or `r.IP()`, count before the check, so parallel requests cannot slip through, but each new IPv4 address or IPv6 `/64` starts a fresh count for the same account. A key with `r.IP()` is weaker on IPv6, where one client often holds a whole `/64`: every address in it starts a fresh count, which is why the docs' key uses `r.IPNetwork()`
-- **Impact**: Password guessing against one account as fast as the server answers, or, with a key per address or network, as fast as the attacker can add IPv4 addresses or IPv6 networks
-- **How to find it**: `laravel route:list --middleware` and look for a `Throttle` on the login, password reset, verification and token routes. Then `grep -rnE 'auth\.Attempt(Throttled)?\(|rate\.(Check|Hit|Attempt)' --include=*.go .` and read each key: a key built only from `r.IP()` or `r.IPNetwork()` counts per address or network, not per account; `r.IP()` in a key gives each IPv6 address its own count; and `AttemptThrottled` always counts per login and client network
-- **Tested on go.laravel.com v0.5.0** (memory cache store): against the Incorrect routes, 20 wrong passwords from one IP and 20 from 20 IPs all got `422` "These credentials do not match our records.", and the right password then logged in. A route throttle of 5 a minute let 10 attempts from 10 IPv4 addresses through, and returned `429` only on the sixth from one address; six addresses in one IPv6 `/64` got `429` on the sixth, while ten different `/64` networks all got `422`. With a real bcrypt hash (cost 10), the v0.3.0 docs' Check-then-Hit handler let 22 to 30 of 30 parallel wrong passwords reach the password check (more than 5 asserted in each of five runs, also on one CPU), and after five failures from one IP a sixth IP still reached it. `auth.AttemptThrottled` with `rate.PerMinute(5)` let exactly 5 of 30 parallel wrong passwords from one IP reach the password check, refused the right password from that IP with `422` and its wait message on `email` (`:seconds` filled in), and reset the count after a good login; a wrong password from a second IPv4 address still reached the password check. After five failures from one IPv6 address, another address in the same `/64` got the wait message without reaching the password check, and an address in another `/64` reached it. Against the Correct routes, five failures from five IPs locked the account: the right password from a sixth IP got `422` with the wait message and no login; of 30 parallel wrong passwords from 30 IPs, exactly 5 reached the password check; and one IP trying 21 accounts got `429` on the 21st
+- **Risk**: Since v0.6.0 the login functions throttle themselves: "To slow down password guessing, `auth.Attempt` and `auth.Validate` allow five attempts per minute for each login from the same client network." "Laravel counts each attempt before checking the password and clears the count when the password matches", so parallel requests cannot slip through, and "JSON clients receive the same message with a `429` status." A login handler built on them is not a finding. The holes are the password checks that do not go through them:
+  - **A handler that checks the password itself**: it loads the user and calls `hash.Check` (or `bcrypt.CompareHashAndPassword`) and then `auth.Login`. Ported code and API login routes often do this. Nothing counts the guesses
+  - **`auth.ConfirmPassword`, `auth.LogoutOtherDevices` and `auth.CheckPassword`** check the signed-in user's password without a limit of their own (read from `auth/guard.go`). Someone who holds a stolen session can guess the password there, and then reach every route behind `auth.RequirePassword`. The docs put a route throttle on the confirmation form: `Middleware(middleware.ThrottlePerMinute(5))`. For a signed-in user, "Laravel counts requests by user ID across devices and IP addresses"
+  - **A loose or split limit**: `auth.AttemptThrottled` takes any `rate.Limit`, and "Different limits count attempts separately" (from its doc comment in `auth/guard.go`). A web login with `rate.PerMinute(3)` and an API login with `auth.Validate` (five) give an attacker eight guesses a minute for one account from one network
+  - **An app on 0.5.x or earlier**, where `auth.Attempt` does not count at all and only `auth.AttemptThrottled` did (`audit-recon`)
+- **What the built-in limit does not cover**: the count is per login and client network ("Laravel counts attempts by IPv4 address or IPv6 `/64` network"), so an attacker with many addresses gets five guesses a minute from each. A per-account limit that ignores the address stops that, but lets anyone who knows the email lock the owner out. Report it as Hardening for accounts that need it (admins, payment access), not as a finding
+- **Second factors**: two-factor codes have their own limit: "Laravel limits each account to five code attempts per minute, even if the user starts a new login." A code checked by the app's own TOTP code instead of `auth.CompleteTwoFactorChallenge` or `auth.VerifyTwoFactor` needs its own limit (`auth-two-factor`)
+- **Old hand-written limits**: the v0.6.0 upgrade notes say "If you count attempts yourself with `rate.Attempt`, remove that code." An app that kept a `rate.Attempt` login key from the 0.3 to 0.5 docs now counts twice. That is clean-up for the owner, not a hole
+- **Impact**: Password guessing as fast as the server answers, through the one path that skips the limit
+- **How to find it**:
+  - `grep -rnE 'hash\.Check\(|CheckLogin\(|bcrypt\.Compare|auth\.(CheckPassword|ConfirmPassword|LogoutOtherDevices|AttemptThrottled|Validate)\(' --include='*.go' .` lists every password check. Each one must be `auth.Attempt`, `auth.AttemptThrottled` with a small limit, `auth.Validate`, or sit on a route with a throttle
+  - `laravel route:list --json` and read the `middleware` of the routes whose handlers call `auth.ConfirmPassword` or `auth.LogoutOtherDevices`: look for `go.laravel.com/middleware.Throttle`
+  - `go list -m go.laravel.com`: on 0.5.x and earlier, use the checks for the older versions in `audit-recon`
+  - Counts live in the cache: "If you run several servers, use a shared cache so they all enforce the same limit." `CACHE_STORE=memory` on several servers gives each server its own count
+- **Tested on go.laravel.com v0.7.0** (memory cache store): with the Incorrect routes, 20 wrong passwords for one account from one IP all got `422` with "These credentials do not match our records.", and the right password then logged in; 20 wrong passwords on `POST /confirm-password` by a signed-in user all got `422` with "The provided password is incorrect.", and the right one then confirmed. With the Correct routes, five wrong passwords got `422`; the sixth, and then the right password, got the wait message on `email` and no login (a JSON request got `429`); of 30 parallel wrong passwords from one IP, exactly 5 reached the password check (`422`) and 25 got `429`; a second IPv4 address still reached the check, while a second address in the same IPv6 `/64` got the wait message; a good login cleared the count. On `POST /confirm-password` the sixth wrong password got `429` and the right one then got `429` too. A route using `auth.AttemptThrottled` with `rate.PerMinute(3)` and a route using `auth.Validate`, for one account from one IP, let 3 and then 5 wrong passwords reach the check, 8 in all
 
 ## Incorrect
 
@@ -27,10 +34,14 @@ package sessions
 
 import (
 	"go.laravel.com/auth"
+	"go.laravel.com/hash"
+	"go.laravel.com/model"
 	"go.laravel.com/routing"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
+
+	"app/models"
 )
 
 type Login struct {
@@ -45,21 +56,51 @@ func (f *Login) Rules() validation.Rules {
 	)
 }
 
+// ❌ The handler checks the password itself, so the built-in login limit never runs
 func Store(r *web.Request) *web.Response {
 	form, err := r.Validate[Login]()
 	if err != nil {
 		return web.Fail(err)
 	}
-	if err := auth.Attempt(r, form.Email, form.Password, false); err != nil {
+	user, err := model.Query[models.User]().WhereEq("email", form.Email).First(r)
+	if err != nil || !hash.Check(form.Password, user.Password) {
+		return web.Invalid("email", "These credentials do not match our records.")
+	}
+	if err := auth.Login(r, &user, false); err != nil {
 		return web.Fail(err)
 	}
 
 	return auth.RedirectIntended("/")
 }
 
-// ❌ Nothing limits how many passwords a client may try
+type ConfirmPassword struct {
+	Password string `json:"password"`
+}
+
+func (ConfirmPassword) Authorize(r *web.Request) error {
+	return auth.Authenticated(r)
+}
+
+func (f *ConfirmPassword) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Password, rule.Required))
+}
+
+func Confirm(r *web.Request) *web.Response {
+	form, err := r.Validate[ConfirmPassword]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	if err := auth.ConfirmPassword(r, form.Password); err != nil {
+		return web.Fail(err)
+	}
+
+	return auth.RedirectIntended("/")
+}
+
+// ❌ auth.ConfirmPassword has no limit of its own, and this route adds none
 func Routes(route *routing.Router) {
-	route.Post("/login", Store)
+	route.Middleware(auth.RedirectIfAuthenticated{}).Post("/login", Store)
+	route.Middleware(auth.Authenticate{}).Post("/confirm-password", Confirm)
 }
 ```
 
@@ -69,11 +110,8 @@ func Routes(route *routing.Router) {
 package sessions
 
 import (
-	"errors"
-
 	"go.laravel.com/auth"
 	"go.laravel.com/middleware"
-	"go.laravel.com/rate"
 	"go.laravel.com/routing"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
@@ -92,47 +130,55 @@ func (f *Login) Rules() validation.Rules {
 	)
 }
 
-// ✅ Attempts count per account, whatever IP address they come from
+// ✅ auth.Attempt counts each attempt before it checks the password
 func Store(r *web.Request) *web.Response {
 	form, err := r.Validate[Login]()
 	if err != nil {
 		return web.Fail(err)
 	}
-
-	key := "login:" + form.Email
-	if _, err := rate.Attempt(r, key, rate.PerMinute(5)); err != nil {
-		if tooMany, ok := errors.AsType[*rate.TooManyAttemptsError](err); ok {
-			return web.Fail(tooMany.On("email", "Too many login attempts. Please try again in :seconds seconds."))
-		}
-
-		return web.Fail(err)
-	}
-
 	if err := auth.Attempt(r, form.Email, form.Password, false); err != nil {
-		return web.Fail(err)
-	}
-
-	if err := rate.Clear(r, key); err != nil {
 		return web.Fail(err)
 	}
 
 	return auth.RedirectIntended("/")
 }
 
-// ✅ Guests only, so every request counts per IPv4 address or IPv6 /64, across all accounts
-// (for a signed-in user the throttle would count by user ID instead)
+type ConfirmPassword struct {
+	Password string `json:"password"`
+}
+
+func (ConfirmPassword) Authorize(r *web.Request) error {
+	return auth.Authenticated(r)
+}
+
+func (f *ConfirmPassword) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Password, rule.Required))
+}
+
+func Confirm(r *web.Request) *web.Response {
+	form, err := r.Validate[ConfirmPassword]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	if err := auth.ConfirmPassword(r, form.Password); err != nil {
+		return web.Fail(err)
+	}
+
+	return auth.RedirectIntended("/")
+}
+
+// ✅ The confirmation form counts per signed-in user, in a bucket of its own
 func Routes(route *routing.Router) {
-	route.Middleware(auth.RedirectIfAuthenticated{}).
-		Post("/login", Store).Middleware(middleware.ThrottlePerMinute(20).WithBucket("login"))
+	route.Middleware(auth.RedirectIfAuthenticated{}).Post("/login", Store)
+	route.Middleware(auth.Authenticate{}).Post("/confirm-password", Confirm).
+		Middleware(middleware.ThrottlePerMinute(5).WithBucket("confirm-password"))
 }
 ```
 
 ## Why
 
-- **One call counts and checks**: "`rate.Attempt` records an attempt and checks whether it's within the limit", and it runs before `auth.Attempt`, so parallel requests cannot all slip through
-- **The key is the account**, so changing IP address does not reset it; `rate.Clear` resets it after a good login. For a key of your own, the docs point to `auth.Attempt` with `rate.Attempt` and `rate.Clear`, as here; `auth.AttemptThrottled` always keys by login and client network
-- **The cost**: anyone who knows an address can slow that account's logins to the limit. Five a minute still lets the owner in after a short wait
-- **The route throttle has its own bucket** and caps one address trying many accounts. Lowercasing the email and separate buckets are covered in laravel-go-best-practices, `auth-login-email-and-throttle`
-- **Counts live in the cache store**, so production needs a store all servers share
+- **One function counts and checks**: `auth.Attempt` records the attempt before it compares the password, and the hand-written check in the Incorrect `Store` also skips two-factor authentication (`auth-two-factor`) and the equal timing for unknown emails that `auth.Attempt` gives
+- **A route throttle covers checks that have none**: for a signed-in user it counts by user ID, so a stolen session cannot guess the password from many addresses. `WithBucket` keeps this count apart from other routes throttled at five a minute
+- **The cost**: none for a real user, who types the password once
 
-Reference: `<docs>/rate-limiting.md` (How requests are counted, Limiting your own code, Clearing attempts, Counting only some attempts) · `<docs>/authentication.md` (Attempting a login, Throttling login attempts) · `<docs>/requests.md` (Request path, host, and method) · Internal: `config-trusted-proxies`, `laravel-go-best-practices`
+Reference: `<docs>/authentication.md` (Throttling login attempts, Password confirmation, Logging out other devices) · `<docs>/rate-limiting.md` (Cache configuration, Throttling routes, How requests are counted) · `<docs>/two-factor-authentication.md` (Challenging users at login) · `<docs>/upgrade.md` (v0.6.0) · Internal: `auth-two-factor`, `config-trusted-proxies`, `audit-recon` · laravel-go-best-practices `auth-login-email-and-throttle` (writing it right)

@@ -1,14 +1,14 @@
 # Laravel for Rust Database
 
-PostgreSQL practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.5.x): how PostgreSQL runs the SQL the builder sends, what happens between concurrent connections, and how to change tables that hold data. 29 rules across 7 categories.
+PostgreSQL practices for apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.7.x): how PostgreSQL runs the SQL the builder sends, what happens between concurrent connections, and how to change tables that hold data. 31 rules across 7 categories.
 
-**Version:** 1.3.2 (December 2026)
+**Version:** 1.4.0 (January 2027)
 
-**Targets:** `laravel-rust` 0.5.x and PostgreSQL 18; every Rust example compiles against 0.5.0 (Rust 1.100), and every "Tested" note comes from a test on laravel-rust 0.5.0 with PostgreSQL 18.7 (asserted unless marked as observed). MySQL and MariaDB were not tested; where their behaviour differs, the rules quote the framework docs
+**Targets:** `laravel-rust` 0.7.x and PostgreSQL 18; every Rust example compiles against 0.7.0 (Rust 1.100), and every "Tested" note comes from a test on laravel-rust 0.7.0 with PostgreSQL 18.7 (asserted unless marked as observed). MySQL and MariaDB were not tested; where their behaviour differs, the rules quote the framework docs
 
 ## Overview
 
-Each of these was observed on laravel-rust 0.5.0 with PostgreSQL 18:
+Each of these was observed on laravel-rust 0.7.0 with PostgreSQL 18:
 
 - Two concurrent withdrawals of 80.00 from 100.00 both succeeded when the balance was read without `lock_for_update`
 - A conditional decrement outside a transaction, whose answer was lost after the commit, was run again on a new connection and took the amount twice; inside `db::transaction` it was not retried
@@ -16,7 +16,9 @@ Each of these was observed on laravel-rust 0.5.0 with PostgreSQL 18:
 - Transfers locking two accounts in opposite orders failed with `deadlock detected`
 - `is_today()` compiled to `"orders"."placed_at"::date = $1`, applied as a row-by-row filter, so the count read every row despite an index on `placed_at`
 - `contains` and `starts_with` compiled to `::text ilike`, which a B-tree index did not serve for the tested patterns; a `pg_trgm` GIN index did
-- `json_contains` compiled to `coalesce(.. @> $1, false)`, which a GIN index on the `jsonb` column did not serve
+- A `->>` path comparison on a `jsonb` column did not use its GIN index; `json_contains` on the whole column did (since 0.7.0)
+- Sorting users by their posts' average put users with no posts first, and without an index on `posts.user_id` the subquery read all posts once per user
+- A `String` model field failed to read an `ip_address` column, which 0.6.0 made `inet` on PostgreSQL
 - `cursor_paginate` ordered by two columns, at a cursor 99,980 rows deep, read 21 index rows through a row comparison (0.3.x read every row before the cursor); an offset page at the same depth read 100,000
 - An `is_in` list of 70,000 IDs failed with `value too large to transmit`
 - Without `lock_timeout`, an `ALTER TABLE` waiting behind a long transaction made a plain `SELECT` wait 4.5 s
@@ -31,10 +33,10 @@ A new app also ships `database-and-models` in `.agents/skills/`. Topics covered 
 ## Categories
 
 ### 1. Locking and Concurrency (Critical)
-Row locks for read-modify-write, skip_locked claims, lock order and deadlocks, bounded lock waits, SERIALIZABLE with retries.
+Row locks for read-modify-write (no-key locks), skip_locked claims, lock order and deadlocks, bounded lock waits, SERIALIZABLE with retries.
 
 ### 2. Queries (High)
-Date ranges, subqueries instead of ID lists, bulk writes in chunks, pagination on large tables, full-text search.
+Date ranges, subqueries instead of ID lists, bulk writes in chunks, pagination on large tables, full-text search, sorts by relationship aggregates.
 
 ### 3. Indexes (High)
 Composite column order, partial indexes, lower(email) expression indexes, trigram indexes.
@@ -46,7 +48,7 @@ lock_timeout, table rewrites, batched backfills, NOT VALID constraints, deploy o
 db::listen for slow queries, EXPLAIN of the builder's SQL, ANALYZE after bulk loads.
 
 ### 6. Column Types (Medium)
-decimal for money, jsonb with GIN, string lengths and validation.
+decimal for money, jsonb with GIN, string lengths and validation, inet for IP addresses.
 
 ### 7. Connections and Operations (Medium)
 Pool size, statement timeouts, read replicas, cache invalidation after commit.
@@ -65,6 +67,7 @@ Pool size, statement timeouts, read replicas, cache invalidation after commit.
 | `query-full-text-search` | Queries | HIGH |
 | `query-large-table-pagination` | Queries | HIGH |
 | `query-subqueries-not-id-lists` | Queries | HIGH |
+| `query-relationship-aggregate-order` | Queries | MEDIUM |
 | `index-composite-order` | Indexes | HIGH |
 | `index-expression-lower` | Indexes | HIGH |
 | `index-trigram-for-contains` | Indexes | HIGH |
@@ -78,6 +81,7 @@ Pool size, statement timeouts, read replicas, cache invalidation after commit.
 | `diag-explain-built-queries` | Diagnosing | HIGH |
 | `diag-analyze-after-bulk-loads` | Diagnosing | MEDIUM |
 | `type-decimal-for-money` | Column Types | HIGH |
+| `type-ip-address-inet` | Column Types | MEDIUM |
 | `type-jsonb-with-gin` | Column Types | MEDIUM |
 | `type-string-length` | Column Types | MEDIUM |
 | `ops-pool-size` | Connections and Operations | HIGH |

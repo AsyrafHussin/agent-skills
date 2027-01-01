@@ -1,20 +1,20 @@
 ---
 name: laravel-go-database
-description: "Database performance and safety for apps built with Laravel for Go (go.laravel.com 0.5.x) on PostgreSQL. Use when adding indexes, writing migrations for live tables, writing queries that must stay fast as tables grow, handling concurrent writes (locks, deadlocks, work queues), choosing column types, sizing connection pools, using read replicas, caching query results, adding search, or reading EXPLAIN for slow queries. Each rule shows the common version (a scan past an index that does not fit, a migration that blocks writes or hangs, an oversold item, a deadlock, a duplicate row, a stale cache) and the version to write, with what a test on go.laravel.com v0.5.0 and PostgreSQL 18 measured. Builds on laravel-go-best-practices (N+1, transactions, chunking), laravel-go-audit and laravel-go-testing. Not for Laravel on PHP (use laravel-database-optimization) or Laravel for Rust (use laravel-rust-database)."
+description: "Database performance and safety for apps built with Laravel for Go (go.laravel.com 0.7.x) on PostgreSQL. Use when adding indexes, writing migrations for live tables, writing queries that must stay fast as tables grow, handling concurrent writes (locks, deadlocks, work queues), choosing column types, sizing connection pools, using read replicas, caching query results, adding search, or reading EXPLAIN for slow queries. Each rule shows the common version (a scan past an index that does not fit, a migration that blocks writes or hangs, an oversold item, a deadlock, a duplicate row, a stale cache) and the version to write, with what a test on go.laravel.com v0.5.0 and PostgreSQL 18 measured. Builds on laravel-go-best-practices (N+1, transactions, chunking), laravel-go-audit and laravel-go-testing. Not for Laravel on PHP (use laravel-database-optimization) or Laravel for Rust (use laravel-rust-database)."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.3.2"
-  laravelGoVersion: "0.5.x (tested 0.5.0)"
+  version: "1.4.0"
+  laravelGoVersion: "0.7.x (tested 0.7.0)"
   goVersion: "1.27+"
   postgresqlVersion: "18 (tested 18.7)"
 ---
 
 # Laravel for Go Database
 
-Database performance and safety for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.5.x) on PostgreSQL. Contains 29 rules across 7 categories. Every Go example compiles against `go.laravel.com` v0.5.0, and each "Tested on go.laravel.com v0.5.0 on PostgreSQL 18" note records what a named test measured: plan node types, buffers and rows read, lock waits, errors and values.
+Database performance and safety for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.7.x) on PostgreSQL. Contains 29 rules across 7 categories. Every Go example compiles against `go.laravel.com` v0.7.0, and each "Tested on go.laravel.com v0.7.0 on PostgreSQL 18" note records what a named test measured: plan node types, buffers and rows read, lock waits, errors and values.
 
-**Version 1.3.2 (December 2026).** Laravel for Go is in beta, and a minor version before 1.0 may change the API and the SQL it writes; check APIs against the docs bundled with the version you install (`go list -m -f '{{.Dir}}/docs' go.laravel.com` prints their path), and re-check plans after an upgrade (the v0.5.0 section of the bundled `docs/upgrade.md`, or the `upgrading-laravel-go` skill a new app ships in `.agents/skills/`). MySQL and MariaDB behave differently in places (no partial indexes, DDL that commits, other full-text modes); where a rule mentions them, it is from the docs and untested.
+**Version 1.4.0 (January 2027).** Laravel for Go is in beta, and a minor version before 1.0 may change the API and the SQL it writes; check APIs against the docs bundled with the version you install (`go list -m -f '{{.Dir}}/docs' go.laravel.com` prints their path), and re-check plans after an upgrade (the v0.6.0 and v0.7.0 sections of the bundled `docs/upgrade.md`, or the `upgrading-laravel-go` skill a new app ships in `.agents/skills/`). MySQL and MariaDB behave differently in places (no partial indexes, DDL that commits, other full-text modes); where a rule mentions them, it is from the docs and untested.
 
 ## When to Apply
 
@@ -52,10 +52,10 @@ A new app ships a `database-and-models` skill in `.agents/skills/` that describe
 
 - `index-foreign-key-columns` - `Constrained()` adds no index; index the foreign key (first in a composite) so lookups and cascades can use it
 - `index-unique-under-concurrency` - `model.Unique` is a query; a unique index and `db.IsUniqueViolation` stop concurrent duplicates, and a write repeated by the lost-connection retry
-- `index-online-without-transaction` - A plain index build blocks writes until the migration commits; `Online()` fails in a migration's transaction and, with `NoTransaction`, hangs under `migrate` on v0.5.0, so build concurrently from a command
+- `index-online-without-transaction` - A plain index build blocks writes until the migration commits; `Online()` fails in a migration's transaction and, with `NoTransaction`, hangs under `migrate` on v0.7.0, so build concurrently from a command
 - `index-composite-column-order` - Equality columns first, then the range or sort column
 - `index-expression-indexes` - `ilike` and `lower(email)` skip a plain index; a unique index on `lower(email)` and `WhereRaw("lower(email) = lower(?)")`
-- `index-jsonb-containment` - `WhereJSONContains` skips the GIN index; `WhereRaw("attributes @> ?", db.NewJSON(..))` can use it
+- `index-jsonb-containment` - A GIN index on a `JSONB` column serves `WhereJSONContains` on the whole column (since v0.7.0), not a path such as `WhereEq("attributes->color", ..)`
 - `index-partial-indexes` - Index only the rows a list reads, with `db.Exec` in a migration, and write the fixed condition as SQL so generic plans match it
 
 ### 2. Locking and Concurrency (CRITICAL)
@@ -82,7 +82,7 @@ A new app ships a `database-and-models` skill in `.agents/skills/` that describe
 
 ### 5. Column Types (HIGH)
 
-- `types-decimal-for-money` - `Decimal` columns and `numeric.Decimal`, rounded in code to the column's places
+- `types-decimal-for-money` - `Decimal` columns and `numeric.Decimal`, rounded in code to the column's places; compare with `Equal` or `Cmp` (`==` no longer compiles)
 - `types-timestamps-stay-utc` - No `timezone` in `DATABASE_URL`; compare with `WherePast` or bound Go times, not `now()`
 - `types-string-length-matches-validation` - `rule.Max(255)` and `rule.In(..)` match `String` and `Enum` columns
 
@@ -90,7 +90,7 @@ A new app ships a `database-and-models` skill in `.agents/skills/` that describe
 
 - `conn-pool-size-per-process` - Every pool (per process, per replica, per named connection) that reaches a server, added up, stays under its usable budget: `max_connections` minus the reserved slots and other clients
 - `conn-replicas-and-stale-reads` - `PreventStaleDatabaseReads` with `DB_READ_HOSTS` as a mitigation; `db.Writer` for reads that must be current
-- `conn-statement-timeout` - `set statement_timeout` in `cfg.Database.Init`
+- `conn-statement-timeout` - `set statement_timeout` in `cfg.Database.Init`; behind a transaction-mode pooler, set it on the role instead
 - `conn-cache-forget-after-commit` - `cache.Forget` in `db.AfterCommit`, not inside the transaction
 
 ### 7. Diagnosing (MEDIUM)
@@ -110,7 +110,7 @@ A new app ships a `database-and-models` skill in `.agents/skills/` that describe
 | `table.Index(` / `.Unique(` in `schema.Alter` on large tables; `.Online()`; `NoTransaction` | Built concurrently outside `migrate`, or on a table nothing writes to yet | `index-online-without-transaction` |
 | Composite `table.Index(` | Equality columns before range and sort columns | `index-composite-column-order` |
 | `WhereLike(` with `false`; `lower(` in `WhereRaw` | An expression or trigram index, or normalized data | `index-expression-indexes` |
-| `WhereJSONContains(`, `->` paths in `WhereEq` on big tables; `table.JSON(` | `JSONB`, a GIN index and `WhereRaw("col @> ?", db.NewJSON(..))` | `index-jsonb-containment` |
+| `WhereJSONContains(`, `->` paths in `WhereEq` on big tables; `table.JSON(` | `JSONB`, a GIN index and `WhereJSONContains` on the whole column, with the path in the filter | `index-jsonb-containment` |
 | Indexes on status or flag columns where one value is rare | A partial index | `index-partial-indexes` |
 | `Find`/`First` then a check then `Update` in a transaction | A conditional single-statement write, or `LockForUpdate` | `lock-check-and-write-in-one-statement` |
 | Transactions that update several rows of one table; money transfers | Rows locked in id order and checked; one row per write; `TransactionWithAttempts` at the top | `lock-same-order-and-retry` |
@@ -125,12 +125,12 @@ A new app ships a `database-and-models` skill in `.agents/skills/` that describe
 | `model.Create` in a loop; `model.Upsert` or `Insert` with large slices | `InsertMany`, or deduplicated batches sized by bound columns | `query-bulk-inserts-in-one-statement` |
 | `search:"text"` / `search:"prefix"` on long text; `WhereLike("%..%")`, `WhereContains(` | `search:"fulltext"` and `table.FullText` on the same columns, or a trigram index on the expression the query compares | `query-fulltext-search-not-like` |
 | `Count(ctx)` compared with 0 | `Exists` | `query-exists-not-count` |
-| `table.Float(` / `table.Double(`, `float64` for money | `Decimal` and `numeric.Decimal`, rounded in code | `types-decimal-for-money` |
+| `table.Float(` / `table.Double(`, `float64` for money; `map[numeric.Decimal]` | `Decimal` and `numeric.Decimal`, rounded in code; `Equal` or `Cmp`, and the amount's text as a map key | `types-decimal-for-money` |
 | `now()`, `current_timestamp`, `UseCurrent()`; `timezone=` in `DATABASE_URL` | Times bound from Go; no zone in the URL | `types-timestamps-stay-utc` |
 | `table.String(` / `.Length(` / `Enum(` columns written from forms | `rule.Max` and `rule.In` that match | `types-string-length-matches-validation` |
 | `DB_MAX_CONNECTIONS`, `MaxConnections`, `DB_READ_HOSTS`, worker counts | The total per server under `max_connections` minus reserved slots and other clients | `conn-pool-size-per-process` |
 | `DB_READ_HOSTS`, `DB_STICKY=false` | `PreventStaleDatabaseReads`; `db.Writer` where needed | `conn-replicas-and-stale-reads` |
-| `cfg.Database.Init` | A `statement_timeout` | `conn-statement-timeout` |
+| `cfg.Database.Init` | A `statement_timeout`; behind a transaction-mode pooler, set on the role instead | `conn-statement-timeout` |
 | `cache.Forget(` inside `db.Transaction`; cached reads by ID | `db.AfterCommit`; the caller authorized the record | `conn-cache-forget-after-commit` |
 
 3. **Report each finding** with the file and line, what happens (the plan node, the lock wait, the error or the wrong value), the rule, and the fix from the rule's Correct example.
@@ -146,7 +146,7 @@ rules/migrate-set-lock-timeout.md
 ```
 
 Each rule file contains:
-- Why it matters, with quotes from the docs (and a few source comments) bundled with `go.laravel.com` v0.5.0, and what a test on PostgreSQL 18 measured
+- Why it matters, with quotes from the docs (and a few source comments) bundled with `go.laravel.com` v0.7.0, and what a test on PostgreSQL 18 measured
 - The common version, as a complete Go file that compiles (or a configuration snippet), and what it does
 - The version to write
 

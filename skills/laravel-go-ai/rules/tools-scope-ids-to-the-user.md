@@ -14,7 +14,7 @@ tags: laravel-go, ai, tools, authorization, prompt-injection
 - **The arguments are attacker-controlled**: the model fills them in, and it takes orders from text. A user can type any order number, and a document or comment the model reads can ask for one too. A tool's `In` struct is input from outside, like a form
 - **The tool knows who is asking**: "Every tool handler receives the active `context.Context` from `Run(ctx)` or `Stream(ctx)`", so `models.CurrentUser(ctx)` inside the tool is the user of the request. Limit every query by that user, the same way a handler would
 - **Pass `r`, not `context.Background()`**: the user and the database scope travel in the context. A job or workflow step attaches the user with `auth.WithUser` first ("attach the user to the context with `auth.WithUser` before running the agent if your tools read `auth.ID(ctx)`")
-- **Tested on go.laravel.com v0.5.0** (`TestToolsScopeIDsToTheUser`): with Alice signed in, a scripted `lookup_order` call for Bob's order returned Bob's total to the model with the Incorrect tool; with the Correct tool the model got `order not found` and the total never appeared in any request
+- **Tested on go.laravel.com v0.7.0** (`TestToolsScopeIDsToTheUser`): with Alice signed in, a scripted `lookup_order` call for Bob's order returned Bob's total to the model with the Incorrect tool; with the Correct tool the model got `order not found` and the total never appeared in any request
 
 ## Incorrect
 

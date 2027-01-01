@@ -14,7 +14,7 @@ tags: laravel-rust, rust, ai, conversations, authorization, idor
 - **The SDK checks the owner on the prompt path**: continue a chat with `.for_user(&user).resume(&conversation_id)`; "Laravel verifies that the stored conversation's `(participant_type, participant_id)` matches the caller before loading any messages. If another user tries to resume someone else's conversation ID, Laravel aborts with `404 Not Found`." Always pass the authenticated user, never an owner taken from the request
 - **Your own queries get no check**: the conversation tables are yours to "query directly (for example, to render a user's conversation sidebar, inspect token usage, or find turns awaiting approval)". A query by conversation ID alone serves any conversation to anyone who has the ID, and an ID is not a secret (it travels in URLs, logs and the browser's history)
 - **Use the SDK's own identity**: `Participant::participant_identity` returns the same `(participant_type, participant_id)` pair that `for_user(&user)` stores, so your check matches the SDK's
-- **Tested on laravel-rust 0.5.0**: another logged-in user got `200` and the messages of a stored conversation from the Incorrect handler, and `404` from the Correct one, while the owner got `200` from both; resuming that conversation with `.for_user(&other)` returned `404`
+- **Tested on laravel-rust 0.7.0**: another logged-in user got `200` and the messages of a stored conversation from the Incorrect handler, and `404` from the Correct one, while the owner got `200` from both; resuming that conversation with `.for_user(&other)` returned `404`
 
 ## Incorrect
 

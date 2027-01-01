@@ -52,7 +52,7 @@ Never give a severity above what you demonstrated. A `500` alone does not show t
 
 ```markdown
 - HIGH: `src/http/handlers/report.rs:12` uses `unwrap()`
-- HIGH: no rate limit on `/login` (production uses Laravel Cloud; not checked)
+- HIGH: no rate limit on `/register` (production uses Laravel Cloud; not checked)
 - CRITICAL: SQL injection possible in `posts::index` (`?sort=` returned 500)
 ```
 

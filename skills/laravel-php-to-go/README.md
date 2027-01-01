@@ -1,10 +1,10 @@
 # Laravel PHP to Laravel for Go
 
-Port a Laravel PHP (Laravel 13) application, or Laravel PHP habits, to [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.5.x). 32 rules across 9 categories.
+Port a Laravel PHP (Laravel 13) application, or Laravel PHP habits, to [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.7.x). 33 rules across 9 categories.
 
-**Version:** 1.4.2 (December 2026)
+**Version:** 1.5.0 (January 2027)
 
-**Targets:** Laravel PHP 13.x to `go.laravel.com` 0.5.x on Go 1.27+; every Go example is a file of a test app that compiles against v0.5.0, and each rule says which claims a test there asserted and which rest on the docs
+**Targets:** Laravel PHP 13.x to `go.laravel.com` 0.7.x on Go 1.27+; every Go example is a file of a test app that compiles against v0.7.0, and each rule says which claims a test there asserted and which rest on the docs
 
 ## Overview
 
@@ -16,7 +16,7 @@ The bundled Laravel for Go docs never mention PHP, so there is no official porti
 - `First` on an empty result turns the page into a `404` where PHP's `first()` gave null
 - A form's `Authorize` runs before the body is bound, so a PHP `authorize()` that reads the input sees zero values
 - `web.Abort(403)` or `auth.Authorize(...)` without `return` lets the request carry on
-- A Sanctum `id|plaintext` token is rejected by the token guard in the docs
+- A Sanctum `id|plaintext` token gets `401` from the built-in tokens, and a custom login that calls `auth.Login` skips Fortify's two-factor step
 - `time.Now()` ignores the test clock, and `DailyAt("08:00")` is UTC
 - A job field ported from a PHP `private` property arrives at the worker empty
 - `client.ActingAs(&user)` on its own line changes nothing
@@ -45,8 +45,9 @@ Complements `laravel-go-best-practices` (code with no PHP original), `laravel-go
 | `http-input` | HTTP | `r.FormValue` misses JSON; the body and the query string are read apart |
 | `http-responses-errors` | HTTP | `web.Abort` must be returned; `web.JSON(model)` has no `data` wrapper |
 | `http-middleware-session` | HTTP | Middleware values; a session number reads back as `float64` |
-| `auth-login-and-guards` | Authentication and Authorization | One session guard; commands and jobs have no user; `auth.AttemptThrottled` replaces Breeze's login throttle |
-| `auth-api-tokens` | Authentication and Authorization | Sanctum tokens need a guard that reads `id|plaintext`, expiry and abilities |
+| `auth-login-and-guards` | Authentication and Authorization | One session guard; commands and jobs have no user; `auth.Attempt` throttles the login, and JSON clients get `429` |
+| `auth-api-tokens` | Authentication and Authorization | Built-in tokens replace Sanctum: old tokens stop working, the table name clashes, and routes without scope checks accept any token |
+| `auth-two-factor-and-confirmation` | Authentication and Authorization | A custom login must call `auth.LoginWithTwoFactor`; Fortify's secrets do not carry over; throttle `auth.ConfirmPassword` |
 | `auth-policies` | Authentication and Authorization | An `auth.Authorize` result that is not returned authorizes nothing |
 | `auth-passwords-verification` | Authentication and Authorization | PHP bcrypt hashes work (Argon2 hashes do not); `auth.UpdatePassword` keeps the current device logged in |
 | `app-config-env-services` | Application Services | `os.Getenv` ignores test overrides; services are shared by every request |
@@ -65,7 +66,7 @@ Complements `laravel-go-best-practices` (code with no PHP original), `laravel-go
 1. **Porting Method** (Critical): porting feature by feature against the bundled docs, registries instead of discovery, the packages and commands with no equivalent
 2. **Data** (Critical): models, mass assignment and defaults, writes, queries and pagination, relationships, morph types, soft deletes and scopes, observers, transactions, migrations, factories and seeders
 3. **HTTP** (High): routes and handlers, form requests, typed input, responses and errors, middleware and sessions
-4. **Authentication and Authorization** (High): logins and guards, Sanctum tokens, policies, passwords and verification
+4. **Authentication and Authorization** (High): logins and guards, Sanctum tokens, Fortify two-factor login and password confirmation, policies, passwords and verification
 5. **Application Services** (High): config, env and services; cache, storage, the HTTP client and processes; commands, logging and time
 6. **Background Work** (High): jobs and queues, events, listeners and the schedule, mail, notifications and broadcasting
 7. **Tests** (High): Pest and PHPUnit to `go test` and `laraveltest`

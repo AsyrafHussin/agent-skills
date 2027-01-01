@@ -15,7 +15,7 @@ tags: laravel-rust, rust, ai, api-keys, multi-tenant, queues, secrets, failover
 - **A job's fields are its payload**: "Because queued jobs are serialized until a worker executes them, a job should carry plain data". A key on the job struct is stored in plain text in the jobs table (or Redis, or SQS) until a worker runs it, and a job that fails for good keeps its payload in `failed_jobs`. Pass the user's ID and load the key in `handle`
 - **Store the key encrypted**: an `Encrypted<String>` column "derefs to `String` (and `&str`)", must be `#[serde(skip)]`, and "redacts its `Debug` output as `Encrypted([redacted])`", so it stays out of responses and `{:?}` logs
 - **Fail over by tier, not by model ID**: "Instead of hard-coding a model ID on an agent that runs across failover providers, pass a model tier such as `Model::Cheapest`, `Model::Balanced`, or `Model::Smartest`"; chain `.fallback(..)` after a runtime provider
-- **Tested on laravel-rust 0.5.0**: dispatching the Incorrect job on the database queue stored the key in `jobs.payload`; the Correct job's payload held only the IDs, the `openai_key` column held ciphertext, and when the job ran, the request to OpenAI carried the user's key in its `Authorization` header
+- **Tested on laravel-rust 0.7.0**: dispatching the Incorrect job on the database queue stored the key in `jobs.payload`; the Correct job's payload held only the IDs, the `openai_key` column held ciphertext, and when the job ran, the request to OpenAI carried the user's key in its `Authorization` header
 
 ## Incorrect
 

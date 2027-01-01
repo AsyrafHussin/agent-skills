@@ -1,10 +1,10 @@
 # Laravel PHP to Laravel for Rust
 
-Port a Laravel PHP (Laravel 13) app, or Laravel PHP habits, to [Laravel for Rust](https://laravel.com/rust) (the `laravel-rust` crate). 28 rules across 9 categories.
+Port a Laravel PHP (Laravel 13) app, or Laravel PHP habits, to [Laravel for Rust](https://laravel.com/rust) (the `laravel-rust` crate). 29 rules across 9 categories.
 
-**Version:** 1.4.2 (December 2026)
+**Version:** 1.5.0 (January 2027)
 
-**Targets:** `laravel-rust` 0.5.x; every Rust example compiles against 0.5.0 (Rust 1.100), and rules say which differences were tested
+**Targets:** `laravel-rust` 0.7.x; every Rust example compiles against 0.7.0 (Rust 1.100), and rules say which differences were tested
 
 ## Overview
 
@@ -33,7 +33,7 @@ Models, fill structs and PATCH writes, typed queries, eager loading, forward-onl
 Handler modules and `resource!`, input structs and rule names, extractors, responses and errors, function middleware and sessions.
 
 ### 4. Authentication and Authorization (High)
-`Auth<User>` and marked pages, request guards instead of Sanctum, policies instead of gates, resets, hashing and verification.
+`Auth<User>` and marked pages, two-factor login and password confirmation instead of Fortify, personal access tokens instead of Sanctum, policies instead of gates, resets, hashing and verification.
 
 ### 5. Application Services (High)
 Typed config sections and the container, cache, storage and the HTTP client, commands, `tracing` and UTC time.
@@ -69,6 +69,7 @@ MiniJinja templates and Inertia prop helpers.
 | `http-responses-errors` | HTTP | MEDIUM |
 | `http-middleware-session` | HTTP | MEDIUM |
 | `auth-guards-and-login` | Authentication and Authorization | HIGH |
+| `auth-two-factor-and-password-confirmation` | Authentication and Authorization | HIGH |
 | `auth-api-tokens` | Authentication and Authorization | HIGH |
 | `auth-policies` | Authentication and Authorization | HIGH |
 | `auth-passwords-verification` | Authentication and Authorization | HIGH |

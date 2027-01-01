@@ -23,7 +23,7 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 ## 4. Authentication and Authorization (auth)
 
 **Impact:** HIGH
-**Description:** The Auth facade, guards and auth pages, Sanctum-style API tokens, gates and policies, password resets, hashing and email verification.
+**Description:** The Auth facade, guards, login throttling and auth pages, Fortify two-factor login and password confirmation, Sanctum tokens and abilities, gates and policies, password resets, hashing and email verification.
 
 ## 5. Application Services (app)
 

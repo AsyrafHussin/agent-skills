@@ -15,7 +15,7 @@ tags: laravel-go, ai, cost, max-steps, stop-conditions, tokens
 - **Each step re-sends the turn so far**: "Long tool loops can accumulate large tool outputs and reasoning blocks that inflate token costs or crowd the context window." `ai.PruneMessages` in `PrepareStep` keeps the in-memory messages short
 - **Stop on cost, not only on count**: `StopWhen(ai.TokenBudgetExceeds(n))` ends the turn once the steps so far used more than `n` tokens (`ai/step.go`, `TokenBudgetExceeds`), with `res.StoppedBy == ai.StoppedCondition`
 - **Hitting the step limit is an error**: "If the loop reaches `.MaxSteps(n)` without finishing naturally or matching a stop condition, `Run` returns `*ai.TooManyStepsError`." Unhandled, that is a `500`
-- **Tested on go.laravel.com v0.5.0** (`TestCostBoundTheLoop`): a scripted model that always searched again (6,000 tokens a step) made 50 model calls through the Incorrect handler, which then answered `500`. The Correct agent stopped after 4 calls (past 20,000 tokens) with `StoppedCondition`; with cheap steps it stopped at `MaxSteps(6)` with `*ai.TooManyStepsError`, and the handler answered `200` with a message both times
+- **Tested on go.laravel.com v0.7.0** (`TestCostBoundTheLoop`): a scripted model that always searched again (6,000 tokens a step) made 50 model calls through the Incorrect handler, which then answered `500`. The Correct agent stopped after 4 calls (past 20,000 tokens) with `StoppedCondition`; with cheap steps it stopped at `MaxSteps(6)` with `*ai.TooManyStepsError`, and the handler answered `200` with a message both times
 
 ## Incorrect
 

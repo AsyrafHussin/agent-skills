@@ -28,7 +28,7 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 ## 5. Authentication (auth)
 
 **Impact:** HIGH
-**Description:** Login, registration, password reset and verification endpoints without an atomic rate limit, and email verification that does not gate what it claims to.
+**Description:** Password checks outside the built-in login limit, registration, reset, verification and password confirmation without a limit, logins that skip the two-factor code, security settings without password confirmation, personal access tokens without scope checks, and email verification that does not gate what it claims to.
 
 ## 6. Configuration (config)
 

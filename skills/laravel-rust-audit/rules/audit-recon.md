@@ -45,7 +45,9 @@ cargo clippy --all-targets -- -W clippy::unwrap_used -W clippy::expect_used -W c
 | `Process::shell`, `client::get(format!`, `client::post(format!` | `input-shell-and-http-urls` |
 | `\|safe`, `\|tojson` in `resources/views/`; `Html::raw`, `with_html` in `src/`; `dangerouslySetInnerHTML` in `resources/js/` | `input-template-escaping` |
 | `props! {`, `Json(` with a model value; `data! {` whose template outputs the model; `HandleInertiaRequests::share` | `data-serialize-models` |
-| `auth.attempt` without `.throttle(`, `auth.validate`, `rate_limit::check`, `ip()` in `rate_limit::` keys or `.by(..)`, registration, password reset and verification handlers | `auth-throttle-login` |
+| `hash::check`, `.throttle(` limits, `ip()` in `rate_limit::` keys or `.by(..)`, registration, password reset, verification and `/confirm-password` routes | `auth-throttle-login` |
+| `auth.login(` without `.with_two_factor()`, `TwoFactor<`, `RequirePassword`, `confirm_password` | `auth-two-factor-and-password-confirmation` |
+| `auth.tokens()`, `RequireScopes`, `token_can`, `PersonalAccessToken::`, `personal_access_tokens` | `auth-personal-access-tokens` |
 | `RequireVerifiedEmail`, `MustVerifyEmail`, `email_verified_at`, `social::` | `auth-verified-email` |
 | `APP_DEBUG`, `APP_KEY`, tracked `.env` files, `errors.respond` | `config-debug-and-secrets` |
 | `trust_proxies` | `config-trusted-proxies` |
@@ -56,10 +58,11 @@ cargo clippy --all-targets -- -W clippy::unwrap_used -W clippy::expect_used -W c
 | `#[workflow]` | `background-workflow-replay` |
 | `std::fs::`, `std::thread::sleep`, `spawn_blocking` | `runtime-blocking-work` |
 
-## Do Not Report (the compiler or the framework stops these in 0.5.0)
+## Do Not Report (the compiler or the framework stops these in 0.7.0)
 
 - A `#[laravel::input]` struct validated from a request with no `#[validate(anyone)]`, `#[validate(authenticated)]` or `authorize` hook: it fails to compile
 - `PasswordHash`, `RememberToken` or `Encrypted<T>` on a model without `#[serde(skip)]`: `#[model]` rejects it at compile time
+- A login handler without `.throttle(..)` on 0.6.0 and later: `attempt` and `validate` limit each login and client network to five tries a minute by default (`auth-throttle-login`). On 0.5.x and earlier it is a finding
 - A misspelled policy method or a policy called with the wrong model type in `user.authorize(..)`
 - Lazy-loaded relationships: Laravel for Rust never lazy-loads, so classic N+1 through property access cannot happen (a query inside a loop still can)
 - `trust_proxies(["*"])` behind a single load balancer that appends the client's address and is the only way in: since 0.2.0, `"*"` ignores the `X-Forwarded-For` entries a client writes itself. On 0.1.x it took the first address, which the client controls, so there it is a finding (`config-trusted-proxies`)
@@ -82,7 +85,7 @@ cargo clippy --all-targets -- -W clippy::unwrap_used -W clippy::expect_used -W c
 
 ```markdown
 ### Scope
-- laravel-rust 0.5.0 (Cargo.lock), docs read from the bundled `docs/` for 0.5.0
+- laravel-rust 0.7.0 (Cargo.lock), docs read from the bundled `docs/` for 0.7.0
 - 23 routes from `route:list --json`; 3 nested routes read in `src/routes/web.rs`
 - `cargo clippy` with `unwrap_used` and `let_underscore_must_use`: 4 candidates
 

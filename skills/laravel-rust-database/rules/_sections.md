@@ -13,7 +13,7 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 ## 2. Queries (query)
 
 **Impact:** HIGH
-**Description:** Date filters that use indexes, subqueries instead of ID lists, bulk inserts within the parameter limit, pagination on large tables, and full-text search.
+**Description:** Date filters that use indexes, subqueries instead of ID lists, bulk inserts within the parameter limit, pagination on large tables, full-text search, and sorting by relationship aggregates.
 
 ## 3. Indexes (index)
 
@@ -33,7 +33,7 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 ## 6. Column Types (type)
 
 **Impact:** MEDIUM
-**Description:** decimal for money, jsonb with GIN, and string lengths that match validation.
+**Description:** decimal for money, jsonb with GIN, string lengths that match validation, and inet for IP addresses.
 
 ## 7. Connections and Operations (ops)
 

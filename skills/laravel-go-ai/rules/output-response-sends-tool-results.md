@@ -15,7 +15,7 @@ tags: laravel-go, ai, responses, data-exposure, tools
 - **Tool results are written for the model**: internal limits, other fields of a record, notes for staff. Whatever a tool returned reaches the user's browser
 - **Choose the fields**: return `web.JSON` with the answer (and the conversation ID or pending approvals when the page needs them), the same way a handler sends a response struct instead of a model
 - **The model can still repeat what it read**: a response shape stops the guaranteed leak; giving the model only what the user may see stops the rest
-- **Tested on go.laravel.com v0.5.0** (`TestOutputResponseSendsToolResults`): after one `goodwill_policy` call, the Incorrect handler's JSON held `tool_results` with `"max_credit_cents":2500`; the Correct handler's JSON held only the answer
+- **Tested on go.laravel.com v0.7.0** (`TestOutputResponseSendsToolResults`): after one `goodwill_policy` call, the Incorrect handler's JSON held `tool_results` with `"max_credit_cents":2500`; the Correct handler's JSON held only the answer
 
 ## Incorrect
 

@@ -1,16 +1,16 @@
 # Laravel for Rust AI - Complete Guide
 
-**Version:** 1.0.1
-**Laravel for Rust:** 0.5.x (tested 0.5.0)
+**Version:** 1.1.0
+**Laravel for Rust:** 0.7.x (tested 0.7.0)
 **Rust:** 1.99+
 **Organization:** AsyrafHussin
-**Date:** December 2026
+**Date:** January 2027
 
 ## Overview
 
-AI features built with the Laravel for Rust AI SDK (`laravel::ai`, the `laravel-rust` crate's `ai` feature) that compile and still behave wrongly or unsafely. Contains 18 rules across 9 categories. Each rule shows the common version and the version to write. Every Rust example compiles against `laravel-rust` 0.5.0, and each "Tested on laravel-rust 0.5.0" note records what a lab test on that version showed, using the SDK's fakes (no live provider calls).
+AI features built with the Laravel for Rust AI SDK (`laravel::ai`, the `laravel-rust` crate's `ai` feature) that compile and still behave wrongly or unsafely. Contains 18 rules across 9 categories. Each rule shows the common version and the version to write. Every Rust example compiles against `laravel-rust` 0.7.0, and each "Tested on laravel-rust 0.7.0" note records what a lab test on that version showed, using the SDK's fakes (no live provider calls).
 
-Laravel for Rust is in beta: check APIs against the docs bundled with the installed version (`~/.cargo/registry/src/*/laravel-rust-<version>/docs`, with the version from `Cargo.lock`). This guide complements the `ai-sdk` skill a new app ships in `.agents/skills/`, which explains how the SDK works. It is not for Laravel on PHP (use `laravel-ai-sdk`) or Laravel for Go (use `laravel-go-ai`).
+Laravel for Rust is in beta: check APIs against the docs bundled with the installed version (`~/.cargo/registry/src/*/laravel-rust-<version>/docs`, with the version from `Cargo.lock`). To upgrade from 0.5.x, follow the v0.6.0 and v0.7.0 sections of the upgrade guide (`docs/upgrade.md`, or the `upgrading-laravel-rust` skill a new app ships). This guide complements the `ai-sdk` skill a new app ships in `.agents/skills/`, which explains how the SDK works. It is not for Laravel on PHP (use `laravel-ai-sdk`) or Laravel for Go (use `laravel-go-ai`).
 
 ## Categories
 
@@ -75,7 +75,7 @@ This guide is organized into 9 categories:
 - **The docs' first tool example loads by ID alone**: `Order::find_or_fail(order_id as i64)` in the "Defining tools" section returns any order. A tool "runs inside the active Laravel application context, so it can query your database and models directly", with no user scope unless you add one
 - **Carry the user on the agent**: tools can "borrow the running agent instance as a leading `&MyAgent` parameter", and that parameter is not in the schema the model sees. Put the user's ID on the agent struct when the handler builds it from `Authenticated<User>`, and filter by it in every tool
 - **Not found, not forbidden**: return `404` for a record the user does not own, so the model (and the user) cannot tell other users' IDs exist. A `4xx` error "and argument validation errors are returned to the model as a failed tool result so the model can recover" (see `tools-model-visible-errors`)
-- **Tested on laravel-rust 0.5.0**: with a scripted tool call for another user's order, the Incorrect tool returned that order's status to the model; the Correct tool returned a failed tool result with the not-found message and no status
+- **Tested on laravel-rust 0.7.0**: with a scripted tool call for another user's order, the Incorrect tool returned that order's status to the model; the Correct tool returned a failed tool result with the not-found message and no status
 
 ## Incorrect
 
@@ -175,10 +175,10 @@ Reference: `<docs>/ai.md` (Defining tools, Injecting the agent and services, Con
 - **A tool runs as soon as the model asks**: "When the model calls `lookup_order`, Laravel validates the arguments, runs the function, feeds the tool's output back to the model". For a tool that refunds, deletes or sends, that means the model alone decides
 - **The model reads untrusted text**: user messages, uploaded files, web pages (`web_fetch`), retrieved documents and tool results can all contain instructions. An agent that reads such content and holds tools that act with the user's authority can be talked into acting. Give it read-only tools, or gate every tool that acts
 - **Approval pauses the run**: "Add `approve` to `#[ai::tool]` to always require approval before the tool executes", or pass `approve = predicate` so "Returning `None` runs the tool immediately, while returning `Some(Approval::required(..))` pauses the step loop". The paused response has `is_awaiting_approval()` true and lists `pending_approvals`; returned from a handler it is "`202 Accepted` JSON containing `pending_approvals`"
-- **Other calls in the same step still run**: only the gated call waits; calls in the same step that need no approval run straight away (source: `laravel-rust-ai-0.5.0/src/ai/loop_runner.rs:1357-1366`)
+- **Other calls in the same step still run**: only the gated call waits; calls in the same step that need no approval run straight away (source: `laravel-rust-ai-0.7.0/src/ai/loop_runner.rs:1394-1402`)
 - **A predicate sees one call at a time**: `approve = predicate` gets the arguments of a single call. Three refunds of $50 each pass an over-$50 check, in one step or across turns, and add up to more than the order. Enforce totals inside the tool, in a transaction with the order row locked
 - **Who approves matters**: see `conv-approvals-by-authorized-reviewer`. The predicate only runs on the model's proposed arguments, not on arguments edited during approval
-- **Tested on laravel-rust 0.5.0**: with a scripted `issue_refund` call for 9,000 cents, the Incorrect tool wrote the refund row and the run finished; the Correct tool paused with one pending approval for `issue_refund` and wrote nothing. Three scripted 5,000-cent calls on a 9,000-cent order all paused; approving all three wrote 5,000 and 4,000 cents and returned the `409` message for the third. Approving the same call twice wrote one refund, also after the order was fully refunded. On separate (unpinned) database connections, two concurrent approvals of different 5,000-cent calls on a 9,000-cent order wrote 5,000 and 4,000 with the Correct tool, and 5,000 and 5,000 with `lock_for_update` removed
+- **Tested on laravel-rust 0.7.0**: with a scripted `issue_refund` call for 9,000 cents, the Incorrect tool wrote the refund row and the run finished; the Correct tool paused with one pending approval for `issue_refund` and wrote nothing. Three scripted 5,000-cent calls on a 9,000-cent order all paused; approving all three wrote 5,000 and 4,000 cents and returned the `409` message for the third. Approving the same call twice wrote one refund, also after the order was fully refunded. On separate (unpinned) database connections, two concurrent approvals of different 5,000-cent calls on a 9,000-cent order wrote 5,000 and 4,000 with the Correct tool, and 5,000 and 5,000 with `lock_for_update` removed
 
 ## Incorrect
 
@@ -306,7 +306,7 @@ impl Agent for BillingAgent {
 }
 ```
 
-The `refunds` table has a unique index on `(order_id, tool_call_id)` (`table.unique(["order_id", "tool_call_id"])`), so a write that slips past the check fails instead of refunding twice. The key is only as good as the provider's tool call IDs: when an OpenAI-compatible endpoint (such as Ollama) sends none, the SDK uses `call_0`, `call_1`, .. or an empty ID (source: `laravel-rust-ai-0.5.0/src/ai/providers/openai_compatible.rs:560`, `:673`), and two different calls can share a key; with such a provider, do not rely on it. An `approve = predicate` (such as the docs' `requires_manager_approval`) is fine for actions where splitting cannot add up, such as a read-only export; for money, gate every call. Inside a transaction Laravel does not rerun a statement after a lost connection; see `jobs-payloads-retries-idempotency` in `laravel-rust-best-practices` for writes outside one.
+The `refunds` table has a unique index on `(order_id, tool_call_id)` (`table.unique(["order_id", "tool_call_id"])`), so a write that slips past the check fails instead of refunding twice. The key is only as good as the provider's tool call IDs: when an OpenAI-compatible endpoint (such as Ollama) sends none, the SDK uses `call_0`, `call_1`, .. or an empty ID (source: `laravel-rust-ai-0.7.0/src/ai/providers/openai_compatible.rs:605`, `:711`), and two different calls can share a key; with such a provider, do not rely on it. An `approve = predicate` (such as the docs' `requires_manager_approval`) is fine for actions where splitting cannot add up, such as a read-only export; for money, gate every call. Inside a transaction Laravel does not rerun a statement after a lost connection; see `jobs-payloads-retries-idempotency` in `laravel-rust-best-practices` for writes outside one.
 
 ## Why
 
@@ -327,7 +327,7 @@ Reference: `<docs>/ai.md` (Requiring approval, Inspecting and resuming approvals
 - **The similarity search tool strips only the vector**: `tools::similarity_search` "returns matching records to the agent with the vector column stripped", so every other column goes to the model. "If you'd like to choose which fields the agent receives, pass a closure to `tools::similarity_search_using`"
 - **Instructions are not a secret store either**: the model can repeat its instructions when asked. Keep API keys, other users' data and anything the user may not see out of `instructions()` and out of tool results
 - **Same rule as for the browser**: send a response struct or `json!` with chosen fields, as `http-responses-send-only-needed` in `laravel-rust-best-practices` does for props
-- **Tested on laravel-rust 0.5.0**: the Incorrect order tool and the plain `similarity_search` tool both returned the `internal_note` / `internal_notes` text and the `user_id` to the model; the Correct tools returned only the chosen fields
+- **Tested on laravel-rust 0.7.0**: the Incorrect order tool and the plain `similarity_search` tool both returned the `internal_note` / `internal_notes` text and the `user_id` to the model; the Correct tools returned only the chosen fields
 
 ## Incorrect
 
@@ -446,7 +446,7 @@ Reference: `<docs>/ai.md` (Defining tools, Similarity search tool) · Internal: 
 - **4xx messages go to the model word for word**: errors with a `4xx` status (such as `laravel::abort_with(409, ..)`) "and argument validation errors are returned to the model as a failed tool result so the model can recover". The tool result is the error's message, and the model can repeat it to the user
 - **5xx is masked**: "Any `5xx` or unexpected error is reported through `laravel::report`" and the model gets `The tool call failed.` instead. So a database error with `?` is safe to return; a `4xx` you build with `format!` is not
 - **Write 4xx messages for the user**: say what happens next (for example, that the order needs a manual review), and log the details with `tracing` for your team
-- **Tested on laravel-rust 0.5.0**: the Incorrect tool's failed tool result contained the order's internal note; the Correct tool's contained only the generic message. A tool returning a `500` error produced the tool result `The tool call failed.`
+- **Tested on laravel-rust 0.7.0**: the Incorrect tool's failed tool result contained the order's internal note; the Correct tool's contained only the generic message. A tool returning a `500` error produced the tool result `The tool call failed.`
 
 ## Incorrect
 
@@ -544,9 +544,9 @@ Reference: `<docs>/ai.md` (Concurrency and errors) · Internal: `tools-return-on
 ## Why It Matters
 
 - **Calls in one step run at the same time**: "When a model requests several tool calls in one step, Laravel runs them concurrently and returns their results in the order the model requested them." A tool that reads a count, checks a limit and then inserts can run twice side by side: both reads see the old count, and both insert
-- **`sequential` stops the overlap**: "To force a specific tool to run alone without overlapping other tool calls in the same step, mark it `sequential`." In 0.5.0, one sequential call in a step makes every call in that step run one at a time (source: `laravel-rust-ai-0.5.0/src/ai/loop_runner.rs:1378-1385`). `tool_call_concurrency` only caps how many run together
+- **`sequential` stops the overlap**: "To force a specific tool to run alone without overlapping other tool calls in the same step, mark it `sequential`." In 0.7.0, one sequential call in a step makes every call in that step run one at a time (source: `laravel-rust-ai-0.7.0/src/ai/loop_runner.rs:1415-1422`). `tool_call_concurrency` only caps how many run together
 - **It covers one run only**: two requests (two runs) can still overlap. A limit that must hold across requests needs a database guarantee as well, such as a unique index or a row lock in a transaction (see `data-transactions` in `laravel-rust-best-practices`)
-- **Tested on laravel-rust 0.5.0**: with a scripted step asking for two `reserve_seat` calls and a limit of one seat per user, the Incorrect tool stored two seats; the Correct tool stored one, and the second call returned the `409` message to the model
+- **Tested on laravel-rust 0.7.0**: with a scripted step asking for two `reserve_seat` calls and a limit of one seat per user, the Incorrect tool stored two seats; the Correct tool stored one, and the second call returned the `409` message to the model
 
 ## Incorrect
 
@@ -656,7 +656,7 @@ Reference: `<docs>/ai.md` (Concurrency and errors) · Internal: `tools-approve-s
 - **The SDK checks the owner on the prompt path**: continue a chat with `.for_user(&user).resume(&conversation_id)`; "Laravel verifies that the stored conversation's `(participant_type, participant_id)` matches the caller before loading any messages. If another user tries to resume someone else's conversation ID, Laravel aborts with `404 Not Found`." Always pass the authenticated user, never an owner taken from the request
 - **Your own queries get no check**: the conversation tables are yours to "query directly (for example, to render a user's conversation sidebar, inspect token usage, or find turns awaiting approval)". A query by conversation ID alone serves any conversation to anyone who has the ID, and an ID is not a secret (it travels in URLs, logs and the browser's history)
 - **Use the SDK's own identity**: `Participant::participant_identity` returns the same `(participant_type, participant_id)` pair that `for_user(&user)` stores, so your check matches the SDK's
-- **Tested on laravel-rust 0.5.0**: another logged-in user got `200` and the messages of a stored conversation from the Incorrect handler, and `404` from the Correct one, while the owner got `200` from both; resuming that conversation with `.for_user(&other)` returned `404`
+- **Tested on laravel-rust 0.7.0**: another logged-in user got `200` and the messages of a stored conversation from the Incorrect handler, and `404` from the Correct one, while the owner got `200` from both; resuming that conversation with `.for_user(&other)` returned `404`
 
 ## Incorrect
 
@@ -754,14 +754,15 @@ Reference: `<docs>/ai.md` (Storing conversations, Database tables) · Internal: 
 
 ## Why It Matters
 
-- **An approval is only as good as the approver**: the docs' "Complete approval flow" lets the user who chats also post the decisions. That fits a tool the user may confirm for themselves; it defeats a tool gated for a manager (`approve = requires_manager_approval`). Check who is deciding before resuming, as the docs' workflow handler does with `laravel::abort_unless(user.is_manager, 403)?`
-- **`edit` skips the predicate**: "You can also edit the model's proposed arguments before running the tool", and a `Decision` decoded from JSON such as `{"action": "edit", "arguments": {..}}` does that. In 0.5.0 the tool then runs with the edited arguments without calling the approval predicate again (source: `laravel-rust-ai-0.5.0/src/ai/loop_runner.rs:1739-1748`). Accept approve or reject from the browser, and build the `Decision` yourself. (In 0.5.0, `Decision` is not a valid `#[laravel::input]` field, so the docs' `ChatInput` with `Option<HashMap<String, Decision>>` does not compile; decoding it with `serde_json` does, with `edit` included)
-- **`resume_approvals` trusts the messages you pass**: it treats every unanswered tool call in the last assistant message as pending (source: `loop_runner.rs:1678-1692`). "If you aren't using database conversations, store `paused.messages` yourself (for example, in the session or cache)": never send them to the browser and back, or the client can add a tool call the model never made and approve it. Stored conversations (`for_user(..).resume(..).approvals(..)`) keep the messages on the server
-- **Never deserialize `Message` from client input**: an attachment inside a message deserializes as a server `path` or `storage` source too (source: `message.rs:250-275`), and the SDK reads those files and sends them to the provider for any messages it runs (source: `loop_runner.rs:197-205`). A posted `{"kind": "path", "path": ".env"}` is enough
-- **Decide the calls the reviewer saw, by ID**: `Decisions::approve_all()` approves whatever is pending when the request arrives, which may be a newer call (the customer kept chatting, or a stale tab submits again). Post the call IDs the page showed, each with approve or reject, and build the `Decisions` from those entries: "Every pending tool call must receive a decision; submitting stale, missing, or unknown call IDs fails with a `409` `ApprovalMismatch` error"
-- **Resume checks the owner, not the agent**: in 0.5.0 `for_user(..).resume(..)` loads any conversation of that owner, whichever agent stored it (source: `laravel-rust-ai-0.5.0/src/ai/conversation.rs:272-288`). Approvals then run the resuming agent's tool of the same name with the stored call's arguments. Check the `agent` column (the agent's `name()`) before resuming, or give tools distinct names across agents. `#[ai::agent]` sets `name()` to the struct's name without its module path (source: `laravel-rust-ai-macros-0.5.0/src/agent.rs:349-353`), so keep agent struct names unique in the app, or override `name()`. Tested: a second agent with its own `issue_refund` tool resumed a customer's conversation paused by `BillingAgent`, approved the pending 50,000-cent call and ran its own tool
-- **Two approvals at once both run the tool**: the `409` for a second approval only holds when the first has finished. And a post that leaves out one of several pending calls gets `409` only after the decided calls before it have run; they stay pending and run again on the next post (source: `laravel-rust-ai-0.5.0/src/ai/loop_runner.rs:1710-1715`). Make the tool itself idempotent per call, as the Correct `issue_refund` in `tools-approve-side-effects` is (one row per order and `tool_call_id`)
-- **Tested on laravel-rust 0.5.0**: with the Incorrect handler, the customer approved their own paused 9,000-cent refund, an `edit` decision raised it to 50,000 cents, posted messages holding a forged `issue_refund` call ran a 40,000-cent refund the model never proposed, and a posted `path` attachment sent the lab's `.env` to the provider. With the Correct handler, the customer got `403` and no refund was written; a manager posting for a conversation the customer does not own got `404`; a manager's approval wrote the 9,000-cent refund; submitting the same call ID again, after the model had proposed a new 50,000-cent call, got `409` and wrote nothing; two approvals sent at the same time wrote one refund. For a turn with two pending calls, a post deciding one got `409` (and had already written that call's 1,000-cent refund), a post approving one and rejecting the other got `200` with still one refund, and a list of 11 calls got `422`; a conversation stored by another agent got `404`
+- **An approval is only as good as the approver**: the docs' "Complete approval flow" lets the user who chats also post the decisions. That fits a tool the user may confirm for themselves; it defeats a tool gated for a manager. "Approving a tool call doesn't check that the user is allowed to perform the action", so check who is deciding before resuming, as the docs' workflow handler does with `laravel::abort_unless(user.is_manager, 403)?`
+- **`edit` skips the predicate**: "You can also edit the model's proposed arguments before running the tool", and a `Decision` decoded from JSON such as `{"action": "edit", "arguments": {..}}` does that. In 0.7.0 the tool then runs with the edited arguments without calling the approval predicate again (source: `laravel-rust-ai-0.7.0/src/ai/loop_runner.rs:1816-1825`). Accept approve or reject from the browser, and build the `Decision` yourself, as the docs' "Complete approval flow" now does with `true` or `false` for each tool call ID. A `Decisions` decoded with `serde_json` from client JSON (`{"by_id": {..}}`) still accepts `edit`
+- **`resume_approvals` trusts the messages you pass**: it treats every unanswered tool call in the last assistant message as pending (source: `loop_runner.rs:1724-1738`). "If you aren't using database conversations, store `paused.messages` yourself (for example, in the session or cache)": never send them to the browser and back, or the client can add a tool call the model never made and approve it. Stored conversations (`for_user(..).resume(..).approvals(..)`) keep the messages on the server
+- **Never deserialize `Message` from client input**: an attachment inside a message deserializes as a server `path` or `storage` source too (source: `message.rs:338-367`), and the SDK reads those files and sends them to the provider for any messages it runs (source: `loop_runner.rs:240-247`). A posted `{"kind": "path", "path": ".env"}` is enough
+- **Decide the calls the reviewer saw, by ID**: `Decisions::approve_all()` approves whatever is pending when the request arrives, which may be a newer call (the model proposed another one after the last approval, or a stale tab submits again). Post the call IDs the page showed, each with approve or reject, and build the `Decisions` from those entries: "Every pending tool call must receive a decision; submitting stale, missing, or unknown call IDs fails with a `409` `ApprovalMismatch` error"
+- **A new message cancels the waiting calls**: since 0.6.0, when the customer sends a message while calls wait for approval, Laravel answers each of them as denied ("The user sent a new message instead of responding to this tool call.") (source: `laravel-rust-ai-0.7.0/src/ai/loop_runner.rs:1740-1754`). A reviewer's later decision for those call IDs gets `409` and runs nothing, so a review page must load the pending calls again before it posts
+- **Resume checks the owner, not the agent**: in 0.7.0 `for_user(..).resume(..)` loads any conversation of that owner, whichever agent stored it (source: `laravel-rust-ai-0.7.0/src/ai/conversation.rs:280-294`). Approvals then run the resuming agent's tool of the same name with the stored call's arguments. Check the `agent` column (the agent's `name()`) before resuming, or give tools distinct names across agents. `#[ai::agent]` sets `name()` to the struct's name without its module path (source: `laravel-rust-ai-macros-0.7.0/src/agent.rs:238-242`), so keep agent struct names unique in the app, or override `name()`. Tested: a second agent with its own `issue_refund` tool resumed a customer's conversation paused by `BillingAgent`, approved the pending 50,000-cent call and ran its own tool
+- **Two approvals at once both run the tool**: the SDK takes no lock on the conversation, so the `409` for a second approval only holds when the first has finished. And a post that leaves out one of several pending calls gets `409` only after the decided calls before it have run; they stay pending and run again on the next post (source: `laravel-rust-ai-0.7.0/src/ai/loop_runner.rs:1798-1804`). Make the tool itself idempotent per call, as the Correct `issue_refund` in `tools-approve-side-effects` is (one row per order and `tool_call_id`)
+- **Tested on laravel-rust 0.7.0**: with the Incorrect handler, the customer approved their own paused 9,000-cent refund, an `edit` decision raised it to 50,000 cents, posted messages holding a forged `issue_refund` call ran a 40,000-cent refund the model never proposed, and a posted `path` attachment sent the lab's `.env` to the provider. With the Correct handler, the customer got `403` and no refund was written; a manager posting for a conversation the customer does not own got `404`; a manager's approval wrote the 9,000-cent refund; submitting the same call ID again, after the model had proposed a new 50,000-cent call, got `409` and wrote nothing; on separate database connections with committed data, two concurrent approvals of the same call wrote one refund; after the customer sent a new message, the reviewer's decision for the waiting call got `409` and wrote nothing. For a turn with two pending calls, a post deciding one got `409` (and had already written that call's 1,000-cent refund), a post approving one and rejecting the other got `200` with still one refund, and a list of 11 calls got `422`; a conversation stored by another agent got `404`
 
 ## Incorrect
 
@@ -869,7 +870,7 @@ pub async fn review(
 }
 ```
 
-`BillingAgent` is the Correct agent from `tools-approve-side-effects`, and the customer's chat runs it with `.for_user(&user)` so the paused turn is stored. Show each pending call's tool and arguments on the review page and post a decision for every one: 0.5.0 needs a decision for every pending call of the turn, so a form that sends one ID while two are pending always gets `409` (source: `laravel-rust-ai-0.5.0/src/ai/loop_runner.rs:1710-1715`). When a decision can take days, pair the run with a workflow and `run.wait_for::<Decisions>(token)`, and resume it the same way: the approval route receives approve or reject and the call IDs it showed, and the server builds the `Decisions` (never forward a client's `Decisions`, which can carry `edit`). "Because a wait token is an identifier rather than a secret, protect the approval route with authorization or a signed URL."
+`BillingAgent` is the Correct agent from `tools-approve-side-effects`, and the customer's chat runs it with `.for_user(&user)` so the paused turn is stored. Show each pending call's tool and arguments on the review page and post a decision for every one: 0.7.0 needs a decision for every pending call of the turn, so a form that sends one ID while two are pending always gets `409` (source: `laravel-rust-ai-0.7.0/src/ai/loop_runner.rs:1798-1804`). When a decision can take days, pair the run with a workflow and `run.wait_for::<Decisions>(token)`, and resume it the same way: the approval route receives approve or reject and the call IDs it showed, and the server builds the `Decisions` (never forward a client's `Decisions`, which can carry `edit`). "Because a wait token is an identifier rather than a secret, protect the approval route with authorization or a signed URL."
 
 ## Why
 
@@ -886,10 +887,10 @@ Reference: `<docs>/ai.md` (Inspecting and resuming approvals, Complete approval 
 
 ## Why It Matters
 
-- **`similar_to` ranks the whole table**: it filters by distance and orders by it, nothing else (source: `laravel-rust-database-0.5.0/src/db/builder.rs:728-732`). In a table shared by users, the closest match to a question is often someone else's document, and it goes into the prompt as context
+- **`similar_to` ranks the whole table**: it filters by distance and orders by it, nothing else (source: `laravel-rust-database-0.7.0/src/db/builder.rs:761-765`). In a table shared by users, the closest match to a question is often someone else's document, and it goes into the prompt as context
 - **Scope the query, not the answer**: add `.filter(Document::user_id.eq(user.id))` to the query; asking the model to ignore other users' text does not work, because the text is already in its context
 - **The built-in tool needs the same scope**: `tools::similarity_search` takes `query` "to restrict which records the agent may read"; capture the user's ID in that closure, or use `similarity_search_using` with your own scoped query (see `tools-return-only-needed-fields` for which fields it returns)
-- **Tested on laravel-rust 0.5.0** (PostgreSQL 18, pgvector 1.0.0, faked embeddings): when another user owned the only matching document, the Incorrect handler put that document's content in the prompt; the Correct handler's prompt held no context from it, and the owner's own document was used when they asked
+- **Tested on laravel-rust 0.7.0** (PostgreSQL 18, pgvector 1.0.0, faked embeddings): when another user owned the only matching document, the Incorrect handler put that document's content in the prompt; the Correct handler's prompt held no context from it, and the owner's own document was used when they asked
 
 ## Incorrect
 
@@ -977,8 +978,8 @@ Reference: `<docs>/ai.md` (Querying embeddings, Similarity search tool) · Inter
 - **String searches embed with the defaults too**: "When you pass a string to `similar_to` or `cosine_distance`, Laravel generates and caches the query embedding for you", with no `.dimensions(..)`. Embed the query yourself with the same size and pass the `Embedding` ("You may also pass an `Embedding`, `EmbeddingResponse`, `db::Vector`, or `&[f32]`")
 - **Say which side is which**: "call `for_document` on the article and `for_query` on the search term. Models like Gemini and Amazon Nova use this hint to distinguish indexed content from search queries"
 - **A new model means new vectors**: vectors from two models are not comparable even at the same size, so a model change needs every row re-embedded (in a queued job with `chunk_by_id`) before searches use the new model. The cache key includes "the provider, model, dimensions, purpose, provider options, and input content", so cached vectors from the old model are not reused
-- **Converting for a model field**: in 0.5.0 `create!` and `update!` need a `Vector`, so write `Vector::from(response.embedding)`. The docs' examples that pass the `Embedding` itself (`create!` in "Generating embeddings", `update!` in "Batching and streaming") do not compile, and `create!(Photo { .. embedding: response.embedding })` in "Multimodal embeddings" has the same mistake
-- **Tested on laravel-rust 0.5.0** (PostgreSQL 18, pgvector 1.0.0, faked embeddings): with `AI_EMBEDDINGS_PROVIDER=openai` and `OPENAI_EMBEDDING_DIMENSIONS=768` against a `vector(1536)` column, the Incorrect write failed with `expected 1536 dimensions, not 768` and the Incorrect string search with `different vector dimensions 1536 and 768`; the Correct functions stored and found the document, and the fake recorded 1536-dimension requests with the document and query purposes
+- **Converting for a model field**: in 0.7.0 `create!` and `update!` need a `Vector`, so write `Vector::from(response.embedding)`. The docs' examples that pass the `Embedding` itself (`create!` in "Generating embeddings", `update!` in "Batching and streaming") do not compile, and `create!(Photo { .. embedding: response.embedding })` in "Multimodal embeddings" has the same mistake
+- **Tested on laravel-rust 0.7.0** (PostgreSQL 18, pgvector 1.0.0, faked embeddings): with `AI_EMBEDDINGS_PROVIDER=openai` and `OPENAI_EMBEDDING_DIMENSIONS=768` against a `vector(1536)` column, the Incorrect write failed with `expected 1536 dimensions, not 768` and the Incorrect string search with `different vector dimensions 1536 and 768`; the Correct functions stored and found the document, and the fake recorded 1536-dimension requests with the document and query purposes
 
 ## Incorrect
 
@@ -1067,10 +1068,10 @@ Reference: `<docs>/ai.md` (Generating embeddings, Document and query hints, Quer
 ## Why It Matters
 
 - **`.await?` succeeds even when the model did not answer**: a run that pauses for approval or stops at its step limit returns `Ok`. "`response.stopped_by` tells you why the loop ended (for example, `StoppedBy::Model`, `StoppedBy::MaxSteps`, or `StoppedBy::Approval`)"
-- **A paused structured run returns a placeholder**: in 0.5.0, when a structured-output agent pauses for approval (or is stopped by middleware) before writing its answer, `output` is an example value built from the schema: `"example"` for strings, `false` for booleans, the first enum variant (source: `laravel-rust-ai-0.5.0/src/ai/loop_runner.rs:1219-1230`, `schema.rs:234`)
+- **A paused structured run returns a placeholder**: in 0.7.0, when a structured-output agent pauses for approval (or is stopped by middleware) before writing its answer, `output` is an example value built from the schema: `"example"` for strings, `false` for booleans, the first enum variant (source: `laravel-rust-ai-0.7.0/src/ai/loop_runner.rs:1254-1265`, `schema.rs:286`)
 - **A plain-text run that hits `max_steps` returns the last step's text**, which is empty when that step was a tool call
 - **Only `StoppedBy::Model` is a finished answer**; for `Approval`, tell the user the action is waiting (store the run with `.for_user(..)` so it can resume), and treat `MaxSteps` or `StopCondition` as "no answer"
-- **Tested on laravel-rust 0.5.0**: with a scripted call to an approval-gated tool, the Incorrect function stored a triage row with summary `example` and `urgent` false; the Correct one stored nothing and returned `StoppedBy::Approval`. A plain-text agent with `max_steps = 4` given five scripted tool calls returned `Ok` with `StoppedBy::MaxSteps` and an empty `output`
+- **Tested on laravel-rust 0.7.0**: with a scripted call to an approval-gated tool, the Incorrect function stored a triage row with summary `example` and `urgent` false; the Correct one stored nothing and returned `StoppedBy::Approval`. A plain-text agent with `max_steps = 4` given five scripted tool calls returned `Ok` with `StoppedBy::MaxSteps` and an empty `output`
 
 ## Incorrect
 
@@ -1200,7 +1201,7 @@ Reference: `<docs>/ai.md` (Token usage and steps, Returning responses from handl
 - **Add the bounds you rely on**: "Supported constraints are `min` (or `min_value`), `max` (or `max_value`), `min_length`, `max_length`, `min_items`, `max_items`, and `pattern`". An `Option<T>` field may be missing even when the instructions ask for it; handle `None`
 - **One retry, then an error**: "If the model returns malformed JSON or violates a `#[validate(..)]` constraint, Laravel automatically appends the validation error and retries once when step budget remains. If the retry also fails, the call returns an `ai::InvalidOutput` error." Unhandled, that error becomes a `500`; decide what the feature does instead (skip, mark for review, retry later)
 - **Model output is a suggestion, not a permission**: never let a field such as `approved` or `is_admin` decide what the user may do; check that in code, as for any input
-- **Tested on laravel-rust 0.5.0**: a scripted reply with `confidence` 250 came back from the Incorrect agent as 250. With the Correct schema, the same reply was retried once; a valid second reply was returned, and a second invalid reply produced `InvalidOutput`, which the Correct function turned into `None` (unhandled, its status was `500`)
+- **Tested on laravel-rust 0.7.0**: a scripted reply with `confidence` 250 came back from the Incorrect agent as 250. With the Correct schema, the same reply was retried once; a valid second reply was returned, and a second invalid reply produced `InvalidOutput`, which the Correct function turned into `None` (unhandled, its status was `500`)
 
 ## Incorrect
 
@@ -1276,11 +1277,11 @@ Reference: `<docs>/ai.md` (Structured output, Validating model output) · Intern
 ## Why It Matters
 
 - **Every step resends the conversation so far**: instructions, the prompt, and every earlier tool call and result. "Long tool-calling loops can accumulate bulky tool outputs and reasoning blocks that inflate input token costs or crowd the model's context window"
-- **The default step limit grows with the tools**: without `max_steps`, 0.5.0 allows 5 steps for an agent with up to three tools and one and a half steps per tool (rounded down) for more, at most 25, plus one when `repair_unknown_tools` is on (source: `laravel-rust-ai-0.5.0/src/ai/loop_runner.rs:1272-1278`). A large explicit `max_steps` with nothing else is a large bill when the model loops
+- **The default step limit grows with the tools**: without `max_steps`, 0.7.0 allows 5 steps for an agent with up to three tools and one and a half steps per tool (rounded down) for more, at most 25, plus one when `repair_unknown_tools` is on (source: `laravel-rust-ai-0.7.0/src/ai/loop_runner.rs:1327-1334`). A large explicit `max_steps` with nothing else is a large bill when the model loops
 - **Cap tokens as well as steps**: a step limit alone does not bound cost, because later steps are the expensive ones; add `Stop::on_token_budget` and prune old tool payloads (the Correct example)
 - **Stored conversations load 100 messages by default**: "When resuming a conversation, Laravel loads the most recent 100 messages by default", tool results included. Lower `max_conversation_messages` for chats with large tool results
 - **A stopped run is not an answer**: check `response.stopped_by` (see `output-check-paused-and-stopped`)
-- **Tested on laravel-rust 0.5.0**: with each scripted step reporting 30,000 tokens, the Incorrect agent ran all six scripted steps; the Correct agent stopped after the second step with `StoppedBy::StopCondition`. An agent with one tool and no `max_steps` stopped after five steps with `StoppedBy::MaxSteps`.
+- **Tested on laravel-rust 0.7.0**: with each scripted step reporting 30,000 tokens, the Incorrect agent ran all six scripted steps; the Correct agent stopped after the second step with `StoppedBy::StopCondition`. An agent with one tool and no `max_steps` stopped after five steps with `StoppedBy::MaxSteps`.
 
 ## Incorrect
 
@@ -1388,7 +1389,7 @@ Reference: `<docs>/ai.md` (Preparing steps and stop conditions, Pruning messages
 - **A job's fields are its payload**: "Because queued jobs are serialized until a worker executes them, a job should carry plain data". A key on the job struct is stored in plain text in the jobs table (or Redis, or SQS) until a worker runs it, and a job that fails for good keeps its payload in `failed_jobs`. Pass the user's ID and load the key in `handle`
 - **Store the key encrypted**: an `Encrypted<String>` column "derefs to `String` (and `&str`)", must be `#[serde(skip)]`, and "redacts its `Debug` output as `Encrypted([redacted])`", so it stays out of responses and `{:?}` logs
 - **Fail over by tier, not by model ID**: "Instead of hard-coding a model ID on an agent that runs across failover providers, pass a model tier such as `Model::Cheapest`, `Model::Balanced`, or `Model::Smartest`"; chain `.fallback(..)` after a runtime provider
-- **Tested on laravel-rust 0.5.0**: dispatching the Incorrect job on the database queue stored the key in `jobs.payload`; the Correct job's payload held only the IDs, the `openai_key` column held ciphertext, and when the job ran, the request to OpenAI carried the user's key in its `Authorization` header
+- **Tested on laravel-rust 0.7.0**: dispatching the Incorrect job on the database queue stored the key in `jobs.payload`; the Correct job's payload held only the IDs, the `openai_key` column held ciphertext, and when the job ran, the request to OpenAI carried the user's key in its `Authorization` header
 
 ## Incorrect
 
@@ -1485,11 +1486,11 @@ Reference: `<docs>/ai.md` (Runtime providers and user keys, Providers and failov
 
 ## Why It Matters
 
-- **A disconnect cancels the run**: "When a browser disconnects mid-stream, Laravel drops the stream receiver and cancels the upstream provider request immediately so you stop paying for unused tokens." The stream's `on_finish` callback does not run when the client disconnects and drops the stream early (source: `laravel-rust-ai-0.5.0/src/ai/stream.rs:221-225`); `on_abort` runs instead, with no response
+- **A disconnect cancels the run**: "When a browser disconnects mid-stream, Laravel drops the stream receiver and cancels the upstream provider request immediately so you stop paying for unused tokens." The stream's `on_finish` callback does not run when the client disconnects and drops the stream early (source: `laravel-rust-ai-0.7.0/src/ai/stream.rs:228-232`); `on_abort` runs instead, with no response
 - **So `on_finish` is the wrong place for records you need**: usage counted for billing, the assistant's reply saved to your own table. A user who closes the tab before the end gets an answer you never stored, and tokens you never counted
 - **Stored conversations save as they go**: "Laravel saves each message as soon as its step finishes rather than waiting until the entire turn completes", and each assistant message row has a `usage` column with its token counts. Stream with `.for_user(&user)` and read history and usage from those tables
 - **Broadcast only on private channels**: `.broadcast(..)` publishes every event, prompt output included, to the channel you give it; use `Channel::private(..)` with a channel authorization callback that checks the user (as the docs' `Channel::private("reports.42")?`), never a public channel
-- **Tested on laravel-rust 0.5.0**: reading the Incorrect handler's SSE response to the end ran `on_finish` and wrote the usage row; with a stream whose run was still inside a tool call, dropping the response after the first frame skipped `on_finish` and ran `on_abort`. The Correct stream, read to the end, stored the prompt and the assistant reply, the reply with its `usage`, and a `conversation_id` stored by another agent, or owned by another user, got `404`. Agent struct names must be unique for that check: two `BillingAgent` structs in different modules had the same `name()`
+- **Tested on laravel-rust 0.7.0**: reading the Incorrect handler's SSE response to the end ran `on_finish` and wrote the usage row; with a stream whose run was still inside a tool call, dropping the response after the first frame skipped `on_finish` and ran `on_abort`. The Correct stream, read to the end, stored the prompt and the assistant reply, the reply with its `usage`, and a `conversation_id` stored by another agent, or owned by another user, got `404`. Agent struct names must be unique for that check: two `BillingAgent` structs in different modules had the same `name()`
 
 ## Incorrect
 
@@ -1592,12 +1593,14 @@ Reference: `<docs>/ai.md` (HTTP streams, Consuming streams in Rust, Broadcasting
 
 ## Why It Matters
 
-- **`from_path` reads the server's disk**: it attaches "a local path relative to your application's base path", and the file is read "when the prompt runs". In 0.5.0 the path is joined to the base path with no check, so `../` climbs out and an absolute path replaces it (source: `laravel-rust-ai-0.5.0/src/ai/message.rs:366-372`). A user-supplied path sends `.env`, keys or any readable file to the provider, and the model can quote it back
+- **`from_path` reads the server's disk**: it attaches "a local path relative to your application's base path", and the file is read "when the prompt runs". In 0.7.0 the path is joined to the base path with no check, so `../` climbs out and an absolute path replaces it (source: `laravel-rust-ai-0.7.0/src/ai/message.rs:452-460`). A user-supplied path sends `.env`, keys or any readable file to the provider, and the model can quote it back
 - **Attach the upload itself**: "To attach an uploaded file from a multipart form submission, pass `&input.receipt` directly to `.attach(...)`", and validate it first (`image`, `mimes(..)`, `max_kilobytes(..)`). For stored files, take the path from a record the user owns, never from the request
-- **URLs are fetched by the provider, not by Laravel**: `Attachment::from_url` sends the URL to the provider, which downloads it (source: `providers/openai.rs:998-1000`, `providers/gemini.rs:991-996`); Laravel Cloud refuses remote URLs (source: `providers/laravel_cloud.rs:265-275`; for embeddings the docs say "pass attachments from bytes, a local path, or a storage disk rather than a remote URL"). A user-supplied URL is still content you did not check
+- **URLs are fetched by the provider, not by Laravel**: `Attachment::from_url` sends the URL to the provider, which downloads it (source: `providers/openai.rs:1033`, `providers/gemini.rs:760-764`); Laravel Cloud refuses remote URLs (source: `providers/laravel_cloud.rs:283-290`; for embeddings the docs say "pass attachments from bytes, a local path, or a storage disk rather than a remote URL"). A user-supplied URL is still content you did not check
+- **Only images go by URL on OpenAI-compatible providers**: since 0.7.0, "A file that isn't an image can't be attached by URL, so `Attachment::from_url` now returns an error for one. Attach the file's contents instead." The run fails before any request (source: `laravel-rust-ai-0.7.0/src/ai/providers/openai_compatible.rs:873-879`)
+- **A stored conversation reads the file again on later turns**: since 0.7.0, "Laravel stores a reference to each file and reads it again on later turns, so keep the files for as long as the conversation may continue." The path is read as it is then, so a file written over at that path is what the next turn sends. Store each file under a new name, and delete the file when the user deletes it: "If a file has been deleted, Laravel tells the model that the attachment is no longer available and continues the conversation."
 - **Messages from the client count too**: an attachment inside a deserialized `Message` can be a `path` or `storage` source, which the SDK reads the same way (see `conv-approvals-by-authorized-reviewer`). Never build `Message` values from request input
 - **Generated media on the `public` disk is public**: `.store(..)` writes to the default disk; chain `.disk("public")` only for files anyone with the URL may see
-- **Tested on laravel-rust 0.5.0**: with a gateway key configured and the HTTP client faked, posting `{"path": ".env"}` to the Incorrect handler sent a request to the provider whose body held the lab's `.env` file, base64-encoded; the Correct handler rejected the same request with `422`, and a PDF upload reached the faked agent as one attachment
+- **Tested on laravel-rust 0.7.0**: with a gateway key configured and the HTTP client faked, posting `{"path": ".env"}` to the Incorrect handler sent a request to the provider whose body held the lab's `.env` file, base64-encoded; the Correct handler rejected the same request with `422`, and a PDF upload reached the faked agent as one attachment. On an OpenAI-compatible provider, `from_url` with a PDF failed with `only images can be attached by URL` and sent nothing, while a PNG URL was sent. In a stored conversation the message row held the path, not the bytes; after the file was written over, the next turn sent the new contents, and after it was deleted, the next turn told the model the attachment `is no longer available`
 
 ## Incorrect
 
@@ -1653,7 +1656,7 @@ pub async fn summarize(Authenticated(_user): Authenticated<User>, Valid(input): 
 - **Only the bytes the user sent leave the server**
 - **The file is checked before it costs anything**: type and size are validated before the provider call
 
-Reference: `<docs>/ai.md` (Attachments, Multimodal embeddings, Generating and editing images, Storing images) · `<docs>/validation.md` (Files) · Internal: `cost-user-api-keys`
+Reference: `<docs>/ai.md` (Attachments, Storing conversations, Multimodal embeddings, Generating and editing images, Storing images) · `<docs>/upgrade.md` (v0.7.0) · `<docs>/validation.md` (Files) · Internal: `cost-user-api-keys`
 
 ---
 
@@ -1663,10 +1666,10 @@ Reference: `<docs>/ai.md` (Attachments, Multimodal embeddings, Generating and ed
 
 ## Why It Matters
 
-- **An unscripted prompt still gets an answer**: without `.prevent_stray_prompts()`, a prompt with no queued reply is answered with the text `Fake response.`, or for a structured agent with an example built from its schema (`"example"` for strings, `false` for booleans) (source: `laravel-rust-ai-0.5.0/src/ai/fake.rs:242-251`). A second turn, a second agent or a sub-agent you forgot to script passes the test with that invented reply
+- **An unscripted prompt still gets an answer**: without `.prevent_stray_prompts()`, a prompt with no queued reply is answered with the text `Fake response.`, or for a structured agent with an example built from its schema (`"example"` for strings, `false` for booleans) (source: `laravel-rust-ai-0.7.0/src/ai/fake.rs:246-252`). A second turn, a second agent or a sub-agent you forgot to script passes the test with that invented reply
 - **`prevent_stray_prompts()` turns it into a failure**: "Calling `.prevent_stray_prompts()` fails any prompt that does not have a scripted reply". Queue one reply (or script) per prompt the code makes, and assert how many there were
-- **The other fakes behave the same way**: the embeddings and classification fakes return deterministic or neutral values for unqueued calls ("Without scripted replies, the fake returns neutral defaults matching each question's type"), and their `.prevent_stray_embeddings()` / `.prevent_stray_classifications()` fail any call without a queued `.reply(..)`. A `.reply_with(..)` callback stays queued and answers every later call (source: `classification_fake.rs:257-262`, `embedding_fake.rs:87-91`), so it never runs out
-- **Tested on laravel-rust 0.5.0**: the Incorrect test passed, its second turn answered with `Fake response.`; the Correct test passed with the scripted second reply, and with only one reply queued its second turn failed with an error. An unscripted prompt to a structured agent returned the summary `example`, and `prevent_stray_embeddings()` with no queued reply failed an `ai::embed` call
+- **The other fakes behave the same way**: the embeddings and classification fakes return deterministic or neutral values for unqueued calls ("Without scripted replies, the fake returns neutral defaults matching each question's type"), and their `.prevent_stray_embeddings()` / `.prevent_stray_classifications()` fail any call without a queued `.reply(..)`. A `.reply_with(..)` callback stays queued and answers every later call (source: `classification_fake.rs:258-262`, `embedding_fake.rs:87-91`), so it never runs out
+- **Tested on laravel-rust 0.7.0**: the Incorrect test passed, its second turn answered with `Fake response.`; the Correct test passed with the scripted second reply, and with only one reply queued its second turn failed with an error. An unscripted prompt to a structured agent returned the summary `example`, and `prevent_stray_embeddings()` with no queued reply failed an `ai::embed` call
 
 ## Incorrect
 
@@ -1751,7 +1754,7 @@ Reference: `<docs>/ai.md` (Testing agents, Testing embeddings, Testing classific
 - **`.reply(..)` skips the tools**: it answers the prompt in one step, so no tool runs. A test that only checks the reply text passes whatever the tools do
 - **`.script([..])` runs them**: "`Reply::call(tool_name, arguments)` makes the fake request a single tool call on that step, causing Laravel to run your actual tool function with those JSON arguments." Script the call an attacker would cause (another user's ID, an amount over the limit) and assert what the tool did: `fake.assert_tool_called(..)`, the failed tool result in `response.messages`, the rows in the database, `is_awaiting_approval()` for gated tools
 - **Tools can also be tested alone**: "Because `#[ai::tool]` leaves your original `async fn` intact, you can also call `lookup_order(42).await` directly in a unit test without involving a model"
-- **Tested on laravel-rust 0.5.0**: a `.reply(..)` test like the Incorrect one passed against both the scoped and the unscoped `lookup_order` agent from `tools-scope-records-to-user`, with no tool called; the Correct test passed against the scoped agent and failed against the unscoped one
+- **Tested on laravel-rust 0.7.0**: a `.reply(..)` test like the Incorrect one passed against both the scoped and the unscoped `lookup_order` agent from `tools-scope-records-to-user`, with no tool called; the Correct test passed against the scoped agent and failed against the unscoped one
 
 ## Incorrect
 
@@ -1827,10 +1830,10 @@ Reference: `<docs>/ai.md` (Scripting multi-step tool runs, Defining tools) · In
 
 ## Why It Matters
 
-- **The bare boolean is a coin-flip cut-off**: the prelude's `.decide(...)` "returns a plain `bool` (using a `0.5` threshold by default)", and `is_true()` is true at a probability of 0.5 or more (source: `laravel-rust-ai-0.5.0/src/ai/classification.rs:582-596`). Classification models "return calibrated probabilities directly": use them
+- **The bare boolean is a coin-flip cut-off**: the prelude's `.decide(...)` "returns a plain `bool` (using a `0.5` threshold by default)", and `is_true()` is true at a probability of 0.5 or more (source: `laravel-rust-ai-0.7.0/src/ai/classification.rs:581-595`). Classification models "return calibrated probabilities directly": use them
 - **Pick the threshold by the cost of being wrong**: `is_true_above(threshold)`, or `.threshold(...)` on the prelude call. Hold or flag for a person in the uncertain band instead of taking an action you cannot undo
 - **Ask related questions in one call**: "When you want to evaluate several criteria against the same input in one request, chain `.boolean`, `.choice`, and `.score` questions"
-- **Tested on laravel-rust 0.5.0**: with the classification fake replying 0.55, the Incorrect handler deleted the comment; the Correct handler kept it and did not hold it, and at 0.95 it held it for review
+- **Tested on laravel-rust 0.7.0**: with the classification fake replying 0.55, the Incorrect handler deleted the comment; the Correct handler kept it and did not hold it, and at 0.95 it held it for review
 
 ## Incorrect
 

@@ -1,18 +1,18 @@
 # Laravel for Rust AI
 
-AI features built with the [Laravel for Rust](https://laravel.com/rust) AI SDK (`laravel::ai`, `laravel-rust` 0.5.x): the mistakes that compile and still behave wrongly or unsafely, and the version to write. 18 rules across 9 categories.
+AI features built with the [Laravel for Rust](https://laravel.com/rust) AI SDK (`laravel::ai`, `laravel-rust` 0.7.x): the mistakes that compile and still behave wrongly or unsafely, and the version to write. 18 rules across 9 categories.
 
-**Version:** 1.0.1 (December 2026)
+**Version:** 1.1.0 (January 2027)
 
-**Targets:** `laravel-rust` 0.5.x with the `ai` Cargo feature; every Rust example compiles against 0.5.0, and rules say which claims were tested (with the SDK's fakes, and PostgreSQL 18 with pgvector 1.0.0 for vector search)
+**Targets:** `laravel-rust` 0.7.x with the `ai` Cargo feature; every Rust example compiles against 0.7.0, and rules say which claims were tested (with the SDK's fakes, and PostgreSQL 18 with pgvector 1.0.0 for vector search)
 
 ## Overview
 
-A new 0.5.0 app ships an `ai-sdk` skill that explains the SDK. This skill covers what goes wrong with it. Each of these compiles; the rules say which were tested on 0.5.0:
+A new 0.7.0 app ships an `ai-sdk` skill that explains the SDK. This skill covers what goes wrong with it. Each of these compiles; the rules say which were tested on 0.7.0:
 
 - A tool that loads a record by the ID the model passes returns another user's order
 - A refund tool without `approve` runs the moment the model asks, and an approval predicate sees one call, so split refunds pass it
-- A customer posting the decisions approves their own manager-level refund; `approve_all()` approves a call the reviewer never saw; an `edit` decision raises the amount without asking the approval predicate again; messages sent back by the browser can carry a tool call the model never made
+- A customer posting the decisions approves their own manager-level refund; `approve_all()` approves a call the reviewer never saw; a new message answers the waiting calls as denied, so a late decision gets `409`; an `edit` decision raises the amount without asking the approval predicate again; messages sent back by the browser can carry a tool call the model never made
 - A query of the conversation tables by ID alone serves anyone's chat
 - A structured-output run that paused for approval returns `Ok` with a placeholder built from the schema (`"example"`, `false`)
 - `similar_to` without a user filter puts another user's document into the prompt
@@ -21,7 +21,7 @@ A new 0.5.0 app ships an `ai-sdk` skill that explains the SDK. This skill covers
 - A `4xx` tool error built with `format!` shows internal details to the model; two calls in one step both pass a limit check
 - A user's API key on a job struct sits in plain text in the jobs table
 - `on_finish` on a stream is skipped when the browser disconnects
-- `Attachment::from_path` with a request path sends the app's `.env` to the provider
+- `Attachment::from_path` with a request path sends the app's `.env` to the provider; a stored conversation sends the file as it is on each later turn
 - `.decide(..)` acts at a probability of 0.5
 - An unscripted prompt under a fake gets a made-up reply (`Fake response.`), and `.reply(..)` tests never run the tools
 

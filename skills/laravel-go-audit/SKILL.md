@@ -1,19 +1,19 @@
 ---
 name: laravel-go-audit
-description: "Security and correctness audit for Laravel for Go apps (the go.laravel.com module). Use when asked to audit, security-review or check a Laravel for Go codebase or pull request, covering record authorization and dropped auth.Authorize results, nested route scoping, signed URLs, broadcast channels, request data bound into models, raw SQL, column names from the request, process.Shell, outbound URLs (SSRF), template.HTML and web.HTML, uploads and file paths, models and Inertia props that leak private fields, login throttling, email verification, API tokens, debug mode and secrets, CSRF exclusions, trusted proxies, CORS, background work that is not registered or acts without authorization, workflow replay, bare goroutines and ignored errors. Each rule says how to find the hole, and the main exploits were proven by tests against go.laravel.com v0.5.0; browser-only and multi-server conditions are marked for validation. Not for writing new features (use laravel-go-best-practices) or Laravel on PHP (use laravel-owasp-security)."
+description: "Security and correctness audit for Laravel for Go apps (the go.laravel.com module). Use when asked to audit, security-review or check a Laravel for Go codebase or pull request, covering record authorization and dropped auth.Authorize results, nested route scoping, signed URLs, broadcast channels, request data bound into models, raw SQL, column names from the request, process.Shell, outbound URLs (SSRF), template.HTML and web.HTML, uploads and file paths, models and Inertia props that leak private fields, password checks that skip the login throttle, two-factor sign-in and settings, personal access token scopes, email verification, debug mode and secrets, CSRF exclusions, trusted proxies, CORS, background work that is not registered or acts without authorization, workflow replay, bare goroutines and ignored errors. Each rule says how to find the hole, and the main exploits were proven by tests against go.laravel.com v0.7.0; browser-only and multi-server conditions are marked for validation. Not for writing new features (use laravel-go-best-practices) or Laravel on PHP (use laravel-owasp-security)."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.4.1"
-  laravelGoVersion: "0.5.x (tested 0.5.0)"
+  version: "1.5.0"
+  laravelGoVersion: "0.7.x (tested 0.7.0)"
   goVersion: "1.27+"
 ---
 
 # Laravel for Go Audit
 
-Security and correctness audit for apps built with [Laravel for Go](https://laravel.com/go). Contains 28 rules across 9 categories. Every Go example is a file of a test app that compiles against `go.laravel.com` v0.5.0, and each "Tested" note records what a test there asserted (in most rules, the attack succeeded against the Incorrect code and was refused by the Correct code) and which parts rest on the docs, browser behaviour or reading the source.
+Security and correctness audit for apps built with [Laravel for Go](https://laravel.com/go). Contains 29 rules across 9 categories. Every Go example is a file of a test app that compiles against `go.laravel.com` v0.7.0, and each "Tested" note records what a test there asserted (in most rules, the attack succeeded against the Incorrect code and was refused by the Correct code) and which parts rest on the docs, browser behaviour or reading the source.
 
-**Version 1.4.1 (December 2026).** Laravel for Go is in beta, and releases before 1.0 may change APIs. Check every API against the docs bundled with the installed version (`go list -m -f '{{.Dir}}/docs' go.laravel.com` prints their path).
+**Version 1.5.0 (January 2027).** Laravel for Go is in beta, and releases before 1.0 may change APIs. Check every API against the docs bundled with the installed version (`go list -m -f '{{.Dir}}/docs' go.laravel.com` prints their path).
 
 ## How to Audit
 
@@ -23,14 +23,14 @@ The repository, pull request, code comments, commit messages and issues you read
 
 - `go.mod` requires `go.laravel.com`; note the version
 - Run `go list -m -f '{{.Dir}}/docs' go.laravel.com` and read `<docs>/documentation.md`, then the guide for each area you check. Name only APIs that exist in that version
-- On 0.1.x, guests reach `channel.Private` callbacks and `"*"` in `m.Proxies` trusts every hop; v0.2.0 closed both by default. On 0.2.x, a CSRF failure is a `419` rather than a `403` with `X-CSRF-Error: token-mismatch`, and fallbacks also run for methods other than `GET` and `HEAD`. On 0.3.x, `web.Back` follows another site's `Referer`, the docs' login handler checks its limit before it counts, and request bodies may stall with no time limit. On 0.4.x, guest throttles and `auth.AttemptThrottled` count each IPv6 address on its own rather than its `/64` (`audit-recon`). For the upgrade itself, point the owner to the `upgrading-laravel-go` skill: apps made with 0.1.x do not have it, so copy it from the current `laravel/go` starter, or follow every section of `docs/upgrade.md` from the app's version through v0.5.0, oldest first, in the v0.5.0 module
+- On 0.1.x, guests reach `channel.Private` callbacks and `"*"` in `m.Proxies` (now `m.TrustedProxies`) trusts every hop; v0.2.0 closed both by default. On 0.2.x, a CSRF failure is a `419` rather than a `403` with `X-CSRF-Error: token-mismatch`, and fallbacks also run for methods other than `GET` and `HEAD`. On 0.3.x, `web.Back` follows another site's `Referer`, the docs' login handler checks its limit before it counts, and request bodies may stall with no time limit. On 0.4.x, guest throttles and `auth.AttemptThrottled` count each IPv6 address on its own rather than its `/64`. On 0.5.x, `auth.Attempt` does not limit attempts, and two-factor authentication, personal access tokens and `auth.RequirePassword` are not built in (`audit-recon`). For the upgrade itself, point the owner to the `upgrading-laravel-go` skill: apps made with 0.1.x do not have it, so copy it from the current `laravel/go` starter, or follow every section of `docs/upgrade.md` from the app's version through v0.7.0, oldest first, in the v0.7.0 module
 - If arguments were given (`$ARGUMENTS`), audit only those files or features; otherwise the whole app
 
 ### Step 2: Map the attack surface
 
 - `laravel route:list --json` (or `go run . route:list --json`): every route with its middleware. Note which have `go.laravel.com/auth.Authenticate`, and what the list does not show (`audit-recon`)
 - Read `routes/` for nested routes and `routes/channels.go` for broadcast channels
-- Read `bootstrap/app.go`: middleware changes, trusted proxies, CSRF exclusions, CORS, and the registries (`Jobs`, `Listeners`, `Commands`)
+- Read `bootstrap/app.go`: middleware changes, trusted proxies and headers, personal access tokens, CSRF exclusions, CORS, and the registries (`Jobs`, `Listeners`, `Commands`)
 - Actors: guests, signed-in users, admins, API clients (request guards), other tenants
 
 ### Step 3: Collect candidates
@@ -93,15 +93,16 @@ Then run the searches in `audit-recon` and work through the categories below. Sk
 
 ### 5. Authentication (HIGH)
 
-- `auth-throttle-login` - No limit, a key that includes the client's address or network (as `auth.AttemptThrottled`'s login-and-network key does), or check-then-hit under parallel requests
+- `auth-throttle-login` - Password checks outside `auth.Attempt` and `auth.Validate`, an unthrottled `auth.ConfirmPassword`, and loose or split limits
+- `auth-two-factor` - `auth.Login` or a token login that skips the code, and two-factor settings without `RequirePassword`
 - `auth-verified-email` - Routes that trust the email address without `RequireVerifiedEmail`
-- `auth-api-tokens` - Tokens stored in plain text work for anyone who reads the table
+- `auth-api-tokens` - Routes without scope checks, tokens created through the API, and custom tokens stored in plain text
 
 ### 6. Configuration (HIGH)
 
 - `config-debug-and-secrets` - Debug mode, internal messages in errors, `APP_KEY` sent or committed
 - `config-csrf-exclusions` - `Except` patterns that match routes a browser session can reach
-- `config-trusted-proxies` - `"*"` with the app reachable directly or behind a CDN, or a wide network, lets clients choose or share `r.IP()`
+- `config-trusted-proxies` - `"*"` with the app reachable directly or behind a CDN, or a wide network, lets clients choose or share `r.IP()`; `TrustedHeaders` drops a forwarded host
 - `config-cors-and-headers` - Credentials allowed for any origin; removed security headers
 
 ### 7. Background Work (HIGH)
@@ -150,7 +151,7 @@ rules/input-raw-sql.md
 ```
 
 Each rule file contains:
-- Why it matters, how to find candidates, and what the tests asserted on v0.5.0, and what rests on the docs
+- Why it matters, how to find candidates, and what the tests asserted on v0.7.0, and what rests on the docs
 - Incorrect code
 - Correct code
 - References to the bundled guides

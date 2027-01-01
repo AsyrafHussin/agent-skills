@@ -1,17 +1,18 @@
 # Laravel for Rust Testing
 
-Testing apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.5.x) with `#[laravel::test]`: the tests that pass while the app is broken (or fail for the wrong reason, or are flaky), and the test to write instead. 20 rules across 6 categories.
+Testing apps built with [Laravel for Rust](https://laravel.com/rust) (`laravel-rust` 0.7.x) with `#[laravel::test]`: the tests that pass while the app is broken (or fail for the wrong reason, or are flaky), and the test to write instead. 21 rules across 6 categories.
 
-**Version:** 1.4.1 (December 2026)
+**Version:** 1.5.0 (January 2027)
 
-**Targets:** `laravel-rust` 0.5.x; every example compiles against 0.5.0 (Rust 1.100), and rules say which claims were tested
+**Targets:** `laravel-rust` 0.7.x; every example compiles against 0.7.0 (Rust 1.100), and rules say which claims were tested
 
 ## Overview
 
-Laravel for Rust's testing tools are good, and each has a way to give false confidence. Each of these compiles; the rules say which were tested on 0.5.0:
+Laravel for Rust's testing tools are good, and each has a way to give false confidence. Each of these compiles; the rules say which were tested on 0.7.0:
 
 - `let _ = queue::fake();` drops the fake at once, so the real job runs and nothing is recorded
 - `acting_as` never puts the user in the session, so a logout that does nothing still passes `assert_guest()`, and it fires no login events
+- `acting_as` grants every token scope, so a delete route without `RequireScopes` passes
 - `assert_valid(..)` passes on a `500`, because a crash has no validation errors
 - `.has("user").missing("user.password")` passes while the page sends the user's other columns
 - `assert_inertia()` checks no status, so assertions written for success can pass on a `403` Inertia page
@@ -56,6 +57,7 @@ Time travel, and what it moves.
 | `fake-mail-sent-vs-queued` | Fakes | MEDIUM |
 | `fake-storage-and-flags` | Fakes | MEDIUM |
 | `http-real-login-vs-acting-as` | HTTP | CRITICAL |
+| `http-api-tokens` | HTTP | CRITICAL |
 | `http-authorization-matrix` | HTTP | CRITICAL |
 | `http-exhaustive-assertions` | HTTP | HIGH |
 | `http-validation-assertions` | HTTP | HIGH |

@@ -15,7 +15,7 @@ tags: laravel-go, ai, testing, aitest, tools
 - **Scripted calls run your code**: "Queue tool-call steps with `aitest.Call(toolName, args)` followed by the model's final answer. Your real Go tool handlers execute during the test, including database queries and approval checks"
 - **Script the attack**: a call with another user's ID is the case that matters; then assert what the tool sent back. Each `aitest.RecordedRequest` holds the messages of one model step, so the step after the call carries the tool's result
 - **`AssertPromptedCount` counts steps**: "a run that calls a tool once and then answers counts as 2"
-- **Tested on go.laravel.com v0.5.0** (`run_all.sh`, `LAB_BROKEN=unscoped-lookup`): with a `lookup_order` tool that dropped its user filter, the Incorrect test still passed and the Correct test failed; both passed against the working tool
+- **Tested on go.laravel.com v0.7.0** (`run_all.sh`, `LAB_BROKEN=unscoped-lookup`): with a `lookup_order` tool that dropped its user filter, the Incorrect test still passed and the Correct test failed; both passed against the working tool
 
 ## Incorrect
 

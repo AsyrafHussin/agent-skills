@@ -13,7 +13,7 @@ tags: laravel-go, ai, conversations, cost, retention, scheduling
 
 - **The default window is a cost, measured**: the shipped `ai-sdk` skill lists the 100-message default and `MaxConversationMessages`; what it costs is that a long chat sends a hundred stored messages as input tokens on every turn, so turn 200 costs far more than turn 2
 - **Retention is a privacy decision**: stored conversations keep what users typed and what tools returned (orders, notes, documents). Nothing deletes them until you schedule `ai.PruneConversations`; pick the period from your privacy policy, and include conversations when a user asks to be deleted (`ai.Conversations().Delete`)
-- **Tested on go.laravel.com v0.5.0** (`TestConvLimitAndPruneHistory`): after 75 turns (150 stored messages), the next turn sent 101 messages with the Incorrect agent and 21 with `MaxConversationMessages(20)`. After `client.Travel` of 91 days, `PruneConversations(ctx, 90*24*time.Hour)` deleted the conversation and all its messages
+- **Tested on go.laravel.com v0.7.0** (`TestConvLimitAndPruneHistory`): after 75 turns (150 stored messages), the next turn sent 101 messages with the Incorrect agent and 21 with `MaxConversationMessages(20)`. After `client.Travel` of 91 days, `PruneConversations(ctx, 90*24*time.Hour)` deleted the conversation and all its messages
 
 ## Incorrect
 

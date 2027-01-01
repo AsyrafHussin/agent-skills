@@ -1,19 +1,19 @@
 ---
 name: laravel-rust-ai
-description: "AI features that compile and still behave wrongly or unsafely in Laravel for Rust apps (the laravel-rust crate's AI SDK, laravel::ai, 0.5.x). Use when writing or reviewing agents, tools, tool approvals, stored conversations, structured output, streaming, embeddings and vector search (RAG), attachments, classification or AI tests. Each rule shows the common version (a tool that reads another user's order, a refund that runs without approval, a customer approving their own manager-level action, a paused run's placeholder saved as output, a similarity search across every user's documents, a user's API key in a queue payload, a test passing on the fake's made-up reply) and the version to write. Every Rust example compiles against laravel-rust 0.5.0, and the main claims were tested on that version with the SDK's fakes and PostgreSQL with pgvector. Complements the ai-sdk skill a new app ships in .agents/skills/. Not for Laravel on PHP (use laravel-ai-sdk) or Laravel for Go."
+description: "AI features that compile and still behave wrongly or unsafely in Laravel for Rust apps (the laravel-rust crate's AI SDK, laravel::ai, 0.7.x). Use when writing or reviewing agents, tools, tool approvals, stored conversations, structured output, streaming, embeddings and vector search (RAG), attachments, classification or AI tests. Each rule shows the common version (a tool that reads another user's order, a refund that runs without approval, a customer approving their own manager-level action, a paused run's placeholder saved as output, a similarity search across every user's documents, a user's API key in a queue payload, a test passing on the fake's made-up reply) and the version to write. Every Rust example compiles against laravel-rust 0.7.0, and the main claims were tested on that version with the SDK's fakes and PostgreSQL with pgvector. Complements the ai-sdk skill a new app ships in .agents/skills/. Not for Laravel on PHP (use laravel-ai-sdk) or Laravel for Go."
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.0.1"
-  laravelRustVersion: "0.5.x (tested 0.5.0)"
+  version: "1.1.0"
+  laravelRustVersion: "0.7.x (tested 0.7.0)"
   rustVersion: "1.99+"
 ---
 
 # Laravel for Rust AI
 
-The mistakes in AI features built with the [Laravel for Rust](https://laravel.com/rust) AI SDK (`laravel::ai`, `laravel-rust` 0.5.x) that compile and still behave wrongly or unsafely. Contains 18 rules across 9 categories. Every Rust example compiles against `laravel-rust` 0.5.0, and each "Tested on laravel-rust 0.5.0" note records what a lab test on that version showed, using the SDK's fakes (no live provider calls) and PostgreSQL 18 with pgvector 1.0.0.
+The mistakes in AI features built with the [Laravel for Rust](https://laravel.com/rust) AI SDK (`laravel::ai`, `laravel-rust` 0.7.x) that compile and still behave wrongly or unsafely. Contains 18 rules across 9 categories. Every Rust example compiles against `laravel-rust` 0.7.0, and each "Tested on laravel-rust 0.7.0" note records what a lab test on that version showed, using the SDK's fakes (no live provider calls) and PostgreSQL 18 with pgvector 1.0.0.
 
-**Version 1.0.1 (December 2026).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`~/.cargo/registry/src/*/laravel-rust-<version>/docs/ai.md`, with the version from `Cargo.lock`).
+**Version 1.1.0 (January 2027).** Laravel for Rust is in beta; check APIs against the docs bundled with the version you install (`~/.cargo/registry/src/*/laravel-rust-<version>/docs/ai.md`, with the version from `Cargo.lock`). To upgrade from 0.5.x, follow the v0.6.0 and v0.7.0 sections of the upgrade guide (`docs/upgrade.md`, or the `upgrading-laravel-rust` skill a new app ships). Among the changes these rules cover: since 0.6.0 a new message while calls wait for approval answers them as denied, and since 0.7.0 a stored conversation keeps a reference to each file from a storage disk or a local path and reads it again on later turns, and `Attachment::from_url` fails for a file that isn't an image on OpenAI-compatible providers.
 
 ## When to Apply
 
@@ -23,7 +23,7 @@ The mistakes in AI features built with the [Laravel for Rust](https://laravel.co
 
 ## How This Skill Fits
 
-A new 0.5.0 app ships an `ai-sdk` skill in `.agents/skills/` that explains how the SDK works: providers, agents, tools, streaming, conversations, embeddings, classification and fakes. This skill does not repeat it. It adds the mistakes that compile and still go wrong, each with the version to write and a lab test that shows the difference.
+A new 0.7.0 app ships an `ai-sdk` skill in `.agents/skills/` that explains how the SDK works: providers, agents, tools, streaming, conversations, embeddings, classification and fakes. This skill does not repeat it. It adds the mistakes that compile and still go wrong, each with the version to write and a lab test that shows the difference.
 
 - **Writing**: before writing code in an area below, read its rules and follow their Correct examples
 - **Reviewing**: follow "Reviewing Laravel for Rust AI Code" below
@@ -80,7 +80,7 @@ A new 0.5.0 app ships an `ai-sdk` skill in `.agents/skills/` that explains how t
 
 ### 7. Media (HIGH)
 
-- `media-attachments-from-trusted-sources` - `from_path` with input reads any server file; attach the validated upload
+- `media-attachments-from-trusted-sources` - `from_path` with input reads any server file; attach the validated upload; stored conversations read files again on later turns
 
 ### 8. Testing (HIGH)
 
@@ -131,7 +131,7 @@ rules/rag-scope-search-to-user.md
 ```
 
 Each rule file contains:
-- Why it matters, with quotes from the docs bundled with `laravel-rust` 0.5.0 and source references where the docs are silent
+- Why it matters, with quotes from the docs bundled with `laravel-rust` 0.7.0 and source references where the docs are silent
 - The common version that compiles, and what it does (tested where noted)
 - The version to write
 

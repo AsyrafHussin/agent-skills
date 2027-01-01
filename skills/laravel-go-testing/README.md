@@ -1,10 +1,10 @@
 # Laravel for Go Testing
 
-Testing apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.5.x) with `go test` and `laraveltest`: tests that pass while the app is broken, fail for the wrong reason or are flaky, and the test to write. 28 rules across 6 categories.
+Testing apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.7.x) with `go test` and `laraveltest`: tests that pass while the app is broken, fail for the wrong reason or are flaky, and the test to write. 28 rules across 6 categories.
 
-**Version:** 1.4.1 (December 2026)
+**Version:** 1.5.0 (January 2027)
 
-**Targets:** `go.laravel.com` 0.5.x on Go 1.27+; every example compiles against v0.5.0, and the examples were run against a working and a deliberately broken test app (two rules are proved by repeated runs instead)
+**Targets:** `go.laravel.com` 0.7.x on Go 1.27+; every example compiles against v0.7.0, and the examples were run against a working and a deliberately broken test app (two rules are proved by repeated runs instead)
 
 ## Overview
 
@@ -15,7 +15,7 @@ Each of these tests passes against a broken app; the rules show the test that fa
 - `eventtest` with `queuetest`: the faked events' queued listeners never reach the queue fake
 - `AssertSentTimes[M](0)`: queued mail does not count
 - `httpclienttest` without `PreventStrayRequests`: a wrong URL gets an empty `200`
-- `ActingAs` with `AssertGuest`: a logout that logs nobody out passes; on API routes, a guard no token can pass passes too
+- `ActingAs` with `AssertGuest`: a logout that logs nobody out passes; on API routes, a missing token guard or scope check passes too
 - `AssertValid()`: passes on a `500`
 - `AssertRedirect` alone: the page it lands on can be a `500`
 - `AssertJSONMissing(map{"password": "password"})` and `AssertProp`: a leaked hash or email passes

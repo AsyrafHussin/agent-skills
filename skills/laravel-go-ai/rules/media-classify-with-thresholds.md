@@ -15,7 +15,7 @@ tags: laravel-go, ai, classification, moderation, thresholds
 - **Use the probability**: `ai.Classify(..).Decide(..).Run(ctx)` returns a `BooleanAnswer` with `IsTrueAbove(threshold)`. Act alone only when the model is nearly sure; put the middle band in a queue for a person
 - **A failed check is not a yes**: when the call fails, hold the item for review instead of rejecting it or dropping the user's input
 - **Ask several questions in one call** when you need them: `.Boolean`, `.Choice` and `.Score` on one `ai.Classify` share one request
-- **Tested on go.laravel.com v0.5.0** (`TestMediaClassifyWithThresholds`, with `aitest.FakeClassification`): at probability 0.55 the Incorrect handler rejected the comment; the Correct handler published it, held one at 0.7 as `pending`, and rejected one at 0.97
+- **Tested on go.laravel.com v0.7.0** (`TestMediaClassifyWithThresholds`, with `aitest.FakeClassification`): at probability 0.55 the Incorrect handler rejected the comment; the Correct handler published it, held one at 0.7 as `pending`, and rejected one at 0.97
 
 ## Incorrect
 

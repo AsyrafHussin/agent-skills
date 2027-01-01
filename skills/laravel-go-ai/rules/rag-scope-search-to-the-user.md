@@ -15,7 +15,7 @@ tags: laravel-go, ai, rag, embeddings, pgvector, authorization
 - **The closest match may be someone else's**: a question about my blood test results ranks another user's medical note first
 - **Whole rows go to the model**: "the tool returns matching records to the agent with the vector column stripped from JSON". Every other column (`user_id`, private fields) is sent
 - **`ai.SimilaritySearchUsing` gets `ctx`**: read the user from it, filter by `user_id` in the same query as the vector condition, and select only the columns the model needs. Passing the question as a string embeds it with the query hint and the cache
-- **Tested on go.laravel.com v0.5.0 with pgvector** (`TestRagScopeSearchToTheUser`): Alice asked a question whose closest note was Bob's; the Incorrect tool sent Bob's whole row (with `user_id`, without the vector) to the model. The Correct tool returned none of Bob's notes, returned Alice's note with only `title` and `body`, and embedded the question with the query purpose
+- **Tested on go.laravel.com v0.7.0 with pgvector** (`TestRagScopeSearchToTheUser`): Alice asked a question whose closest note was Bob's; the Incorrect tool sent Bob's whole row (with `user_id`, without the vector) to the model. The Correct tool returned none of Bob's notes, returned Alice's note with only `title` and `body`, and embedded the question with the query purpose
 
 ## Incorrect
 

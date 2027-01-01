@@ -1,93 +1,95 @@
 ---
-title: Replace Sanctum With a Request Guard Over Hashed Tokens
+title: Replace Sanctum With the Built-In Personal Access Tokens
 impact: HIGH
-impactDescription: Avoids a search for Sanctum, and token APIs that store plaintext tokens or rely on sessions
-tags: laravel-rust, laravel-php, porting, sanctum, api, tokens, request-guard
+impactDescription: Avoids token APIs whose abilities are never checked, hand-rolled token guards, and Sanctum tokens that stop working without warning
+tags: laravel-rust, laravel-php, porting, sanctum, api, tokens, scopes
 ---
 
-## Replace Sanctum With a Request Guard Over Hashed Tokens
+## Replace Sanctum With the Built-In Personal Access Tokens
 
-**Impact: HIGH (Avoids a search for Sanctum, and token APIs that store plaintext tokens or rely on sessions)**
+**Impact: HIGH (Avoids token APIs whose abilities are never checked, hand-rolled token guards, and Sanctum tokens that stop working without warning)**
 
 ## In Laravel PHP
 
 ```php
 // routes/api.php
-Route::middleware('auth:sanctum')->get('/me', fn (Request $request) => $request->user());
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/orders', [OrderController::class, 'index'])->middleware('abilities:orders:read');
+    Route::post('/orders', [OrderController::class, 'store'])->middleware('ability:orders:create,orders:admin');
+});
 
-$token = $user->createToken('cli')->plainTextToken;
+$token = $user->createToken('cli', ['orders:read'], now()->addDays(30))->plainTextToken;
+$request->user()->currentAccessToken()->delete();
 ```
 
 ## What Changes
 
-- **No Sanctum**: there are no token tables, abilities or `createToken`. Implement `RequestGuard` on a `#[singleton]` and protect routes with `Authenticate::via::<ApiTokens>()`
-- **Store a hash**: "Store a hash of each API token rather than the plaintext token so a database leak does not expose live credentials." The docs' guard hashes the bearer token with SHA-256 (`cargo add sha2 hex`) and looks up the hash
-- **No session on API routes**: "Because there's no session there, `login`, `attempt`, `logout`, `logout_current_device`, and `update_password` return a server error on those routes"
-- **Same extractors**: once the guard finds a user, `Authenticated<User>`, `Auth<User>` and `request.user()` work as on web routes. A `None` gives `401` for JSON requests
-- **Token or session** (Sanctum's stateful mode, where `auth:sanctum` also accepts the app's own session cookie): chain `.or_session()`, as in `Authenticate::via::<ApiTokens>().or_session()`, which tries the token and then the session. It needs a route that has a session, such as a `web` route, where CSRF protection still applies to `POST`, `PUT`, `PATCH` and `DELETE`. `.optional()` lets guests through as well. An Inertia app needs none of this: it uses the normal session on `web` routes
+Since 0.6.0 Laravel for Rust has personal access tokens built in. Enable them with `auth.tokens()` in the `with_auth` closure and create their table with a migration that holds one line, `laravel::auth::tokens_table!();`.
+
+| Laravel PHP (Sanctum) | Laravel for Rust |
+|---|---|
+| `HasApiTokens`, `auth:sanctum` | `auth.tokens()` in `src/app.rs`, then the same `Authenticate` middleware on `api` routes |
+| `$user->createToken($name, $abilities, $expiresAt)` | `PersonalAccessToken::create(&user, name).scopes([..]).expires_in(30.days()).await?`, then `token.plain_text()` |
+| Abilities, `['*']` by default | Scopes: "By default, a personal access token is granted every scope." |
+| `abilities:..` middleware (all) / `ability:..` (any) | `RequireScopes::all([..])` / `RequireScopes::any([..])` on the route |
+| `$user->tokenCan('orders:create')` | `user.token_can("orders:create")`, or `auth.token_can(..)` |
+| `$request->user()->currentAccessToken()->delete()` | `auth.token().await?.or_abort(401)?.revoke().await?` |
+| `$user->tokens()->delete()`, `$user->tokens` | `PersonalAccessToken::revoke_all(&user)`, `PersonalAccessToken::of(&user)` |
+| `sanctum:prune-expired` | `laravel auth:prune-tokens` |
+| Sanctum's stateful SPA mode, `$middleware->statefulApi()` | `middleware.stateful_api()` |
+| `Sanctum::actingAs($user, ['orders:read'])` | `.acting_as(&user).with_scopes(["orders:read"])` |
+
+- **Scopes are checked only where you check them**: porting `auth:sanctum` to `Authenticate` and dropping the `abilities` middleware, because Sanctum is gone, lets a read-only token do everything its user can. Put `RequireScopes` on every route a scope protects. `token_can` alone is not enough in a policy: "For requests authenticated by a browser session, `user.token_can(...)` always returns `true`", as Sanctum's `tokenCan` does for a session, so keep the ownership check beside it
+- **Existing Sanctum tokens stop working**: the token format and the table differ (Sanctum's `tokenable_type`/`tokenable_id` and `abilities` against `user_id` and `scopes`), so plan for clients to create new tokens after the switch
+- **Create tokens from a browser session**: the docs register the create route "in `src/routes/web.rs` so creating a token requires a browser session". Put `RequirePassword::default()` on that route too (the `password.confirm` port in `auth-two-factor-and-password-confirmation`), so a stolen session cookie cannot mint a token that outlives a password reset. A mobile app that signs in with email and password uses `auth.validate` and `TwoFactor::verify` before `PersonalAccessToken::create` (`auth-two-factor-and-password-confirmation`); `validate` is limited to five tries a minute by default
+- **Password changes leave tokens alone**: "Tokens work until you revoke them, even if the user changes or resets their password", as with Sanctum. If the PHP app deleted tokens on a password reset, port that as `PersonalAccessToken::revoke_all(&user)`
+- **A request guard is still possible**: a port made before 0.6.0 may have its own `RequestGuard` over a hashed `api_token` column. The built-in tokens replace it; keep a guard only for a token format of your own
 
 ## Incorrect
 
 ```rust
-use laravel::auth::RequestGuard;
-use laravel::container::singleton;
+use laravel::auth::Authenticate;
 use laravel::prelude::*;
 
-use crate::models::User;
+use crate::http::handlers::orders;
 
-#[singleton]
-pub struct ApiTokens;
-
-// ❌ Compares the bearer token with a plaintext column
-impl RequestGuard for ApiTokens {
-    type User = User;
-
-    async fn user(&self, request: &mut Request) -> laravel::Result<Option<User>> {
-        let Some(token) = request.bearer_token() else {
-            return Ok(None);
-        };
-
-        User::first_where(User::api_token.eq(token)).await
-    }
+// ❌ auth:sanctum became Authenticate, and the abilities middleware was dropped
+pub fn routes(route: &mut Router) {
+    route.middleware(Authenticate).group(|route| {
+        route.get("/orders", orders::index);
+        route.post("/orders", orders::store);
+    });
 }
 ```
+
+Tested on laravel-rust 0.7.0: a token created with `.scopes(["orders:read"])` created an order (`201`). A Sanctum-format token (`1|` followed by 40 letters) got `401`.
 
 ## Correct
 
 ```rust
-use laravel::auth::RequestGuard;
-use laravel::container::singleton;
+use laravel::auth::{Authenticate, RequireScopes};
 use laravel::prelude::*;
-use sha2::{Digest, Sha256};
 
-use crate::models::User;
+use crate::http::handlers::orders;
 
-#[singleton]
-pub struct ApiTokens;
-
-// ✅ Only the SHA-256 hash is stored and compared
-impl RequestGuard for ApiTokens {
-    type User = User;
-
-    async fn user(&self, request: &mut Request) -> laravel::Result<Option<User>> {
-        let Some(token) = request.bearer_token() else {
-            return Ok(None);
-        };
-
-        let hash = hex::encode(Sha256::digest(token));
-
-        User::first_where(User::api_token.eq(hash)).await
-    }
+// ✅ Each route names the scopes a token needs, as Sanctum's abilities middleware did
+pub fn routes(route: &mut Router) {
+    route.middleware(Authenticate).group(|route| {
+        route
+            .get("/orders", orders::index)
+            .middleware(RequireScopes::all(["orders:read"]));
+        route
+            .post("/orders", orders::store)
+            .middleware(RequireScopes::any(["orders:create", "orders:admin"]));
+    });
 }
 ```
 
-Routes: `route.middleware(Authenticate::via::<ApiTokens>()).group(|route| { route.get("/me", users::me); });` in `src/routes/api.rs`. Issue a token by generating a random string (`laravel::str::random(40)`), showing it once, and storing its hash.
-
-This is a single-token design: one `api_token` column per user, so issuing a new token replaces the old one. Sanctum lets a user hold many tokens, each with a name and abilities, revoked one at a time. To keep that, store the hashes in a token model of your own (`user_id`, `name`, `token`, `abilities`), look the row up by hash in the guard, and return its user. Nothing checks the token's abilities for you: without your own check, a token limited to `read` can do everything its user can. The guard can pass them on, because `user` takes `&mut Request`: "you may share them with the handler by calling `request.extensions_mut().insert(scopes)` before returning `Ok(Some(user))`". Then check them in a route middleware (or the handler) and return `403` when the ability the route needs is missing. Tested on laravel-rust 0.5.0: a handler read the abilities the guard inserted with `request.extension::<T>()`; with `.or_session()`, a bearer token and a session login both reached the route, and a guest got `401` from a JSON request.
+Tested on laravel-rust 0.7.0: the `orders:read` token listed orders (`200`) and got `403` with `WWW-Authenticate: Bearer error="insufficient_scope", scope="orders:create orders:admin"` on `POST`; a token created without `.scopes(..)` created an order (`201`); a test user with `.with_scopes(["orders:read"])` got `403` on `POST`. After a password reset the token still worked, and after `auth.token()` was revoked it got `401`.
 
 ## Why
 
-- **A leaked database is not a leaked login**: the hash cannot be sent as a bearer token
-- **Explicit**: the guard is a few lines you can read, instead of a package's tables and middleware
+- **The framework stores and checks the token**: a SHA-256 hash in one table, with expiry, revocation and `last_used_at`
+- **Scopes stay visible in the route file**, where a review finds a missing one
 
-Reference: `<docs>/authentication.md` (Stateless authentication, Fallback guards, Optional authentication) · `<docs>/strings.md` (Random strings and identifiers) · Internal: `auth-guards-and-login`
+Reference: `<docs>/api-authentication.md` (Getting started, Issuing tokens, Token scopes, Token expiration, Checking scopes, Revoking tokens, Pruning expired tokens, Logging out, Authenticating single-page apps, Testing) · `<docs>/upgrade.md` (v0.6.0) · Internal: `auth-guards-and-login`, `auth-two-factor-and-password-confirmation`, `laravel-rust-audit` (rule auth-personal-access-tokens)

@@ -16,7 +16,7 @@ tags: laravel-go, ai, embeddings, pgvector, migrations, configuration
 - **`db.Embed` and string searches use the configured size**: they embed with the provider's default dimensions (`ai/embeddings.go`, `EmbedTexts` gets `0`), so set `LARAVEL_CLOUD_EMBEDDING_DIMENSIONS` (or `OPENAI_EMBEDDING_DIMENSIONS`, `GEMINI_EMBEDDING_DIMENSIONS`) to the column's size
 - **The fake hides the mismatch**: with no dimensions configured, `aitest.FakeEmbeddings` returns 1536 (`aitest/fakes.go`), the size of the Incorrect column
 - **Changing the model or size means re-embedding**: vectors from different models are not comparable. "Embeddings also reject `ai.Failover(...)` because vectors from different embedding models live in incompatible vector spaces."
-- **Tested on go.laravel.com v0.5.0 with pgvector** (`TestRagDimensionsMatchTheColumn`): with no dimensions set, an insert with `db.Embed` into `vector(1536)` passed under the fake; with 3,072-dimension vectors it failed with `expected 1536 dimensions, not 3072`. With `LARAVEL_CLOUD_EMBEDDING_DIMENSIONS=1024` and `vector(1024)`, the insert and a similarity search worked, and the fake recorded 1024 dimensions with the document and query purposes
+- **Tested on go.laravel.com v0.7.0 with pgvector** (`TestRagDimensionsMatchTheColumn`): with no dimensions set, an insert with `db.Embed` into `vector(1536)` passed under the fake; with 3,072-dimension vectors it failed with `expected 1536 dimensions, not 3072`. With `LARAVEL_CLOUD_EMBEDDING_DIMENSIONS=1024` and `vector(1024)`, the insert and a similarity search worked, and the fake recorded 1024 dimensions with the document and query purposes
 
 ## Incorrect
 
@@ -79,7 +79,7 @@ func CreateArticlesTable(ctx context.Context) error {
 }
 ```
 
-The docs' migration example imports `go.laravel.com/db/schema`; on 0.5.0 the package is `go.laravel.com/schema`, as above.
+The docs' migration example imports `go.laravel.com/db/schema`; on 0.7.0 the package is `go.laravel.com/schema`, as above.
 
 ## Why
 
