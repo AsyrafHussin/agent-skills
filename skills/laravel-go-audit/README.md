@@ -2,7 +2,7 @@
 
 Security and correctness audit for apps built with [Laravel for Go](https://laravel.com/go) (`go.laravel.com` 0.7.x). 29 rules across 9 categories.
 
-**Version:** 1.5.0 (January 2027)
+**Version:** 1.5.1 (January 2027)
 
 **Targets:** `go.laravel.com` 0.7.x on Go 1.27+; every Go example is a file of a test app that compiles against v0.7.0, and each rule records what its tests asserted and what rests on the docs or browser behaviour
 

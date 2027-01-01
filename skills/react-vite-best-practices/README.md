@@ -1,4 +1,4 @@
-# React + Vite Best Practices v3.0.1
+# React + Vite Best Practices v3.0.2
 
 Performance optimization guide for React applications built with Vite.
 

@@ -2,7 +2,7 @@
 
 Security and correctness audit for [Laravel for Rust](https://laravel.com/rust) apps (the `laravel-rust` crate). 28 rules across 9 categories.
 
-**Version:** 1.5.0 (January 2027)
+**Version:** 1.5.1 (January 2027)
 
 **Targets:** `laravel-rust` 0.7.x; every Rust example compiles against 0.7.0 (Rust 1.100), and rules say which claims were tested
 

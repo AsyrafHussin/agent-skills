@@ -4,7 +4,7 @@ description: OWASP Top 10 security audit and secure coding guidelines for Larave
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.2.4"
+  version: "1.2.5"
   laravelVersion: "13.x"
   phpVersion: "8.3+"
 ---
@@ -67,6 +67,7 @@ Use the OWASP checklist below as a map of where to look. A failed checklist item
 - Prove it with a Pest feature test on the test database (`audit-prove-with-tests`). Never test against production, staging data or real accounts
 - Try to disprove it (global scopes, middleware in `bootstrap/app.php`, policies registered elsewhere). When another agent is available, give it each Confirmed candidate with its file paths and proof test and ask it to break the claim; keep only what survives. This step is recommended, not required; say in the report whether it was done
 - Never reproduce secrets, API keys, tokens or `.env` values from the code in the report
+- Search for hardcoded keys so that values never reach you: `grep -rliE 'APP_KEY=|secret|api_key' --exclude-dir=vendor --exclude-dir=node_modules .` prints file names only, and `gitleaks detect --redact` hides the values it finds. Do not open `.env` files or print configuration to check a key; ask the owner, and mark the item **Needs validation**
 
 ### Step 6: Report With Verdicts
 
@@ -386,7 +387,7 @@ Each rule file contains:
 
 ## Metadata
 
-- **Version**: 1.2.4
+- **Version**: 1.2.5
 - **Last Updated**: December 2026
 - **Rule Count**: 12 rules
 - **OWASP Mapping**: Top 10:2025

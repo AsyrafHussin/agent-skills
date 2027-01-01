@@ -2,7 +2,7 @@
 
 OWASP Top 10:2025 security audit checklist and secure coding reference for Laravel 13 + React/Inertia.js applications.
 
-**Version:** 1.2.4 | **Updated:** December 2026 | **OWASP:** Top 10:2025 | **Laravel:** 13.x | **PHP:** 8.3+ | **Author:** AsyrafHussin
+**Version:** 1.2.5 | **Updated:** December 2026 | **OWASP:** Top 10:2025 | **Laravel:** 13.x | **PHP:** 8.3+ | **Author:** AsyrafHussin
 
 ---
 

@@ -48,7 +48,7 @@ const db = connect(import.meta.env.VITE_DATABASE_URL)
 # ✅ SAFE — VITE_ prefix only for truly public values
 VITE_API_URL=https://api.example.com
 VITE_APP_NAME=MyApp
-VITE_STRIPE_PUBLISHABLE_KEY=pk_live_abc123
+VITE_STRIPE_PUBLISHABLE_KEY=<your Stripe publishable key>
 VITE_SENTRY_DSN=https://abc@sentry.io/123
 
 # ✅ SAFE — no VITE_ prefix means NOT exposed to the browser

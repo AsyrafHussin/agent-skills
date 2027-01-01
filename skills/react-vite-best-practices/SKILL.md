@@ -4,7 +4,7 @@ description: React and Vite performance optimization guidelines. Use when writin
 license: MIT
 metadata:
   author: agent-skills
-  version: "3.0.1"
+  version: "3.0.2"
 ---
 
 # React + Vite Best Practices
@@ -13,7 +13,7 @@ Comprehensive performance optimization guide for React applications built with V
 
 ## Metadata
 
-- **Version:** 3.0.1
+- **Version:** 3.0.2
 - **Framework:** React + Vite
 - **Target:** Vite 8.x (Rolldown, Oxc), @vitejs/plugin-react 6, React 19
 - **Updated:** November 2026

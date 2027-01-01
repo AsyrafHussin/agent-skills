@@ -49,7 +49,7 @@ cargo clippy --all-targets -- -W clippy::unwrap_used -W clippy::expect_used -W c
 | `auth.login(` without `.with_two_factor()`, `TwoFactor<`, `RequirePassword`, `confirm_password` | `auth-two-factor-and-password-confirmation` |
 | `auth.tokens()`, `RequireScopes`, `token_can`, `PersonalAccessToken::`, `personal_access_tokens` | `auth-personal-access-tokens` |
 | `RequireVerifiedEmail`, `MustVerifyEmail`, `email_verified_at`, `social::` | `auth-verified-email` |
-| `APP_DEBUG`, `APP_KEY`, tracked `.env` files, `errors.respond` | `config-debug-and-secrets` |
+| `APP_DEBUG`, tracked `.env` files, `errors.respond`; `APP_KEY` with `grep -rl` (file names only, so no key value is printed) | `config-debug-and-secrets` |
 | `trust_proxies` | `config-trusted-proxies` |
 | `PreventRequestForgery`, `except(`, `allow_same_site`, `without_middleware` | `config-csrf-exclusions` |
 | `CacheHeaders` | `config-public-cache-headers` |

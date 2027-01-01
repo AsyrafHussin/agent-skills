@@ -1,6 +1,6 @@
 # React + Vite Best Practices - Complete Reference
 
-**Version:** 3.0.1
+**Version:** 3.0.2
 **Framework:** React + Vite
 **Target:** Vite 8.x (Rolldown, Oxc), @vitejs/plugin-react 6, React 19
 **Date:** November 2026
@@ -3256,7 +3256,7 @@ const db = connect(import.meta.env.VITE_DATABASE_URL)
 # ✅ SAFE — VITE_ prefix only for truly public values
 VITE_API_URL=https://api.example.com
 VITE_APP_NAME=MyApp
-VITE_STRIPE_PUBLISHABLE_KEY=pk_live_abc123
+VITE_STRIPE_PUBLISHABLE_KEY=<your Stripe publishable key>
 VITE_SENTRY_DSN=https://abc@sentry.io/123
 
 # ✅ SAFE — no VITE_ prefix means NOT exposed to the browser

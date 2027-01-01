@@ -51,7 +51,7 @@ tags: laravel-go, audit, recon, route-list, go-vet, docs
 | `RequireVerifiedEmail`, `HasVerifiedEmail`, `email_verified_at` | `auth-verified-email` |
 | `m.Tokens`, `auth.CreateToken`, `auth.WithScopes`, `RequireScopes`, `TokenCan`; `auth.Via(` guards, and `.Or(`, `.OrSession()`, `.Optional()` chained on them | `auth-api-tokens` |
 | `TwoFactorAuthenticatable`, `auth.Login(`, `auth.Validate` followed by `auth.CreateToken`, two-factor settings routes without `RequirePassword` | `auth-two-factor` |
-| `APP_DEBUG`, `APP_KEY`, tracked `.env` files, `Errors: web.Errors{` with `Respond` or `Render` | `config-debug-and-secrets` |
+| `APP_DEBUG`, tracked `.env` files, `Errors: web.Errors{` with `Respond` or `Render`; `APP_KEY` with `grep -rl` (file names only, so no key value is printed) | `config-debug-and-secrets` |
 | `Without(middleware.ValidateCSRFToken`, `Bare` routes | `config-csrf-exclusions` |
 | `m.TrustedProxies`, `m.TrustedHeaders` (`m.Proxies` before v0.6.0) | `config-trusted-proxies` |
 | `HandleCORS`, `SecurityHeaders`, `TrustHosts` in `bootstrap/app.go` | `config-cors-and-headers` |

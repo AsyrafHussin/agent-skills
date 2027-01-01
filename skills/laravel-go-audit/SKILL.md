@@ -4,7 +4,7 @@ description: "Security and correctness audit for Laravel for Go apps (the go.lar
 license: MIT
 metadata:
   author: AsyrafHussin
-  version: "1.5.0"
+  version: "1.5.1"
   laravelGoVersion: "0.7.x (tested 0.7.0)"
   goVersion: "1.27+"
 ---
@@ -13,7 +13,7 @@ metadata:
 
 Security and correctness audit for apps built with [Laravel for Go](https://laravel.com/go). Contains 29 rules across 9 categories. Every Go example is a file of a test app that compiles against `go.laravel.com` v0.7.0, and each "Tested" note records what a test there asserted (in most rules, the attack succeeded against the Incorrect code and was refused by the Correct code) and which parts rest on the docs, browser behaviour or reading the source.
 
-**Version 1.5.0 (January 2027).** Laravel for Go is in beta, and releases before 1.0 may change APIs. Check every API against the docs bundled with the installed version (`go list -m -f '{{.Dir}}/docs' go.laravel.com` prints their path).
+**Version 1.5.1 (January 2027).** Laravel for Go is in beta, and releases before 1.0 may change APIs. Check every API against the docs bundled with the installed version (`go list -m -f '{{.Dir}}/docs' go.laravel.com` prints their path).
 
 ## How to Audit
 
