@@ -1,10 +1,10 @@
 ---
 name: laravel-ai-sdk
-description: Laravel AI SDK for building AI-powered features. Use when creating agents or sub-agents, classifying text, generating images or audio, working with embeddings, vector search, or testing AI features. Triggers on tasks involving laravel/ai, AI agents, sub-agents, tool-calling, classification or decide(), structured output, streaming, prompt caching, embeddings, reranking, or AI faking in tests. Not for Laravel for Rust or Laravel for Go apps (laravel-rust crate, go.laravel.com module): use laravel-rust-ai or laravel-go-ai.
+description: "Laravel AI SDK for building AI-powered features. Use when creating agents or sub-agents, classifying text, generating images or audio, working with embeddings, vector search, or testing AI features. Triggers on tasks involving laravel/ai, AI agents, sub-agents, tool-calling, classification or decide(), structured output, streaming, prompt caching, embeddings, reranking, or AI faking in tests. Not for Laravel for Rust or Laravel for Go apps (laravel-rust crate, go.laravel.com module): use laravel-rust-ai or laravel-go-ai."
 license: MIT
 metadata:
   author: Laravel Community
-  version: "1.2.2"
+  version: "1.2.3"
   laravelVersion: "13.x"
   phpVersion: "8.3+"
 ---
@@ -13,7 +13,7 @@ metadata:
 
 Comprehensive guide for building AI-powered features with the Laravel AI SDK (`laravel/ai`). Contains 21 rules across 8 categories covering agents, tools, sub-agents, tool approval, classification, media generation, embeddings, vector stores, and testing.
 
-**Version 1.2.2 (December 2026).** Targets `laravel/ai` ^1.0, tested on 1.7 (1.7.0).
+**Version 1.2.3 (December 2026).** Targets `laravel/ai` ^1.0, tested on 1.7 (1.7.0).
 
 ## When to Apply
 
